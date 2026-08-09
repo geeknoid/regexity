@@ -1,0 +1,3309 @@
+[package]
+# Bench targets declared explicitly so the shared `benches/suite.rs` (included by the
+# bench, the count test, and the `cmp` example) is not itself a benchmark target.
+autobenches = false
+name = "regexity"
+description = "Compile static regular expressions into dedicated Rust matchers; runtime + macro facade."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+documentation = "https://docs.rs/regexity"
+rust-version.workspace = true
+readme = "README.md"
+keywords = ["regex", "regular-expression", "codegen", "compile-time", "no-std"]
+categories = ["text-processing", "development-tools"]
+include = [
+    "/src/**",
+    "/README.md",
+    "/LICENSE",
+    "/docs/DESIGN.md",
+    "/build.rs",
+    "/examples/basic.rs",
+    "/benches/corpus/re2_shim/*.cpp",
+    "/benches/corpus/re2_shim/*.h",
+]
+
+[package.metadata.docs.rs]
+# The crate-level docs link to the `codegen` builder API and Unicode property
+# features, while excluding the optional native C++ `bench-re2` shim.
+features = ["std", "macros", "codegen", "unicode-properties"]
+
+[features]
+default = ["std", "macros"]
+
+# `std` uses the standard library (runtime SIMD detection, `std::sync::OnceLock`).
+# Without it the crate is `no_std` + `alloc`.
+std = ["memchr/std", "aho-corasick/std"]
+# `macros` re-exports the `regex!` proc-macro from `regexity_macros`.
+macros = ["dep:regexity_macros"]
+# `codegen` re-exports the build-time code generation API (`compile`, `EmitOptions`,
+# `RegexOptions`, `CompileError`) at the crate root for the `build.rs` workflow.
+# Pulls in host-side codegen dependencies.
+codegen = ["dep:regexity_macros_impl"]
+# Resolve `\p{...}` properties at build time into baked code-point ranges, split by
+# category so a build pays only for the tables it uses. The data crates are
+# build-time-only, so these affect compile time rather than binary size. Each applies
+# to whichever codegen path is in use (the `regex!` macro and/or the `codegen` build
+# API). A `\p{...}` whose category is off is a compile error naming that category,
+# never a silently empty match.
+#
+# `unicode-bool` covers boolean properties (`\p{Emoji}`, `\p{Dash}`, `\p{XID_Start}`)
+# and `unicode-script` covers scripts and script extensions (`\p{Greek}`,
+# `\p{Script=Latin}`, `\p{scx=Latin}`); both are backed by `icu_properties`.
+# `unicode-age` covers `\p{age=3.0}` and is backed by `regex-syntax`, since
+# `icu_properties` 2.x ships no Age data — so turning it off drops a whole
+# dependency on its own.
+#
+# General categories (`\p{L}`, `\p{Lu}`) and `Is<Block>` blocks are resolved by the
+# runtime and need none of these.
+unicode-bool = ["regexity_macros?/unicode-bool", "regexity_macros_impl?/unicode-bool"]
+unicode-script = ["regexity_macros?/unicode-script", "regexity_macros_impl?/unicode-script"]
+unicode-age = ["regexity_macros?/unicode-age", "regexity_macros_impl?/unicode-age"]
+# Umbrella over the three above.
+#
+# None of the four is a default. They are what a downstream build pays most for:
+# on a one-pattern crate a cold build is 11.6 s with them and 5.3 s without, and
+# 31 of the 43 crates in that tree exist only to answer `\p{...}`. A pattern that
+# needs one names it; a pattern that does not gets a compile error naming the
+# feature to add, so nothing narrows silently.
+unicode-properties = ["unicode-bool", "unicode-script", "unicode-age"]
+
+# Compile the optional native RE2 benchmark shim when system headers are available.
+bench-re2 = ["dep:cc"]
+
+[dependencies]
+regexity_core = { workspace = true }
+memchr = { version = "2.8", default-features = false, features = ["alloc"] }
+aho-corasick = { version = "1.1", default-features = false, features = ["perf-literal"] }
+once_cell = { version = "1", default-features = false, features = ["race", "alloc"] }
+regexity_macros = { workspace = true, optional = true }
+regexity_macros_impl = { workspace = true, optional = true }
+
+[dev-dependencies]
+# The crate's own tests, benches and doctests use `\p{Alphabetic}` and `\p{Greek}`,
+# which need `unicode-properties`. It is no longer a default, so the test build asks
+# for it here rather than every downstream build paying for it.
+regexity = { path = ".", features = ["unicode-properties"] }
+# The compiler itself, so that tests can assert which codegen strategy a pattern
+# compiled to (see `tests/support/strategy.rs`). A dev-dependency rather than the
+# optional `codegen` feature, so those assertions run in a plain `cargo test`
+# instead of only under `--all-features`. It costs nothing: `regexity_macros`
+# already depends on it, and that is on by default.
+regexity_macros_impl = { workspace = true }
+# The reference engine the benchmark/comparison compare against (its best perf config).
+regex = { workspace = true, features = ["perf", "perf-dfa-full"] }
+criterion = "0.8"
+gungraun = "=0.19.4"
+metabench = "=0.2.0"
+proc-macro2 = { workspace = true }
+bstr = { version = "1", default-features = false, features = ["std"] }
+pcre2 = "0.2"
+serde_json = "1"
+
+[build-dependencies]
+cc = { version = "1", optional = true }
+
+[[bench]]
+name = "sherlock"
+harness = false
+
+# Criterion wall time and Gungraun instruction counts for feature microbenchmarks.
+[[bench]]
+name = "features"
+harness = false
+
+# Criterion wall time and Gungraun instruction counts for literal alternation.
+[[bench]]
+name = "literal_set"
+harness = false
+
+# Unified wall-clock and instruction scenarios versus `regex`; see `docs/PERF.md`.
+[[bench]]
+name = "performance"
+harness = false
+
+# P10: forced-forward before versus ordinary reverse-plan after at geometric
+# haystack sizes.
+[[bench]]
+name = "reverse_plans"
+harness = false
+
+# Adversarial workloads support wall time and deterministic instruction counts.
+[[bench]]
+name = "stress"
+harness = false
+
+# Criterion wall time and Gungraun instruction counts for code generation.
+[[bench]]
+name = "codegen"
+harness = false
+required-features = ["codegen"]
+
+[[bench]]
+name = "compiler_optimization"
+harness = false
+required-features = ["codegen"]
+
+[[bench]]
+name = "matcher_loss_families"
+harness = false
+
+[[bench]]
+name = "lazy_cache_phases"
+harness = false
+
+# Metabench adapter for calibration scripts that benchmark generated binaries.
+[[bench]]
+name = "command_profile"
+harness = false
+
+# Generated pattern/haystack regime matrix used to calibrate planner costs.
+[[bench]]
+name = "regime_matrix"
+harness = false
+
+# B9: generated-direct-control-flow vs packed-table vs `regex`, across the
+# OnePass backend's own internal state-count threshold.
+[[bench]]
+name = "backend_attribution"
+harness = false
+
+# P15: naturally selected single-pass heterogeneous-alternation candidates
+# versus `regex`, across held-out branch geometries.
+[[bench]]
+name = "alternation_candidate_attribution"
+harness = false
+
+# P11: identical captured ASTs exercised through independently planned public
+# operations, with a forced whole-matcher plan retained as the inherited-plan
+# control.
+[[bench]]
+name = "operation_attribution"
+harness = false
+
+# P12/P13: forced count lowerings and equation-derived dispatch across
+# geometric length/density crossover points.
+[[bench]]
+name = "count_family_attribution"
+harness = false
+
+# P12: exhaustive primary/count/core family forcing, calibration and holdout.
+[[bench]]
+name = "p12_family_attribution"
+harness = false
+
+# P8: generated direct Pike control flow vs packed Pike tables vs `regex`.
+[[bench]]
+name = "pike_attribution"
+harness = false
+
+[[bench]]
+name = "pike_count_attribution"
+harness = false
+
+[[bench]]
+name = "bounded_cps_attribution"
+harness = false
+
+# P14: selected CPS/Pike routing and instruction growth at geometric sizes.
+[[bench]]
+name = "cps_bound_attribution"
+harness = false
+
+# B5: permanent, minimized differential-performance-loss fixtures, one per
+# dominant expressions-corpus family.
+[[bench]]
+name = "reduced_regressions"
+harness = false
+
+# Matched independent/batch downstream build and code-size generator.
+[[bench]]
+name = "batch_economics"
+harness = false
+required-features = ["codegen"]
+
+# Checks generated source growth with the host-side builder.
+[[test]]
+name = "compiler_code_size"
+required-features = ["codegen"]
+
+[lints]
+workspace = true
+
+# Fixed expression benchmark groups.
+
+[[bench]]
+name = "expressions_dotnet_alternation_ascii_000"
+path = "benches/expressions/expressions_dotnet_alternation_ascii_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_dotnet_alternation_ascii_anchored_000"
+path = "benches/expressions/expressions_dotnet_alternation_ascii_anchored_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_dotnet_alternation_ascii_anchored_001"
+path = "benches/expressions/expressions_dotnet_alternation_ascii_anchored_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_dotnet_alternation_unicode_000"
+path = "benches/expressions/expressions_dotnet_alternation_unicode_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_dotnet_alternation_unicode_001"
+path = "benches/expressions/expressions_dotnet_alternation_unicode_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_dotnet_alternation_unicode_anchored_000"
+path = "benches/expressions/expressions_dotnet_alternation_unicode_anchored_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_dotnet_alternation_unicode_anchored_001"
+path = "benches/expressions/expressions_dotnet_alternation_unicode_anchored_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_dotnet_alternation_unicode_anchored_002"
+path = "benches/expressions/expressions_dotnet_alternation_unicode_anchored_002.rs"
+harness = false
+
+[[bench]]
+name = "expressions_dotnet_assertion_ascii_anchored_000"
+path = "benches/expressions/expressions_dotnet_assertion_ascii_anchored_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_dotnet_assertion_unicode_anchored_000"
+path = "benches/expressions/expressions_dotnet_assertion_unicode_anchored_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_dotnet_atomic_000"
+path = "benches/expressions/expressions_dotnet_atomic_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_dotnet_backreference_000"
+path = "benches/expressions/expressions_dotnet_backreference_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_dotnet_capture_ascii_anchored_000"
+path = "benches/expressions/expressions_dotnet_capture_ascii_anchored_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_dotnet_class_ascii_000"
+path = "benches/expressions/expressions_dotnet_class_ascii_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_dotnet_class_ascii_anchored_000"
+path = "benches/expressions/expressions_dotnet_class_ascii_anchored_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_dotnet_class_unicode_000"
+path = "benches/expressions/expressions_dotnet_class_unicode_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_dotnet_class_unicode_anchored_000"
+path = "benches/expressions/expressions_dotnet_class_unicode_anchored_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_dotnet_conditional_000"
+path = "benches/expressions/expressions_dotnet_conditional_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_dotnet_foreign_syntax_000"
+path = "benches/expressions/expressions_dotnet_foreign_syntax_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_dotnet_foreign_syntax_001"
+path = "benches/expressions/expressions_dotnet_foreign_syntax_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_dotnet_lookahead_000"
+path = "benches/expressions/expressions_dotnet_lookahead_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_dotnet_lookahead_001"
+path = "benches/expressions/expressions_dotnet_lookahead_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_dotnet_lookbehind_000"
+path = "benches/expressions/expressions_dotnet_lookbehind_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_dotnet_lookbehind_001"
+path = "benches/expressions/expressions_dotnet_lookbehind_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_dotnet_lookbehind_002"
+path = "benches/expressions/expressions_dotnet_lookbehind_002.rs"
+harness = false
+
+[[bench]]
+name = "expressions_dotnet_lookbehind_003"
+path = "benches/expressions/expressions_dotnet_lookbehind_003.rs"
+harness = false
+
+[[bench]]
+name = "expressions_dotnet_lookbehind_004"
+path = "benches/expressions/expressions_dotnet_lookbehind_004.rs"
+harness = false
+
+[[bench]]
+name = "expressions_dotnet_nested_repeat_ascii_000"
+path = "benches/expressions/expressions_dotnet_nested_repeat_ascii_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_dotnet_nested_repeat_ascii_anchored_000"
+path = "benches/expressions/expressions_dotnet_nested_repeat_ascii_anchored_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_dotnet_nested_repeat_unicode_000"
+path = "benches/expressions/expressions_dotnet_nested_repeat_unicode_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_dotnet_nested_repeat_unicode_001"
+path = "benches/expressions/expressions_dotnet_nested_repeat_unicode_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_dotnet_nested_repeat_unicode_anchored_000"
+path = "benches/expressions/expressions_dotnet_nested_repeat_unicode_anchored_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_dotnet_nested_repeat_unicode_anchored_001"
+path = "benches/expressions/expressions_dotnet_nested_repeat_unicode_anchored_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_dotnet_repeat_ascii_000"
+path = "benches/expressions/expressions_dotnet_repeat_ascii_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_dotnet_repeat_ascii_anchored_000"
+path = "benches/expressions/expressions_dotnet_repeat_ascii_anchored_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_dotnet_repeat_ascii_anchored_001"
+path = "benches/expressions/expressions_dotnet_repeat_ascii_anchored_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_dotnet_repeat_unicode_000"
+path = "benches/expressions/expressions_dotnet_repeat_unicode_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_dotnet_repeat_unicode_001"
+path = "benches/expressions/expressions_dotnet_repeat_unicode_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_dotnet_repeat_unicode_002"
+path = "benches/expressions/expressions_dotnet_repeat_unicode_002.rs"
+harness = false
+
+[[bench]]
+name = "expressions_dotnet_repeat_unicode_003"
+path = "benches/expressions/expressions_dotnet_repeat_unicode_003.rs"
+harness = false
+
+[[bench]]
+name = "expressions_dotnet_repeat_unicode_004"
+path = "benches/expressions/expressions_dotnet_repeat_unicode_004.rs"
+harness = false
+
+[[bench]]
+name = "expressions_dotnet_repeat_unicode_005"
+path = "benches/expressions/expressions_dotnet_repeat_unicode_005.rs"
+harness = false
+
+[[bench]]
+name = "expressions_dotnet_repeat_unicode_006"
+path = "benches/expressions/expressions_dotnet_repeat_unicode_006.rs"
+harness = false
+
+[[bench]]
+name = "expressions_dotnet_repeat_unicode_anchored_000"
+path = "benches/expressions/expressions_dotnet_repeat_unicode_anchored_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_dotnet_repeat_unicode_anchored_001"
+path = "benches/expressions/expressions_dotnet_repeat_unicode_anchored_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_dotnet_repeat_unicode_anchored_002"
+path = "benches/expressions/expressions_dotnet_repeat_unicode_anchored_002.rs"
+harness = false
+
+[[bench]]
+name = "expressions_dotnet_repeat_unicode_anchored_003"
+path = "benches/expressions/expressions_dotnet_repeat_unicode_anchored_003.rs"
+harness = false
+
+[[bench]]
+name = "expressions_dotnet_repeat_unicode_anchored_004"
+path = "benches/expressions/expressions_dotnet_repeat_unicode_anchored_004.rs"
+harness = false
+
+[[bench]]
+name = "expressions_dotnet_repeat_unicode_anchored_005"
+path = "benches/expressions/expressions_dotnet_repeat_unicode_anchored_005.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_alternation_ascii_000"
+path = "benches/expressions/expressions_go_alternation_ascii_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_alternation_ascii_anchored_000"
+path = "benches/expressions/expressions_go_alternation_ascii_anchored_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_alternation_ascii_anchored_001"
+path = "benches/expressions/expressions_go_alternation_ascii_anchored_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_alternation_unicode_000"
+path = "benches/expressions/expressions_go_alternation_unicode_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_alternation_unicode_001"
+path = "benches/expressions/expressions_go_alternation_unicode_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_alternation_unicode_002"
+path = "benches/expressions/expressions_go_alternation_unicode_002.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_alternation_unicode_anchored_000"
+path = "benches/expressions/expressions_go_alternation_unicode_anchored_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_alternation_unicode_anchored_001"
+path = "benches/expressions/expressions_go_alternation_unicode_anchored_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_alternation_unicode_anchored_002"
+path = "benches/expressions/expressions_go_alternation_unicode_anchored_002.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_alternation_unicode_anchored_003"
+path = "benches/expressions/expressions_go_alternation_unicode_anchored_003.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_alternation_unicode_anchored_004"
+path = "benches/expressions/expressions_go_alternation_unicode_anchored_004.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_assertion_ascii_anchored_000"
+path = "benches/expressions/expressions_go_assertion_ascii_anchored_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_assertion_ascii_anchored_001"
+path = "benches/expressions/expressions_go_assertion_ascii_anchored_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_assertion_ascii_anchored_002"
+path = "benches/expressions/expressions_go_assertion_ascii_anchored_002.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_atomic_000"
+path = "benches/expressions/expressions_go_atomic_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_capture_ascii_000"
+path = "benches/expressions/expressions_go_capture_ascii_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_class_ascii_000"
+path = "benches/expressions/expressions_go_class_ascii_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_class_ascii_anchored_000"
+path = "benches/expressions/expressions_go_class_ascii_anchored_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_class_unicode_000"
+path = "benches/expressions/expressions_go_class_unicode_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_class_unicode_001"
+path = "benches/expressions/expressions_go_class_unicode_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_class_unicode_002"
+path = "benches/expressions/expressions_go_class_unicode_002.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_class_unicode_anchored_000"
+path = "benches/expressions/expressions_go_class_unicode_anchored_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_foreign_syntax_000"
+path = "benches/expressions/expressions_go_foreign_syntax_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_foreign_syntax_001"
+path = "benches/expressions/expressions_go_foreign_syntax_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_foreign_syntax_002"
+path = "benches/expressions/expressions_go_foreign_syntax_002.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_literal_ascii_000"
+path = "benches/expressions/expressions_go_literal_ascii_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_literal_ascii_001"
+path = "benches/expressions/expressions_go_literal_ascii_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_literal_unicode_000"
+path = "benches/expressions/expressions_go_literal_unicode_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_nested_repeat_ascii_000"
+path = "benches/expressions/expressions_go_nested_repeat_ascii_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_nested_repeat_ascii_anchored_000"
+path = "benches/expressions/expressions_go_nested_repeat_ascii_anchored_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_nested_repeat_ascii_anchored_001"
+path = "benches/expressions/expressions_go_nested_repeat_ascii_anchored_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_nested_repeat_unicode_000"
+path = "benches/expressions/expressions_go_nested_repeat_unicode_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_nested_repeat_unicode_001"
+path = "benches/expressions/expressions_go_nested_repeat_unicode_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_nested_repeat_unicode_002"
+path = "benches/expressions/expressions_go_nested_repeat_unicode_002.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_nested_repeat_unicode_anchored_000"
+path = "benches/expressions/expressions_go_nested_repeat_unicode_anchored_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_nested_repeat_unicode_anchored_001"
+path = "benches/expressions/expressions_go_nested_repeat_unicode_anchored_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_nested_repeat_unicode_anchored_002"
+path = "benches/expressions/expressions_go_nested_repeat_unicode_anchored_002.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_nested_repeat_unicode_anchored_003"
+path = "benches/expressions/expressions_go_nested_repeat_unicode_anchored_003.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_nested_repeat_unicode_anchored_004"
+path = "benches/expressions/expressions_go_nested_repeat_unicode_anchored_004.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_nested_repeat_unicode_anchored_005"
+path = "benches/expressions/expressions_go_nested_repeat_unicode_anchored_005.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_repeat_ascii_000"
+path = "benches/expressions/expressions_go_repeat_ascii_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_repeat_ascii_001"
+path = "benches/expressions/expressions_go_repeat_ascii_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_repeat_ascii_002"
+path = "benches/expressions/expressions_go_repeat_ascii_002.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_repeat_ascii_003"
+path = "benches/expressions/expressions_go_repeat_ascii_003.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_repeat_ascii_anchored_000"
+path = "benches/expressions/expressions_go_repeat_ascii_anchored_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_repeat_ascii_anchored_001"
+path = "benches/expressions/expressions_go_repeat_ascii_anchored_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_repeat_ascii_anchored_002"
+path = "benches/expressions/expressions_go_repeat_ascii_anchored_002.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_repeat_ascii_anchored_003"
+path = "benches/expressions/expressions_go_repeat_ascii_anchored_003.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_repeat_ascii_anchored_004"
+path = "benches/expressions/expressions_go_repeat_ascii_anchored_004.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_repeat_ascii_anchored_005"
+path = "benches/expressions/expressions_go_repeat_ascii_anchored_005.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_repeat_ascii_anchored_006"
+path = "benches/expressions/expressions_go_repeat_ascii_anchored_006.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_repeat_unicode_000"
+path = "benches/expressions/expressions_go_repeat_unicode_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_repeat_unicode_001"
+path = "benches/expressions/expressions_go_repeat_unicode_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_repeat_unicode_002"
+path = "benches/expressions/expressions_go_repeat_unicode_002.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_repeat_unicode_003"
+path = "benches/expressions/expressions_go_repeat_unicode_003.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_repeat_unicode_004"
+path = "benches/expressions/expressions_go_repeat_unicode_004.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_repeat_unicode_005"
+path = "benches/expressions/expressions_go_repeat_unicode_005.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_repeat_unicode_006"
+path = "benches/expressions/expressions_go_repeat_unicode_006.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_repeat_unicode_007"
+path = "benches/expressions/expressions_go_repeat_unicode_007.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_repeat_unicode_008"
+path = "benches/expressions/expressions_go_repeat_unicode_008.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_repeat_unicode_009"
+path = "benches/expressions/expressions_go_repeat_unicode_009.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_repeat_unicode_010"
+path = "benches/expressions/expressions_go_repeat_unicode_010.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_repeat_unicode_011"
+path = "benches/expressions/expressions_go_repeat_unicode_011.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_repeat_unicode_012"
+path = "benches/expressions/expressions_go_repeat_unicode_012.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_repeat_unicode_013"
+path = "benches/expressions/expressions_go_repeat_unicode_013.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_repeat_unicode_014"
+path = "benches/expressions/expressions_go_repeat_unicode_014.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_repeat_unicode_015"
+path = "benches/expressions/expressions_go_repeat_unicode_015.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_repeat_unicode_anchored_000"
+path = "benches/expressions/expressions_go_repeat_unicode_anchored_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_repeat_unicode_anchored_001"
+path = "benches/expressions/expressions_go_repeat_unicode_anchored_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_repeat_unicode_anchored_002"
+path = "benches/expressions/expressions_go_repeat_unicode_anchored_002.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_repeat_unicode_anchored_003"
+path = "benches/expressions/expressions_go_repeat_unicode_anchored_003.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_repeat_unicode_anchored_004"
+path = "benches/expressions/expressions_go_repeat_unicode_anchored_004.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_repeat_unicode_anchored_005"
+path = "benches/expressions/expressions_go_repeat_unicode_anchored_005.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_repeat_unicode_anchored_006"
+path = "benches/expressions/expressions_go_repeat_unicode_anchored_006.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_repeat_unicode_anchored_007"
+path = "benches/expressions/expressions_go_repeat_unicode_anchored_007.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_repeat_unicode_anchored_008"
+path = "benches/expressions/expressions_go_repeat_unicode_anchored_008.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_repeat_unicode_anchored_009"
+path = "benches/expressions/expressions_go_repeat_unicode_anchored_009.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_repeat_unicode_anchored_010"
+path = "benches/expressions/expressions_go_repeat_unicode_anchored_010.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_repeat_unicode_anchored_011"
+path = "benches/expressions/expressions_go_repeat_unicode_anchored_011.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_repeat_unicode_anchored_012"
+path = "benches/expressions/expressions_go_repeat_unicode_anchored_012.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_repeat_unicode_anchored_013"
+path = "benches/expressions/expressions_go_repeat_unicode_anchored_013.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_repeat_unicode_anchored_014"
+path = "benches/expressions/expressions_go_repeat_unicode_anchored_014.rs"
+harness = false
+
+[[bench]]
+name = "expressions_go_repeat_unicode_anchored_015"
+path = "benches/expressions/expressions_go_repeat_unicode_anchored_015.rs"
+harness = false
+
+[[bench]]
+name = "expressions_java_alternation_ascii_000"
+path = "benches/expressions/expressions_java_alternation_ascii_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_java_alternation_ascii_anchored_000"
+path = "benches/expressions/expressions_java_alternation_ascii_anchored_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_java_alternation_unicode_000"
+path = "benches/expressions/expressions_java_alternation_unicode_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_java_alternation_unicode_001"
+path = "benches/expressions/expressions_java_alternation_unicode_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_java_alternation_unicode_anchored_000"
+path = "benches/expressions/expressions_java_alternation_unicode_anchored_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_java_alternation_unicode_anchored_001"
+path = "benches/expressions/expressions_java_alternation_unicode_anchored_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_java_assertion_ascii_anchored_000"
+path = "benches/expressions/expressions_java_assertion_ascii_anchored_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_java_atomic_000"
+path = "benches/expressions/expressions_java_atomic_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_java_backreference_000"
+path = "benches/expressions/expressions_java_backreference_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_java_capture_ascii_000"
+path = "benches/expressions/expressions_java_capture_ascii_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_java_capture_ascii_anchored_000"
+path = "benches/expressions/expressions_java_capture_ascii_anchored_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_java_class_ascii_000"
+path = "benches/expressions/expressions_java_class_ascii_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_java_class_ascii_anchored_000"
+path = "benches/expressions/expressions_java_class_ascii_anchored_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_java_class_unicode_000"
+path = "benches/expressions/expressions_java_class_unicode_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_java_class_unicode_anchored_000"
+path = "benches/expressions/expressions_java_class_unicode_anchored_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_java_foreign_syntax_000"
+path = "benches/expressions/expressions_java_foreign_syntax_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_java_foreign_syntax_001"
+path = "benches/expressions/expressions_java_foreign_syntax_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_java_literal_ascii_000"
+path = "benches/expressions/expressions_java_literal_ascii_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_java_lookahead_000"
+path = "benches/expressions/expressions_java_lookahead_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_java_lookbehind_000"
+path = "benches/expressions/expressions_java_lookbehind_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_java_nested_repeat_ascii_000"
+path = "benches/expressions/expressions_java_nested_repeat_ascii_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_java_nested_repeat_ascii_anchored_000"
+path = "benches/expressions/expressions_java_nested_repeat_ascii_anchored_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_java_nested_repeat_unicode_000"
+path = "benches/expressions/expressions_java_nested_repeat_unicode_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_java_nested_repeat_unicode_001"
+path = "benches/expressions/expressions_java_nested_repeat_unicode_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_java_nested_repeat_unicode_002"
+path = "benches/expressions/expressions_java_nested_repeat_unicode_002.rs"
+harness = false
+
+[[bench]]
+name = "expressions_java_nested_repeat_unicode_anchored_000"
+path = "benches/expressions/expressions_java_nested_repeat_unicode_anchored_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_java_repeat_ascii_000"
+path = "benches/expressions/expressions_java_repeat_ascii_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_java_repeat_ascii_001"
+path = "benches/expressions/expressions_java_repeat_ascii_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_java_repeat_ascii_002"
+path = "benches/expressions/expressions_java_repeat_ascii_002.rs"
+harness = false
+
+[[bench]]
+name = "expressions_java_repeat_ascii_anchored_000"
+path = "benches/expressions/expressions_java_repeat_ascii_anchored_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_java_repeat_ascii_anchored_001"
+path = "benches/expressions/expressions_java_repeat_ascii_anchored_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_java_repeat_unicode_000"
+path = "benches/expressions/expressions_java_repeat_unicode_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_java_repeat_unicode_001"
+path = "benches/expressions/expressions_java_repeat_unicode_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_java_repeat_unicode_002"
+path = "benches/expressions/expressions_java_repeat_unicode_002.rs"
+harness = false
+
+[[bench]]
+name = "expressions_java_repeat_unicode_003"
+path = "benches/expressions/expressions_java_repeat_unicode_003.rs"
+harness = false
+
+[[bench]]
+name = "expressions_java_repeat_unicode_004"
+path = "benches/expressions/expressions_java_repeat_unicode_004.rs"
+harness = false
+
+[[bench]]
+name = "expressions_java_repeat_unicode_005"
+path = "benches/expressions/expressions_java_repeat_unicode_005.rs"
+harness = false
+
+[[bench]]
+name = "expressions_java_repeat_unicode_006"
+path = "benches/expressions/expressions_java_repeat_unicode_006.rs"
+harness = false
+
+[[bench]]
+name = "expressions_java_repeat_unicode_007"
+path = "benches/expressions/expressions_java_repeat_unicode_007.rs"
+harness = false
+
+[[bench]]
+name = "expressions_java_repeat_unicode_008"
+path = "benches/expressions/expressions_java_repeat_unicode_008.rs"
+harness = false
+
+[[bench]]
+name = "expressions_java_repeat_unicode_anchored_000"
+path = "benches/expressions/expressions_java_repeat_unicode_anchored_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_java_repeat_unicode_anchored_001"
+path = "benches/expressions/expressions_java_repeat_unicode_anchored_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_java_repeat_unicode_anchored_002"
+path = "benches/expressions/expressions_java_repeat_unicode_anchored_002.rs"
+harness = false
+
+[[bench]]
+name = "expressions_java_repeat_unicode_anchored_003"
+path = "benches/expressions/expressions_java_repeat_unicode_anchored_003.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_alternation_ascii_000"
+path = "benches/expressions/expressions_javascript_alternation_ascii_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_alternation_ascii_001"
+path = "benches/expressions/expressions_javascript_alternation_ascii_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_alternation_ascii_002"
+path = "benches/expressions/expressions_javascript_alternation_ascii_002.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_alternation_ascii_anchored_000"
+path = "benches/expressions/expressions_javascript_alternation_ascii_anchored_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_alternation_ascii_anchored_001"
+path = "benches/expressions/expressions_javascript_alternation_ascii_anchored_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_alternation_ascii_anchored_002"
+path = "benches/expressions/expressions_javascript_alternation_ascii_anchored_002.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_alternation_ascii_anchored_003"
+path = "benches/expressions/expressions_javascript_alternation_ascii_anchored_003.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_alternation_ascii_anchored_004"
+path = "benches/expressions/expressions_javascript_alternation_ascii_anchored_004.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_alternation_ascii_anchored_005"
+path = "benches/expressions/expressions_javascript_alternation_ascii_anchored_005.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_alternation_ascii_anchored_006"
+path = "benches/expressions/expressions_javascript_alternation_ascii_anchored_006.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_alternation_ascii_anchored_007"
+path = "benches/expressions/expressions_javascript_alternation_ascii_anchored_007.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_alternation_ascii_anchored_008"
+path = "benches/expressions/expressions_javascript_alternation_ascii_anchored_008.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_alternation_unicode_000"
+path = "benches/expressions/expressions_javascript_alternation_unicode_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_alternation_unicode_001"
+path = "benches/expressions/expressions_javascript_alternation_unicode_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_alternation_unicode_anchored_000"
+path = "benches/expressions/expressions_javascript_alternation_unicode_anchored_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_alternation_unicode_anchored_001"
+path = "benches/expressions/expressions_javascript_alternation_unicode_anchored_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_alternation_unicode_anchored_002"
+path = "benches/expressions/expressions_javascript_alternation_unicode_anchored_002.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_alternation_unicode_anchored_003"
+path = "benches/expressions/expressions_javascript_alternation_unicode_anchored_003.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_alternation_unicode_anchored_004"
+path = "benches/expressions/expressions_javascript_alternation_unicode_anchored_004.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_assertion_ascii_anchored_000"
+path = "benches/expressions/expressions_javascript_assertion_ascii_anchored_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_assertion_ascii_anchored_001"
+path = "benches/expressions/expressions_javascript_assertion_ascii_anchored_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_assertion_ascii_anchored_002"
+path = "benches/expressions/expressions_javascript_assertion_ascii_anchored_002.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_assertion_ascii_anchored_003"
+path = "benches/expressions/expressions_javascript_assertion_ascii_anchored_003.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_assertion_ascii_anchored_004"
+path = "benches/expressions/expressions_javascript_assertion_ascii_anchored_004.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_assertion_ascii_anchored_005"
+path = "benches/expressions/expressions_javascript_assertion_ascii_anchored_005.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_assertion_ascii_anchored_006"
+path = "benches/expressions/expressions_javascript_assertion_ascii_anchored_006.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_assertion_ascii_anchored_007"
+path = "benches/expressions/expressions_javascript_assertion_ascii_anchored_007.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_assertion_unicode_anchored_000"
+path = "benches/expressions/expressions_javascript_assertion_unicode_anchored_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_atomic_000"
+path = "benches/expressions/expressions_javascript_atomic_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_backreference_000"
+path = "benches/expressions/expressions_javascript_backreference_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_capture_ascii_000"
+path = "benches/expressions/expressions_javascript_capture_ascii_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_capture_ascii_anchored_000"
+path = "benches/expressions/expressions_javascript_capture_ascii_anchored_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_class_ascii_000"
+path = "benches/expressions/expressions_javascript_class_ascii_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_class_ascii_001"
+path = "benches/expressions/expressions_javascript_class_ascii_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_class_ascii_002"
+path = "benches/expressions/expressions_javascript_class_ascii_002.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_class_ascii_003"
+path = "benches/expressions/expressions_javascript_class_ascii_003.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_class_ascii_anchored_000"
+path = "benches/expressions/expressions_javascript_class_ascii_anchored_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_class_ascii_anchored_001"
+path = "benches/expressions/expressions_javascript_class_ascii_anchored_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_class_ascii_anchored_002"
+path = "benches/expressions/expressions_javascript_class_ascii_anchored_002.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_class_unicode_000"
+path = "benches/expressions/expressions_javascript_class_unicode_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_class_unicode_001"
+path = "benches/expressions/expressions_javascript_class_unicode_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_class_unicode_002"
+path = "benches/expressions/expressions_javascript_class_unicode_002.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_class_unicode_003"
+path = "benches/expressions/expressions_javascript_class_unicode_003.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_class_unicode_anchored_000"
+path = "benches/expressions/expressions_javascript_class_unicode_anchored_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_class_unicode_anchored_001"
+path = "benches/expressions/expressions_javascript_class_unicode_anchored_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_foreign_syntax_000"
+path = "benches/expressions/expressions_javascript_foreign_syntax_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_foreign_syntax_001"
+path = "benches/expressions/expressions_javascript_foreign_syntax_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_foreign_syntax_002"
+path = "benches/expressions/expressions_javascript_foreign_syntax_002.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_literal_ascii_000"
+path = "benches/expressions/expressions_javascript_literal_ascii_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_literal_ascii_001"
+path = "benches/expressions/expressions_javascript_literal_ascii_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_literal_ascii_002"
+path = "benches/expressions/expressions_javascript_literal_ascii_002.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_literal_ascii_003"
+path = "benches/expressions/expressions_javascript_literal_ascii_003.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_literal_ascii_004"
+path = "benches/expressions/expressions_javascript_literal_ascii_004.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_literal_ascii_005"
+path = "benches/expressions/expressions_javascript_literal_ascii_005.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_literal_ascii_006"
+path = "benches/expressions/expressions_javascript_literal_ascii_006.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_lookahead_000"
+path = "benches/expressions/expressions_javascript_lookahead_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_lookahead_001"
+path = "benches/expressions/expressions_javascript_lookahead_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_lookahead_002"
+path = "benches/expressions/expressions_javascript_lookahead_002.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_lookbehind_000"
+path = "benches/expressions/expressions_javascript_lookbehind_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_lookbehind_001"
+path = "benches/expressions/expressions_javascript_lookbehind_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_nested_repeat_ascii_000"
+path = "benches/expressions/expressions_javascript_nested_repeat_ascii_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_nested_repeat_ascii_anchored_000"
+path = "benches/expressions/expressions_javascript_nested_repeat_ascii_anchored_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_nested_repeat_unicode_000"
+path = "benches/expressions/expressions_javascript_nested_repeat_unicode_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_nested_repeat_unicode_001"
+path = "benches/expressions/expressions_javascript_nested_repeat_unicode_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_nested_repeat_unicode_anchored_000"
+path = "benches/expressions/expressions_javascript_nested_repeat_unicode_anchored_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_nested_repeat_unicode_anchored_001"
+path = "benches/expressions/expressions_javascript_nested_repeat_unicode_anchored_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_nested_repeat_unicode_anchored_002"
+path = "benches/expressions/expressions_javascript_nested_repeat_unicode_anchored_002.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_nested_repeat_unicode_anchored_003"
+path = "benches/expressions/expressions_javascript_nested_repeat_unicode_anchored_003.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_nested_repeat_unicode_anchored_004"
+path = "benches/expressions/expressions_javascript_nested_repeat_unicode_anchored_004.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_nested_repeat_unicode_anchored_005"
+path = "benches/expressions/expressions_javascript_nested_repeat_unicode_anchored_005.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_repeat_ascii_000"
+path = "benches/expressions/expressions_javascript_repeat_ascii_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_repeat_ascii_001"
+path = "benches/expressions/expressions_javascript_repeat_ascii_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_repeat_ascii_002"
+path = "benches/expressions/expressions_javascript_repeat_ascii_002.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_repeat_ascii_anchored_000"
+path = "benches/expressions/expressions_javascript_repeat_ascii_anchored_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_repeat_ascii_anchored_001"
+path = "benches/expressions/expressions_javascript_repeat_ascii_anchored_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_repeat_ascii_anchored_002"
+path = "benches/expressions/expressions_javascript_repeat_ascii_anchored_002.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_repeat_ascii_anchored_003"
+path = "benches/expressions/expressions_javascript_repeat_ascii_anchored_003.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_repeat_ascii_anchored_004"
+path = "benches/expressions/expressions_javascript_repeat_ascii_anchored_004.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_repeat_ascii_anchored_005"
+path = "benches/expressions/expressions_javascript_repeat_ascii_anchored_005.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_repeat_ascii_anchored_006"
+path = "benches/expressions/expressions_javascript_repeat_ascii_anchored_006.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_repeat_unicode_000"
+path = "benches/expressions/expressions_javascript_repeat_unicode_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_repeat_unicode_001"
+path = "benches/expressions/expressions_javascript_repeat_unicode_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_repeat_unicode_002"
+path = "benches/expressions/expressions_javascript_repeat_unicode_002.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_repeat_unicode_003"
+path = "benches/expressions/expressions_javascript_repeat_unicode_003.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_repeat_unicode_004"
+path = "benches/expressions/expressions_javascript_repeat_unicode_004.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_repeat_unicode_005"
+path = "benches/expressions/expressions_javascript_repeat_unicode_005.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_repeat_unicode_006"
+path = "benches/expressions/expressions_javascript_repeat_unicode_006.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_repeat_unicode_007"
+path = "benches/expressions/expressions_javascript_repeat_unicode_007.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_repeat_unicode_008"
+path = "benches/expressions/expressions_javascript_repeat_unicode_008.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_repeat_unicode_009"
+path = "benches/expressions/expressions_javascript_repeat_unicode_009.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_repeat_unicode_010"
+path = "benches/expressions/expressions_javascript_repeat_unicode_010.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_repeat_unicode_011"
+path = "benches/expressions/expressions_javascript_repeat_unicode_011.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_repeat_unicode_anchored_000"
+path = "benches/expressions/expressions_javascript_repeat_unicode_anchored_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_repeat_unicode_anchored_001"
+path = "benches/expressions/expressions_javascript_repeat_unicode_anchored_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_repeat_unicode_anchored_002"
+path = "benches/expressions/expressions_javascript_repeat_unicode_anchored_002.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_repeat_unicode_anchored_003"
+path = "benches/expressions/expressions_javascript_repeat_unicode_anchored_003.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_repeat_unicode_anchored_004"
+path = "benches/expressions/expressions_javascript_repeat_unicode_anchored_004.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_repeat_unicode_anchored_005"
+path = "benches/expressions/expressions_javascript_repeat_unicode_anchored_005.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_repeat_unicode_anchored_006"
+path = "benches/expressions/expressions_javascript_repeat_unicode_anchored_006.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_repeat_unicode_anchored_007"
+path = "benches/expressions/expressions_javascript_repeat_unicode_anchored_007.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_repeat_unicode_anchored_008"
+path = "benches/expressions/expressions_javascript_repeat_unicode_anchored_008.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_repeat_unicode_anchored_009"
+path = "benches/expressions/expressions_javascript_repeat_unicode_anchored_009.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_repeat_unicode_anchored_010"
+path = "benches/expressions/expressions_javascript_repeat_unicode_anchored_010.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_repeat_unicode_anchored_011"
+path = "benches/expressions/expressions_javascript_repeat_unicode_anchored_011.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_repeat_unicode_anchored_012"
+path = "benches/expressions/expressions_javascript_repeat_unicode_anchored_012.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_repeat_unicode_anchored_013"
+path = "benches/expressions/expressions_javascript_repeat_unicode_anchored_013.rs"
+harness = false
+
+[[bench]]
+name = "expressions_javascript_repeat_unicode_anchored_014"
+path = "benches/expressions/expressions_javascript_repeat_unicode_anchored_014.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_alternation_ascii_000"
+path = "benches/expressions/expressions_pcre_alternation_ascii_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_alternation_ascii_001"
+path = "benches/expressions/expressions_pcre_alternation_ascii_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_alternation_ascii_002"
+path = "benches/expressions/expressions_pcre_alternation_ascii_002.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_alternation_ascii_003"
+path = "benches/expressions/expressions_pcre_alternation_ascii_003.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_alternation_ascii_004"
+path = "benches/expressions/expressions_pcre_alternation_ascii_004.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_alternation_ascii_005"
+path = "benches/expressions/expressions_pcre_alternation_ascii_005.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_alternation_ascii_006"
+path = "benches/expressions/expressions_pcre_alternation_ascii_006.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_alternation_ascii_007"
+path = "benches/expressions/expressions_pcre_alternation_ascii_007.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_alternation_ascii_008"
+path = "benches/expressions/expressions_pcre_alternation_ascii_008.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_alternation_ascii_anchored_000"
+path = "benches/expressions/expressions_pcre_alternation_ascii_anchored_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_alternation_ascii_anchored_001"
+path = "benches/expressions/expressions_pcre_alternation_ascii_anchored_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_alternation_ascii_anchored_002"
+path = "benches/expressions/expressions_pcre_alternation_ascii_anchored_002.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_alternation_ascii_anchored_003"
+path = "benches/expressions/expressions_pcre_alternation_ascii_anchored_003.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_alternation_ascii_anchored_004"
+path = "benches/expressions/expressions_pcre_alternation_ascii_anchored_004.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_alternation_ascii_anchored_005"
+path = "benches/expressions/expressions_pcre_alternation_ascii_anchored_005.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_alternation_ascii_anchored_006"
+path = "benches/expressions/expressions_pcre_alternation_ascii_anchored_006.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_alternation_ascii_anchored_007"
+path = "benches/expressions/expressions_pcre_alternation_ascii_anchored_007.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_alternation_ascii_anchored_008"
+path = "benches/expressions/expressions_pcre_alternation_ascii_anchored_008.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_alternation_ascii_anchored_009"
+path = "benches/expressions/expressions_pcre_alternation_ascii_anchored_009.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_alternation_unicode_000"
+path = "benches/expressions/expressions_pcre_alternation_unicode_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_alternation_unicode_001"
+path = "benches/expressions/expressions_pcre_alternation_unicode_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_alternation_unicode_002"
+path = "benches/expressions/expressions_pcre_alternation_unicode_002.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_alternation_unicode_003"
+path = "benches/expressions/expressions_pcre_alternation_unicode_003.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_alternation_unicode_004"
+path = "benches/expressions/expressions_pcre_alternation_unicode_004.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_alternation_unicode_005"
+path = "benches/expressions/expressions_pcre_alternation_unicode_005.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_alternation_unicode_006"
+path = "benches/expressions/expressions_pcre_alternation_unicode_006.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_alternation_unicode_007"
+path = "benches/expressions/expressions_pcre_alternation_unicode_007.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_alternation_unicode_008"
+path = "benches/expressions/expressions_pcre_alternation_unicode_008.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_alternation_unicode_009"
+path = "benches/expressions/expressions_pcre_alternation_unicode_009.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_alternation_unicode_010"
+path = "benches/expressions/expressions_pcre_alternation_unicode_010.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_alternation_unicode_011"
+path = "benches/expressions/expressions_pcre_alternation_unicode_011.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_alternation_unicode_012"
+path = "benches/expressions/expressions_pcre_alternation_unicode_012.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_alternation_unicode_013"
+path = "benches/expressions/expressions_pcre_alternation_unicode_013.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_alternation_unicode_014"
+path = "benches/expressions/expressions_pcre_alternation_unicode_014.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_alternation_unicode_015"
+path = "benches/expressions/expressions_pcre_alternation_unicode_015.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_alternation_unicode_016"
+path = "benches/expressions/expressions_pcre_alternation_unicode_016.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_alternation_unicode_017"
+path = "benches/expressions/expressions_pcre_alternation_unicode_017.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_alternation_unicode_018"
+path = "benches/expressions/expressions_pcre_alternation_unicode_018.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_alternation_unicode_019"
+path = "benches/expressions/expressions_pcre_alternation_unicode_019.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_alternation_unicode_020"
+path = "benches/expressions/expressions_pcre_alternation_unicode_020.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_alternation_unicode_021"
+path = "benches/expressions/expressions_pcre_alternation_unicode_021.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_alternation_unicode_022"
+path = "benches/expressions/expressions_pcre_alternation_unicode_022.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_alternation_unicode_023"
+path = "benches/expressions/expressions_pcre_alternation_unicode_023.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_alternation_unicode_anchored_000"
+path = "benches/expressions/expressions_pcre_alternation_unicode_anchored_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_alternation_unicode_anchored_001"
+path = "benches/expressions/expressions_pcre_alternation_unicode_anchored_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_alternation_unicode_anchored_002"
+path = "benches/expressions/expressions_pcre_alternation_unicode_anchored_002.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_alternation_unicode_anchored_003"
+path = "benches/expressions/expressions_pcre_alternation_unicode_anchored_003.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_alternation_unicode_anchored_004"
+path = "benches/expressions/expressions_pcre_alternation_unicode_anchored_004.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_alternation_unicode_anchored_005"
+path = "benches/expressions/expressions_pcre_alternation_unicode_anchored_005.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_alternation_unicode_anchored_006"
+path = "benches/expressions/expressions_pcre_alternation_unicode_anchored_006.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_alternation_unicode_anchored_007"
+path = "benches/expressions/expressions_pcre_alternation_unicode_anchored_007.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_alternation_unicode_anchored_008"
+path = "benches/expressions/expressions_pcre_alternation_unicode_anchored_008.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_alternation_unicode_anchored_009"
+path = "benches/expressions/expressions_pcre_alternation_unicode_anchored_009.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_assertion_ascii_anchored_000"
+path = "benches/expressions/expressions_pcre_assertion_ascii_anchored_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_assertion_ascii_anchored_001"
+path = "benches/expressions/expressions_pcre_assertion_ascii_anchored_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_atomic_000"
+path = "benches/expressions/expressions_pcre_atomic_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_backreference_000"
+path = "benches/expressions/expressions_pcre_backreference_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_backreference_001"
+path = "benches/expressions/expressions_pcre_backreference_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_capture_ascii_000"
+path = "benches/expressions/expressions_pcre_capture_ascii_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_capture_ascii_001"
+path = "benches/expressions/expressions_pcre_capture_ascii_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_capture_ascii_002"
+path = "benches/expressions/expressions_pcre_capture_ascii_002.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_capture_ascii_003"
+path = "benches/expressions/expressions_pcre_capture_ascii_003.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_capture_ascii_004"
+path = "benches/expressions/expressions_pcre_capture_ascii_004.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_capture_ascii_005"
+path = "benches/expressions/expressions_pcre_capture_ascii_005.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_capture_ascii_006"
+path = "benches/expressions/expressions_pcre_capture_ascii_006.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_capture_ascii_anchored_000"
+path = "benches/expressions/expressions_pcre_capture_ascii_anchored_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_class_ascii_000"
+path = "benches/expressions/expressions_pcre_class_ascii_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_class_ascii_001"
+path = "benches/expressions/expressions_pcre_class_ascii_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_class_ascii_002"
+path = "benches/expressions/expressions_pcre_class_ascii_002.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_class_ascii_anchored_000"
+path = "benches/expressions/expressions_pcre_class_ascii_anchored_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_class_unicode_000"
+path = "benches/expressions/expressions_pcre_class_unicode_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_class_unicode_001"
+path = "benches/expressions/expressions_pcre_class_unicode_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_class_unicode_002"
+path = "benches/expressions/expressions_pcre_class_unicode_002.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_class_unicode_003"
+path = "benches/expressions/expressions_pcre_class_unicode_003.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_class_unicode_004"
+path = "benches/expressions/expressions_pcre_class_unicode_004.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_class_unicode_anchored_000"
+path = "benches/expressions/expressions_pcre_class_unicode_anchored_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_conditional_000"
+path = "benches/expressions/expressions_pcre_conditional_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_foreign_syntax_000"
+path = "benches/expressions/expressions_pcre_foreign_syntax_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_foreign_syntax_001"
+path = "benches/expressions/expressions_pcre_foreign_syntax_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_foreign_syntax_002"
+path = "benches/expressions/expressions_pcre_foreign_syntax_002.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_foreign_syntax_003"
+path = "benches/expressions/expressions_pcre_foreign_syntax_003.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_foreign_syntax_004"
+path = "benches/expressions/expressions_pcre_foreign_syntax_004.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_foreign_syntax_005"
+path = "benches/expressions/expressions_pcre_foreign_syntax_005.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_literal_ascii_000"
+path = "benches/expressions/expressions_pcre_literal_ascii_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_literal_ascii_001"
+path = "benches/expressions/expressions_pcre_literal_ascii_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_literal_ascii_002"
+path = "benches/expressions/expressions_pcre_literal_ascii_002.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_literal_unicode_000"
+path = "benches/expressions/expressions_pcre_literal_unicode_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_lookahead_000"
+path = "benches/expressions/expressions_pcre_lookahead_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_lookahead_001"
+path = "benches/expressions/expressions_pcre_lookahead_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_lookahead_002"
+path = "benches/expressions/expressions_pcre_lookahead_002.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_lookahead_003"
+path = "benches/expressions/expressions_pcre_lookahead_003.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_lookahead_004"
+path = "benches/expressions/expressions_pcre_lookahead_004.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_lookbehind_000"
+path = "benches/expressions/expressions_pcre_lookbehind_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_lookbehind_001"
+path = "benches/expressions/expressions_pcre_lookbehind_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_lookbehind_002"
+path = "benches/expressions/expressions_pcre_lookbehind_002.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_lookbehind_003"
+path = "benches/expressions/expressions_pcre_lookbehind_003.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_nested_repeat_ascii_000"
+path = "benches/expressions/expressions_pcre_nested_repeat_ascii_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_nested_repeat_ascii_anchored_000"
+path = "benches/expressions/expressions_pcre_nested_repeat_ascii_anchored_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_nested_repeat_ascii_anchored_001"
+path = "benches/expressions/expressions_pcre_nested_repeat_ascii_anchored_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_nested_repeat_ascii_anchored_002"
+path = "benches/expressions/expressions_pcre_nested_repeat_ascii_anchored_002.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_nested_repeat_unicode_000"
+path = "benches/expressions/expressions_pcre_nested_repeat_unicode_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_nested_repeat_unicode_001"
+path = "benches/expressions/expressions_pcre_nested_repeat_unicode_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_nested_repeat_unicode_002"
+path = "benches/expressions/expressions_pcre_nested_repeat_unicode_002.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_nested_repeat_unicode_003"
+path = "benches/expressions/expressions_pcre_nested_repeat_unicode_003.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_nested_repeat_unicode_004"
+path = "benches/expressions/expressions_pcre_nested_repeat_unicode_004.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_nested_repeat_unicode_anchored_000"
+path = "benches/expressions/expressions_pcre_nested_repeat_unicode_anchored_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_nested_repeat_unicode_anchored_001"
+path = "benches/expressions/expressions_pcre_nested_repeat_unicode_anchored_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_nested_repeat_unicode_anchored_002"
+path = "benches/expressions/expressions_pcre_nested_repeat_unicode_anchored_002.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_nested_repeat_unicode_anchored_003"
+path = "benches/expressions/expressions_pcre_nested_repeat_unicode_anchored_003.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_nested_repeat_unicode_anchored_004"
+path = "benches/expressions/expressions_pcre_nested_repeat_unicode_anchored_004.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_nested_repeat_unicode_anchored_005"
+path = "benches/expressions/expressions_pcre_nested_repeat_unicode_anchored_005.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_nested_repeat_unicode_anchored_006"
+path = "benches/expressions/expressions_pcre_nested_repeat_unicode_anchored_006.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_nested_repeat_unicode_anchored_007"
+path = "benches/expressions/expressions_pcre_nested_repeat_unicode_anchored_007.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_nested_repeat_unicode_anchored_008"
+path = "benches/expressions/expressions_pcre_nested_repeat_unicode_anchored_008.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_nested_repeat_unicode_anchored_009"
+path = "benches/expressions/expressions_pcre_nested_repeat_unicode_anchored_009.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_ascii_000"
+path = "benches/expressions/expressions_pcre_repeat_ascii_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_ascii_001"
+path = "benches/expressions/expressions_pcre_repeat_ascii_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_ascii_002"
+path = "benches/expressions/expressions_pcre_repeat_ascii_002.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_ascii_003"
+path = "benches/expressions/expressions_pcre_repeat_ascii_003.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_ascii_004"
+path = "benches/expressions/expressions_pcre_repeat_ascii_004.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_ascii_005"
+path = "benches/expressions/expressions_pcre_repeat_ascii_005.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_ascii_006"
+path = "benches/expressions/expressions_pcre_repeat_ascii_006.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_ascii_007"
+path = "benches/expressions/expressions_pcre_repeat_ascii_007.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_ascii_008"
+path = "benches/expressions/expressions_pcre_repeat_ascii_008.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_ascii_anchored_000"
+path = "benches/expressions/expressions_pcre_repeat_ascii_anchored_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_ascii_anchored_001"
+path = "benches/expressions/expressions_pcre_repeat_ascii_anchored_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_ascii_anchored_002"
+path = "benches/expressions/expressions_pcre_repeat_ascii_anchored_002.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_ascii_anchored_003"
+path = "benches/expressions/expressions_pcre_repeat_ascii_anchored_003.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_ascii_anchored_004"
+path = "benches/expressions/expressions_pcre_repeat_ascii_anchored_004.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_ascii_anchored_005"
+path = "benches/expressions/expressions_pcre_repeat_ascii_anchored_005.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_ascii_anchored_006"
+path = "benches/expressions/expressions_pcre_repeat_ascii_anchored_006.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_ascii_anchored_007"
+path = "benches/expressions/expressions_pcre_repeat_ascii_anchored_007.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_ascii_anchored_008"
+path = "benches/expressions/expressions_pcre_repeat_ascii_anchored_008.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_ascii_anchored_009"
+path = "benches/expressions/expressions_pcre_repeat_ascii_anchored_009.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_ascii_anchored_010"
+path = "benches/expressions/expressions_pcre_repeat_ascii_anchored_010.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_unicode_000"
+path = "benches/expressions/expressions_pcre_repeat_unicode_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_unicode_001"
+path = "benches/expressions/expressions_pcre_repeat_unicode_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_unicode_002"
+path = "benches/expressions/expressions_pcre_repeat_unicode_002.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_unicode_003"
+path = "benches/expressions/expressions_pcre_repeat_unicode_003.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_unicode_004"
+path = "benches/expressions/expressions_pcre_repeat_unicode_004.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_unicode_005"
+path = "benches/expressions/expressions_pcre_repeat_unicode_005.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_unicode_006"
+path = "benches/expressions/expressions_pcre_repeat_unicode_006.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_unicode_007"
+path = "benches/expressions/expressions_pcre_repeat_unicode_007.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_unicode_008"
+path = "benches/expressions/expressions_pcre_repeat_unicode_008.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_unicode_009"
+path = "benches/expressions/expressions_pcre_repeat_unicode_009.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_unicode_010"
+path = "benches/expressions/expressions_pcre_repeat_unicode_010.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_unicode_011"
+path = "benches/expressions/expressions_pcre_repeat_unicode_011.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_unicode_012"
+path = "benches/expressions/expressions_pcre_repeat_unicode_012.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_unicode_013"
+path = "benches/expressions/expressions_pcre_repeat_unicode_013.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_unicode_014"
+path = "benches/expressions/expressions_pcre_repeat_unicode_014.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_unicode_015"
+path = "benches/expressions/expressions_pcre_repeat_unicode_015.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_unicode_016"
+path = "benches/expressions/expressions_pcre_repeat_unicode_016.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_unicode_017"
+path = "benches/expressions/expressions_pcre_repeat_unicode_017.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_unicode_018"
+path = "benches/expressions/expressions_pcre_repeat_unicode_018.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_unicode_019"
+path = "benches/expressions/expressions_pcre_repeat_unicode_019.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_unicode_020"
+path = "benches/expressions/expressions_pcre_repeat_unicode_020.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_unicode_021"
+path = "benches/expressions/expressions_pcre_repeat_unicode_021.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_unicode_022"
+path = "benches/expressions/expressions_pcre_repeat_unicode_022.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_unicode_023"
+path = "benches/expressions/expressions_pcre_repeat_unicode_023.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_unicode_024"
+path = "benches/expressions/expressions_pcre_repeat_unicode_024.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_unicode_025"
+path = "benches/expressions/expressions_pcre_repeat_unicode_025.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_unicode_026"
+path = "benches/expressions/expressions_pcre_repeat_unicode_026.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_unicode_027"
+path = "benches/expressions/expressions_pcre_repeat_unicode_027.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_unicode_028"
+path = "benches/expressions/expressions_pcre_repeat_unicode_028.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_unicode_029"
+path = "benches/expressions/expressions_pcre_repeat_unicode_029.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_unicode_030"
+path = "benches/expressions/expressions_pcre_repeat_unicode_030.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_unicode_031"
+path = "benches/expressions/expressions_pcre_repeat_unicode_031.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_unicode_032"
+path = "benches/expressions/expressions_pcre_repeat_unicode_032.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_unicode_033"
+path = "benches/expressions/expressions_pcre_repeat_unicode_033.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_unicode_034"
+path = "benches/expressions/expressions_pcre_repeat_unicode_034.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_unicode_035"
+path = "benches/expressions/expressions_pcre_repeat_unicode_035.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_unicode_036"
+path = "benches/expressions/expressions_pcre_repeat_unicode_036.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_unicode_037"
+path = "benches/expressions/expressions_pcre_repeat_unicode_037.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_unicode_038"
+path = "benches/expressions/expressions_pcre_repeat_unicode_038.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_unicode_anchored_000"
+path = "benches/expressions/expressions_pcre_repeat_unicode_anchored_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_unicode_anchored_001"
+path = "benches/expressions/expressions_pcre_repeat_unicode_anchored_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_unicode_anchored_002"
+path = "benches/expressions/expressions_pcre_repeat_unicode_anchored_002.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_unicode_anchored_003"
+path = "benches/expressions/expressions_pcre_repeat_unicode_anchored_003.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_unicode_anchored_004"
+path = "benches/expressions/expressions_pcre_repeat_unicode_anchored_004.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_unicode_anchored_005"
+path = "benches/expressions/expressions_pcre_repeat_unicode_anchored_005.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_unicode_anchored_006"
+path = "benches/expressions/expressions_pcre_repeat_unicode_anchored_006.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_unicode_anchored_007"
+path = "benches/expressions/expressions_pcre_repeat_unicode_anchored_007.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_unicode_anchored_008"
+path = "benches/expressions/expressions_pcre_repeat_unicode_anchored_008.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_unicode_anchored_009"
+path = "benches/expressions/expressions_pcre_repeat_unicode_anchored_009.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_unicode_anchored_010"
+path = "benches/expressions/expressions_pcre_repeat_unicode_anchored_010.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_unicode_anchored_011"
+path = "benches/expressions/expressions_pcre_repeat_unicode_anchored_011.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_unicode_anchored_012"
+path = "benches/expressions/expressions_pcre_repeat_unicode_anchored_012.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_unicode_anchored_013"
+path = "benches/expressions/expressions_pcre_repeat_unicode_anchored_013.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_unicode_anchored_014"
+path = "benches/expressions/expressions_pcre_repeat_unicode_anchored_014.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_unicode_anchored_015"
+path = "benches/expressions/expressions_pcre_repeat_unicode_anchored_015.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_unicode_anchored_016"
+path = "benches/expressions/expressions_pcre_repeat_unicode_anchored_016.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_unicode_anchored_017"
+path = "benches/expressions/expressions_pcre_repeat_unicode_anchored_017.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_unicode_anchored_018"
+path = "benches/expressions/expressions_pcre_repeat_unicode_anchored_018.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_unicode_anchored_019"
+path = "benches/expressions/expressions_pcre_repeat_unicode_anchored_019.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_unicode_anchored_020"
+path = "benches/expressions/expressions_pcre_repeat_unicode_anchored_020.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_unicode_anchored_021"
+path = "benches/expressions/expressions_pcre_repeat_unicode_anchored_021.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_unicode_anchored_022"
+path = "benches/expressions/expressions_pcre_repeat_unicode_anchored_022.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_unicode_anchored_023"
+path = "benches/expressions/expressions_pcre_repeat_unicode_anchored_023.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_unicode_anchored_024"
+path = "benches/expressions/expressions_pcre_repeat_unicode_anchored_024.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_unicode_anchored_025"
+path = "benches/expressions/expressions_pcre_repeat_unicode_anchored_025.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_unicode_anchored_026"
+path = "benches/expressions/expressions_pcre_repeat_unicode_anchored_026.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_unicode_anchored_027"
+path = "benches/expressions/expressions_pcre_repeat_unicode_anchored_027.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_unicode_anchored_028"
+path = "benches/expressions/expressions_pcre_repeat_unicode_anchored_028.rs"
+harness = false
+
+[[bench]]
+name = "expressions_pcre_repeat_unicode_anchored_029"
+path = "benches/expressions/expressions_pcre_repeat_unicode_anchored_029.rs"
+harness = false
+
+[[bench]]
+name = "expressions_python_alternation_ascii_000"
+path = "benches/expressions/expressions_python_alternation_ascii_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_python_alternation_ascii_001"
+path = "benches/expressions/expressions_python_alternation_ascii_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_python_alternation_ascii_anchored_000"
+path = "benches/expressions/expressions_python_alternation_ascii_anchored_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_python_alternation_ascii_anchored_001"
+path = "benches/expressions/expressions_python_alternation_ascii_anchored_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_python_alternation_unicode_000"
+path = "benches/expressions/expressions_python_alternation_unicode_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_python_alternation_unicode_001"
+path = "benches/expressions/expressions_python_alternation_unicode_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_python_alternation_unicode_002"
+path = "benches/expressions/expressions_python_alternation_unicode_002.rs"
+harness = false
+
+[[bench]]
+name = "expressions_python_alternation_unicode_003"
+path = "benches/expressions/expressions_python_alternation_unicode_003.rs"
+harness = false
+
+[[bench]]
+name = "expressions_python_alternation_unicode_anchored_000"
+path = "benches/expressions/expressions_python_alternation_unicode_anchored_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_python_alternation_unicode_anchored_001"
+path = "benches/expressions/expressions_python_alternation_unicode_anchored_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_python_alternation_unicode_anchored_002"
+path = "benches/expressions/expressions_python_alternation_unicode_anchored_002.rs"
+harness = false
+
+[[bench]]
+name = "expressions_python_alternation_unicode_anchored_003"
+path = "benches/expressions/expressions_python_alternation_unicode_anchored_003.rs"
+harness = false
+
+[[bench]]
+name = "expressions_python_assertion_ascii_anchored_000"
+path = "benches/expressions/expressions_python_assertion_ascii_anchored_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_python_atomic_000"
+path = "benches/expressions/expressions_python_atomic_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_python_backreference_000"
+path = "benches/expressions/expressions_python_backreference_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_python_capture_ascii_000"
+path = "benches/expressions/expressions_python_capture_ascii_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_python_class_ascii_000"
+path = "benches/expressions/expressions_python_class_ascii_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_python_class_ascii_001"
+path = "benches/expressions/expressions_python_class_ascii_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_python_class_ascii_anchored_000"
+path = "benches/expressions/expressions_python_class_ascii_anchored_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_python_class_unicode_000"
+path = "benches/expressions/expressions_python_class_unicode_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_python_class_unicode_001"
+path = "benches/expressions/expressions_python_class_unicode_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_python_class_unicode_anchored_000"
+path = "benches/expressions/expressions_python_class_unicode_anchored_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_python_conditional_000"
+path = "benches/expressions/expressions_python_conditional_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_python_foreign_syntax_000"
+path = "benches/expressions/expressions_python_foreign_syntax_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_python_foreign_syntax_001"
+path = "benches/expressions/expressions_python_foreign_syntax_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_python_foreign_syntax_002"
+path = "benches/expressions/expressions_python_foreign_syntax_002.rs"
+harness = false
+
+[[bench]]
+name = "expressions_python_literal_ascii_000"
+path = "benches/expressions/expressions_python_literal_ascii_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_python_literal_ascii_001"
+path = "benches/expressions/expressions_python_literal_ascii_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_python_lookahead_000"
+path = "benches/expressions/expressions_python_lookahead_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_python_lookahead_001"
+path = "benches/expressions/expressions_python_lookahead_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_python_lookbehind_000"
+path = "benches/expressions/expressions_python_lookbehind_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_python_lookbehind_001"
+path = "benches/expressions/expressions_python_lookbehind_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_python_lookbehind_002"
+path = "benches/expressions/expressions_python_lookbehind_002.rs"
+harness = false
+
+[[bench]]
+name = "expressions_python_nested_repeat_ascii_000"
+path = "benches/expressions/expressions_python_nested_repeat_ascii_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_python_nested_repeat_ascii_anchored_000"
+path = "benches/expressions/expressions_python_nested_repeat_ascii_anchored_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_python_nested_repeat_unicode_000"
+path = "benches/expressions/expressions_python_nested_repeat_unicode_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_python_nested_repeat_unicode_001"
+path = "benches/expressions/expressions_python_nested_repeat_unicode_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_python_nested_repeat_unicode_002"
+path = "benches/expressions/expressions_python_nested_repeat_unicode_002.rs"
+harness = false
+
+[[bench]]
+name = "expressions_python_nested_repeat_unicode_anchored_000"
+path = "benches/expressions/expressions_python_nested_repeat_unicode_anchored_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_python_nested_repeat_unicode_anchored_001"
+path = "benches/expressions/expressions_python_nested_repeat_unicode_anchored_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_python_nested_repeat_unicode_anchored_002"
+path = "benches/expressions/expressions_python_nested_repeat_unicode_anchored_002.rs"
+harness = false
+
+[[bench]]
+name = "expressions_python_nested_repeat_unicode_anchored_003"
+path = "benches/expressions/expressions_python_nested_repeat_unicode_anchored_003.rs"
+harness = false
+
+[[bench]]
+name = "expressions_python_repeat_ascii_000"
+path = "benches/expressions/expressions_python_repeat_ascii_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_python_repeat_ascii_001"
+path = "benches/expressions/expressions_python_repeat_ascii_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_python_repeat_ascii_002"
+path = "benches/expressions/expressions_python_repeat_ascii_002.rs"
+harness = false
+
+[[bench]]
+name = "expressions_python_repeat_ascii_003"
+path = "benches/expressions/expressions_python_repeat_ascii_003.rs"
+harness = false
+
+[[bench]]
+name = "expressions_python_repeat_ascii_anchored_000"
+path = "benches/expressions/expressions_python_repeat_ascii_anchored_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_python_repeat_ascii_anchored_001"
+path = "benches/expressions/expressions_python_repeat_ascii_anchored_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_python_repeat_ascii_anchored_002"
+path = "benches/expressions/expressions_python_repeat_ascii_anchored_002.rs"
+harness = false
+
+[[bench]]
+name = "expressions_python_repeat_ascii_anchored_003"
+path = "benches/expressions/expressions_python_repeat_ascii_anchored_003.rs"
+harness = false
+
+[[bench]]
+name = "expressions_python_repeat_unicode_000"
+path = "benches/expressions/expressions_python_repeat_unicode_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_python_repeat_unicode_001"
+path = "benches/expressions/expressions_python_repeat_unicode_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_python_repeat_unicode_002"
+path = "benches/expressions/expressions_python_repeat_unicode_002.rs"
+harness = false
+
+[[bench]]
+name = "expressions_python_repeat_unicode_003"
+path = "benches/expressions/expressions_python_repeat_unicode_003.rs"
+harness = false
+
+[[bench]]
+name = "expressions_python_repeat_unicode_004"
+path = "benches/expressions/expressions_python_repeat_unicode_004.rs"
+harness = false
+
+[[bench]]
+name = "expressions_python_repeat_unicode_005"
+path = "benches/expressions/expressions_python_repeat_unicode_005.rs"
+harness = false
+
+[[bench]]
+name = "expressions_python_repeat_unicode_006"
+path = "benches/expressions/expressions_python_repeat_unicode_006.rs"
+harness = false
+
+[[bench]]
+name = "expressions_python_repeat_unicode_007"
+path = "benches/expressions/expressions_python_repeat_unicode_007.rs"
+harness = false
+
+[[bench]]
+name = "expressions_python_repeat_unicode_008"
+path = "benches/expressions/expressions_python_repeat_unicode_008.rs"
+harness = false
+
+[[bench]]
+name = "expressions_python_repeat_unicode_009"
+path = "benches/expressions/expressions_python_repeat_unicode_009.rs"
+harness = false
+
+[[bench]]
+name = "expressions_python_repeat_unicode_010"
+path = "benches/expressions/expressions_python_repeat_unicode_010.rs"
+harness = false
+
+[[bench]]
+name = "expressions_python_repeat_unicode_011"
+path = "benches/expressions/expressions_python_repeat_unicode_011.rs"
+harness = false
+
+[[bench]]
+name = "expressions_python_repeat_unicode_012"
+path = "benches/expressions/expressions_python_repeat_unicode_012.rs"
+harness = false
+
+[[bench]]
+name = "expressions_python_repeat_unicode_013"
+path = "benches/expressions/expressions_python_repeat_unicode_013.rs"
+harness = false
+
+[[bench]]
+name = "expressions_python_repeat_unicode_anchored_000"
+path = "benches/expressions/expressions_python_repeat_unicode_anchored_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_python_repeat_unicode_anchored_001"
+path = "benches/expressions/expressions_python_repeat_unicode_anchored_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_python_repeat_unicode_anchored_002"
+path = "benches/expressions/expressions_python_repeat_unicode_anchored_002.rs"
+harness = false
+
+[[bench]]
+name = "expressions_python_repeat_unicode_anchored_003"
+path = "benches/expressions/expressions_python_repeat_unicode_anchored_003.rs"
+harness = false
+
+[[bench]]
+name = "expressions_python_repeat_unicode_anchored_004"
+path = "benches/expressions/expressions_python_repeat_unicode_anchored_004.rs"
+harness = false
+
+[[bench]]
+name = "expressions_python_repeat_unicode_anchored_005"
+path = "benches/expressions/expressions_python_repeat_unicode_anchored_005.rs"
+harness = false
+
+[[bench]]
+name = "expressions_python_repeat_unicode_anchored_006"
+path = "benches/expressions/expressions_python_repeat_unicode_anchored_006.rs"
+harness = false
+
+[[bench]]
+name = "expressions_python_repeat_unicode_anchored_007"
+path = "benches/expressions/expressions_python_repeat_unicode_anchored_007.rs"
+harness = false
+
+[[bench]]
+name = "expressions_python_repeat_unicode_anchored_008"
+path = "benches/expressions/expressions_python_repeat_unicode_anchored_008.rs"
+harness = false
+
+[[bench]]
+name = "expressions_python_repeat_unicode_anchored_009"
+path = "benches/expressions/expressions_python_repeat_unicode_anchored_009.rs"
+harness = false
+
+[[bench]]
+name = "expressions_rust_alternation_ascii_000"
+path = "benches/expressions/expressions_rust_alternation_ascii_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_rust_alternation_ascii_anchored_000"
+path = "benches/expressions/expressions_rust_alternation_ascii_anchored_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_rust_alternation_ascii_anchored_001"
+path = "benches/expressions/expressions_rust_alternation_ascii_anchored_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_rust_alternation_unicode_000"
+path = "benches/expressions/expressions_rust_alternation_unicode_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_rust_alternation_unicode_001"
+path = "benches/expressions/expressions_rust_alternation_unicode_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_rust_alternation_unicode_002"
+path = "benches/expressions/expressions_rust_alternation_unicode_002.rs"
+harness = false
+
+[[bench]]
+name = "expressions_rust_alternation_unicode_anchored_000"
+path = "benches/expressions/expressions_rust_alternation_unicode_anchored_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_rust_alternation_unicode_anchored_001"
+path = "benches/expressions/expressions_rust_alternation_unicode_anchored_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_rust_alternation_unicode_anchored_002"
+path = "benches/expressions/expressions_rust_alternation_unicode_anchored_002.rs"
+harness = false
+
+[[bench]]
+name = "expressions_rust_alternation_unicode_anchored_003"
+path = "benches/expressions/expressions_rust_alternation_unicode_anchored_003.rs"
+harness = false
+
+[[bench]]
+name = "expressions_rust_alternation_unicode_anchored_004"
+path = "benches/expressions/expressions_rust_alternation_unicode_anchored_004.rs"
+harness = false
+
+[[bench]]
+name = "expressions_rust_assertion_ascii_anchored_000"
+path = "benches/expressions/expressions_rust_assertion_ascii_anchored_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_rust_capture_ascii_000"
+path = "benches/expressions/expressions_rust_capture_ascii_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_rust_capture_ascii_anchored_000"
+path = "benches/expressions/expressions_rust_capture_ascii_anchored_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_rust_class_ascii_000"
+path = "benches/expressions/expressions_rust_class_ascii_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_rust_class_ascii_anchored_000"
+path = "benches/expressions/expressions_rust_class_ascii_anchored_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_rust_class_unicode_000"
+path = "benches/expressions/expressions_rust_class_unicode_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_rust_class_unicode_anchored_000"
+path = "benches/expressions/expressions_rust_class_unicode_anchored_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_rust_foreign_syntax_000"
+path = "benches/expressions/expressions_rust_foreign_syntax_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_rust_literal_ascii_000"
+path = "benches/expressions/expressions_rust_literal_ascii_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_rust_lookahead_000"
+path = "benches/expressions/expressions_rust_lookahead_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_rust_nested_repeat_ascii_000"
+path = "benches/expressions/expressions_rust_nested_repeat_ascii_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_rust_nested_repeat_ascii_anchored_000"
+path = "benches/expressions/expressions_rust_nested_repeat_ascii_anchored_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_rust_nested_repeat_unicode_000"
+path = "benches/expressions/expressions_rust_nested_repeat_unicode_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_rust_nested_repeat_unicode_001"
+path = "benches/expressions/expressions_rust_nested_repeat_unicode_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_rust_nested_repeat_unicode_002"
+path = "benches/expressions/expressions_rust_nested_repeat_unicode_002.rs"
+harness = false
+
+[[bench]]
+name = "expressions_rust_nested_repeat_unicode_anchored_000"
+path = "benches/expressions/expressions_rust_nested_repeat_unicode_anchored_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_rust_nested_repeat_unicode_anchored_001"
+path = "benches/expressions/expressions_rust_nested_repeat_unicode_anchored_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_rust_nested_repeat_unicode_anchored_002"
+path = "benches/expressions/expressions_rust_nested_repeat_unicode_anchored_002.rs"
+harness = false
+
+[[bench]]
+name = "expressions_rust_nested_repeat_unicode_anchored_003"
+path = "benches/expressions/expressions_rust_nested_repeat_unicode_anchored_003.rs"
+harness = false
+
+[[bench]]
+name = "expressions_rust_repeat_ascii_000"
+path = "benches/expressions/expressions_rust_repeat_ascii_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_rust_repeat_ascii_001"
+path = "benches/expressions/expressions_rust_repeat_ascii_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_rust_repeat_ascii_002"
+path = "benches/expressions/expressions_rust_repeat_ascii_002.rs"
+harness = false
+
+[[bench]]
+name = "expressions_rust_repeat_ascii_anchored_000"
+path = "benches/expressions/expressions_rust_repeat_ascii_anchored_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_rust_repeat_ascii_anchored_001"
+path = "benches/expressions/expressions_rust_repeat_ascii_anchored_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_rust_repeat_unicode_000"
+path = "benches/expressions/expressions_rust_repeat_unicode_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_rust_repeat_unicode_001"
+path = "benches/expressions/expressions_rust_repeat_unicode_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_rust_repeat_unicode_002"
+path = "benches/expressions/expressions_rust_repeat_unicode_002.rs"
+harness = false
+
+[[bench]]
+name = "expressions_rust_repeat_unicode_003"
+path = "benches/expressions/expressions_rust_repeat_unicode_003.rs"
+harness = false
+
+[[bench]]
+name = "expressions_rust_repeat_unicode_004"
+path = "benches/expressions/expressions_rust_repeat_unicode_004.rs"
+harness = false
+
+[[bench]]
+name = "expressions_rust_repeat_unicode_005"
+path = "benches/expressions/expressions_rust_repeat_unicode_005.rs"
+harness = false
+
+[[bench]]
+name = "expressions_rust_repeat_unicode_006"
+path = "benches/expressions/expressions_rust_repeat_unicode_006.rs"
+harness = false
+
+[[bench]]
+name = "expressions_rust_repeat_unicode_007"
+path = "benches/expressions/expressions_rust_repeat_unicode_007.rs"
+harness = false
+
+[[bench]]
+name = "expressions_rust_repeat_unicode_008"
+path = "benches/expressions/expressions_rust_repeat_unicode_008.rs"
+harness = false
+
+[[bench]]
+name = "expressions_rust_repeat_unicode_009"
+path = "benches/expressions/expressions_rust_repeat_unicode_009.rs"
+harness = false
+
+[[bench]]
+name = "expressions_rust_repeat_unicode_anchored_000"
+path = "benches/expressions/expressions_rust_repeat_unicode_anchored_000.rs"
+harness = false
+
+[[bench]]
+name = "expressions_rust_repeat_unicode_anchored_001"
+path = "benches/expressions/expressions_rust_repeat_unicode_anchored_001.rs"
+harness = false
+
+[[bench]]
+name = "expressions_rust_repeat_unicode_anchored_002"
+path = "benches/expressions/expressions_rust_repeat_unicode_anchored_002.rs"
+harness = false
+
+[[bench]]
+name = "expressions_rust_repeat_unicode_anchored_003"
+path = "benches/expressions/expressions_rust_repeat_unicode_anchored_003.rs"
+harness = false
+
+[[bench]]
+name = "expressions_rust_repeat_unicode_anchored_004"
+path = "benches/expressions/expressions_rust_repeat_unicode_anchored_004.rs"
+harness = false
+
+[[bench]]
+name = "expressions_rust_repeat_unicode_anchored_005"
+path = "benches/expressions/expressions_rust_repeat_unicode_anchored_005.rs"
+harness = false
+
+[[bench]]
+name = "expressions_rust_repeat_unicode_anchored_006"
+path = "benches/expressions/expressions_rust_repeat_unicode_anchored_006.rs"
+harness = false
+
+[[bench]]
+name = "expressions_rust_repeat_unicode_anchored_007"
+path = "benches/expressions/expressions_rust_repeat_unicode_anchored_007.rs"
+harness = false
+
+[[bench]]
+name = "expressions_rust_repeat_unicode_anchored_008"
+path = "benches/expressions/expressions_rust_repeat_unicode_anchored_008.rs"
+harness = false

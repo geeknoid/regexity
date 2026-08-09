@@ -1,0 +1,18 @@
+[package]
+name = "regexity_baseline_script"
+description = "Workspace harness compiling and testing scripts/baseline.rs."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[[test]]
+name = "baseline"
+path = "baseline.rs"
+
+[dependencies]
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+sha2 = "0.10"
+toml = "0.9"

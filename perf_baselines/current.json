@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "profiles": {},
+  "partial_profiles": {
+    "cb8688a4f026752666acc87c6bd6d59ea06f9b38148e665a3a59acc502648e9f": {
+      "name": "initial-2026-11-26-partial",
+      "manifest_sha256": "2bd858faef677222c79bd1bf4153adbc13aed55914be80bed2f7b3bc1a1a3b6f"
+    }
+  }
+}

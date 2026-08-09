@@ -1,0 +1,5 @@
+# JSON Lines. One record per confirmed persistent Regexity runtime timeout.
+# The retained fixture contains no confirmed timeout records.
+# Add independently confirmed cases with expression, engine, index, strategy,
+# count_backend, regime, and implementation fields.
+# complexity_bound.rs checks every record for family coverage and boundedness.

@@ -1,0 +1,578 @@
+{
+  "schema_version": 9,
+  "metadata": {
+    "timestamp_utc": "2026-11-25T22:54:05.631882163Z",
+    "target_triple": "x86_64-unknown-linux-gnu",
+    "rustc_version": "rustc 1.95.0 (59807616e 2026-04-14) | binary: rustc | commit-hash: 59807616e1fa2540724bfbac14d7976d7e4a3860 | commit-date: 2026-04-14 | host: x86_64-unknown-linux-gnu | release: 1.95.0 | LLVM version: 22.1.2",
+    "host_cpu": "AMD EPYC 7763 64-Core Processor",
+    "profile": "release",
+    "compiler_flags": "-C target-cpu=x86-64-v3",
+    "measured_backends": [
+      "gungraun",
+      "allocations"
+    ],
+    "artifact_root": "/home/mataille/src/geeknoid/regexity/target/metabench/alternation_candidate_attribution"
+  },
+  "entries": [
+    {
+      "identity": "alternation_candidate_attribution/heterogeneous_alternation/branches_16_forced_cps",
+      "results": {
+        "alloc_tracker": {
+          "metrics": {
+            "Allocated bytes": {
+              "value": 0,
+              "display_name": "Allocated bytes",
+              "direction": "lower_is_better"
+            },
+            "Allocations": {
+              "value": 0,
+              "display_name": "Allocs",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795647240222826492-465520-0/allocations/1.json"
+          ]
+        },
+        "gungraun.callgrind": {
+          "metrics": {
+            "Ir": {
+              "value": 9840407,
+              "display_name": "Instr",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795647240222826492-465520-0/gungraun/alternation_candidate_attribution/measurements/__metabench_target_ef22288a62dc32bcc60d68c030035b79/__metabench_gungraun/__metabench_group_291b4294688bab1312261edbbe8a82d6_attribution/__metabench_benchmark_291b4294688bab1312261edbbe8a82d6_attribution.branches_16_forced_cps/summary.json"
+          ]
+        }
+      },
+      "status": "uncompared"
+    },
+    {
+      "identity": "alternation_candidate_attribution/heterogeneous_alternation/branches_16_forced_cps_competitive",
+      "results": {
+        "alloc_tracker": {
+          "metrics": {
+            "Allocated bytes": {
+              "value": 0,
+              "display_name": "Allocated bytes",
+              "direction": "lower_is_better"
+            },
+            "Allocations": {
+              "value": 0,
+              "display_name": "Allocs",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795647240222826492-465520-0/allocations/9.json"
+          ]
+        },
+        "gungraun.callgrind": {
+          "metrics": {
+            "Ir": {
+              "value": 4070713,
+              "display_name": "Instr",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795647240222826492-465520-0/gungraun/alternation_candidate_attribution/measurements/__metabench_target_ef22288a62dc32bcc60d68c030035b79/__metabench_gungraun/__metabench_group_e2c7ca407e4295e7e0e3c5fc4d1a287a_attribution_competitive/__metabench_benchmark_e2c7ca407e4295e7e0e3c5fc4d1a287a_attribution_competitive.branches_16_forced_cps_competitive/summary.json"
+          ]
+        }
+      },
+      "status": "uncompared"
+    },
+    {
+      "identity": "alternation_candidate_attribution/heterogeneous_alternation/branches_16_selected",
+      "results": {
+        "alloc_tracker": {
+          "metrics": {
+            "Allocated bytes": {
+              "value": 0,
+              "display_name": "Allocated bytes",
+              "direction": "lower_is_better"
+            },
+            "Allocations": {
+              "value": 0,
+              "display_name": "Allocs",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795647240222826492-465520-0/allocations/0.json"
+          ]
+        },
+        "gungraun.callgrind": {
+          "metrics": {
+            "Ir": {
+              "value": 1452799,
+              "display_name": "Instr",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795647240222826492-465520-0/gungraun/alternation_candidate_attribution/measurements/__metabench_target_ef22288a62dc32bcc60d68c030035b79/__metabench_gungraun/__metabench_group_291b4294688bab1312261edbbe8a82d6_attribution/__metabench_benchmark_291b4294688bab1312261edbbe8a82d6_attribution.branches_16_selected/summary.json"
+          ]
+        }
+      },
+      "status": "uncompared"
+    },
+    {
+      "identity": "alternation_candidate_attribution/heterogeneous_alternation/branches_16_selected_competitive",
+      "results": {
+        "alloc_tracker": {
+          "metrics": {
+            "Allocated bytes": {
+              "value": 0,
+              "display_name": "Allocated bytes",
+              "direction": "lower_is_better"
+            },
+            "Allocations": {
+              "value": 0,
+              "display_name": "Allocs",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795647240222826492-465520-0/allocations/8.json"
+          ]
+        },
+        "gungraun.callgrind": {
+          "metrics": {
+            "Ir": {
+              "value": 4070713,
+              "display_name": "Instr",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795647240222826492-465520-0/gungraun/alternation_candidate_attribution/measurements/__metabench_target_ef22288a62dc32bcc60d68c030035b79/__metabench_gungraun/__metabench_group_e2c7ca407e4295e7e0e3c5fc4d1a287a_attribution_competitive/__metabench_benchmark_e2c7ca407e4295e7e0e3c5fc4d1a287a_attribution_competitive.branches_16_selected_competitive/summary.json"
+          ]
+        }
+      },
+      "status": "uncompared"
+    },
+    {
+      "identity": "alternation_candidate_attribution/heterogeneous_alternation/branches_32_forced_cps",
+      "results": {
+        "alloc_tracker": {
+          "metrics": {
+            "Allocated bytes": {
+              "value": 0,
+              "display_name": "Allocated bytes",
+              "direction": "lower_is_better"
+            },
+            "Allocations": {
+              "value": 0,
+              "display_name": "Allocs",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795647240222826492-465520-0/allocations/3.json"
+          ]
+        },
+        "gungraun.callgrind": {
+          "metrics": {
+            "Ir": {
+              "value": 10103223,
+              "display_name": "Instr",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795647240222826492-465520-0/gungraun/alternation_candidate_attribution/measurements/__metabench_target_ef22288a62dc32bcc60d68c030035b79/__metabench_gungraun/__metabench_group_291b4294688bab1312261edbbe8a82d6_attribution/__metabench_benchmark_291b4294688bab1312261edbbe8a82d6_attribution.branches_32_forced_cps/summary.json"
+          ]
+        }
+      },
+      "status": "uncompared"
+    },
+    {
+      "identity": "alternation_candidate_attribution/heterogeneous_alternation/branches_32_forced_cps_competitive",
+      "results": {
+        "alloc_tracker": {
+          "metrics": {
+            "Allocated bytes": {
+              "value": 0,
+              "display_name": "Allocated bytes",
+              "direction": "lower_is_better"
+            },
+            "Allocations": {
+              "value": 0,
+              "display_name": "Allocs",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795647240222826492-465520-0/allocations/11.json"
+          ]
+        },
+        "gungraun.callgrind": {
+          "metrics": {
+            "Ir": {
+              "value": 4070713,
+              "display_name": "Instr",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795647240222826492-465520-0/gungraun/alternation_candidate_attribution/measurements/__metabench_target_ef22288a62dc32bcc60d68c030035b79/__metabench_gungraun/__metabench_group_e2c7ca407e4295e7e0e3c5fc4d1a287a_attribution_competitive/__metabench_benchmark_e2c7ca407e4295e7e0e3c5fc4d1a287a_attribution_competitive.branches_32_forced_cps_competitive/summary.json"
+          ]
+        }
+      },
+      "status": "uncompared"
+    },
+    {
+      "identity": "alternation_candidate_attribution/heterogeneous_alternation/branches_32_selected",
+      "results": {
+        "alloc_tracker": {
+          "metrics": {
+            "Allocated bytes": {
+              "value": 0,
+              "display_name": "Allocated bytes",
+              "direction": "lower_is_better"
+            },
+            "Allocations": {
+              "value": 0,
+              "display_name": "Allocs",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795647240222826492-465520-0/allocations/2.json"
+          ]
+        },
+        "gungraun.callgrind": {
+          "metrics": {
+            "Ir": {
+              "value": 1454378,
+              "display_name": "Instr",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795647240222826492-465520-0/gungraun/alternation_candidate_attribution/measurements/__metabench_target_ef22288a62dc32bcc60d68c030035b79/__metabench_gungraun/__metabench_group_291b4294688bab1312261edbbe8a82d6_attribution/__metabench_benchmark_291b4294688bab1312261edbbe8a82d6_attribution.branches_32_selected/summary.json"
+          ]
+        }
+      },
+      "status": "uncompared"
+    },
+    {
+      "identity": "alternation_candidate_attribution/heterogeneous_alternation/branches_32_selected_competitive",
+      "results": {
+        "alloc_tracker": {
+          "metrics": {
+            "Allocated bytes": {
+              "value": 0,
+              "display_name": "Allocated bytes",
+              "direction": "lower_is_better"
+            },
+            "Allocations": {
+              "value": 0,
+              "display_name": "Allocs",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795647240222826492-465520-0/allocations/10.json"
+          ]
+        },
+        "gungraun.callgrind": {
+          "metrics": {
+            "Ir": {
+              "value": 4070713,
+              "display_name": "Instr",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795647240222826492-465520-0/gungraun/alternation_candidate_attribution/measurements/__metabench_target_ef22288a62dc32bcc60d68c030035b79/__metabench_gungraun/__metabench_group_e2c7ca407e4295e7e0e3c5fc4d1a287a_attribution_competitive/__metabench_benchmark_e2c7ca407e4295e7e0e3c5fc4d1a287a_attribution_competitive.branches_32_selected_competitive/summary.json"
+          ]
+        }
+      },
+      "status": "uncompared"
+    },
+    {
+      "identity": "alternation_candidate_attribution/heterogeneous_alternation/branches_64_forced_cps",
+      "results": {
+        "alloc_tracker": {
+          "metrics": {
+            "Allocated bytes": {
+              "value": 0,
+              "display_name": "Allocated bytes",
+              "direction": "lower_is_better"
+            },
+            "Allocations": {
+              "value": 0,
+              "display_name": "Allocs",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795647240222826492-465520-0/allocations/5.json"
+          ]
+        },
+        "gungraun.callgrind": {
+          "metrics": {
+            "Ir": {
+              "value": 23678711,
+              "display_name": "Instr",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795647240222826492-465520-0/gungraun/alternation_candidate_attribution/measurements/__metabench_target_ef22288a62dc32bcc60d68c030035b79/__metabench_gungraun/__metabench_group_291b4294688bab1312261edbbe8a82d6_attribution/__metabench_benchmark_291b4294688bab1312261edbbe8a82d6_attribution.branches_64_forced_cps/summary.json"
+          ]
+        }
+      },
+      "status": "uncompared"
+    },
+    {
+      "identity": "alternation_candidate_attribution/heterogeneous_alternation/branches_64_forced_cps_competitive",
+      "results": {
+        "alloc_tracker": {
+          "metrics": {
+            "Allocated bytes": {
+              "value": 0,
+              "display_name": "Allocated bytes",
+              "direction": "lower_is_better"
+            },
+            "Allocations": {
+              "value": 0,
+              "display_name": "Allocs",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795647240222826492-465520-0/allocations/13.json"
+          ]
+        },
+        "gungraun.callgrind": {
+          "metrics": {
+            "Ir": {
+              "value": 4070713,
+              "display_name": "Instr",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795647240222826492-465520-0/gungraun/alternation_candidate_attribution/measurements/__metabench_target_ef22288a62dc32bcc60d68c030035b79/__metabench_gungraun/__metabench_group_e2c7ca407e4295e7e0e3c5fc4d1a287a_attribution_competitive/__metabench_benchmark_e2c7ca407e4295e7e0e3c5fc4d1a287a_attribution_competitive.branches_64_forced_cps_competitive/summary.json"
+          ]
+        }
+      },
+      "status": "uncompared"
+    },
+    {
+      "identity": "alternation_candidate_attribution/heterogeneous_alternation/branches_64_selected",
+      "results": {
+        "alloc_tracker": {
+          "metrics": {
+            "Allocated bytes": {
+              "value": 0,
+              "display_name": "Allocated bytes",
+              "direction": "lower_is_better"
+            },
+            "Allocations": {
+              "value": 0,
+              "display_name": "Allocs",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795647240222826492-465520-0/allocations/4.json"
+          ]
+        },
+        "gungraun.callgrind": {
+          "metrics": {
+            "Ir": {
+              "value": 1454967,
+              "display_name": "Instr",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795647240222826492-465520-0/gungraun/alternation_candidate_attribution/measurements/__metabench_target_ef22288a62dc32bcc60d68c030035b79/__metabench_gungraun/__metabench_group_291b4294688bab1312261edbbe8a82d6_attribution/__metabench_benchmark_291b4294688bab1312261edbbe8a82d6_attribution.branches_64_selected/summary.json"
+          ]
+        }
+      },
+      "status": "uncompared"
+    },
+    {
+      "identity": "alternation_candidate_attribution/heterogeneous_alternation/branches_64_selected_competitive",
+      "results": {
+        "alloc_tracker": {
+          "metrics": {
+            "Allocated bytes": {
+              "value": 0,
+              "display_name": "Allocated bytes",
+              "direction": "lower_is_better"
+            },
+            "Allocations": {
+              "value": 0,
+              "display_name": "Allocs",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795647240222826492-465520-0/allocations/12.json"
+          ]
+        },
+        "gungraun.callgrind": {
+          "metrics": {
+            "Ir": {
+              "value": 4070713,
+              "display_name": "Instr",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795647240222826492-465520-0/gungraun/alternation_candidate_attribution/measurements/__metabench_target_ef22288a62dc32bcc60d68c030035b79/__metabench_gungraun/__metabench_group_e2c7ca407e4295e7e0e3c5fc4d1a287a_attribution_competitive/__metabench_benchmark_e2c7ca407e4295e7e0e3c5fc4d1a287a_attribution_competitive.branches_64_selected_competitive/summary.json"
+          ]
+        }
+      },
+      "status": "uncompared"
+    },
+    {
+      "identity": "alternation_candidate_attribution/heterogeneous_alternation/branches_96_forced_cps",
+      "results": {
+        "alloc_tracker": {
+          "metrics": {
+            "Allocated bytes": {
+              "value": 0,
+              "display_name": "Allocated bytes",
+              "direction": "lower_is_better"
+            },
+            "Allocations": {
+              "value": 0,
+              "display_name": "Allocs",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795647240222826492-465520-0/allocations/7.json"
+          ]
+        },
+        "gungraun.callgrind": {
+          "metrics": {
+            "Ir": {
+              "value": 23072183,
+              "display_name": "Instr",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795647240222826492-465520-0/gungraun/alternation_candidate_attribution/measurements/__metabench_target_ef22288a62dc32bcc60d68c030035b79/__metabench_gungraun/__metabench_group_291b4294688bab1312261edbbe8a82d6_attribution/__metabench_benchmark_291b4294688bab1312261edbbe8a82d6_attribution.branches_96_forced_cps/summary.json"
+          ]
+        }
+      },
+      "status": "uncompared"
+    },
+    {
+      "identity": "alternation_candidate_attribution/heterogeneous_alternation/branches_96_forced_cps_competitive",
+      "results": {
+        "alloc_tracker": {
+          "metrics": {
+            "Allocated bytes": {
+              "value": 0,
+              "display_name": "Allocated bytes",
+              "direction": "lower_is_better"
+            },
+            "Allocations": {
+              "value": 0,
+              "display_name": "Allocs",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795647240222826492-465520-0/allocations/15.json"
+          ]
+        },
+        "gungraun.callgrind": {
+          "metrics": {
+            "Ir": {
+              "value": 4070713,
+              "display_name": "Instr",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795647240222826492-465520-0/gungraun/alternation_candidate_attribution/measurements/__metabench_target_ef22288a62dc32bcc60d68c030035b79/__metabench_gungraun/__metabench_group_e2c7ca407e4295e7e0e3c5fc4d1a287a_attribution_competitive/__metabench_benchmark_e2c7ca407e4295e7e0e3c5fc4d1a287a_attribution_competitive.branches_96_forced_cps_competitive/summary.json"
+          ]
+        }
+      },
+      "status": "uncompared"
+    },
+    {
+      "identity": "alternation_candidate_attribution/heterogeneous_alternation/branches_96_selected",
+      "results": {
+        "alloc_tracker": {
+          "metrics": {
+            "Allocated bytes": {
+              "value": 0,
+              "display_name": "Allocated bytes",
+              "direction": "lower_is_better"
+            },
+            "Allocations": {
+              "value": 0,
+              "display_name": "Allocs",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795647240222826492-465520-0/allocations/6.json"
+          ]
+        },
+        "gungraun.callgrind": {
+          "metrics": {
+            "Ir": {
+              "value": 1456487,
+              "display_name": "Instr",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795647240222826492-465520-0/gungraun/alternation_candidate_attribution/measurements/__metabench_target_ef22288a62dc32bcc60d68c030035b79/__metabench_gungraun/__metabench_group_291b4294688bab1312261edbbe8a82d6_attribution/__metabench_benchmark_291b4294688bab1312261edbbe8a82d6_attribution.branches_96_selected/summary.json"
+          ]
+        }
+      },
+      "status": "uncompared"
+    },
+    {
+      "identity": "alternation_candidate_attribution/heterogeneous_alternation/branches_96_selected_competitive",
+      "results": {
+        "alloc_tracker": {
+          "metrics": {
+            "Allocated bytes": {
+              "value": 0,
+              "display_name": "Allocated bytes",
+              "direction": "lower_is_better"
+            },
+            "Allocations": {
+              "value": 0,
+              "display_name": "Allocs",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795647240222826492-465520-0/allocations/14.json"
+          ]
+        },
+        "gungraun.callgrind": {
+          "metrics": {
+            "Ir": {
+              "value": 4070713,
+              "display_name": "Instr",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795647240222826492-465520-0/gungraun/alternation_candidate_attribution/measurements/__metabench_target_ef22288a62dc32bcc60d68c030035b79/__metabench_gungraun/__metabench_group_e2c7ca407e4295e7e0e3c5fc4d1a287a_attribution_competitive/__metabench_benchmark_e2c7ca407e4295e7e0e3c5fc4d1a287a_attribution_competitive.branches_96_selected_competitive/summary.json"
+          ]
+        }
+      },
+      "status": "uncompared"
+    }
+  ]
+}

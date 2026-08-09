@@ -1,0 +1,44 @@
+[package]
+name = "regexity_macros"
+description = "Proc-macro wrapper that generates dedicated regex matchers at compile time."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+documentation = "https://docs.rs/regexity_macros"
+rust-version.workspace = true
+readme = "README.md"
+keywords = ["regex", "regular-expression", "codegen", "compile-time", "no-std"]
+categories = ["text-processing", "development-tools"]
+include = ["/src/**", "/README.md", "/LICENSE"]
+
+[lib]
+proc-macro = true
+
+[dependencies]
+proc-macro2 = { workspace = true }
+quote = { workspace = true }
+syn = { workspace = true }
+regexity_macros_impl = { workspace = true }
+
+[features]
+# Pass-throughs to `regexity_macros_impl`; see that crate for what each resolves.
+# None is a default, matching `regexity`: the property backends are opt-in.
+default = []
+unicode-bool = ["regexity_macros_impl/unicode-bool"]
+unicode-script = ["regexity_macros_impl/unicode-script"]
+unicode-age = ["regexity_macros_impl/unicode-age"]
+unicode-properties = ["unicode-bool", "unicode-script", "unicode-age"]
+
+[dev-dependencies]
+# Enables runnable doctests for the `regex!` / `regex_set!` macros (a dev-only,
+# dev-dependency cycle that Cargo permits).
+regexity = { workspace = true, features = ["std", "macros", "unicode-properties"] }
+# The UI suite in `tests/ui/`: the only place a `compile_error!` this crate emits
+# is compiled as one, with its span rendered by `rustc` into a committed
+# `.stderr`. Unit tests can only see the token stream, which is exactly where a
+# lost span is invisible.
+trybuild = { workspace = true }
+
+[lints]
+workspace = true

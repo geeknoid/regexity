@@ -1,0 +1,16 @@
+target/
+/.idea
+
+# Benchmark reports are generated locally; workload inputs stay tracked.
+/crates/regexity/benches/*.tsv
+
+# Approved snapshots stay tracked; candidate runs and the manager lock do not.
+/perf_baselines/runs/
+/perf_baselines/.lock
+/perf_baselines/*.tmp-*
+/perf_baselines/snapshots/.*
+
+# `dotnet run` builds the fuzz oracle in place; only its sources are checked in.
+bin/
+obj/
+__pycache__/

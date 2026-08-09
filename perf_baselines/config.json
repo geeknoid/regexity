@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "package": "regexity",
+  "features": ["codegen"],
+  "engines": ["gungraun"],
+  "timeout": "4h",
+  "instruction_threshold_percent": 1.0,
+  "allocation_threshold_percent": 0.0,
+  "excluded_targets": {
+    "batch_economics": "Source generator and diagnostic reporter; its emitted benchmark programs are separate executables.",
+    "command_profile": "Adapter for an externally supplied command, not an independent benchmark workload.",
+    "expressions_rust_lookahead_000": "Compilation inventory only: no accepted implementation and no runtime benchmark cases."
+  }
+}

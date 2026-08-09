@@ -1,0 +1,22 @@
+---
+source: crates/regexity_macros_impl/tests/parse_errors.rs
+expression: "errors_in(Dialect::Pcre,\n&[\"(?<a>x)(?<a>y)\", \"(?'a'x)(?'a'y)\", \"(?P<a>x)(?P<a>y)\", \"(?<a>x)|(?<a>y)\",\n\"(?<a>x)(?P<a>y)\", \"(?<a>(?<a>y))\", \"(?<a>x)(?<b>y)(?<a>z)\",\n\"(?<a>x)(?<a>y)(?<a>z)\", \"(?<a>x)(?<a>y)(?<b>z)(?<b>w)\",])"
+---
+"(?<a>x)(?<a>y)"
+  => parse error at 7: capture group name `a` is declared more than once; it is already group 1
+"(?'a'x)(?'a'y)"
+  => parse error at 7: capture group name `a` is declared more than once; it is already group 1
+"(?P<a>x)(?P<a>y)"
+  => parse error at 8: capture group name `a` is declared more than once; it is already group 1
+"(?<a>x)|(?<a>y)"
+  => parse error at 8: capture group name `a` is declared more than once; it is already group 1
+"(?<a>x)(?P<a>y)"
+  => parse error at 7: capture group name `a` is declared more than once; it is already group 1
+"(?<a>(?<a>y))"
+  => parse error at 5: capture group name `a` is declared more than once; it is already group 1
+"(?<a>x)(?<b>y)(?<a>z)"
+  => parse error at 14: capture group name `a` is declared more than once; it is already group 1
+"(?<a>x)(?<a>y)(?<a>z)"
+  => parse error at 7: capture group name `a` is declared more than once; it is already group 1
+"(?<a>x)(?<a>y)(?<b>z)(?<b>w)"
+  => parse error at 7: capture group name `a` is declared more than once; it is already group 1

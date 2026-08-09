@@ -1,0 +1,1383 @@
+{
+  "schema_version": 9,
+  "metadata": {
+    "timestamp_utc": "2026-11-25T23:19:30.373187383Z",
+    "target_triple": "x86_64-unknown-linux-gnu",
+    "rustc_version": "rustc 1.95.0 (59807616e 2026-04-14) | binary: rustc | commit-hash: 59807616e1fa2540724bfbac14d7976d7e4a3860 | commit-date: 2026-04-14 | host: x86_64-unknown-linux-gnu | release: 1.95.0 | LLVM version: 22.1.2",
+    "host_cpu": "AMD EPYC 7763 64-Core Processor",
+    "profile": "release",
+    "compiler_flags": "-C target-cpu=x86-64-v3",
+    "measured_backends": [
+      "gungraun",
+      "allocations"
+    ],
+    "artifact_root": "/home/mataille/src/geeknoid/regexity/target/metabench/expressions_dotnet_assertion_unicode_anchored_000"
+  },
+  "entries": [
+    {
+      "identity": "expressions_dotnet_assertion_unicode_anchored_000/count_dotnet_b_b_367c0f6c02db4a8b/a_run_256",
+      "results": {
+        "alloc_tracker": {
+          "metrics": {
+            "Allocated bytes": {
+              "value": 0,
+              "display_name": "Allocated bytes",
+              "direction": "lower_is_better"
+            },
+            "Allocations": {
+              "value": 0,
+              "display_name": "Allocs",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/allocations/4.json"
+          ]
+        },
+        "gungraun.callgrind": {
+          "metrics": {
+            "Ir": {
+              "value": 396,
+              "display_name": "Instr",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/gungraun/expressions_dotnet_assertion_unicode_anchored_000/measurements/__metabench_target_9da4d7af1c5f8bf4a0839604da83dfba/__metabench_gungraun/__metabench_group_64780071f54524b7880c40cb7ad62c80_expressions/__metabench_benchmark_8108fa873746b61b647f05493c6dfd94_native_367c0f6c02db4a8b.a_run_256/summary.json"
+          ]
+        }
+      },
+      "status": "uncompared"
+    },
+    {
+      "identity": "expressions_dotnet_assertion_unicode_anchored_000/count_dotnet_b_b_367c0f6c02db4a8b/a_run_4096",
+      "results": {
+        "alloc_tracker": {
+          "metrics": {
+            "Allocated bytes": {
+              "value": 0,
+              "display_name": "Allocated bytes",
+              "direction": "lower_is_better"
+            },
+            "Allocations": {
+              "value": 0,
+              "display_name": "Allocs",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/allocations/5.json"
+          ]
+        },
+        "gungraun.callgrind": {
+          "metrics": {
+            "Ir": {
+              "value": 1596,
+              "display_name": "Instr",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/gungraun/expressions_dotnet_assertion_unicode_anchored_000/measurements/__metabench_target_9da4d7af1c5f8bf4a0839604da83dfba/__metabench_gungraun/__metabench_group_64780071f54524b7880c40cb7ad62c80_expressions/__metabench_benchmark_8108fa873746b61b647f05493c6dfd94_native_367c0f6c02db4a8b.a_run_4096/summary.json"
+          ]
+        }
+      },
+      "status": "uncompared"
+    },
+    {
+      "identity": "expressions_dotnet_assertion_unicode_anchored_000/count_dotnet_b_b_367c0f6c02db4a8b/a_run_65536",
+      "results": {
+        "alloc_tracker": {
+          "metrics": {
+            "Allocated bytes": {
+              "value": 0,
+              "display_name": "Allocated bytes",
+              "direction": "lower_is_better"
+            },
+            "Allocations": {
+              "value": 0,
+              "display_name": "Allocs",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/allocations/6.json"
+          ]
+        },
+        "gungraun.callgrind": {
+          "metrics": {
+            "Ir": {
+              "value": 20796,
+              "display_name": "Instr",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/gungraun/expressions_dotnet_assertion_unicode_anchored_000/measurements/__metabench_target_9da4d7af1c5f8bf4a0839604da83dfba/__metabench_gungraun/__metabench_group_64780071f54524b7880c40cb7ad62c80_expressions/__metabench_benchmark_8108fa873746b61b647f05493c6dfd94_native_367c0f6c02db4a8b.a_run_65536/summary.json"
+          ]
+        }
+      },
+      "status": "uncompared"
+    },
+    {
+      "identity": "expressions_dotnet_assertion_unicode_anchored_000/count_dotnet_b_b_367c0f6c02db4a8b/alternating",
+      "results": {
+        "alloc_tracker": {
+          "metrics": {
+            "Allocated bytes": {
+              "value": 0,
+              "display_name": "Allocated bytes",
+              "direction": "lower_is_better"
+            },
+            "Allocations": {
+              "value": 0,
+              "display_name": "Allocs",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/allocations/10.json"
+          ]
+        },
+        "gungraun.callgrind": {
+          "metrics": {
+            "Ir": {
+              "value": 9276,
+              "display_name": "Instr",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/gungraun/expressions_dotnet_assertion_unicode_anchored_000/measurements/__metabench_target_9da4d7af1c5f8bf4a0839604da83dfba/__metabench_gungraun/__metabench_group_64780071f54524b7880c40cb7ad62c80_expressions/__metabench_benchmark_8108fa873746b61b647f05493c6dfd94_native_367c0f6c02db4a8b.alternating/summary.json"
+          ]
+        }
+      },
+      "status": "uncompared"
+    },
+    {
+      "identity": "expressions_dotnet_assertion_unicode_anchored_000/count_dotnet_b_b_367c0f6c02db4a8b/ascii_prose",
+      "results": {
+        "alloc_tracker": {
+          "metrics": {
+            "Allocated bytes": {
+              "value": 0,
+              "display_name": "Allocated bytes",
+              "direction": "lower_is_better"
+            },
+            "Allocations": {
+              "value": 0,
+              "display_name": "Allocs",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/allocations/2.json"
+          ]
+        },
+        "gungraun.callgrind": {
+          "metrics": {
+            "Ir": {
+              "value": 6316,
+              "display_name": "Instr",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/gungraun/expressions_dotnet_assertion_unicode_anchored_000/measurements/__metabench_target_9da4d7af1c5f8bf4a0839604da83dfba/__metabench_gungraun/__metabench_group_64780071f54524b7880c40cb7ad62c80_expressions/__metabench_benchmark_8108fa873746b61b647f05493c6dfd94_native_367c0f6c02db4a8b.ascii_prose/summary.json"
+          ]
+        }
+      },
+      "status": "uncompared"
+    },
+    {
+      "identity": "expressions_dotnet_assertion_unicode_anchored_000/count_dotnet_b_b_367c0f6c02db4a8b/empty",
+      "results": {
+        "alloc_tracker": {
+          "metrics": {
+            "Allocated bytes": {
+              "value": 0,
+              "display_name": "Allocated bytes",
+              "direction": "lower_is_better"
+            },
+            "Allocations": {
+              "value": 0,
+              "display_name": "Allocs",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/allocations/0.json"
+          ]
+        },
+        "gungraun.callgrind": {
+          "metrics": {
+            "Ir": {
+              "value": 263,
+              "display_name": "Instr",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/gungraun/expressions_dotnet_assertion_unicode_anchored_000/measurements/__metabench_target_9da4d7af1c5f8bf4a0839604da83dfba/__metabench_gungraun/__metabench_group_64780071f54524b7880c40cb7ad62c80_expressions/__metabench_benchmark_8108fa873746b61b647f05493c6dfd94_native_367c0f6c02db4a8b.empty/summary.json"
+          ]
+        }
+      },
+      "status": "uncompared"
+    },
+    {
+      "identity": "expressions_dotnet_assertion_unicode_anchored_000/count_dotnet_b_b_367c0f6c02db4a8b/literal_dense",
+      "results": {
+        "alloc_tracker": {
+          "metrics": {
+            "Allocated bytes": {
+              "value": 0,
+              "display_name": "Allocated bytes",
+              "direction": "lower_is_better"
+            },
+            "Allocations": {
+              "value": 0,
+              "display_name": "Allocs",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/allocations/12.json"
+          ]
+        },
+        "gungraun.callgrind": {
+          "metrics": {
+            "Ir": {
+              "value": 2876,
+              "display_name": "Instr",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/gungraun/expressions_dotnet_assertion_unicode_anchored_000/measurements/__metabench_target_9da4d7af1c5f8bf4a0839604da83dfba/__metabench_gungraun/__metabench_group_64780071f54524b7880c40cb7ad62c80_expressions/__metabench_benchmark_8108fa873746b61b647f05493c6dfd94_native_367c0f6c02db4a8b.literal_dense/summary.json"
+          ]
+        }
+      },
+      "status": "uncompared"
+    },
+    {
+      "identity": "expressions_dotnet_assertion_unicode_anchored_000/count_dotnet_b_b_367c0f6c02db4a8b/literal_sparse",
+      "results": {
+        "alloc_tracker": {
+          "metrics": {
+            "Allocated bytes": {
+              "value": 0,
+              "display_name": "Allocated bytes",
+              "direction": "lower_is_better"
+            },
+            "Allocations": {
+              "value": 0,
+              "display_name": "Allocs",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/allocations/11.json"
+          ]
+        },
+        "gungraun.callgrind": {
+          "metrics": {
+            "Ir": {
+              "value": 2876,
+              "display_name": "Instr",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/gungraun/expressions_dotnet_assertion_unicode_anchored_000/measurements/__metabench_target_9da4d7af1c5f8bf4a0839604da83dfba/__metabench_gungraun/__metabench_group_64780071f54524b7880c40cb7ad62c80_expressions/__metabench_benchmark_8108fa873746b61b647f05493c6dfd94_native_367c0f6c02db4a8b.literal_sparse/summary.json"
+          ]
+        }
+      },
+      "status": "uncompared"
+    },
+    {
+      "identity": "expressions_dotnet_assertion_unicode_anchored_000/count_dotnet_b_b_367c0f6c02db4a8b/newline_run",
+      "results": {
+        "alloc_tracker": {
+          "metrics": {
+            "Allocated bytes": {
+              "value": 0,
+              "display_name": "Allocated bytes",
+              "direction": "lower_is_better"
+            },
+            "Allocations": {
+              "value": 0,
+              "display_name": "Allocs",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/allocations/9.json"
+          ]
+        },
+        "gungraun.callgrind": {
+          "metrics": {
+            "Ir": {
+              "value": 2876,
+              "display_name": "Instr",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/gungraun/expressions_dotnet_assertion_unicode_anchored_000/measurements/__metabench_target_9da4d7af1c5f8bf4a0839604da83dfba/__metabench_gungraun/__metabench_group_64780071f54524b7880c40cb7ad62c80_expressions/__metabench_benchmark_8108fa873746b61b647f05493c6dfd94_native_367c0f6c02db4a8b.newline_run/summary.json"
+          ]
+        }
+      },
+      "status": "uncompared"
+    },
+    {
+      "identity": "expressions_dotnet_assertion_unicode_anchored_000/count_dotnet_b_b_367c0f6c02db4a8b/pattern_text",
+      "results": {
+        "alloc_tracker": {
+          "metrics": {
+            "Allocated bytes": {
+              "value": 0,
+              "display_name": "Allocated bytes",
+              "direction": "lower_is_better"
+            },
+            "Allocations": {
+              "value": 0,
+              "display_name": "Allocs",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/allocations/1.json"
+          ]
+        },
+        "gungraun.callgrind": {
+          "metrics": {
+            "Ir": {
+              "value": 787,
+              "display_name": "Instr",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/gungraun/expressions_dotnet_assertion_unicode_anchored_000/measurements/__metabench_target_9da4d7af1c5f8bf4a0839604da83dfba/__metabench_gungraun/__metabench_group_64780071f54524b7880c40cb7ad62c80_expressions/__metabench_benchmark_8108fa873746b61b647f05493c6dfd94_native_367c0f6c02db4a8b.pattern_text/summary.json"
+          ]
+        }
+      },
+      "status": "uncompared"
+    },
+    {
+      "identity": "expressions_dotnet_assertion_unicode_anchored_000/count_dotnet_b_b_367c0f6c02db4a8b/space_run",
+      "results": {
+        "alloc_tracker": {
+          "metrics": {
+            "Allocated bytes": {
+              "value": 0,
+              "display_name": "Allocated bytes",
+              "direction": "lower_is_better"
+            },
+            "Allocations": {
+              "value": 0,
+              "display_name": "Allocs",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/allocations/8.json"
+          ]
+        },
+        "gungraun.callgrind": {
+          "metrics": {
+            "Ir": {
+              "value": 2876,
+              "display_name": "Instr",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/gungraun/expressions_dotnet_assertion_unicode_anchored_000/measurements/__metabench_target_9da4d7af1c5f8bf4a0839604da83dfba/__metabench_gungraun/__metabench_group_64780071f54524b7880c40cb7ad62c80_expressions/__metabench_benchmark_8108fa873746b61b647f05493c6dfd94_native_367c0f6c02db4a8b.space_run/summary.json"
+          ]
+        }
+      },
+      "status": "uncompared"
+    },
+    {
+      "identity": "expressions_dotnet_assertion_unicode_anchored_000/count_dotnet_b_b_367c0f6c02db4a8b/unicode_prose",
+      "results": {
+        "alloc_tracker": {
+          "metrics": {
+            "Allocated bytes": {
+              "value": 0,
+              "display_name": "Allocated bytes",
+              "direction": "lower_is_better"
+            },
+            "Allocations": {
+              "value": 0,
+              "display_name": "Allocs",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/allocations/3.json"
+          ]
+        },
+        "gungraun.callgrind": {
+          "metrics": {
+            "Ir": {
+              "value": 6396,
+              "display_name": "Instr",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/gungraun/expressions_dotnet_assertion_unicode_anchored_000/measurements/__metabench_target_9da4d7af1c5f8bf4a0839604da83dfba/__metabench_gungraun/__metabench_group_64780071f54524b7880c40cb7ad62c80_expressions/__metabench_benchmark_8108fa873746b61b647f05493c6dfd94_native_367c0f6c02db4a8b.unicode_prose/summary.json"
+          ]
+        }
+      },
+      "status": "uncompared"
+    },
+    {
+      "identity": "expressions_dotnet_assertion_unicode_anchored_000/count_dotnet_b_b_367c0f6c02db4a8b/zero_run",
+      "results": {
+        "alloc_tracker": {
+          "metrics": {
+            "Allocated bytes": {
+              "value": 0,
+              "display_name": "Allocated bytes",
+              "direction": "lower_is_better"
+            },
+            "Allocations": {
+              "value": 0,
+              "display_name": "Allocs",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/allocations/7.json"
+          ]
+        },
+        "gungraun.callgrind": {
+          "metrics": {
+            "Ir": {
+              "value": 2876,
+              "display_name": "Instr",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/gungraun/expressions_dotnet_assertion_unicode_anchored_000/measurements/__metabench_target_9da4d7af1c5f8bf4a0839604da83dfba/__metabench_gungraun/__metabench_group_64780071f54524b7880c40cb7ad62c80_expressions/__metabench_benchmark_8108fa873746b61b647f05493c6dfd94_native_367c0f6c02db4a8b.zero_run/summary.json"
+          ]
+        }
+      },
+      "status": "uncompared"
+    },
+    {
+      "identity": "expressions_dotnet_assertion_unicode_anchored_000/count_rust_b_b_367c0f6c02db4a8b/a_run_256",
+      "results": {
+        "alloc_tracker": {
+          "metrics": {
+            "Allocated bytes": {
+              "value": 0,
+              "display_name": "Allocated bytes",
+              "direction": "lower_is_better"
+            },
+            "Allocations": {
+              "value": 0,
+              "display_name": "Allocs",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/allocations/17.json"
+          ]
+        },
+        "gungraun.callgrind": {
+          "metrics": {
+            "Ir": {
+              "value": 396,
+              "display_name": "Instr",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/gungraun/expressions_dotnet_assertion_unicode_anchored_000/measurements/__metabench_target_9da4d7af1c5f8bf4a0839604da83dfba/__metabench_gungraun/__metabench_group_64780071f54524b7880c40cb7ad62c80_expressions/__metabench_benchmark_8725e814a4d8becc2053f91d2f82be8f_rust_367c0f6c02db4a8b.a_run_256/summary.json"
+          ]
+        }
+      },
+      "status": "uncompared"
+    },
+    {
+      "identity": "expressions_dotnet_assertion_unicode_anchored_000/count_rust_b_b_367c0f6c02db4a8b/a_run_256_competitive",
+      "results": {
+        "alloc_tracker": {
+          "metrics": {
+            "Allocated bytes": {
+              "value": 0,
+              "display_name": "Allocated bytes",
+              "direction": "lower_is_better"
+            },
+            "Allocations": {
+              "value": 0,
+              "display_name": "Allocs",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/allocations/30.json"
+          ]
+        },
+        "gungraun.callgrind": {
+          "metrics": {
+            "Ir": {
+              "value": 448,
+              "display_name": "Instr",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/gungraun/expressions_dotnet_assertion_unicode_anchored_000/measurements/__metabench_target_9da4d7af1c5f8bf4a0839604da83dfba/__metabench_gungraun/__metabench_group_64780071f54524b7880c40cb7ad62c80_expressions/__metabench_benchmark_69c5660d0db175c41f2554911ed023dc_reference_367c0f6c02db4a8b.a_run_256_competitive/summary.json"
+          ]
+        }
+      },
+      "status": "uncompared"
+    },
+    {
+      "identity": "expressions_dotnet_assertion_unicode_anchored_000/count_rust_b_b_367c0f6c02db4a8b/a_run_4096",
+      "results": {
+        "alloc_tracker": {
+          "metrics": {
+            "Allocated bytes": {
+              "value": 0,
+              "display_name": "Allocated bytes",
+              "direction": "lower_is_better"
+            },
+            "Allocations": {
+              "value": 0,
+              "display_name": "Allocs",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/allocations/18.json"
+          ]
+        },
+        "gungraun.callgrind": {
+          "metrics": {
+            "Ir": {
+              "value": 1596,
+              "display_name": "Instr",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/gungraun/expressions_dotnet_assertion_unicode_anchored_000/measurements/__metabench_target_9da4d7af1c5f8bf4a0839604da83dfba/__metabench_gungraun/__metabench_group_64780071f54524b7880c40cb7ad62c80_expressions/__metabench_benchmark_8725e814a4d8becc2053f91d2f82be8f_rust_367c0f6c02db4a8b.a_run_4096/summary.json"
+          ]
+        }
+      },
+      "status": "uncompared"
+    },
+    {
+      "identity": "expressions_dotnet_assertion_unicode_anchored_000/count_rust_b_b_367c0f6c02db4a8b/a_run_4096_competitive",
+      "results": {
+        "alloc_tracker": {
+          "metrics": {
+            "Allocated bytes": {
+              "value": 0,
+              "display_name": "Allocated bytes",
+              "direction": "lower_is_better"
+            },
+            "Allocations": {
+              "value": 0,
+              "display_name": "Allocs",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/allocations/31.json"
+          ]
+        },
+        "gungraun.callgrind": {
+          "metrics": {
+            "Ir": {
+              "value": 1648,
+              "display_name": "Instr",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/gungraun/expressions_dotnet_assertion_unicode_anchored_000/measurements/__metabench_target_9da4d7af1c5f8bf4a0839604da83dfba/__metabench_gungraun/__metabench_group_64780071f54524b7880c40cb7ad62c80_expressions/__metabench_benchmark_69c5660d0db175c41f2554911ed023dc_reference_367c0f6c02db4a8b.a_run_4096_competitive/summary.json"
+          ]
+        }
+      },
+      "status": "uncompared"
+    },
+    {
+      "identity": "expressions_dotnet_assertion_unicode_anchored_000/count_rust_b_b_367c0f6c02db4a8b/a_run_65536",
+      "results": {
+        "alloc_tracker": {
+          "metrics": {
+            "Allocated bytes": {
+              "value": 0,
+              "display_name": "Allocated bytes",
+              "direction": "lower_is_better"
+            },
+            "Allocations": {
+              "value": 0,
+              "display_name": "Allocs",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/allocations/19.json"
+          ]
+        },
+        "gungraun.callgrind": {
+          "metrics": {
+            "Ir": {
+              "value": 20796,
+              "display_name": "Instr",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/gungraun/expressions_dotnet_assertion_unicode_anchored_000/measurements/__metabench_target_9da4d7af1c5f8bf4a0839604da83dfba/__metabench_gungraun/__metabench_group_64780071f54524b7880c40cb7ad62c80_expressions/__metabench_benchmark_8725e814a4d8becc2053f91d2f82be8f_rust_367c0f6c02db4a8b.a_run_65536/summary.json"
+          ]
+        }
+      },
+      "status": "uncompared"
+    },
+    {
+      "identity": "expressions_dotnet_assertion_unicode_anchored_000/count_rust_b_b_367c0f6c02db4a8b/a_run_65536_competitive",
+      "results": {
+        "alloc_tracker": {
+          "metrics": {
+            "Allocated bytes": {
+              "value": 0,
+              "display_name": "Allocated bytes",
+              "direction": "lower_is_better"
+            },
+            "Allocations": {
+              "value": 0,
+              "display_name": "Allocs",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/allocations/32.json"
+          ]
+        },
+        "gungraun.callgrind": {
+          "metrics": {
+            "Ir": {
+              "value": 20848,
+              "display_name": "Instr",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/gungraun/expressions_dotnet_assertion_unicode_anchored_000/measurements/__metabench_target_9da4d7af1c5f8bf4a0839604da83dfba/__metabench_gungraun/__metabench_group_64780071f54524b7880c40cb7ad62c80_expressions/__metabench_benchmark_69c5660d0db175c41f2554911ed023dc_reference_367c0f6c02db4a8b.a_run_65536_competitive/summary.json"
+          ]
+        }
+      },
+      "status": "uncompared"
+    },
+    {
+      "identity": "expressions_dotnet_assertion_unicode_anchored_000/count_rust_b_b_367c0f6c02db4a8b/alternating",
+      "results": {
+        "alloc_tracker": {
+          "metrics": {
+            "Allocated bytes": {
+              "value": 0,
+              "display_name": "Allocated bytes",
+              "direction": "lower_is_better"
+            },
+            "Allocations": {
+              "value": 0,
+              "display_name": "Allocs",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/allocations/23.json"
+          ]
+        },
+        "gungraun.callgrind": {
+          "metrics": {
+            "Ir": {
+              "value": 9276,
+              "display_name": "Instr",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/gungraun/expressions_dotnet_assertion_unicode_anchored_000/measurements/__metabench_target_9da4d7af1c5f8bf4a0839604da83dfba/__metabench_gungraun/__metabench_group_64780071f54524b7880c40cb7ad62c80_expressions/__metabench_benchmark_8725e814a4d8becc2053f91d2f82be8f_rust_367c0f6c02db4a8b.alternating/summary.json"
+          ]
+        }
+      },
+      "status": "uncompared"
+    },
+    {
+      "identity": "expressions_dotnet_assertion_unicode_anchored_000/count_rust_b_b_367c0f6c02db4a8b/alternating_competitive",
+      "results": {
+        "alloc_tracker": {
+          "metrics": {
+            "Allocated bytes": {
+              "value": 0,
+              "display_name": "Allocated bytes",
+              "direction": "lower_is_better"
+            },
+            "Allocations": {
+              "value": 0,
+              "display_name": "Allocs",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/allocations/36.json"
+          ]
+        },
+        "gungraun.callgrind": {
+          "metrics": {
+            "Ir": {
+              "value": 9328,
+              "display_name": "Instr",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/gungraun/expressions_dotnet_assertion_unicode_anchored_000/measurements/__metabench_target_9da4d7af1c5f8bf4a0839604da83dfba/__metabench_gungraun/__metabench_group_64780071f54524b7880c40cb7ad62c80_expressions/__metabench_benchmark_69c5660d0db175c41f2554911ed023dc_reference_367c0f6c02db4a8b.alternating_competitive/summary.json"
+          ]
+        }
+      },
+      "status": "uncompared"
+    },
+    {
+      "identity": "expressions_dotnet_assertion_unicode_anchored_000/count_rust_b_b_367c0f6c02db4a8b/ascii_prose",
+      "results": {
+        "alloc_tracker": {
+          "metrics": {
+            "Allocated bytes": {
+              "value": 0,
+              "display_name": "Allocated bytes",
+              "direction": "lower_is_better"
+            },
+            "Allocations": {
+              "value": 0,
+              "display_name": "Allocs",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/allocations/15.json"
+          ]
+        },
+        "gungraun.callgrind": {
+          "metrics": {
+            "Ir": {
+              "value": 6316,
+              "display_name": "Instr",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/gungraun/expressions_dotnet_assertion_unicode_anchored_000/measurements/__metabench_target_9da4d7af1c5f8bf4a0839604da83dfba/__metabench_gungraun/__metabench_group_64780071f54524b7880c40cb7ad62c80_expressions/__metabench_benchmark_8725e814a4d8becc2053f91d2f82be8f_rust_367c0f6c02db4a8b.ascii_prose/summary.json"
+          ]
+        }
+      },
+      "status": "uncompared"
+    },
+    {
+      "identity": "expressions_dotnet_assertion_unicode_anchored_000/count_rust_b_b_367c0f6c02db4a8b/ascii_prose_competitive",
+      "results": {
+        "alloc_tracker": {
+          "metrics": {
+            "Allocated bytes": {
+              "value": 0,
+              "display_name": "Allocated bytes",
+              "direction": "lower_is_better"
+            },
+            "Allocations": {
+              "value": 0,
+              "display_name": "Allocs",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/allocations/28.json"
+          ]
+        },
+        "gungraun.callgrind": {
+          "metrics": {
+            "Ir": {
+              "value": 6368,
+              "display_name": "Instr",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/gungraun/expressions_dotnet_assertion_unicode_anchored_000/measurements/__metabench_target_9da4d7af1c5f8bf4a0839604da83dfba/__metabench_gungraun/__metabench_group_64780071f54524b7880c40cb7ad62c80_expressions/__metabench_benchmark_69c5660d0db175c41f2554911ed023dc_reference_367c0f6c02db4a8b.ascii_prose_competitive/summary.json"
+          ]
+        }
+      },
+      "status": "uncompared"
+    },
+    {
+      "identity": "expressions_dotnet_assertion_unicode_anchored_000/count_rust_b_b_367c0f6c02db4a8b/empty",
+      "results": {
+        "alloc_tracker": {
+          "metrics": {
+            "Allocated bytes": {
+              "value": 0,
+              "display_name": "Allocated bytes",
+              "direction": "lower_is_better"
+            },
+            "Allocations": {
+              "value": 0,
+              "display_name": "Allocs",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/allocations/13.json"
+          ]
+        },
+        "gungraun.callgrind": {
+          "metrics": {
+            "Ir": {
+              "value": 263,
+              "display_name": "Instr",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/gungraun/expressions_dotnet_assertion_unicode_anchored_000/measurements/__metabench_target_9da4d7af1c5f8bf4a0839604da83dfba/__metabench_gungraun/__metabench_group_64780071f54524b7880c40cb7ad62c80_expressions/__metabench_benchmark_8725e814a4d8becc2053f91d2f82be8f_rust_367c0f6c02db4a8b.empty/summary.json"
+          ]
+        }
+      },
+      "status": "uncompared"
+    },
+    {
+      "identity": "expressions_dotnet_assertion_unicode_anchored_000/count_rust_b_b_367c0f6c02db4a8b/empty_competitive",
+      "results": {
+        "alloc_tracker": {
+          "metrics": {
+            "Allocated bytes": {
+              "value": 0,
+              "display_name": "Allocated bytes",
+              "direction": "lower_is_better"
+            },
+            "Allocations": {
+              "value": 0,
+              "display_name": "Allocs",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/allocations/26.json"
+          ]
+        },
+        "gungraun.callgrind": {
+          "metrics": {
+            "Ir": {
+              "value": 138,
+              "display_name": "Instr",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/gungraun/expressions_dotnet_assertion_unicode_anchored_000/measurements/__metabench_target_9da4d7af1c5f8bf4a0839604da83dfba/__metabench_gungraun/__metabench_group_64780071f54524b7880c40cb7ad62c80_expressions/__metabench_benchmark_69c5660d0db175c41f2554911ed023dc_reference_367c0f6c02db4a8b.empty_competitive/summary.json"
+          ]
+        }
+      },
+      "status": "uncompared"
+    },
+    {
+      "identity": "expressions_dotnet_assertion_unicode_anchored_000/count_rust_b_b_367c0f6c02db4a8b/literal_dense",
+      "results": {
+        "alloc_tracker": {
+          "metrics": {
+            "Allocated bytes": {
+              "value": 0,
+              "display_name": "Allocated bytes",
+              "direction": "lower_is_better"
+            },
+            "Allocations": {
+              "value": 0,
+              "display_name": "Allocs",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/allocations/25.json"
+          ]
+        },
+        "gungraun.callgrind": {
+          "metrics": {
+            "Ir": {
+              "value": 2876,
+              "display_name": "Instr",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/gungraun/expressions_dotnet_assertion_unicode_anchored_000/measurements/__metabench_target_9da4d7af1c5f8bf4a0839604da83dfba/__metabench_gungraun/__metabench_group_64780071f54524b7880c40cb7ad62c80_expressions/__metabench_benchmark_8725e814a4d8becc2053f91d2f82be8f_rust_367c0f6c02db4a8b.literal_dense/summary.json"
+          ]
+        }
+      },
+      "status": "uncompared"
+    },
+    {
+      "identity": "expressions_dotnet_assertion_unicode_anchored_000/count_rust_b_b_367c0f6c02db4a8b/literal_dense_competitive",
+      "results": {
+        "alloc_tracker": {
+          "metrics": {
+            "Allocated bytes": {
+              "value": 0,
+              "display_name": "Allocated bytes",
+              "direction": "lower_is_better"
+            },
+            "Allocations": {
+              "value": 0,
+              "display_name": "Allocs",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/allocations/38.json"
+          ]
+        },
+        "gungraun.callgrind": {
+          "metrics": {
+            "Ir": {
+              "value": 2928,
+              "display_name": "Instr",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/gungraun/expressions_dotnet_assertion_unicode_anchored_000/measurements/__metabench_target_9da4d7af1c5f8bf4a0839604da83dfba/__metabench_gungraun/__metabench_group_64780071f54524b7880c40cb7ad62c80_expressions/__metabench_benchmark_69c5660d0db175c41f2554911ed023dc_reference_367c0f6c02db4a8b.literal_dense_competitive/summary.json"
+          ]
+        }
+      },
+      "status": "uncompared"
+    },
+    {
+      "identity": "expressions_dotnet_assertion_unicode_anchored_000/count_rust_b_b_367c0f6c02db4a8b/literal_sparse",
+      "results": {
+        "alloc_tracker": {
+          "metrics": {
+            "Allocated bytes": {
+              "value": 0,
+              "display_name": "Allocated bytes",
+              "direction": "lower_is_better"
+            },
+            "Allocations": {
+              "value": 0,
+              "display_name": "Allocs",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/allocations/24.json"
+          ]
+        },
+        "gungraun.callgrind": {
+          "metrics": {
+            "Ir": {
+              "value": 2876,
+              "display_name": "Instr",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/gungraun/expressions_dotnet_assertion_unicode_anchored_000/measurements/__metabench_target_9da4d7af1c5f8bf4a0839604da83dfba/__metabench_gungraun/__metabench_group_64780071f54524b7880c40cb7ad62c80_expressions/__metabench_benchmark_8725e814a4d8becc2053f91d2f82be8f_rust_367c0f6c02db4a8b.literal_sparse/summary.json"
+          ]
+        }
+      },
+      "status": "uncompared"
+    },
+    {
+      "identity": "expressions_dotnet_assertion_unicode_anchored_000/count_rust_b_b_367c0f6c02db4a8b/literal_sparse_competitive",
+      "results": {
+        "alloc_tracker": {
+          "metrics": {
+            "Allocated bytes": {
+              "value": 0,
+              "display_name": "Allocated bytes",
+              "direction": "lower_is_better"
+            },
+            "Allocations": {
+              "value": 0,
+              "display_name": "Allocs",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/allocations/37.json"
+          ]
+        },
+        "gungraun.callgrind": {
+          "metrics": {
+            "Ir": {
+              "value": 2928,
+              "display_name": "Instr",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/gungraun/expressions_dotnet_assertion_unicode_anchored_000/measurements/__metabench_target_9da4d7af1c5f8bf4a0839604da83dfba/__metabench_gungraun/__metabench_group_64780071f54524b7880c40cb7ad62c80_expressions/__metabench_benchmark_69c5660d0db175c41f2554911ed023dc_reference_367c0f6c02db4a8b.literal_sparse_competitive/summary.json"
+          ]
+        }
+      },
+      "status": "uncompared"
+    },
+    {
+      "identity": "expressions_dotnet_assertion_unicode_anchored_000/count_rust_b_b_367c0f6c02db4a8b/newline_run",
+      "results": {
+        "alloc_tracker": {
+          "metrics": {
+            "Allocated bytes": {
+              "value": 0,
+              "display_name": "Allocated bytes",
+              "direction": "lower_is_better"
+            },
+            "Allocations": {
+              "value": 0,
+              "display_name": "Allocs",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/allocations/22.json"
+          ]
+        },
+        "gungraun.callgrind": {
+          "metrics": {
+            "Ir": {
+              "value": 2876,
+              "display_name": "Instr",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/gungraun/expressions_dotnet_assertion_unicode_anchored_000/measurements/__metabench_target_9da4d7af1c5f8bf4a0839604da83dfba/__metabench_gungraun/__metabench_group_64780071f54524b7880c40cb7ad62c80_expressions/__metabench_benchmark_8725e814a4d8becc2053f91d2f82be8f_rust_367c0f6c02db4a8b.newline_run/summary.json"
+          ]
+        }
+      },
+      "status": "uncompared"
+    },
+    {
+      "identity": "expressions_dotnet_assertion_unicode_anchored_000/count_rust_b_b_367c0f6c02db4a8b/newline_run_competitive",
+      "results": {
+        "alloc_tracker": {
+          "metrics": {
+            "Allocated bytes": {
+              "value": 0,
+              "display_name": "Allocated bytes",
+              "direction": "lower_is_better"
+            },
+            "Allocations": {
+              "value": 0,
+              "display_name": "Allocs",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/allocations/35.json"
+          ]
+        },
+        "gungraun.callgrind": {
+          "metrics": {
+            "Ir": {
+              "value": 2928,
+              "display_name": "Instr",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/gungraun/expressions_dotnet_assertion_unicode_anchored_000/measurements/__metabench_target_9da4d7af1c5f8bf4a0839604da83dfba/__metabench_gungraun/__metabench_group_64780071f54524b7880c40cb7ad62c80_expressions/__metabench_benchmark_69c5660d0db175c41f2554911ed023dc_reference_367c0f6c02db4a8b.newline_run_competitive/summary.json"
+          ]
+        }
+      },
+      "status": "uncompared"
+    },
+    {
+      "identity": "expressions_dotnet_assertion_unicode_anchored_000/count_rust_b_b_367c0f6c02db4a8b/pattern_text",
+      "results": {
+        "alloc_tracker": {
+          "metrics": {
+            "Allocated bytes": {
+              "value": 0,
+              "display_name": "Allocated bytes",
+              "direction": "lower_is_better"
+            },
+            "Allocations": {
+              "value": 0,
+              "display_name": "Allocs",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/allocations/14.json"
+          ]
+        },
+        "gungraun.callgrind": {
+          "metrics": {
+            "Ir": {
+              "value": 791,
+              "display_name": "Instr",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/gungraun/expressions_dotnet_assertion_unicode_anchored_000/measurements/__metabench_target_9da4d7af1c5f8bf4a0839604da83dfba/__metabench_gungraun/__metabench_group_64780071f54524b7880c40cb7ad62c80_expressions/__metabench_benchmark_8725e814a4d8becc2053f91d2f82be8f_rust_367c0f6c02db4a8b.pattern_text/summary.json"
+          ]
+        }
+      },
+      "status": "uncompared"
+    },
+    {
+      "identity": "expressions_dotnet_assertion_unicode_anchored_000/count_rust_b_b_367c0f6c02db4a8b/pattern_text_competitive",
+      "results": {
+        "alloc_tracker": {
+          "metrics": {
+            "Allocated bytes": {
+              "value": 16,
+              "display_name": "Allocated bytes",
+              "direction": "lower_is_better"
+            },
+            "Allocations": {
+              "value": 1,
+              "display_name": "Allocs",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/allocations/27.json"
+          ]
+        },
+        "gungraun.callgrind": {
+          "metrics": {
+            "Ir": {
+              "value": 1955,
+              "display_name": "Instr",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/gungraun/expressions_dotnet_assertion_unicode_anchored_000/measurements/__metabench_target_9da4d7af1c5f8bf4a0839604da83dfba/__metabench_gungraun/__metabench_group_64780071f54524b7880c40cb7ad62c80_expressions/__metabench_benchmark_69c5660d0db175c41f2554911ed023dc_reference_367c0f6c02db4a8b.pattern_text_competitive/summary.json"
+          ]
+        }
+      },
+      "status": "uncompared"
+    },
+    {
+      "identity": "expressions_dotnet_assertion_unicode_anchored_000/count_rust_b_b_367c0f6c02db4a8b/space_run",
+      "results": {
+        "alloc_tracker": {
+          "metrics": {
+            "Allocated bytes": {
+              "value": 0,
+              "display_name": "Allocated bytes",
+              "direction": "lower_is_better"
+            },
+            "Allocations": {
+              "value": 0,
+              "display_name": "Allocs",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/allocations/21.json"
+          ]
+        },
+        "gungraun.callgrind": {
+          "metrics": {
+            "Ir": {
+              "value": 2876,
+              "display_name": "Instr",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/gungraun/expressions_dotnet_assertion_unicode_anchored_000/measurements/__metabench_target_9da4d7af1c5f8bf4a0839604da83dfba/__metabench_gungraun/__metabench_group_64780071f54524b7880c40cb7ad62c80_expressions/__metabench_benchmark_8725e814a4d8becc2053f91d2f82be8f_rust_367c0f6c02db4a8b.space_run/summary.json"
+          ]
+        }
+      },
+      "status": "uncompared"
+    },
+    {
+      "identity": "expressions_dotnet_assertion_unicode_anchored_000/count_rust_b_b_367c0f6c02db4a8b/space_run_competitive",
+      "results": {
+        "alloc_tracker": {
+          "metrics": {
+            "Allocated bytes": {
+              "value": 0,
+              "display_name": "Allocated bytes",
+              "direction": "lower_is_better"
+            },
+            "Allocations": {
+              "value": 0,
+              "display_name": "Allocs",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/allocations/34.json"
+          ]
+        },
+        "gungraun.callgrind": {
+          "metrics": {
+            "Ir": {
+              "value": 2928,
+              "display_name": "Instr",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/gungraun/expressions_dotnet_assertion_unicode_anchored_000/measurements/__metabench_target_9da4d7af1c5f8bf4a0839604da83dfba/__metabench_gungraun/__metabench_group_64780071f54524b7880c40cb7ad62c80_expressions/__metabench_benchmark_69c5660d0db175c41f2554911ed023dc_reference_367c0f6c02db4a8b.space_run_competitive/summary.json"
+          ]
+        }
+      },
+      "status": "uncompared"
+    },
+    {
+      "identity": "expressions_dotnet_assertion_unicode_anchored_000/count_rust_b_b_367c0f6c02db4a8b/unicode_prose",
+      "results": {
+        "alloc_tracker": {
+          "metrics": {
+            "Allocated bytes": {
+              "value": 0,
+              "display_name": "Allocated bytes",
+              "direction": "lower_is_better"
+            },
+            "Allocations": {
+              "value": 0,
+              "display_name": "Allocs",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/allocations/16.json"
+          ]
+        },
+        "gungraun.callgrind": {
+          "metrics": {
+            "Ir": {
+              "value": 6396,
+              "display_name": "Instr",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/gungraun/expressions_dotnet_assertion_unicode_anchored_000/measurements/__metabench_target_9da4d7af1c5f8bf4a0839604da83dfba/__metabench_gungraun/__metabench_group_64780071f54524b7880c40cb7ad62c80_expressions/__metabench_benchmark_8725e814a4d8becc2053f91d2f82be8f_rust_367c0f6c02db4a8b.unicode_prose/summary.json"
+          ]
+        }
+      },
+      "status": "uncompared"
+    },
+    {
+      "identity": "expressions_dotnet_assertion_unicode_anchored_000/count_rust_b_b_367c0f6c02db4a8b/unicode_prose_competitive",
+      "results": {
+        "alloc_tracker": {
+          "metrics": {
+            "Allocated bytes": {
+              "value": 0,
+              "display_name": "Allocated bytes",
+              "direction": "lower_is_better"
+            },
+            "Allocations": {
+              "value": 0,
+              "display_name": "Allocs",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/allocations/29.json"
+          ]
+        },
+        "gungraun.callgrind": {
+          "metrics": {
+            "Ir": {
+              "value": 6448,
+              "display_name": "Instr",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/gungraun/expressions_dotnet_assertion_unicode_anchored_000/measurements/__metabench_target_9da4d7af1c5f8bf4a0839604da83dfba/__metabench_gungraun/__metabench_group_64780071f54524b7880c40cb7ad62c80_expressions/__metabench_benchmark_69c5660d0db175c41f2554911ed023dc_reference_367c0f6c02db4a8b.unicode_prose_competitive/summary.json"
+          ]
+        }
+      },
+      "status": "uncompared"
+    },
+    {
+      "identity": "expressions_dotnet_assertion_unicode_anchored_000/count_rust_b_b_367c0f6c02db4a8b/zero_run",
+      "results": {
+        "alloc_tracker": {
+          "metrics": {
+            "Allocated bytes": {
+              "value": 0,
+              "display_name": "Allocated bytes",
+              "direction": "lower_is_better"
+            },
+            "Allocations": {
+              "value": 0,
+              "display_name": "Allocs",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/allocations/20.json"
+          ]
+        },
+        "gungraun.callgrind": {
+          "metrics": {
+            "Ir": {
+              "value": 2876,
+              "display_name": "Instr",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/gungraun/expressions_dotnet_assertion_unicode_anchored_000/measurements/__metabench_target_9da4d7af1c5f8bf4a0839604da83dfba/__metabench_gungraun/__metabench_group_64780071f54524b7880c40cb7ad62c80_expressions/__metabench_benchmark_8725e814a4d8becc2053f91d2f82be8f_rust_367c0f6c02db4a8b.zero_run/summary.json"
+          ]
+        }
+      },
+      "status": "uncompared"
+    },
+    {
+      "identity": "expressions_dotnet_assertion_unicode_anchored_000/count_rust_b_b_367c0f6c02db4a8b/zero_run_competitive",
+      "results": {
+        "alloc_tracker": {
+          "metrics": {
+            "Allocated bytes": {
+              "value": 0,
+              "display_name": "Allocated bytes",
+              "direction": "lower_is_better"
+            },
+            "Allocations": {
+              "value": 0,
+              "display_name": "Allocs",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/allocations/33.json"
+          ]
+        },
+        "gungraun.callgrind": {
+          "metrics": {
+            "Ir": {
+              "value": 2928,
+              "display_name": "Instr",
+              "direction": "lower_is_better"
+            }
+          },
+          "raw_artifacts": [
+            "runs/1795648762414005868-506416-0/gungraun/expressions_dotnet_assertion_unicode_anchored_000/measurements/__metabench_target_9da4d7af1c5f8bf4a0839604da83dfba/__metabench_gungraun/__metabench_group_64780071f54524b7880c40cb7ad62c80_expressions/__metabench_benchmark_69c5660d0db175c41f2554911ed023dc_reference_367c0f6c02db4a8b.zero_run_competitive/summary.json"
+          ]
+        }
+      },
+      "status": "uncompared"
+    }
+  ]
+}

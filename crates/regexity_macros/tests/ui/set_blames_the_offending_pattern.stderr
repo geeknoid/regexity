@@ -1,0 +1,5 @@
+error: regex_set compile error: parse error at 7: in set pattern 2 (`foo(bar`): expected ')'
+ --> tests/ui/set_blames_the_offending_pattern.rs:7:43
+  |
+7 | regex_set!(Mixed, [r"fine", r"also fine", r"foo(bar", r"fine too"]);
+  |                                           ^^^^^^^^^^
