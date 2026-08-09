@@ -1,0 +1,316 @@
+# Tier A: the gate. Everything here runs on every push and pull request and must
+# stay in the two-to-four minute range, because a gate people wait on is a gate
+# people route around.
+#
+# Three tiers, by what a failure is allowed to cost. Tier A (here) blocks a
+# merge, so everything in it must be deterministic and fast: correctness, and the
+# instruction-count and generated-size gates, which are counts rather than
+# durations and so are unaffected by a shared runner's load. Tier B
+# (`nightly.yml`) is the deep runs -- the randomised differential sweep, mutation
+# testing, coverage -- valuable precisely because they are not deterministic, and
+# blocking nothing. Tier C (`release.yml`) is what is worth paying for once per
+# release: the full instruction-count suite on both halves of the crate, where
+# Tier A measures only the named gate tier.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  # Deliberately no `RUSTFLAGS` here. Setting it in the environment *replaces*
+  # `[build] rustflags` from `.cargo/config.toml` rather than adding to it, which
+  # would silently drop `-C target-cpu=x86-64-v3` and test a different binary
+  # from the one the SIMD paths and the `regex` comparison are tuned for.
+  # Warnings are denied per-command instead.
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: clippy, fmt and tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install the pinned toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+
+      # `.cargo/config.toml` builds for x86-64-v3 so the SIMD paths are selected
+      # and the `regex` comparison is fair. GitHub's x86 runners are well past
+      # that level, but fail loudly rather than producing SIGILL deep in a test
+      # if that ever stops being true.
+      - name: Check the runner supports x86-64-v3
+        run: |
+          for feature in avx2 bmi1 bmi2 fma; do
+            grep -qw "$feature" /proc/cpuinfo || {
+              echo "::error::runner lacks $feature, required by .cargo/config.toml"
+              exit 1
+            }
+          done
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Formatting
+        run: cargo fmt --all --check
+
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets --all-features -- -D warnings
+
+      # The single highest-leverage line in this file. Three of the differential
+      # oracles are `node`, `python3`, `dotnet` and `java` subprocesses, and
+      # `sweep_external` skips silently when they are absent -- so without this
+      # they may never have run anywhere, despite having produced every entry in
+      # `dialect_oracle_regressions.rs`.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+      # `java` needs no build step at all: the driver is a single `.java`
+      # file run through the source launcher, which compiles it in memory once
+      # per invocation. That is the opposite trade to the .NET oracle below,
+      # and it is worth it -- there is no artefact to keep fresh.
+      #
+      # There used to be a `node --version` / `python3 --version` /
+      # `dotnet --version` step here. It proved the binaries existed, which is
+      # not the property anyone cares about: the sweeps could still have
+      # declined every case and the job would have been green. The assertion
+      # lives in the test now -- `REGEXITY_REQUIRE_ORACLES` below turns
+      # `sweep_external`'s silent skip into a failure that names the engine.
+
+      # Node and Python take their driver as a string of source, so they cost
+      # only process startup. .NET cannot: `dotnet` has no `-e`, so the driver
+      # is a project, and `dotnet run --project` re-decides on every invocation
+      # -- inside the timed test run -- that nothing needs building. Measured,
+      # that was 1.95s of a 2.4s test against 0.38s for running the built
+      # assembly. Build it here instead and hand the test run the artefact.
+      - name: Build the .NET oracle
+        run: |
+          path="$(dotnet build crates/regexity_fuzz_tests/dotnet_oracle \
+            --verbosity quiet --nologo --getProperty:TargetPath | tail -n1 | tr -d '\r')"
+          test -f "$path" || { echo "no oracle assembly at '$path'"; exit 1; }
+          echo "REGEXITY_DOTNET_ORACLE=$path" >> "$GITHUB_ENV"
+
+      # `--all-features` matches the Clippy step above, so the two share a
+      # feature resolution and the dependency graph is built once rather than
+      # twice. It is also the only resolution that compiles `tests/codegen_size.rs`,
+      # which is a *gate* -- it pins the emitted source bytes -- and which the
+      # default-feature run silently omitted, so this step went from 45 test
+      # binaries to 46.
+      #
+      # The fuzz crate is excluded here and run on its own below: its watchdog
+      # is a *wall-clock* backstop, and a healthy case starved of CPU by the rest
+      # of the workspace running in parallel can trip a limit that no runaway
+      # case would need. Splitting the two keeps the gate honest.
+      #
+      # That split is a genuinely distinct resolution, not an avoidable one.
+      # `regexity_fuzz_tests` pulls in `bolero`, `fancy-regex`, `prettyplease`, `syn`
+      # with `full`, and a *build*-dependency on `regexity` with `codegen`, so
+      # excluding it from the selection changes the feature union for `syn`,
+      # `serde`, `regex` and `proc-macro2` and those units cannot be shared.
+      # Cargo offers no way to narrow what *runs* without also narrowing what is
+      # *resolved*: `--workspace -p regexity_fuzz_tests` ignores the `-p` and runs the
+      # whole workspace. Measured cold on a developer machine, the two steps cost
+      # 139s + 151s of build; aligning their features changes nothing (149s +
+      # 141s), and a single `--workspace --all-features` build that covered both
+      # is 173s -- real, but only buyable by running the fuzz suite under the CPU
+      # contention this split exists to avoid.
+      - name: Tests
+        run: cargo test --workspace --exclude regexity_fuzz_tests --all-features
+
+      # Same reason, plus headroom: a shared runner is slower and less
+      # predictable than a developer machine, and the pathology this guards
+      # against overran by four orders of magnitude, not by a factor of two.
+      # This run covers the override branch of
+      # `the_effective_limits_match_the_environment`. It does *not* cover the
+      # default branch, and an earlier version of this comment claimed the step
+      # above did -- it cannot, since `--exclude regexity_fuzz_tests` never builds the
+      # crate. The default is reached instead by the child process
+      # `the_watchdog_aborts_and_names_the_case` spawns with the variable
+      # removed, which runs inside this step.
+      - name: Fuzz targets (fixed pool)
+        env:
+          REGEXITY_FUZZ_CASE_TIMEOUT_MS: '30000'
+          # The setup steps above install node, python3, dotnet and java, so an
+          # unavailable oracle here is an infrastructure fault, not a local
+          # convenience. Fail loudly rather than dropping a dialect's entire
+          # differential coverage while staying green.
+          REGEXITY_REQUIRE_ORACLES: '1'
+        run: cargo test -p regexity_fuzz_tests
+
+      # Two runs, because they prove different things and neither implies the
+      # other. The build is the guarantee: it is the only place the crate is
+      # compiled `#![no_std]`, so a `std` dependency creeping into `regexity`
+      # fails here. The test run then *executes* the matchers against a
+      # `regexity` built without `std` -- including the `OnceLock` shim, which is
+      # the only cell a `no_std` consumer ever gets. (Its own contract tests run
+      # under `std` too, since the module is now compiled under `cfg(test)`
+      # either way; what is unique here is that generated code *uses* it.)
+      #
+      # The `-p` is load-bearing on the test run: under `cargo test --workspace`
+      # feature unification enables `regexity/std` for the whole graph, so those
+      # same assertions would exercise the `std` cell instead and prove nothing
+      # about `no_std`.
+      - name: no_std build
+        run: cargo build -p regexity_nostd_tests
+      - name: no_std tests
+        run: cargo test -p regexity_nostd_tests
+
+  aarch64:
+    name: NEON (aarch64)
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: aarch64
+
+      # The reason this job exists. `test_backends()` pushes `Backend::Neon`
+      # only under `cfg(target_arch = "aarch64")`, and until now no job in any
+      # workflow ran on aarch64 -- so `find_neon` in all three scanners had
+      # never executed anywhere in CI, despite `unsafe` living in every one of
+      # them. Every other job on x86 exercises Scalar, SSE2 and AVX2 and leaves
+      # the fourth arm entirely unproven.
+      #
+      # Scoped to `regexity`'s own unit tests rather than the whole workspace:
+      # the SIMD scanners and their property tests are what is architecture
+      # dependent, and the rest of the gate (the external oracles, the fuzz
+      # pool, the codegen snapshots) is not, so paying for it twice buys
+      # nothing. `--lib` because the integration tests drive generated matchers
+      # through the same scanners the unit tests hold against their oracles.
+      - name: NEON scanner tests
+        run: cargo test -p regexity --lib --all-features
+
+      # A green run above proves nothing if the NEON arm was never selected --
+      # `select_backend` could have returned `Scalar` and every assertion would
+      # still pass. This step is what ties the job to the thing it is for.
+      - name: Confirm the NEON backend was actually exercised
+        run: |
+          out=$(cargo test -p regexity --lib -- --exact \
+            helpers::simd::backend::tests::neon_is_the_selected_backend 2>&1)
+          echo "$out"
+          # A filter that matches nothing exits 0 with "0 passed", so a renamed
+          # or `cfg`-ed-out test would turn this step into a silent no-op.
+          echo "$out" | grep -q "1 passed" || {
+            echo "::error::the NEON confirmation test did not run"
+            exit 1
+          }
+
+  msrv:
+    name: MSRV (1.88)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # `rust-version` is a promise in `Cargo.toml` that nothing checked.
+      #
+      # Scoped to the three crates that are actually published: the promise is
+      # made to consumers of those, and `regexity_fuzz_tests`, `regexity_tests` and
+      # `regexity_nostd_tests` are all `publish = false`. Pulling their oracle
+      # and fuzzing dependencies in would let an unrelated dev-dependency bump
+      # break a gate that is supposed to be about this library's own source.
+      #
+      # Build rather than test, for the same reason: dev-dependencies are not
+      # part of the promise.
+      - uses: dtolnay/rust-toolchain@1.88.0
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: msrv
+      - run: cargo build -p regexity -p regexity_macros -p regexity_macros_impl --all-features
+
+  # Every other job in this file builds `--all-features`, which is the *worst*
+  # configuration for testing a crate whose contract is about features being
+  # off. `regexity_macros_impl` promises that a `\p{...}` whose category is not
+  # compiled is a compile error naming that category, never a silently empty
+  # match -- and that promise is implemented entirely in
+  # `#[cfg(not(feature = ...))]` arms that, before this job existed, no CI
+  # invocation ever compiled.
+  #
+  # One entry per single feature rather than one `--no-default-features` run,
+  # because the diagnostic depends on which *combination* is missing: with
+  # `unicode-script` on and `unicode-bool` off, a bare `\p{Emoji}` can be named
+  # precisely, and with both off the umbrella is the only honest answer. Those
+  # two arms are different code.
+  features:
+    name: Feature matrix (${{ matrix.features }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        features:
+          - '--no-default-features'
+          - '--no-default-features --features unicode-bool'
+          - '--no-default-features --features unicode-script'
+          - '--no-default-features --features unicode-age'
+          - '--no-default-features --features unicode-properties'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: features
+      - name: Tests
+        run: cargo test -p regexity_macros_impl ${{ matrix.features }}
+
+  instructions:
+    name: Gungraun instruction counts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: gungraun-gate
+      - name: Install valgrind
+        run: sudo apt-get update && sudo apt-get install -y valgrind
+      - name: Install Gungraun runner
+        run: cargo install --locked --version 0.19.4 gungraun-runner
+      - name: Measure the merge base
+        run: |
+          set -euo pipefail
+          head=$(git rev-parse HEAD)
+          base=$(git merge-base origin/main HEAD)
+          export GUNGRAUN_HOME="$RUNNER_TEMP/gungraun"
+          base_tree="$RUNNER_TEMP/merge-base"
+          git worktree add --detach "$base_tree" "$base"
+          git -C "$base_tree" checkout "$head" -- \
+            Cargo.lock crates/regexity/Cargo.toml \
+            crates/regexity/benches/corpus.rs \
+            crates/regexity/benches/features.rs \
+            crates/regexity/benches/features_gungraun.rs \
+            crates/regexity/benches/stress_gungraun.rs \
+            crates/regexity/benches/stress_suite.rs \
+            crates/regexity/benches/stress2_suite.rs \
+            crates/regexity/benches/stress3_suite.rs
+          (
+            cd "$base_tree"
+            cargo bench -p regexity --bench features_gungraun -- --save-baseline=merge-base
+            cargo bench -p regexity --bench stress_gungraun -- --save-baseline=merge-base
+          )
+      - name: Reject instruction regressions
+        run: |
+          set -euo pipefail
+          export GUNGRAUN_HOME="$RUNNER_TEMP/gungraun"
+          cargo bench -p regexity --bench features_gungraun -- --baseline=merge-base
+          cargo bench -p regexity --bench stress_gungraun -- --baseline=merge-base

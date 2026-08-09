@@ -1,0 +1,30 @@
+---
+source: crates/regexity_macros_impl/tests/parse_errors.rs
+expression: "push_errors(&[\".*\", \"\\\\w+\", \"a{2,}\", \"(?:ab)*\", \"[a-z]+?\",\n\"(?:a{1,2}){1,3}b*\", \"(a|b*)c\", \"(?<=\\\\w*)a\", \"(?<=(?<=b*)a)c\", \"a(?=\\\\w*)\",\n\"a(?=b(?=c*))\", \"(a)\\\\1\", \"(?:(?:a{65535}){65535}){2}\",])"
+---
+".*"
+  => invalid options: `push` requires a statically-bounded match width, but this pattern contains an unbounded quantifier (`*`, `+`, or `{n,}`); give it an upper bound such as `{0,64}` to make the match width statically known. A push matcher sizes its window from the maximum match width, because that is how much already-pushed input it has to keep for a match spanning a block boundary. Either bound the pattern, or match it against a contiguous haystack.
+"\\w+"
+  => invalid options: `push` requires a statically-bounded match width, but this pattern contains an unbounded quantifier (`*`, `+`, or `{n,}`); give it an upper bound such as `{0,64}` to make the match width statically known. A push matcher sizes its window from the maximum match width, because that is how much already-pushed input it has to keep for a match spanning a block boundary. Either bound the pattern, or match it against a contiguous haystack.
+"a{2,}"
+  => invalid options: `push` requires a statically-bounded match width, but this pattern contains an unbounded quantifier (`*`, `+`, or `{n,}`); give it an upper bound such as `{0,64}` to make the match width statically known. A push matcher sizes its window from the maximum match width, because that is how much already-pushed input it has to keep for a match spanning a block boundary. Either bound the pattern, or match it against a contiguous haystack.
+"(?:ab)*"
+  => invalid options: `push` requires a statically-bounded match width, but this pattern contains an unbounded quantifier (`*`, `+`, or `{n,}`); give it an upper bound such as `{0,64}` to make the match width statically known. A push matcher sizes its window from the maximum match width, because that is how much already-pushed input it has to keep for a match spanning a block boundary. Either bound the pattern, or match it against a contiguous haystack.
+"[a-z]+?"
+  => invalid options: `push` requires a statically-bounded match width, but this pattern contains an unbounded quantifier (`*`, `+`, or `{n,}`); give it an upper bound such as `{0,64}` to make the match width statically known. A push matcher sizes its window from the maximum match width, because that is how much already-pushed input it has to keep for a match spanning a block boundary. Either bound the pattern, or match it against a contiguous haystack.
+"(?:a{1,2}){1,3}b*"
+  => invalid options: `push` requires a statically-bounded match width, but this pattern contains an unbounded quantifier (`*`, `+`, or `{n,}`); give it an upper bound such as `{0,64}` to make the match width statically known. A push matcher sizes its window from the maximum match width, because that is how much already-pushed input it has to keep for a match spanning a block boundary. Either bound the pattern, or match it against a contiguous haystack.
+"(a|b*)c"
+  => invalid options: `push` requires a statically-bounded match width, but this pattern contains an unbounded quantifier (`*`, `+`, or `{n,}`); give it an upper bound such as `{0,64}` to make the match width statically known. A push matcher sizes its window from the maximum match width, because that is how much already-pushed input it has to keep for a match spanning a block boundary. Either bound the pattern, or match it against a contiguous haystack.
+"(?<=\\w*)a"
+  => invalid options: `push` requires a statically-bounded lookbehind width, but this pattern contains a variable-width lookbehind. The bytes before a match have to still be in the window for the assertion to be decidable, and an unbounded lookbehind gives no bound on how many that is.
+"(?<=(?<=b*)a)c"
+  => invalid options: `push` requires a statically-bounded lookbehind width, but this pattern contains a variable-width lookbehind. The bytes before a match have to still be in the window for the assertion to be decidable, and an unbounded lookbehind gives no bound on how many that is.
+"a(?=\\w*)"
+  => invalid options: `push` requires a statically-bounded lookahead width, but this pattern contains an unbounded one. A lookahead reads past the end of the match, so the window has to hold those characters until the match is decided, and an unbounded lookahead gives no bound on how many that is. Give the quantifier inside the lookahead an upper bound such as `{0,64}`.
+"a(?=b(?=c*))"
+  => invalid options: `push` requires a statically-bounded lookahead width, but this pattern contains an unbounded one. A lookahead reads past the end of the match, so the window has to hold those characters until the match is decided, and an unbounded lookahead gives no bound on how many that is. Give the quantifier inside the lookahead an upper bound such as `{0,64}`.
+"(a)\\1"
+  => invalid options: `push` requires a statically-bounded match width, but this pattern contains a backreference, whose length is whatever the referenced group captured and so is not known until match time. A push matcher sizes its window from the maximum match width, because that is how much already-pushed input it has to keep for a match spanning a block boundary. Either bound the pattern, or match it against a contiguous haystack.
+"(?:(?:a{65535}){65535}){2}"
+  => invalid options: `push` requires a statically-bounded match width, but this pattern contains a subexpression whose maximum width is not statically known. A push matcher sizes its window from the maximum match width, because that is how much already-pushed input it has to keep for a match spanning a block boundary. Either bound the pattern, or match it against a contiguous haystack.

@@ -1,0 +1,23 @@
+version: 2
+
+# `Cargo.lock` is tracked because this workspace's differential oracles --
+# `regex` and `fancy-regex` -- are dependencies. An untracked lockfile means
+# every CI run resolves them afresh, so a patch release that changes a
+# tie-breaking rule turns the sweeps red on a commit that touched nothing, and
+# an oracle that becomes *more* permissive silently reduces detection with no
+# signal at all. Dependabot exists here so the lockfile moves deliberately, in
+# a reviewable commit that can be bisected, rather than accidentally.
+updates:
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: weekly
+    # Lockfile-only: version ranges in the manifests are chosen deliberately,
+    # and widening them is a decision rather than an update.
+    versioning-strategy: lockfile-only
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

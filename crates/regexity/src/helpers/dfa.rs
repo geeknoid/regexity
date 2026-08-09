@@ -1,0 +1,388 @@
+//! Running a compiled DFA table over a haystack.
+//!
+//! The compiler emits the tables; this is the loop that reads them. It is
+//! shared verbatim with `regexity_macros_impl` rather than copied, because the
+//! compiler's own tests simulate the tables with it and a second copy that
+//! drifted would let the tests agree with the wrong loop.
+//!
+//! # Two passes, not one
+//!
+//! A DFA has no memory of the path it took, so a forward pass can say where a
+//! match *ends* but not where it began. [`find_end`] runs the pattern forward to
+//! get the end; [`find_start`] then runs the *mirrored* pattern backwards from
+//! there to get the start. Two tables, two passes, and no backtracking in
+//! either.
+//!
+//! The two passes are not looking for the same thing, which is easy to misread.
+//! Forward is leftmost-first: it stops caring about alternatives ranked below a
+//! match it has already found. Backward wants the *earliest* start, which is the
+//! *longest* reverse match, so it must keep every alternative alive and take the
+//! furthest one. That asymmetry is baked into the tables at compile time, not
+//! decided here.
+//!
+//! # Why it can refuse
+//!
+//! Both entry points return [`DfaOutcome::Quit`] rather than an answer when the
+//! table says it cannot judge the input. That happens for exactly one reason: a
+//! word boundary whose word set includes non-ASCII characters, which a byte at a
+//! time cannot be evaluated correctly. The caller falls back to the matcher it
+//! would have used had there been no DFA at all.
+
+// This file is compiled into both crates. In the runtime these items are
+// re-exported and genuinely public; in the compiler the module is private and
+// exists only so the tier's tests run the same loop the generated code will.
+// The lint is right about one of those and wrong about the other, and there is
+// no attribute that is right about both.
+#![allow(
+    unreachable_pub,
+    dead_code,
+    clippy::allow_attributes,
+    reason = "shared verbatim between the runtime, which exports these, and the \
+              compiler, whose copy of the module is private and, until codegen \
+              selects the tier, reached only from its tests"
+)]
+
+/// The state from which nothing can match, and which the tables reserve.
+pub const DFA_DEAD: u16 = 0;
+
+/// Set on a transition whose *source* position is the end of a match.
+pub const DFA_MATCH_FLAG: u16 = 1 << 15;
+
+/// The tables the compiler emits for one direction of one pattern.
+#[derive(Clone, Copy, Debug)]
+pub struct DfaTables<'a> {
+    /// The equivalence class of every byte, which is the table's column index.
+    pub byte_classes: &'a [u8; 256],
+    /// How many columns a row has.
+    pub class_count: usize,
+    /// Row-major transitions, `class_count` wide, with [`DFA_MATCH_FLAG`] set on
+    /// entries whose source position ends a match.
+    pub trans: &'a [u16],
+    /// Whether a match ends at the end of the input, per state.
+    pub eoi_match: &'a [bool],
+    /// The state to start in, indexed by the previous byte's context.
+    pub starts: &'a [u16; 4],
+    /// Whether the search must refuse a haystack containing non-ASCII bytes.
+    pub quit_non_ascii: bool,
+}
+
+/// What a pass concluded.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DfaOutcome {
+    /// A match boundary was found at this offset.
+    Found(usize),
+    /// The input contains no match in the searched region.
+    NoMatch,
+    /// The table cannot judge this input; use the fallback matcher.
+    Quit,
+}
+
+/// What the two-pass span search concluded.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DfaSpanOutcome {
+    /// The leftmost match span.
+    Found(usize, usize),
+    /// The searched region contains no match.
+    NoMatch,
+    /// A byte table cannot judge this haystack; use the fallback matcher.
+    Quit,
+}
+
+/// The context index for "there is no previous byte".
+const PREV_START: usize = 0;
+/// The context index for a previous ASCII word byte.
+const PREV_WORD: usize = 1;
+/// The context index for a previous line terminator.
+const PREV_TERMINATOR: usize = 2;
+/// The context index for anything else.
+const PREV_OTHER: usize = 3;
+
+/// Which start state a byte of left context selects.
+///
+/// Must agree exactly with the compiler's `Prev`, which is why the terminator
+/// is passed in rather than assumed: a pattern compiled for a dialect whose
+/// lines end with something other than `\n` indexes the same four slots on a
+/// different byte.
+#[inline]
+fn prev_index(b: u8, terminator: u8) -> usize {
+    if b == terminator {
+        PREV_TERMINATOR
+    } else if b.is_ascii_alphanumeric() || b == b'_' {
+        PREV_WORD
+    } else {
+        PREV_OTHER
+    }
+}
+
+/// Find where the leftmost match at or after `at` ends.
+///
+/// The table's start state is unanchored: the skip-forward loop is built into
+/// the automaton as its lowest-priority alternative, so this scans for the match
+/// rather than being called once per candidate position. That is the whole point
+/// of the tier -- the cost is one table lookup per byte regardless of how many
+/// alternatives the pattern has.
+#[must_use]
+#[inline(always)]
+pub fn find_end(t: &DfaTables<'_>, haystack: &[u8], at: usize, terminator: u8) -> DfaOutcome {
+    // `find_at` is public and its `start` is the caller's, so a start past the
+    // end is a question to answer rather than a contract to assume.
+    if at > haystack.len() {
+        return DfaOutcome::NoMatch;
+    }
+    if t.quit_non_ascii && !haystack.is_ascii() {
+        return DfaOutcome::Quit;
+    }
+    let prev = if at == 0 {
+        PREV_START
+    } else {
+        prev_index(haystack[at - 1], terminator)
+    };
+    let mut state = t.starts[prev];
+    let mut last = DfaOutcome::NoMatch;
+    let mut i = at;
+    while i < haystack.len() {
+        let class = usize::from(t.byte_classes[usize::from(haystack[i])]);
+        let entry = t.trans[state as usize * t.class_count + class];
+        if entry & DFA_MATCH_FLAG != 0 {
+            last = DfaOutcome::Found(i);
+        }
+        state = entry & !DFA_MATCH_FLAG;
+        if state == DFA_DEAD {
+            return last;
+        }
+        i += 1;
+    }
+    if t.eoi_match[state as usize] {
+        last = DfaOutcome::Found(haystack.len());
+    }
+    last
+}
+
+/// Whether any accepting state is reachable at or after `at`.
+///
+/// Unlike [`find_end`], this does not retain the leftmost branch's preferred
+/// end. Boolean existence has no extent to preserve, so the first accepting
+/// transition can return immediately.
+#[must_use]
+#[inline(always)]
+pub fn is_match(t: &DfaTables<'_>, haystack: &[u8], at: usize, terminator: u8) -> bool {
+    if at > haystack.len() || (t.quit_non_ascii && !haystack.is_ascii()) {
+        return false;
+    }
+    let prev = if at == 0 {
+        PREV_START
+    } else {
+        prev_index(haystack[at - 1], terminator)
+    };
+    let mut state = t.starts[prev];
+    let mut i = at;
+    while i < haystack.len() {
+        let class = usize::from(t.byte_classes[usize::from(haystack[i])]);
+        let entry = t.trans[state as usize * t.class_count + class];
+        if entry & DFA_MATCH_FLAG != 0 {
+            return true;
+        }
+        state = entry & !DFA_MATCH_FLAG;
+        if state == DFA_DEAD {
+            return false;
+        }
+        i += 1;
+    }
+    t.eoi_match[state as usize]
+}
+
+/// Find where the match ending at `end` begins, searching no earlier than
+/// `floor`.
+///
+/// `t` must be the table for the *mirrored* pattern. Running it right to left
+/// over the haystack is the same thing as running it left to right over the
+/// reversed haystack, so the mirrored pattern's anchors and boundaries already
+/// mean the right thing and nothing here has to swap them.
+///
+/// `floor` is the position the forward pass started from. No match can begin
+/// before it, so stopping there is not a truncation -- and it keeps a
+/// `find_iter` from re-scanning the whole prefix on every step.
+#[must_use]
+#[inline(always)]
+pub fn find_start(
+    t: &DfaTables<'_>,
+    haystack: &[u8],
+    end: usize,
+    floor: usize,
+    terminator: u8,
+) -> DfaOutcome {
+    if t.quit_non_ascii && !haystack.is_ascii() {
+        return DfaOutcome::Quit;
+    }
+    // In the reversed haystack the byte before this position is the one to the
+    // right of `end`.
+    let prev = if end == haystack.len() {
+        PREV_START
+    } else {
+        prev_index(haystack[end], terminator)
+    };
+    let mut state = t.starts[prev];
+    let mut last = DfaOutcome::NoMatch;
+    let mut i = end;
+    loop {
+        // Offset zero is where the reversed haystack truly ends, and the only
+        // place the end-of-input conditions may fire. A higher floor is a place
+        // the search chose to stop, so the byte to its left still supplies the
+        // context the match condition needs.
+        if i == 0 {
+            if t.eoi_match[state as usize] {
+                last = DfaOutcome::Found(0);
+            }
+            return last;
+        }
+        let class = usize::from(t.byte_classes[usize::from(haystack[i - 1])]);
+        let entry = t.trans[state as usize * t.class_count + class];
+        // Whether a reverse match ends here is a property of the state and the
+        // byte to its left, so it must be read before the floor is honoured --
+        // reaching the floor is the last position a match may begin at, not one
+        // past it.
+        if entry & DFA_MATCH_FLAG != 0 {
+            last = DfaOutcome::Found(i);
+        }
+        if i == floor {
+            return last;
+        }
+        state = entry & !DFA_MATCH_FLAG;
+        if state == DFA_DEAD {
+            return last;
+        }
+        i -= 1;
+    }
+}
+
+/// Run both passes and return the span of the leftmost match at or after `at`.
+///
+/// The generated code calls this rather than the two passes, because a matcher
+/// is a token stream: one call is one call site, and two are two plus the
+/// plumbing between them.
+///
+/// `Quit` cannot arise here. It exists for the tables that refuse non-ASCII
+/// input, and the compiler declines to build those at all while there is no way
+/// to emit a fallback matcher beside them -- so a table that reached this
+/// function has nothing to quit over.
+#[must_use]
+#[inline(always)]
+pub fn find_span(
+    forward: &DfaTables<'_>,
+    reverse: &DfaTables<'_>,
+    haystack: &[u8],
+    at: usize,
+    terminator: u8,
+) -> Option<(usize, usize)> {
+    debug_assert!(
+        !forward.quit_non_ascii && !reverse.quit_non_ascii,
+        "a table that can quit needs a fallback matcher, and there is none here"
+    );
+    let DfaOutcome::Found(end) = find_end(forward, haystack, at, terminator) else {
+        return None;
+    };
+    let DfaOutcome::Found(start) = find_start(reverse, haystack, end, at, terminator) else {
+        // A forward match ending at `end` was reached from some start at or
+        // after `at`, and the reverse pass explores every path the forward pass
+        // could have taken. There is no input for which this branch is correct.
+        return None;
+    };
+    Some((start, end))
+}
+
+/// Run both passes while preserving whether the table declined the haystack.
+#[must_use]
+#[inline(always)]
+pub fn try_find_span(
+    forward: &DfaTables<'_>,
+    reverse: &DfaTables<'_>,
+    haystack: &[u8],
+    at: usize,
+    terminator: u8,
+) -> DfaSpanOutcome {
+    let end = match find_end(forward, haystack, at, terminator) {
+        DfaOutcome::Found(end) => end,
+        DfaOutcome::NoMatch => return DfaSpanOutcome::NoMatch,
+        DfaOutcome::Quit => return DfaSpanOutcome::Quit,
+    };
+    match find_start(reverse, haystack, end, at, terminator) {
+        DfaOutcome::Found(start) => DfaSpanOutcome::Found(start, end),
+        DfaOutcome::NoMatch => DfaSpanOutcome::NoMatch,
+        DfaOutcome::Quit => DfaSpanOutcome::Quit,
+    }
+}
+
+/// Decode `N` transition entries from the little-endian bytes the compiler
+/// emitted.
+///
+/// The table is data, and data in a proc macro's output is *tokens*: a
+/// quarter-million integer literals would cross the bridge one at a time and be
+/// re-parsed by rustc one at a time. A byte-string literal is one token, and
+/// this turns it back into the array at compile time, so what lands in rodata
+/// is the same array either way.
+///
+/// # Panics
+///
+/// If `bytes` is not exactly `2 * N` long, which only a defect in the emitter
+/// could produce.
+#[must_use]
+pub const fn decode_u16s<const N: usize>(bytes: &[u8]) -> [u16; N] {
+    assert!(
+        bytes.len() == N * 2,
+        "transition table has the wrong length"
+    );
+    let mut out = [0u16; N];
+    let mut i = 0;
+    while i < N {
+        out[i] = u16::from_le_bytes([bytes[i * 2], bytes[i * 2 + 1]]);
+        i += 1;
+    }
+    out
+}
+
+/// Decode `N` flags from the bytes the compiler emitted, one byte each.
+///
+/// # Panics
+///
+/// If `bytes` is not exactly `N` long.
+#[must_use]
+pub const fn decode_flags<const N: usize>(bytes: &[u8]) -> [bool; N] {
+    assert!(bytes.len() == N, "flag table has the wrong length");
+    let mut out = [false; N];
+    let mut i = 0;
+    while i < N {
+        out[i] = bytes[i] != 0;
+        i += 1;
+    }
+    out
+}
+
+/// Decode the byte-class map the compiler emitted.
+///
+/// # Panics
+///
+/// If `bytes` is not exactly 256 long.
+#[must_use]
+pub const fn decode_classes(bytes: &[u8]) -> [u8; 256] {
+    assert!(bytes.len() == 256, "byte-class map has the wrong length");
+    let mut out = [0u8; 256];
+    let mut i = 0;
+    while i < 256 {
+        out[i] = bytes[i];
+        i += 1;
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::decode_u16s;
+
+    #[test]
+    fn packed_transitions_are_explicitly_little_endian() {
+        assert_eq!(
+            decode_u16s::<3>(&[0x34, 0x12, 0xCD, 0xAB, 0, 0]),
+            [0x1234, 0xABCD, 0,]
+        );
+    }
+}

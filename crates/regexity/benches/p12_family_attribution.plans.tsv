@@ -1,0 +1,43 @@
+family	kind	target	selected	forced	calibration	complexity	eligible	source_selected	source_forced	emitted_functions	generated_units	descriptor_bytes	setup	scan	expected_candidates	adversarial_candidates	verify	restart_work	width	expected_matches	adversarial_matches	publish	capture_publish	operation_work	density_scale	restart_factor
+count-exact-literal	"count"	CountKernel(ExactLiteral)	CountKernel(ExactLiteral)	CountKernel(ExactLiteral)	SoleEligible	LinearBytes	1	1897	1897	1	0	0	1	1	1	17123	0	0	0	1	2854	1	0	0	17123	1
+count-literal-set	"count"	CountKernel(LiteralSet)	CountKernel(LiteralSet)	CountKernel(LiteralSet)	SoleEligible	LinearWithRestart { max_validation_bytes: Some(28), max_candidates: None }	1	2588	2588	1	0	0	8	2	1	17123	3	1	0	1	3425	1	0	0	17123	28
+count-common-prefix	"count"	CountKernel(CommonPrefixClassSuffix)	CountKernel(LiteralSet)	CountKernel(CommonPrefixClassSuffix)	MeasuredHeldOut	LinearWithRestart { max_validation_bytes: Some(92), max_candidates: None }	2	4757	3822	1	0	0	4460	120	0	0	0	0	0	1	52	96	0	0	1024	92
+count-disjoint-suffix	"count"	CountKernel(DisjointSuffixLiterals)	CountKernel(DisjointSuffixLiterals)	CountKernel(DisjointSuffixLiterals)	SoleEligible	LinearWithRestart { max_validation_bytes: Some(20), max_candidates: None }	1	2263	2263	1	0	4	8	2	1	17123	2	1	0	1	8562	1	0	0	17123	20
+count-optional-prefix	"count"	CountKernel(OptionalPrefixLiterals)	CountKernel(OptionalPrefixLiterals)	CountKernel(OptionalPrefixLiterals)	SoleEligible	LinearWithRestart { max_validation_bytes: Some(48), max_candidates: None }	1	2756	2756	1	0	150	12	2	1	17123	30	1	0	1	3425	1	0	0	17123	48
+count-anchored	"count"	CountKernel(Anchored)	CountKernel(Anchored)	CountKernel(Anchored)	SoleEligible	LinearBytes	1	6306	6306	1	0	0	0	0	1	1	1	0	0	17123	1	0	0	0	17123	1
+count-end-anchored	"count"	CountKernel(EndAnchored)	CountKernel(EndAnchored)	CountKernel(EndAnchored)	SoleEligible	LinearBytes	1	3951	3951	1	0	0	1	0	1	1	2	0	0	17123	1	0	0	0	17123	1
+count-reverse	"count"	CountKernel(Reverse)	CountKernel(Reverse)	CountKernel(Reverse)	SoleEligible	LinearWithRestart { max_validation_bytes: None, max_candidates: None }	1	165557	165557	1	0	24	4	1	7630	17123	1	1	0	7630	17123	1	0	0	17123	1
+count-reverse-automaton	"count"	CountKernel(ReverseAutomaton)	CountKernel(ReverseAutomaton)	CountKernel(ReverseAutomaton)	SoleEligible	LinearBytes	1	5176	5176	1	0	0	40	0	1	1	1	0	0	1	1	0	0	0	17123	1
+count-literal	"count"	CountKernel(Literal)	CountKernel(Literal)	CountKernel(Literal)	SoleEligible	LinearBytes	1	10096	10096	1	0	0	4	2	17123	17123	1	1	0	17123	17123	1	0	0	17123	1
+count-lazy-suffix	"count"	CountKernel(LazySuffix)	CountKernel(LazySuffix)	CountKernel(LazySuffix)	SoleEligible	LinearWithRestart { max_validation_bytes: None, max_candidates: None }	1	3310	3310	1	0	0	4	1	17123	17123	1	1	0	17123	17123	1	0	0	17123	1
+count-unicode-word-runs	"count"	CountKernel(UnicodeWordRuns)	CountKernel(UnicodeWordRuns)	CountKernel(UnicodeWordRuns)	SoleEligible	LinearWithRestart { max_validation_bytes: None, max_candidates: None }	1	1021	1021	1	0	0	4	1	17123	17123	1	1	0	17123	17123	1	0	0	17123	1
+count-unicode-pair-runs	"count"	CountKernel(UnicodePairRuns)	CountKernel(UnicodePairRuns)	CountKernel(UnicodePairRuns)	SoleEligible	LinearWithRestart { max_validation_bytes: None, max_candidates: None }	1	1018	1018	1	0	0	1	1	17123	17123	3	1	0	17123	17123	1	0	0	17123	1
+count-shift-and	"count"	CountKernel(ShiftAnd)	CountKernel(ShiftAnd)	CountKernel(ShiftAnd)	SoleEligible	LinearBytes	1	3132	3132	1	0	0	0	2	17123	17123	0	0	0	17123	17123	1	0	0	17123	1
+count-class-run	"count"	CountKernel(ClassRun)	CountKernel(ClassRun)	CountKernel(ClassRun)	SoleEligible	LinearBytes	1	15350	15350	1	0	0	4	1	16	17123	32	1	0	16	17123	1	0	0	17123	1
+count-record	"count"	CountKernel(Record)	CountKernel(Record)	CountKernel(Record)	SoleEligible	LinearBytes	1	3995	3995	1	0	6	1	1	2	17123	6	1	0	2	2854	1	0	0	17123	1
+count-deterministic	"count"	CountKernel(Deterministic)	CountKernel(Deterministic)	CountKernel(Deterministic)	SoleEligible	LinearWithRestart { max_validation_bytes: None, max_candidates: None }	1	6141	6141	1	0	16	4	1	17123	17123	1	1	0	17123	17123	1	0	0	17123	1
+count-span	"count"	Span	Span	Span	SoleEligible	LinearBytesTimesStates { states: 13 }	1	2868	2868	1	5	3	0	0	17123	17123	0	0	13	17123	5708	1	0	0	17123	1
+count-dfa	"count"	Dfa	Dfa	Dfa	SoleEligible	LinearBytes	1	246188	246188	1	1	1	1	1	17123	17123	0	0	0	17123	17123	1	0	0	17123	1
+count-cps	"count"	Cps	Cps	Cps	SoleEligible	PolynomialBytes { degree: 2 }	1	3662	3662	1	1	0	96	1	17123	17123	1	1	0	17123	17123	1	0	0	17123	1
+count-not-generated	"count"	NotGenerated	NotGenerated	NotGenerated	SoleEligible	Unspecified	1	4023	4023	0	0	0	8	1	17123	17123	2	1	0	123	5708	1	0	0	17123	1
+count-numeric-token	"count"	CountKernel(NumericToken)	CountKernel(NumericToken)	CountKernel(NumericToken)	SoleEligible	LinearWithRestart { max_validation_bytes: None, max_candidates: None }	1	6899	6899	1	0	48	4	1	1230	17123	1	1	0	1230	17123	1	0	0	17123	1
+count-captured-literal-set	"count"	CountKernel(CapturedLiteralSet)	CountKernel(CapturedLiteralSet)	CountKernel(CapturedLiteralSet)	SoleEligible	LinearWithRestart { max_validation_bytes: None, max_candidates: None }	1	25756	25756	1	0	273	0	2	2341	17123	1	1	0	2341	5708	1	0	0	17123	1
+primary-bounded-class	"primary"	Cps	Cps	Cps	MeasuredHeldOut	PolynomialBytes { degree: 2 }	2	3104	3104	1	1	0	96	0	1	1	1	0	0	2	1	1	0	0	17123	1
+primary-numeric-token	"primary"	Cps	Cps	Cps	MeasuredHeldOut	LinearBytes	2	6899	36256	1	1	0	34	0	0	0	0	0	0	0	0	0	0	0	17123	1
+primary-captured-literal-set	"primary"	Cps	Cps	Cps	SoleEligible	LinearBytes	1	25756	53295	1	1	0	96	1	17123	17123	1	1	0	17123	17123	1	0	0	17123	1
+primary-lazy-suffix	"primary"	Cps	Cps	Cps	MeasuredHeldOut	LinearBytes	2	3310	2654	1	1	0	1230	0	160	0	1	0	0	0	0	0	0	0	1024	1
+primary-unicode-word-runs	"primary"	Cps	Cps	Cps	MeasuredHeldOut	LinearBytes	2	1021	4495	1	1	0	1500	0	13200	0	1	0	0	0	0	0	0	0	1024	1
+primary-unicode-pair-runs	"primary"	Cps	Cps	Cps	MeasuredHeldOut	LinearBytes	2	1018	3433	3	3	0	1395	0	5500	0	1	0	0	0	0	0	0	0	1024	1
+primary-exact-literal	"primary"	Cps	Literal	Cps	MeasuredHeldOut	LinearBytes	2	1897	1806	1	0	0	2100	0	164	0	1	0	0	0	0	0	0	0	1024	1
+primary-literal-set	"primary"	Cps	Literal	Cps	MeasuredHeldOut	LinearBytes	2	2588	2807	1	0	0	1020	0	1500	0	1	0	0	0	0	0	0	0	1024	1
+primary-shift-and-line	"primary"	Cps	Cps	Cps	MeasuredHeldOut	LinearBytes	4	3132	8411	1	1	0	11	0	0	1200	1	0	0	0	0	0	0	0	4096	1
+primary-shift-and	"primary"	Cps	Cps	Cps	MeasuredHeldOut	LinearBytes	2	3126	14248	30	30	0	1370	0	120	0	1	0	0	0	0	0	0	0	1024	1
+primary-eager-dfa	"primary"	Cps	Dfa	Cps	SoleEligible	LinearWithRestart { max_validation_bytes: Some(276), max_candidates: None }	1	246188	7960	1	1	1	96	0	1	1	1	0	0	30	1	1	0	0	17123	276
+primary-reverse	"primary"	Cps	Cps	Cps	SoleEligible	LinearWithRestart { max_validation_bytes: None, max_candidates: None }	1	3004	2737	1	1	0	96	0	1	1	6	0	0	7	1	1	0	0	17123	1
+primary-one-pass	"primary"	Cps	OnePass	Cps	MeasuredHeldOut	LinearBytes	3	5827	6530	1	1	1	40	0	1	1	1	0	0	1	1	1	0	0	17123	1
+primary-nfa	"primary"	Cps	Nfa	Cps	SoleEligible	LinearBytesTimesStates { states: 5 }	1	3522	2590	1	1	0	128	0	17123	17123	0	0	5	17123	17123	1	0	0	17123	1
+primary-end-class-probe	"primary"	Cps	Cps	Cps	SoleEligible	PolynomialBytes { degree: 2 }	1	11279	3259	1	1	0	96	0	1	1	1	0	0	3999	1	0	0	0	17123	1
+primary-general-cps	"primary"	Cps	Cps	Cps	MeasuredHeldOut	PolynomialBytes { degree: 3 }	2	4715	4715	1	1	0	96	0	1	1	1	0	0	17123	1	1	0	0	17123	1
+core-is-match-dfa-one-pass	"operation"	OnePass	OnePass	OnePass	MeasuredHeldOut	LinearBytes	2	8472	8472	1	1	1	152	0	1	1	0	0	1	1	1	0	0	0	65536	1
+core-find-one-pass-dfa	"operation"	Dfa	OnePass	Dfa	MeasuredHeldOut	LinearBytes	2	8472	15709	1	1	1	40	0	1	1	0	0	0	1	1	1	0	0	17123	1
+core-captures-one-pass-replay	"operation"	Span	OnePass	Span	MeasuredHeldOut	LinearBytes	2	8472	15822	1	1	1	40	0	1	1	0	0	0	1	1	1	1	0	17123	1

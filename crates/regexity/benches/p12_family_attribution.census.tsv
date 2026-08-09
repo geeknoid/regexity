@@ -1,0 +1,16 @@
+family	kind	selected	forced	classification	decision	thresholds	density_probe	selected_material_cells	forced_material_cells	dead_band_cells	selected_instructions	forced_instructions	source_delta	proof
+count-common-prefix	count	CountKernel(LiteralSet)	CountKernel(CommonPrefixClassSuffix)	generated-crossover	Accepted	859,11021	Some(110)	2	0	6	74392	79392	935	CodegenFacts arms; count_family_attribution sparse/dense held-outs
+primary-bounded-class	primary	Cps	Cps	dead-band-equivalence	SingleCandidate		None	0	0	8	411212	411164	0	all calibration/held-out cells are within 5% or 96 instructions
+primary-numeric-token	primary	Cps	Cps	selected-static-dominance	SingleCandidate		None	8	0	0	20132	125168	-29357	selected wins every material calibration/held-out cell
+primary-lazy-suffix	primary	Cps	Cps	selected-static-dominance	SingleCandidate		None	4	0	4	15020	80004	656	selected wins every material calibration/held-out cell
+primary-unicode-word-runs	primary	Cps	Cps	selected-static-dominance	SingleCandidate		None	4	0	4	125144	259614	-3474	selected wins every material calibration/held-out cell
+primary-unicode-pair-runs	primary	Cps	Cps	selected-static-dominance	SingleCandidate		None	4	0	4	59002	215210	-2415	selected wins every material calibration/held-out cell
+primary-exact-literal	primary	Literal	Cps	selected-static-dominance	SingleCandidate		None	4	0	4	15100	88764	91	selected wins every material calibration/held-out cell
+primary-literal-set	primary	Literal	Cps	selected-static-dominance	SingleCandidate		None	4	0	4	21849	75142	-219	selected wins every material calibration/held-out cell
+primary-shift-and-line	primary	Cps	Cps	selected-static-dominance	SingleCandidate		None	8	0	0	13367	237697	-5279	selected wins every material calibration/held-out cell
+primary-shift-and	primary	Cps	Cps	selected-static-dominance	SingleCandidate		None	8	0	0	11936	14724	-11122	selected wins every material calibration/held-out cell
+primary-one-pass	primary	OnePass	Cps	dead-band-equivalence	SingleCandidate		None	0	0	8	9888	9560	-703	all calibration/held-out cells are within 5% or 96 instructions
+primary-general-cps	primary	Cps	Cps	dead-band-equivalence	SingleCandidate		None	0	0	8	16691	16643	0	all calibration/held-out cells are within 5% or 96 instructions
+core-is-match-dfa-one-pass	operation	OnePass	OnePass	dead-band-equivalence	SingleCandidate		None	0	0	8	10640	10592	0	all calibration/held-out cells are within 5% or 96 instructions
+core-find-one-pass-dfa	operation	OnePass	Dfa	selected-static-dominance	SingleCandidate		None	8	0	0	10404	167920	-7237	selected wins every material calibration/held-out cell
+core-captures-one-pass-replay	operation	OnePass	Span	selected-static-dominance	SingleCandidate		None	8	0	0	13900	171820	-7350	selected wins every material calibration/held-out cell

@@ -1,0 +1,1623 @@
+//! Loop emitters, where nearly all of the generated code's speed lives.
+//!
+//! A single-character loop becomes a scan; a general loop becomes an unrolled
+//! or counted walk with an explicit progress guard.
+
+use proc_macro2::{Ident, Literal, Span, TokenStream};
+use quote::quote;
+
+use crate::ast::{INFINITE, LoopKind, Node, SingleUnit};
+use crate::emit::*;
+impl Emitter {
+    #[cfg(test)]
+    pub(in crate::emit) fn emit_single_loop(
+        &mut self,
+        unit: &SingleUnit,
+        min: u32,
+        max: u32,
+        kind: LoopKind,
+        cont: &Ident,
+    ) -> Ident {
+        self.emit_single_loop_with_candidates(unit, min, max, kind, cont, None, None, false, None)
+    }
+
+    pub(in crate::emit) fn emit_single_loop_with_candidates(
+        &mut self,
+        unit: &SingleUnit,
+        min: u32,
+        max: u32,
+        kind: LoopKind,
+        cont: &Ident,
+        candidates: Option<&[u8]>,
+        candidate_ranges: Option<&(Vec<(u8, u8)>, bool)>,
+        candidates_forward: bool,
+        lazy_line_end_triggers: Option<&[u8]>,
+    ) -> Ident {
+        let ascii_only = match unit {
+            SingleUnit::One(c) => c.is_ascii(),
+            SingleUnit::Set(cc) => !cc.negated && ascii_bitmap(cc).is_some(),
+            SingleUnit::Notone(_) => false,
+        };
+        // Forward negated/any loops use one SIMD scan, capped when bounded.
+        if self.dir == Dir::Forward
+            && (min <= 1 || ascii_only)
+            && matches!(kind, LoopKind::Greedy | LoopKind::Atomic)
+            && let Some(scan) = loop_scan(unit)
+        {
+            let name = self.emit_vectorized_loop_with_candidates(
+                scan,
+                min,
+                max,
+                kind,
+                cont,
+                candidates,
+                candidate_ranges,
+                candidates_forward,
+            );
+            let fusable = self.fused.is_none()
+                && min == max
+                && match (self.fuse_run, unit) {
+                    (Some((cc_ptr, run_min)), SingleUnit::Set(cc)) => {
+                        std::ptr::eq(cc_ptr, cc) && run_min == min
+                    }
+                    _ => false,
+                };
+            if fusable {
+                let min = Literal::usize_unsuffixed(min as usize);
+                let fused = self.push_fn("sloop_run", quote! { #cont(bytes, caps, pos + #min) });
+                self.fused = Some((name.clone(), fused, self.funcs.len() - 1));
+            }
+            return name;
+        }
+
+        let test = self.unit_test(unit, &quote!(ch));
+        let unicode_letter = self.fuse_run_end
+            && matches!(
+                unit,
+                SingleUnit::Set(cc) if super::class_test::is_unicode_letter_class(cc)
+            );
+        let forward_test = if unicode_letter {
+            quote! { is_letter }
+        } else {
+            test.clone()
+        };
+        let rt = self.rt.clone();
+        let prev_from_start = self.prev_start_of(&quote!(start));
+        let prev_from_p = self.prev_start_of(&quote!(p));
+        let len_at_p = self.char_len_at(&quote!(p));
+        let read_s = self.read_char(&quote!(s));
+        let min_lit = Literal::u32_unsuffixed(min);
+        let max_break = if max == INFINITE {
+            quote! {}
+        } else {
+            let m = Literal::u32_unsuffixed(max);
+            quote! { if count >= #m { break; } }
+        };
+        let max_stop = if max == INFINITE {
+            quote! {}
+        } else {
+            let m = Literal::u32_unsuffixed(max);
+            quote! { if count == #m { return ::core::option::Option::None; } }
+        };
+        let lazy_line_end_skip = lazy_line_end_triggers.map_or_else(TokenStream::new, |triggers| {
+            let triggers = triggers.iter().map(|byte| Literal::u8_unsuffixed(*byte));
+            let terminator = Literal::u8_unsuffixed(self.line_terminator);
+            quote! {
+                let mut candidate = p;
+                while candidate < bytes.len()
+                    && bytes[candidate] != #terminator
+                    && !matches!(bytes[candidate], #( #triggers )|*)
+                {
+                    candidate += 1;
+                }
+                if candidate > p {
+                    p = candidate;
+                    continue;
+                }
+            }
+        });
+        let min_check = if min > 0 {
+            quote! { if count < #min_lit { return ::core::option::Option::None; } }
+        } else {
+            quote! {}
+        };
+
+        // Read one char forward at byte `e` into (ch, clen): a decode with an
+        // inlined ASCII fast path, or a plain byte load in byte mode.
+        let bytes_mode = self.bytes;
+        let read_fwd = |e: TokenStream| {
+            if unicode_letter {
+                quote! {
+                    let (is_letter, clen) = #rt::classify_unicode_letter(bytes, #e);
+                }
+            } else if bytes_mode || ascii_only {
+                quote! { let (ch, clen) = (bytes[#e] as char, 1usize); }
+            } else {
+                quote! { let (ch, clen) = #rt::decode_char(bytes, #e); }
+            }
+        };
+
+        // Whether `next_start`'s leading-run scan has already confirmed this very
+        // loop's first `min` characters, so the emitted body may start counting
+        // from there instead of re-reading what the scan just read.
+        let dir = self.dir;
+        let fusable = self.fused.is_none()
+            && dir == Dir::Forward
+            && match (self.fuse_run, unit) {
+                (Some((cc_ptr, run_min)), SingleUnit::Set(cc)) => {
+                    std::ptr::eq(cc_ptr, cc) && run_min == min
+                }
+                _ => false,
+            };
+        // The prologue is the whole of the difference between the two forms: the
+        // fused one enters the loop with `min` characters already consumed.
+        let fuse_run_end = self.fuse_run_end;
+        let forward_prologue = |cursor: TokenStream, fused: bool| {
+            if fused {
+                if fuse_run_end {
+                    quote! {
+                        let mut #cursor = pos;
+                        let mut count: u32 = #min_lit;
+                    }
+                } else {
+                    quote! {
+                        let mut #cursor = pos + #min_lit;
+                        let mut count: u32 = #min_lit;
+                    }
+                }
+            } else {
+                quote! {
+                    let mut #cursor = pos;
+                    let mut count: u32 = 0;
+                }
+            }
+        };
+        let build = |fused: bool| match (dir, kind) {
+            (Dir::Forward, LoopKind::Atomic) => {
+                let read = read_fwd(quote!(end));
+                let prologue = forward_prologue(quote!(end), fused);
+                quote! {
+                    #prologue
+                    loop {
+                        #max_break
+                        if end >= bytes.len() { break; }
+                        #read
+                        if !(#forward_test) { break; }
+                        end += clen;
+                        count += 1;
+                    }
+                    #min_check
+                    #cont(bytes, caps, end)
+                }
+            }
+            (Dir::Forward, LoopKind::Greedy) => {
+                let read = read_fwd(quote!(end));
+                let prologue = forward_prologue(quote!(end), fused);
+                quote! {
+                    #prologue
+                    loop {
+                        #max_break
+                        if end >= bytes.len() { break; }
+                        #read
+                        if !(#forward_test) { break; }
+                        end += clen;
+                        count += 1;
+                    }
+                    #min_check
+                    let mut p = end;
+                    let mut c = count;
+                    loop {
+                        if let ::core::option::Option::Some(e) = #cont(bytes, caps, p) {
+                            return ::core::option::Option::Some(e);
+                        }
+                        if c == #min_lit { return ::core::option::Option::None; }
+                        p = #prev_from_p;
+                        c -= 1;
+                    }
+                }
+            }
+            (Dir::Forward, LoopKind::Lazy) => {
+                let read1 = read_fwd(quote!(p));
+                let read2 = read_fwd(quote!(p));
+                let prologue = forward_prologue(quote!(p), fused);
+                quote! {
+                    #prologue
+                    while count < #min_lit {
+                        if p >= bytes.len() { return ::core::option::Option::None; }
+                        #read1
+                        if !(#forward_test) { return ::core::option::Option::None; }
+                        p += clen;
+                        count += 1;
+                    }
+                    loop {
+                        if let ::core::option::Option::Some(e) = #cont(bytes, caps, p) {
+                            return ::core::option::Option::Some(e);
+                        }
+                        #lazy_line_end_skip
+                        #max_stop
+                        if p >= bytes.len() { return ::core::option::Option::None; }
+                        #read2
+                        if !(#forward_test) { return ::core::option::Option::None; }
+                        p += clen;
+                        count += 1;
+                    }
+                }
+            }
+            (Dir::Backward, LoopKind::Atomic) => quote! {
+                let mut start = pos;
+                let mut count: u32 = 0;
+                loop {
+                    #max_break
+                    if start == 0 { break; }
+                    let s = #prev_from_start;
+                    #read_s
+                    if !(#test) { break; }
+                    start = s;
+                    count += 1;
+                }
+                #min_check
+                #cont(bytes, caps, start)
+            },
+            (Dir::Backward, LoopKind::Greedy) => quote! {
+                let mut start = pos;
+                let mut count: u32 = 0;
+                loop {
+                    #max_break
+                    if start == 0 { break; }
+                    let s = #prev_from_start;
+                    #read_s
+                    if !(#test) { break; }
+                    start = s;
+                    count += 1;
+                }
+                #min_check
+                let mut p = start;
+                let mut c = count;
+                loop {
+                    if let ::core::option::Option::Some(e) = #cont(bytes, caps, p) {
+                        return ::core::option::Option::Some(e);
+                    }
+                    if c == #min_lit { return ::core::option::Option::None; }
+                    p += #len_at_p;
+                    c -= 1;
+                }
+            },
+            (Dir::Backward, LoopKind::Lazy) => quote! {
+                let mut p = pos;
+                let mut count: u32 = 0;
+                while count < #min_lit {
+                    if p == 0 { return ::core::option::Option::None; }
+                    let s = #prev_from_p;
+                    #read_s
+                    if !(#forward_test) { return ::core::option::Option::None; }
+                    p = s;
+                    count += 1;
+                }
+                loop {
+                    if let ::core::option::Option::Some(e) = #cont(bytes, caps, p) {
+                        return ::core::option::Option::Some(e);
+                    }
+                    #max_stop
+                    if p == 0 { return ::core::option::Option::None; }
+                    let s = #prev_from_p;
+                    #read_s
+                    if !(#test) { return ::core::option::Option::None; }
+                    p = s;
+                    count += 1;
+                }
+            },
+        };
+        let name = self.push_fn("sloop", build(false));
+        if fusable {
+            let fused = self.push_fn("sloop_run", build(true));
+            self.fused = Some((name.clone(), fused, self.funcs.len() - 1));
+        }
+        name
+    }
+
+    /// Emit a forward SIMD single-char loop that scans to the loop end, then
+    /// backtracks greedily or commits atomically.
+    #[cfg(test)]
+    pub(in crate::emit) fn emit_vectorized_loop(
+        &mut self,
+        scan: ScanKind,
+        min: u32,
+        max: u32,
+        kind: LoopKind,
+        cont: &Ident,
+    ) -> Ident {
+        self.emit_vectorized_loop_with_candidates(scan, min, max, kind, cont, None, None, false)
+    }
+
+    fn emit_vectorized_loop_with_candidates(
+        &mut self,
+        scan: ScanKind,
+        min: u32,
+        max: u32,
+        kind: LoopKind,
+        cont: &Ident,
+        candidates: Option<&[u8]>,
+        candidate_ranges: Option<&(Vec<(u8, u8)>, bool)>,
+        candidates_forward: bool,
+    ) -> Ident {
+        let rt = self.rt.clone();
+        let len_at_e = self.char_len_at(&quote!(e));
+        let len_at_pos = self.char_len_at(&quote!(pos));
+        let prev_from_p = self.prev_start_of(&quote!(p));
+        let scan_ascii_only = self.bytes
+            || matches!(
+                &scan,
+                ScanKind::Ranges {
+                    complement: true,
+                    ..
+                }
+            );
+        let fused_forward_stops = if candidates_forward && min == 0 {
+            match &scan {
+                ScanKind::All => Some(Vec::new()),
+                ScanKind::Stops(stops) => Some(stops.clone()),
+                ScanKind::Ranges { .. } => None,
+            }
+        } else {
+            None
+        };
+        let empty_atomic_fast_path = if min == 0 && kind == LoopKind::Atomic {
+            if let ScanKind::Ranges {
+                ranges,
+                complement: true,
+            } = &scan
+                && ranges
+                    .iter()
+                    .map(|&(lo, hi)| usize::from(hi) + 1 - usize::from(lo))
+                    .sum::<usize>()
+                    <= 8
+            {
+                let tests = ranges.iter().map(|&(lo, hi)| {
+                    let lo = Literal::u8_suffixed(lo);
+                    let hi = Literal::u8_suffixed(hi);
+                    quote! { (#lo..=#hi).contains(&byte) }
+                });
+                quote! {
+                    if pos >= bytes.len() {
+                        return #cont(bytes, caps, pos);
+                    }
+                    let byte = bytes[pos];
+                    if !( #( #tests )||* ) {
+                        return #cont(bytes, caps, pos);
+                    }
+                }
+            } else {
+                quote! {}
+            }
+        } else {
+            quote! {}
+        };
+        let scan_prep = quote! {};
+        // The position of the first unit that does NOT match (or end of input).
+        let scan_expr = match scan {
+            ScanKind::All => quote! { bytes.len() },
+            ScanKind::Stops(stops) => {
+                let bs = stops.iter().map(|b| Literal::u8_suffixed(*b));
+                quote! { #rt::scan_to(bytes, pos, &[ #( #bs ),* ]) }
+            }
+            ScanKind::Ranges { ranges, complement } => {
+                let range_lits = ranges.iter().map(|(lo, hi)| {
+                    let lo = Literal::u8_suffixed(*lo);
+                    let hi = Literal::u8_suffixed(*hi);
+                    quote! { (#lo, #hi) }
+                });
+                let scanner = self.push_static_scanner(quote! {
+                    #rt::RangeScanner::new(&[ #( #range_lits ),* ], false)
+                });
+                let call = if complement {
+                    quote! { find_complement }
+                } else {
+                    quote! { find }
+                };
+                // A `None` means no byte ended the run, i.e. it reaches the end of
+                // the haystack.
+                quote! {
+                    #scanner()
+                        .#call(bytes, pos)
+                        .unwrap_or(bytes.len())
+                }
+            }
+        };
+        // Bounded loops accept the scan result when its byte length is within `max`;
+        // only longer matching runs need a capped char walk.
+        let find_end = if max == INFINITE {
+            quote! {
+                #scan_prep
+                let end = #scan_expr;
+            }
+        } else {
+            let m = Literal::usize_unsuffixed(max as usize);
+            quote! {
+                #scan_prep
+                let scan_end = #scan_expr;
+                let end = if scan_end - pos <= #m {
+                    scan_end
+                } else {
+                    let mut e = pos;
+                    let mut c = 0usize;
+                    while c < #m && e < scan_end {
+                        e += #len_at_e;
+                        c += 1;
+                    }
+                    e
+                };
+            }
+        };
+        let min_guard = if min > 0 {
+            let min = Literal::usize_unsuffixed(min as usize);
+            if scan_ascii_only {
+                quote! { if end - pos < #min { return ::core::option::Option::None; } }
+            } else {
+                quote! { if end == pos { return ::core::option::Option::None; } }
+            }
+        } else {
+            quote! {}
+        };
+        debug_assert!(
+            !matches!(kind, LoopKind::Lazy),
+            "a lazy single-char loop is emitted by `emit_general_loop`, not vectorized"
+        );
+        let body = match kind {
+            LoopKind::Atomic => quote! {
+                #empty_atomic_fast_path
+                #find_end
+                #min_guard
+                #cont(bytes, caps, end)
+            },
+            LoopKind::Greedy | LoopKind::Lazy => {
+                // Lowest position the greedy loop may give back to.
+                let floor = if min > 0 {
+                    let min = Literal::usize_unsuffixed(min as usize);
+                    if scan_ascii_only {
+                        quote! { let floor = pos + #min; }
+                    } else {
+                        quote! {
+                            let floor = pos + #len_at_pos;
+                        }
+                    }
+                } else {
+                    quote! { let floor = pos; }
+                };
+                if let Some(candidates) = candidates {
+                    let candidate_bytes = candidates;
+                    let candidates: Vec<_> = candidate_bytes
+                        .iter()
+                        .map(|b| Literal::u8_suffixed(*b))
+                        .collect();
+                    if let Some(stops) = fused_forward_stops.filter(|stops| {
+                        let mut all = stops.clone();
+                        all.extend_from_slice(candidate_bytes);
+                        all.sort_unstable();
+                        all.dedup();
+                        all.len() <= 3
+                    }) {
+                        let mut scan_bytes = stops.clone();
+                        scan_bytes.extend_from_slice(candidate_bytes);
+                        scan_bytes.sort_unstable();
+                        scan_bytes.dedup();
+                        let scan_bytes = scan_bytes.iter().map(|b| Literal::u8_suffixed(*b));
+                        let hit_stop = if stops.is_empty() {
+                            quote! { false }
+                        } else {
+                            let stops = stops.iter().map(|b| Literal::u8_suffixed(*b));
+                            quote! { [ #( #stops ),* ].contains(&bytes[p]) }
+                        };
+                        quote! {
+                            let mut from = pos;
+                            loop {
+                                let p = #rt::scan_to(bytes, from, &[ #( #scan_bytes ),* ]);
+                                if p == bytes.len() || #hit_stop {
+                                    return ::core::option::Option::None;
+                                }
+                                if let ::core::option::Option::Some(e) = #cont(bytes, caps, p) {
+                                    return ::core::option::Option::Some(e);
+                                }
+                                from = p + 1;
+                            }
+                        }
+                    } else if candidates_forward {
+                        quote! {
+                            #find_end
+                            #min_guard
+                            #floor
+                            let mut from = floor;
+                            loop {
+                                let p = #rt::scan_to(bytes, from, &[ #( #candidates ),* ]);
+                                if p == bytes.len() || p > end {
+                                    return ::core::option::Option::None;
+                                }
+                                if let ::core::option::Option::Some(e) = #cont(bytes, caps, p) {
+                                    return ::core::option::Option::Some(e);
+                                }
+                                from = p + 1;
+                            }
+                        }
+                    } else {
+                        quote! {
+                            #find_end
+                            #min_guard
+                            #floor
+                            if let ::core::option::Option::Some(e) = #cont(bytes, caps, end) {
+                                return ::core::option::Option::Some(e);
+                            }
+                            let mut before = end;
+                            loop {
+                                let ::core::option::Option::Some(p) =
+                                    #rt::scan_back_to(bytes, floor, before, &[ #( #candidates ),* ])
+                                else {
+                                    return ::core::option::Option::None;
+                                };
+                                if let ::core::option::Option::Some(e) = #cont(bytes, caps, p) {
+                                    return ::core::option::Option::Some(e);
+                                }
+                                before = p;
+                            }
+                        }
+                    }
+                } else if let Some((ranges, include_high)) = candidate_ranges {
+                    let range_lits = ranges.iter().map(|(lo, hi)| {
+                        let lo = Literal::u8_suffixed(*lo);
+                        let hi = Literal::u8_suffixed(*hi);
+                        quote! { (#lo, #hi) }
+                    });
+                    let scanner = self.push_static_scanner(quote! {
+                        #rt::RangeScanner::new(&[ #( #range_lits ),* ], #include_high)
+                    });
+                    let align = if self.bytes {
+                        quote! {}
+                    } else {
+                        quote! {
+                            if bytes[p] >= 0x80 {
+                                p = #rt::prev_char_boundary(bytes, p + 1);
+                                if p < floor {
+                                    return ::core::option::Option::None;
+                                }
+                            }
+                        }
+                    };
+                    quote! {
+                        #find_end
+                        #min_guard
+                        #floor
+                        if let ::core::option::Option::Some(e) = #cont(bytes, caps, end) {
+                            return ::core::option::Option::Some(e);
+                        }
+                        let mut before = end;
+                        loop {
+                            let ::core::option::Option::Some(mut p) =
+                                #scanner().rfind(bytes, floor, before)
+                            else {
+                                return ::core::option::Option::None;
+                            };
+                            #align
+                            if let ::core::option::Option::Some(e) = #cont(bytes, caps, p) {
+                                return ::core::option::Option::Some(e);
+                            }
+                            before = p;
+                        }
+                    }
+                } else {
+                    quote! {
+                        #find_end
+                        #min_guard
+                        #floor
+                        let mut p = end;
+                        loop {
+                            if let ::core::option::Option::Some(e) = #cont(bytes, caps, p) {
+                                return ::core::option::Option::Some(e);
+                            }
+                            if p == floor { return ::core::option::Option::None; }
+                            p = #prev_from_p;
+                        }
+                    }
+                }
+            }
+        };
+        self.push_fn("vloop", body)
+    }
+
+    pub(in crate::emit) fn emit_general_loop(
+        &mut self,
+        child: &Node,
+        min: u32,
+        max: u32,
+        kind: LoopKind,
+        cont: &Ident,
+    ) -> Ident {
+        if kind == LoopKind::Atomic {
+            return self.emit_atomic_general_loop(child, min, max, cont);
+        }
+        if max == INFINITE {
+            self.emit_unbounded_general_loop(child, min, kind, cont)
+        } else {
+            self.emit_bounded_general_loop(child, min, max, kind, cont)
+        }
+    }
+
+    /// Drive a general loop by iteration instead of recursion, when the body
+    /// allows it.
+    ///
+    /// The recursive form exists to keep the body's frame alive: the body calls
+    /// the loop's continuation, so if that continuation fails the body is still
+    /// on the stack, ready to offer its next answer. Native stack depth is
+    /// therefore linear in the iteration count, which is linear in the haystack
+    /// — `^(?:ab|abc)+$` aborts the process on a 900 KB input.
+    ///
+    /// A body with no choice point has no next answer to offer, so nothing needs
+    /// the frame, and the loop becomes three `while`s: run the forced minimum,
+    /// extend as far as it will go, then walk back one iteration at a time
+    /// offering each position to the continuation. Depth is O(1) whatever the
+    /// haystack.
+    ///
+    /// The walk back is arithmetic when the body has a fixed byte width: the
+    /// iteration that ended at `p` began at `p - width`, and nothing has to be
+    /// remembered. That path is allocation-free, which matters — the crate pins
+    /// its zero-allocation matching in `tests/allocation.rs` — and it is the one
+    /// every pattern that already reached here takes, byte for byte. A lazy loop
+    /// needs no walk back at all, since it offers each position on the way out,
+    /// so it does not need a width either.
+    ///
+    /// A greedy body that can match more than one width has no such rule:
+    /// `(?:a|bb)+` reaches position 4 five different ways and which boundaries
+    /// lie behind it depends on the text. Those loops record their boundaries in
+    /// a [`Trail`](../../../regexity/helpers/struct.Trail.html) as they extend
+    /// and pop them as they walk back. That costs one `usize` per iteration —
+    /// the first 32 of them inline, so only a run long enough to have been a
+    /// depth problem reaches the heap at all — and it buys the same O(1) native
+    /// depth, which is the trade, since the alternative is O(n) *stack* and that
+    /// aborts the process rather than growing.
+    ///
+    /// `max` is [`INFINITE`] for an unbounded loop; a finite one differs only in
+    /// stopping the extend phase at the count, which is why the counted form
+    /// shares this rather than growing a second copy of the same three `while`s.
+    ///
+    /// `None` means the body did not qualify and the caller should emit the
+    /// recursive form.
+    fn emit_iterative_general_loop(
+        &mut self,
+        child: &Node,
+        min: u32,
+        max: u32,
+        kind: LoopKind,
+        cont: &Ident,
+    ) -> Option<Ident> {
+        // A nullable body needs the progress bookkeeping the recursive form
+        // carries in a scratch slot, and its "an empty iteration stops the loop"
+        // rule; neither is expressible as plain arithmetic.
+        if crate::reduce::min_length(child) == 0 {
+            return None;
+        }
+        // A capture inside the body would have to be restored to what iteration
+        // k left behind as the walk back passes k, and this driver's walk back
+        // is arithmetic over positions with nowhere to keep a slot value. The
+        // frame-stack driver keeps one per iteration, so a writing body goes
+        // there whether or not it also branches.
+        let writes = !capture_slot_numbers(child).is_empty();
+        // A body that can answer more than once cannot be driven by a position
+        // alone, but it can still be driven without recursion if its answers can
+        // be named. That is a different driver, and it declines in its turn.
+        if writes || has_choice_point(child, self.dir) {
+            return self.emit_frame_stack_general_loop(child, min, max, kind, cont);
+        }
+        let width = match kind {
+            LoopKind::Greedy => fixed_byte_width(child, self.bytes).filter(|w| *w > 0),
+            // A lazy loop offers each position on the way out, so it needs no
+            // walk back and therefore no width.
+            //
+            // `Atomic` never arrives: `emit_general_loop` routes it to
+            // `emit_atomic_general_loop` before this function's caller runs, and
+            // that caller asserts it. It shares the arm rather than declining
+            // separately because declining would not make it safe -- the
+            // recursive star this function falls back to is as wrong for an
+            // atomic loop as the lazy shape is, so the routing is the single
+            // authority and not one of three.
+            LoopKind::Lazy | LoopKind::Atomic => None,
+        };
+
+        let rt = self.rt.clone();
+        let accept = self.accept_ident();
+        let body = self.emit(child, &accept);
+        let min_lit = Literal::u32_unsuffixed(min);
+        let max_lit = Literal::u32_unsuffixed(max);
+        // Every iteration consumes, so reaching the minimum is a straight run;
+        // failing it fails the loop.
+        let forced = quote! {
+            while count < #min_lit {
+                match #body(bytes, caps, p) {
+                    ::core::option::Option::Some(np) => {
+                        p = np;
+                        count += 1;
+                    }
+                    ::core::option::Option::None => return ::core::option::Option::None,
+                }
+            }
+        };
+        let tail = match (kind, width) {
+            (LoopKind::Greedy, Some(w)) => {
+                let w_lit = Literal::u32_unsuffixed(w);
+                // Backward matching consumes towards zero, so giving an
+                // iteration back moves the position the other way.
+                let unwind = match self.dir {
+                    Dir::Forward => quote! { p -= #w_lit; },
+                    Dir::Backward => quote! { p += #w_lit; },
+                };
+                let extend = quote! {
+                    match #body(bytes, caps, p) {
+                        ::core::option::Option::Some(np) => {
+                            p = np;
+                            count += 1;
+                        }
+                        ::core::option::Option::None => break,
+                    }
+                };
+                // An unbounded loop emits a bare `loop` rather than a comparison
+                // against `u32::MAX`, so that every pattern that reached this
+                // function before a finite `max` was allowed here still emits
+                // byte-identical code.
+                let extend = if max == INFINITE {
+                    quote! { loop { #extend } }
+                } else {
+                    quote! { while count < #max_lit { #extend } }
+                };
+                quote! {
+                    #extend
+                    loop {
+                        if let ::core::option::Option::Some(end) = #cont(bytes, caps, p) {
+                            return ::core::option::Option::Some(end);
+                        }
+                        if count == #min_lit {
+                            return ::core::option::Option::None;
+                        }
+                        count -= 1;
+                        #unwind
+                    }
+                }
+            }
+            (LoopKind::Greedy, None) => {
+                // The extend phase records nothing. Boundaries are only wanted
+                // if the continuation fails at the far end, and filling a trail
+                // on the way out for every loop that never needs one is pure
+                // overhead -- measurably so: it cost `loop/nested` 19.6%.
+                //
+                // When the walk back *is* wanted the boundaries are recovered by
+                // replaying the loop from `pos`. That is sound for exactly the
+                // reason this driver exists at all: the body has no choice point
+                // and no capture, so it is deterministic, and running it again
+                // from the same position retraces the same iterations. The
+                // replay is O(count) body calls against a walk back that is
+                // already O(count) continuation calls, so the failing path pays
+                // a constant factor and the succeeding path pays nothing.
+                let extend = quote! {
+                    match #body(bytes, caps, p) {
+                        ::core::option::Option::Some(np) => {
+                            p = np;
+                            count += 1;
+                        }
+                        ::core::option::Option::None => break,
+                    }
+                };
+                let extend = if max == INFINITE {
+                    quote! { loop { #extend } }
+                } else {
+                    quote! { while count < #max_lit { #extend } }
+                };
+                quote! {
+                    #extend
+                    if let ::core::option::Option::Some(end) = #cont(bytes, caps, p) {
+                        return ::core::option::Option::Some(end);
+                    }
+                    if count == #min_lit {
+                        return ::core::option::Option::None;
+                    }
+                    let mut trail = #rt::Trail::new();
+                    let mut q = pos;
+                    let mut seen: u32 = 0;
+                    while seen < count {
+                        match #body(bytes, caps, q) {
+                            ::core::option::Option::Some(nq) => {
+                                trail.push(q);
+                                q = nq;
+                                seen += 1;
+                            }
+                            // The replay cannot diverge from the run it is
+                            // retracing, so this is unreachable; giving up is
+                            // the answer that stays correct if it ever were.
+                            ::core::option::Option::None => {
+                                return ::core::option::Option::None;
+                            }
+                        }
+                    }
+                    loop {
+                        count -= 1;
+                        match trail.pop() {
+                            ::core::option::Option::Some(prev) => p = prev,
+                            ::core::option::Option::None => {
+                                return ::core::option::Option::None;
+                            }
+                        }
+                        if let ::core::option::Option::Some(end) = #cont(bytes, caps, p) {
+                            return ::core::option::Option::Some(end);
+                        }
+                        if count == #min_lit {
+                            return ::core::option::Option::None;
+                        }
+                    }
+                }
+            }
+            _ => {
+                // A lazy loop offers each position on the way out, so the count
+                // is checked here rather than in an extend phase it does not
+                // have. Unbounded emits nothing, for the same byte-identity
+                // reason as the greedy arm above.
+                let capped = if max == INFINITE {
+                    quote! {}
+                } else {
+                    quote! {
+                        if count == #max_lit {
+                            return ::core::option::Option::None;
+                        }
+                    }
+                };
+                quote! {
+                    loop {
+                        if let ::core::option::Option::Some(end) = #cont(bytes, caps, p) {
+                            return ::core::option::Option::Some(end);
+                        }
+                        #capped
+                        match #body(bytes, caps, p) {
+                            ::core::option::Option::Some(np) => {
+                                p = np;
+                                count += 1;
+                            }
+                            ::core::option::Option::None => return ::core::option::Option::None,
+                        }
+                    }
+                }
+            }
+        };
+        let entry = self.push_fn(
+            "iloop",
+            quote! {
+                let mut p = pos;
+                let mut count: u32 = 0;
+                #forced
+                #tail
+            },
+        );
+        // The recursive form memoizes re-entry into the loop, and dropping that
+        // would be a silent change to the polynomial guarantee even though this
+        // body cannot itself be the source of an explosion: with one way to
+        // match the body there is one way to partition the text, so the loop
+        // reaches each position once. The entry is still reachable at the same
+        // position from an enclosing construct, which is what the point is for.
+        Some(self.memo_point(&entry))
+    }
+
+    /// Emit a general loop whose body *branches*, driven by an explicit stack of
+    /// frames rather than by recursion.
+    ///
+    /// [`Self::emit_iterative_general_loop`] needs a body with one answer,
+    /// because giving an iteration back then has exactly one thing to undo. A
+    /// body that can answer twice at the same place — `(?:ab|abc)+`, whose body
+    /// reduces to `abc?` and so matches two or three characters — has more:
+    /// iteration `k` chose an answer, and giving `k` back means offering the
+    /// *next* one. The recursive form holds that resumption point in a native
+    /// frame, which is why its depth is the haystack's length and why a
+    /// megabyte aborts the process.
+    ///
+    /// Here it is a `(position, next answer)` pair in a
+    /// [`Frames`](regexity::Frames) stack, so the driver is a flat loop and the
+    /// native depth is constant. The stack is O(iterations) and reaches the heap
+    /// past its first 32 entries, which is the same bargain the trail makes:
+    /// O(n) heap against a haystack the caller is already holding, in place of
+    /// O(n) stack that cannot grow.
+    ///
+    /// **Naming an answer without reifying the body.** A body's answers are not
+    /// a list the emitter can index — they are the leaves of the body's own
+    /// backtracking, and enumerating them properly is the CPS transform this
+    /// deliberately is not. What it does instead is emit the body once with a
+    /// terminal continuation that *counts*: asked for answer `k`, it refuses the
+    /// first `k` answers offered, which makes the body backtrack past them, and
+    /// accepts the next. The counter lives in a scratch `Caps` slot, the same
+    /// place the other loop forms keep their bookkeeping, so nothing new is
+    /// threaded through the generated signatures. Answer `k` costs a body run
+    /// that discards `k` answers, so exhausting a position with `A` answers
+    /// costs `O(A²)` body work.
+    ///
+    /// **A body that answers once needs none of that.** `has_choice_point` says
+    /// so — and when it does, the second answer the counter exists to reach does
+    /// not exist, so the body runs against a plain `accept` and is never re-run
+    /// at all. A given-back frame carries an answer index of one, and one is the
+    /// index of the answer there is not, so the driver skips straight to the
+    /// continuation. That is what lets this form take a body the counter could
+    /// not: a backreference, a subroutine call or an unbounded inner loop is
+    /// only a problem for *re-deriving* an answer, and this path derives each
+    /// one exactly once.
+    ///
+    /// **What a writing body needs.** A capture — or `\K`, which writes the
+    /// reported match start and rolls back exactly as a group does — is set by
+    /// the body against a continuation that always succeeds, so `emit_capture`'s
+    /// own rollback never fires and iteration `k`'s span would still be visible
+    /// after `k` had been given back. The driver therefore saves the slots the
+    /// body writes before each iteration runs and restores them from a
+    /// [`Rollback`](regexity::Rollback) stack as each is handed back. That is
+    /// also what makes re-running the body deterministic: answer `k + 1` is
+    /// derived from the slot values answer `k` was derived from, not from the
+    /// ones answer `k` left behind.
+    ///
+    /// **What it declines, and why each.** A *branching* body may hold no
+    /// backreference, subroutine call or conditional, because re-running it must
+    /// give the same answers in the same order and all three read state beyond
+    /// the capture slots this driver restores. A body that fails that still
+    /// recurses, and so does a nullable one, whose "an empty iteration stops the
+    /// loop" rule this driver does not carry.
+    ///
+    /// An unbounded loop inside a branching body *is* accepted, which the `O(A²)`
+    /// figure above makes a real trade rather than a free one: `A` is then
+    /// bounded by the haystack, so a body that is genuinely ambiguous over a long
+    /// run costs a factor of `A` more than the recursion did. It is still
+    /// polynomial, and the alternative is not a slower answer but no answer:
+    /// `^(?:[-_./+~\w]|%\d+|\s)+$` aborts the process on a 64 KiB run, which is
+    /// an ordinary input and not a constructed one.
+    ///
+    /// **Memoization.** Re-entry is memoized as it is in the recursive form, and
+    /// it has to be: the exponential in a loop is that every way of partitioning
+    /// the text before a position leads back to that same position, and a flat
+    /// driver re-explores exactly as eagerly as the recursion did. The point is
+    /// consulted on arrival and marked when a position is given back, which is
+    /// the fact `star`'s wrapper records. It is taken only for an unbounded
+    /// loop, because with a finite `max` whether a position fails depends on how
+    /// many iterations are left as well as on where it is.
+    ///
+    /// A branching body is emitted with memoization suppressed. It has to be:
+    /// the skip counter is state beyond `(vertex, position)`, so a point inside
+    /// the body would mark an answer that was merely being counted past as one
+    /// that failed. That is the same exclusion `Emitter::loop_body` already
+    /// applies to a nullable body's interior, and it costs nothing the loop's own
+    /// point does not recover, since that point is the one that collapses the
+    /// partitioning. A single-answer body has no counter and keeps its points.
+    ///
+    /// `None` means the body did not qualify and the caller should emit the
+    /// recursive form.
+    fn emit_frame_stack_general_loop(
+        &mut self,
+        child: &Node,
+        min: u32,
+        max: u32,
+        kind: LoopKind,
+        cont: &Ident,
+    ) -> Option<Ident> {
+        // `Atomic` is routed to `emit_atomic_general_loop` before this is
+        // reached. Declining is right rather than merely unnecessary: the
+        // recursive star this falls back to would be as wrong for an atomic loop
+        // as this driver is.
+        if matches!(kind, LoopKind::Atomic) {
+            return None;
+        }
+        // Only a body that is asked for a second answer has to be able to
+        // reproduce the first.
+        let branching = has_choice_point(child, self.dir);
+        if branching && !body_answers_are_enumerable(child) {
+            return None;
+        }
+        let rt = self.rt.clone();
+        let (accept, arm_answer) = if branching {
+            let slot = self.alloc_slot();
+            let nth = self.push_fn(
+                "nth",
+                quote! {
+                    match caps[#slot] {
+                        ::core::option::Option::Some((0, _)) => ::core::option::Option::Some(pos),
+                        ::core::option::Option::Some((n, _)) => {
+                            caps[#slot] = ::core::option::Option::Some((n - 1, 0));
+                            ::core::option::Option::None
+                        }
+                        // The driver writes the slot before every call, so this
+                        // is unreachable; refusing is the answer that stays
+                        // correct if it ever were not.
+                        ::core::option::Option::None => ::core::option::Option::None,
+                    }
+                },
+            );
+            (
+                nth,
+                quote! { caps[#slot] = ::core::option::Option::Some((nth as usize, 0)); },
+            )
+        } else {
+            (self.accept_ident(), TokenStream::new())
+        };
+        // A single-answer body is never asked for answer one, so asking is a
+        // wasted body run; the guard is what replaces the counter's refusal.
+        let answer_exists = if branching {
+            TokenStream::new()
+        } else {
+            quote! { && nth == 0 }
+        };
+        let body = if branching {
+            self.emit_in_loop_body(child, &accept)
+        } else {
+            self.emit(child, &accept)
+        };
+        let slots = capture_slot_numbers(child);
+        let slot_var = |n: u32| Ident::new(&format!("saved_{n}"), Span::call_site());
+        // Read before the iteration runs, kept only if it ran, and put back when
+        // it is given back.
+        let save: Vec<TokenStream> = slots
+            .iter()
+            .map(|n| {
+                let slot = self
+                    .capture_slot(*n)
+                    .expect("loop rollback names an allocated operation slot");
+                let var = slot_var(*n);
+                quote! { let #var = caps[#slot]; }
+            })
+            .collect();
+        let keep: Vec<TokenStream> = slots
+            .iter()
+            .map(|n| {
+                let var = slot_var(*n);
+                quote! { rollback.push(#var); }
+            })
+            .collect();
+        let restore: Vec<TokenStream> = slots
+            .iter()
+            .rev()
+            .map(|n| {
+                let slot = self
+                    .capture_slot(*n)
+                    .expect("loop rollback names an allocated operation slot");
+                quote! {
+                    match rollback.pop() {
+                        ::core::option::Option::Some(saved) => caps[#slot] = saved,
+                        // One value is saved per slot per iteration taken and
+                        // one restored per iteration given back, so the stack
+                        // cannot run dry; giving up is the answer that stays
+                        // correct if it ever did.
+                        ::core::option::Option::None => return ::core::option::Option::None,
+                    }
+                }
+            })
+            .collect();
+        let rollback_decl = if slots.is_empty() {
+            TokenStream::new()
+        } else {
+            quote! { let mut rollback = #rt::Rollback::new(); }
+        };
+        let min_lit = Literal::u32_unsuffixed(min);
+        let max_lit = Literal::u32_unsuffixed(max);
+        // `count >= 0` is vacuous and would be linted as such, so a loop with no
+        // minimum emits no test at all.
+        let reached_min = if min == 0 {
+            quote! { true }
+        } else {
+            quote! { count >= #min_lit }
+        };
+        let under_max = if max == INFINITE {
+            quote! { true }
+        } else {
+            quote! { count < #max_lit }
+        };
+        let try_cont = quote! {
+            if #reached_min {
+                if let ::core::option::Option::Some(end) = #cont(bytes, caps, p) {
+                    return ::core::option::Option::Some(end);
+                }
+            }
+        };
+        // A greedy loop offers the continuation only once every way of iterating
+        // further has been refused; a lazy one offers it the moment it arrives,
+        // and `nth == 0` is what "arrives" means — a frame given back carries an
+        // answer index of at least one, because the index is advanced before the
+        // frame is pushed.
+        let (lazy_cont, greedy_cont) = match kind {
+            LoopKind::Lazy => (quote! { if nth == 0 { #try_cont } }, TokenStream::new()),
+            LoopKind::Greedy | LoopKind::Atomic => (TokenStream::new(), try_cont),
+        };
+        let point = if max == INFINITE {
+            self.alloc_memo_point()
+        } else {
+            None
+        };
+        let (memo_ok, memo_mark) = match point {
+            Some(point) => {
+                let point = Literal::usize_unsuffixed(point);
+                (
+                    quote! { !(#reached_min && caps.memo.failed(#point, p)) },
+                    quote! { if #reached_min { caps.memo.mark(#point, p); } },
+                )
+            }
+            None => (quote! { true }, TokenStream::new()),
+        };
+        let entry = self.push_fn(
+            "floop",
+            quote! {
+                let mut frames = #rt::Frames::new();
+                #rollback_decl
+                let mut p = pos;
+                let mut count: u32 = 0;
+                let mut nth: u32 = 0;
+                loop {
+                    let mut extended = false;
+                    if #memo_ok {
+                        #lazy_cont
+                        if #under_max #answer_exists {
+                            #arm_answer
+                            #( #save )*
+                            if let ::core::option::Option::Some(np) = #body(bytes, caps, p) {
+                                #( #keep )*
+                                frames.push(p, nth + 1);
+                                p = np;
+                                count += 1;
+                                nth = 0;
+                                extended = true;
+                            }
+                        }
+                        if !extended {
+                            #greedy_cont
+                            #memo_mark
+                        }
+                    }
+                    if !extended {
+                        match frames.pop() {
+                            ::core::option::Option::Some((prev, next)) => {
+                                #( #restore )*
+                                p = prev;
+                                nth = next;
+                                count -= 1;
+                            }
+                            ::core::option::Option::None => {
+                                return ::core::option::Option::None;
+                            }
+                        }
+                    }
+                }
+            },
+        );
+        Some(entry)
+    }
+
+    pub(in crate::emit) fn emit_unbounded_general_loop(
+        &mut self,
+        child: &Node,
+        min: u32,
+        kind: LoopKind,
+        cont: &Ident,
+    ) -> Ident {
+        debug_assert!(
+            !matches!(kind, LoopKind::Atomic),
+            "an atomic unbounded loop is emitted as an atomic group, not as a star"
+        );
+        if let Some(iterative) = self.emit_iterative_general_loop(child, min, INFINITE, kind, cont)
+        {
+            return iterative;
+        }
+        // The zero-progress guard exists to stop a body that can match empty from
+        // looping forever. A body that always consumes at least one character
+        // cannot do that, so the guard is dead code there -- and, more valuably,
+        // the slot it reads is the only reason a vertex inside the body can
+        // answer differently at the same position. Without it the body's failures
+        // are a function of `(vertex, position)` again, so memoization is sound
+        // inside it. That is what keeps `(?:\w+\s*)+$` from being exponential.
+        let nullable_body = crate::reduce::min_length(child) == 0;
+        let star = self.fresh("star");
+        // After one iteration, advanced matches loop again; empty matches stop with
+        // captures intact for greedy loops, or after lazy continuation fails.
+        let slot = if nullable_body {
+            // Record each iteration start to detect empty matches. Empty
+            // iterations keep their captures but stop further looping to
+            // preserve termination.
+            self.alloc_slot()
+        } else {
+            // Never read, and never written either; the value only has to be a
+            // syntactically valid index for the quoting below.
+            self.capture_slot(0)
+                .expect("every matcher layout reserves the whole-match slot")
+        };
+        // Re-entry is memoized for both shapes. The exponential in a loop is not
+        // that the continuation is re-run, it is that the *same* re-entry
+        // position is reached by every way of partitioning the text before it;
+        // collapsing re-entry on position makes the loop do one unit of work per
+        // position instead of one per path. This is sound even for a nullable
+        // body, whose iterations are otherwise start-dependent, because `star`
+        // overwrites the progress slot before reading anything: its answer at a
+        // given position does not depend on the incoming slot value. Nesting
+        // inside another general loop's body is still excluded by `memo_point`.
+        let star_memo = self.memo_point(&star);
+        let decide = if nullable_body {
+            match kind {
+                LoopKind::Greedy | LoopKind::Atomic => self.push_fn(
+                    "ldecide",
+                    quote! {
+                        let start = match caps[#slot] {
+                            ::core::option::Option::Some((s, _)) => s,
+                            ::core::option::Option::None => pos,
+                        };
+                        if pos != start {
+                            #star_memo(bytes, caps, pos)
+                        } else {
+                            #cont(bytes, caps, pos)
+                        }
+                    },
+                ),
+                LoopKind::Lazy => self.push_fn(
+                    "ldecide",
+                    quote! {
+                        let start = match caps[#slot] {
+                            ::core::option::Option::Some((s, _)) => s,
+                            ::core::option::Option::None => pos,
+                        };
+                        if pos != start {
+                            #star_memo(bytes, caps, pos)
+                        } else {
+                            ::core::option::Option::None
+                        }
+                    },
+                ),
+            }
+        } else {
+            // An iteration always advanced, so the guard's test is a constant
+            // and re-entry can go straight to the memoized body.
+            star_memo.clone()
+        };
+        let child_then_decide = if nullable_body {
+            self.emit_in_loop_body(child, &decide)
+        } else {
+            self.emit(child, &decide)
+        };
+        let body = match (kind, nullable_body) {
+            (LoopKind::Greedy | LoopKind::Atomic, true) => quote! {
+                let saved = caps[#slot];
+                caps[#slot] = ::core::option::Option::Some((pos, pos));
+                if let ::core::option::Option::Some(end) = #child_then_decide(bytes, caps, pos) {
+                    return ::core::option::Option::Some(end);
+                }
+                caps[#slot] = saved;
+                #cont(bytes, caps, pos)
+            },
+            (LoopKind::Greedy | LoopKind::Atomic, false) => quote! {
+                if let ::core::option::Option::Some(end) = #child_then_decide(bytes, caps, pos) {
+                    return ::core::option::Option::Some(end);
+                }
+                #cont(bytes, caps, pos)
+            },
+            (LoopKind::Lazy, true) => quote! {
+                if let ::core::option::Option::Some(end) = #cont(bytes, caps, pos) {
+                    return ::core::option::Option::Some(end);
+                }
+                let saved = caps[#slot];
+                caps[#slot] = ::core::option::Option::Some((pos, pos));
+                let r = #child_then_decide(bytes, caps, pos);
+                if r.is_none() {
+                    caps[#slot] = saved;
+                }
+                r
+            },
+            (LoopKind::Lazy, false) => quote! {
+                if let ::core::option::Option::Some(end) = #cont(bytes, caps, pos) {
+                    return ::core::option::Option::Some(end);
+                }
+                #child_then_decide(bytes, caps, pos)
+            },
+        };
+        let ctx = self.ctx_ty();
+        let step = self.step_guard();
+        self.funcs.push(quote! {
+            fn #star(bytes: &[u8], caps: &mut #ctx, pos: usize) -> ::core::option::Option<usize> {
+                #step
+                #body
+            }
+        });
+        // The first entry goes through the same guard, so a position already
+        // known to fail is not re-explored on the way in either.
+        let mut entry = if nullable_body { star_memo } else { decide };
+        entry = self.emit_mandatory_copies(child, min, kind, &entry);
+        entry
+    }
+
+    /// Emit `min` mandatory copies of a loop body ahead of `cont`, straight-line
+    /// while the build-time budget lasts and as a counted loop once it does not.
+    ///
+    /// The mandatory copies are the one thing `MAX_UNROLL` never bounded, and
+    /// they are unbounded in a user-supplied integer. Splitting the run rather
+    /// than choosing one shape for all of it keeps the fast form for the counts
+    /// people actually write while making the tail flat: `X{n}` is a mandatory
+    /// sequence, so `k` copies followed by an `X{n-k}` counted loop matches
+    /// exactly what `n` copies match, for any `k`.
+    ///
+    /// The counted form is already trusted for a mandatory prefix — a bounded
+    /// loop whose optional span exceeds `MAX_UNROLL` hands it the full `min`
+    /// today. With `min == max` its progress guard degenerates to "force every
+    /// iteration", which is what an unrolled run does, including letting an
+    /// empty body consume a copy.
+    fn emit_mandatory_copies(
+        &mut self,
+        child: &Node,
+        min: u32,
+        kind: LoopKind,
+        cont: &Ident,
+    ) -> Ident {
+        let mut next = cont.clone();
+        for done in 0..min {
+            if self.over_budget() {
+                let left = min - done;
+                return self.emit_counted_general_loop(child, left, left, kind, &next);
+            }
+            next = self.emit(child, &next);
+        }
+        next
+    }
+
+    /// Emit a finite-max general loop by counting rather than unrolling.
+    ///
+    /// The unrolled form costs `max` copies of the body; this costs one, at the
+    /// price of a counter read and write per iteration. The counter lives in a
+    /// scratch `Caps` slot, the same place the unbounded loop keeps its
+    /// progress bookkeeping, so nothing new has to be threaded through the
+    /// generated signatures.
+    ///
+    /// Backtracking is preserved exactly: the recursion *is* the backtrack
+    /// stack, as it is in the unrolled form. A greedy loop tries one more
+    /// iteration before it will stop, a lazy one tries stopping first, and
+    /// neither may stop below `min`. Termination is guaranteed by `max` alone,
+    /// so an empty iteration needs no special handling here — matching the
+    /// unrolled form, which also lets an empty body consume a copy.
+    fn emit_counted_general_loop(
+        &mut self,
+        child: &Node,
+        min: u32,
+        max: u32,
+        kind: LoopKind,
+        cont: &Ident,
+    ) -> Ident {
+        // `rep` calls the body, which calls `rep`, so depth is linear in the
+        // count -- and a count is written in the pattern, so this shape reached
+        // the stack limit with no hostile input at all: `(?:abc){1,100000}`
+        // aborted the process. The iterative form has the same qualifying
+        // conditions here as for an unbounded loop and is tried first for the
+        // same reason.
+        //
+        // `Atomic` is excluded rather than shared. It cannot arrive --
+        // `emit_general_loop` routes it to `emit_atomic_general_loop`, which is
+        // already iterative -- but the shared arm below treats it as greedy,
+        // while `emit_iterative_general_loop` would treat it as lazy, and a
+        // silent disagreement between two dead paths is worth one line to avoid.
+        if !matches!(kind, LoopKind::Atomic)
+            && let Some(iterative) = self.emit_iterative_general_loop(child, min, max, kind, cont)
+        {
+            return iterative;
+        }
+        let slot = self.alloc_slot();
+        let min_lit = Literal::u32_unsuffixed(min);
+        let max_lit = Literal::u32_unsuffixed(max);
+        let rep = self.fresh("rep");
+        let child_then_rep = self.emit_in_loop_body(child, &rep);
+
+        // The slot carries the count and the position the current iteration
+        // started at, so the next entry can tell whether that iteration consumed
+        // anything. `usize::MAX` marks "no iteration yet", which no real position
+        // can equal, so the first one is never mistaken for empty.
+        //
+        // Beyond `min`, an empty iteration stops the loop -- the same rule the
+        // unbounded loop applies, and for a sharper reason here: without it a
+        // nullable body can pad any match with empty iterations at every
+        // position, and the number of ways to interleave them with the real ones
+        // is exponential. Below `min` they are still forced, because `(?:a){3}`
+        // must be allowed to reach three.
+        let more = quote! {
+            if n < #max_lit && (n < #min_lit || pos != prev) {
+                caps[#slot] = ::core::option::Option::Some((n + 1, pos));
+                if let ::core::option::Option::Some(end) = #child_then_rep(bytes, caps, pos) {
+                    return ::core::option::Option::Some(end);
+                }
+                caps[#slot] = ::core::option::Option::Some((n, prev));
+            }
+        };
+        let stop = quote! {
+            if n >= #min_lit
+                && let ::core::option::Option::Some(end) = #cont(bytes, caps, pos)
+            {
+                return ::core::option::Option::Some(end);
+            }
+        };
+        let body = match kind {
+            LoopKind::Greedy | LoopKind::Atomic => quote! { #more #stop },
+            LoopKind::Lazy => quote! { #stop #more },
+        };
+        let ctx = self.ctx_ty();
+        let step = self.step_guard();
+        self.funcs.push(quote! {
+            fn #rep(bytes: &[u8], caps: &mut #ctx, pos: usize) -> ::core::option::Option<usize> {
+                #step
+                let (n, prev) = match caps[#slot] {
+                    ::core::option::Option::Some(state) => state,
+                    ::core::option::Option::None => (0, usize::MAX),
+                };
+                #body
+                ::core::option::Option::None
+            }
+        });
+
+        // Entering the loop starts a fresh count. Every entry goes through here,
+        // including a re-entry from an enclosing loop that backtracked, so a
+        // count left behind by an earlier successful match cannot leak in.
+        self.push_fn(
+            "rep_entry",
+            quote! {
+                caps[#slot] = ::core::option::Option::Some((0, usize::MAX));
+                #rep(bytes, caps, pos)
+            },
+        )
+    }
+
+    pub(in crate::emit) fn emit_bounded_general_loop(
+        &mut self,
+        child: &Node,
+        min: u32,
+        max: u32,
+        kind: LoopKind,
+        cont: &Ident,
+    ) -> Ident {
+        // The optional layers are what unrolling costs at *match* time, and what
+        // blows up there; the mandatory `min` copies are a straight-line prefix
+        // either way. Emitted size is the other axis, and it is bounded by the
+        // budget rather than by this limit -- past it, both halves count.
+        if max - min > MAX_UNROLL || self.over_budget() {
+            return self.emit_counted_general_loop(child, min, max, kind, cont);
+        }
+        let mut next = cont.clone();
+        for _ in 0..(max - min) {
+            let inner = next.clone();
+            let child_then = self.emit(child, &inner);
+            debug_assert!(
+                !matches!(kind, LoopKind::Atomic),
+                "an atomic bounded loop is emitted as an atomic group, not unrolled"
+            );
+            let body = match kind {
+                LoopKind::Greedy | LoopKind::Atomic => quote! {
+                    if let ::core::option::Option::Some(end) = #child_then(bytes, caps, pos) {
+                        return ::core::option::Option::Some(end);
+                    }
+                    #inner(bytes, caps, pos)
+                },
+                LoopKind::Lazy => quote! {
+                    if let ::core::option::Option::Some(end) = #inner(bytes, caps, pos) {
+                        return ::core::option::Option::Some(end);
+                    }
+                    #child_then(bytes, caps, pos)
+                },
+            };
+            next = self.push_fn("opt", body);
+        }
+        self.emit_mandatory_copies(child, min, kind, &next)
+    }
+
+    pub(in crate::emit) fn emit_atomic_general_loop(
+        &mut self,
+        child: &Node,
+        min: u32,
+        max: u32,
+        cont: &Ident,
+    ) -> Ident {
+        let accept = self.accept_ident();
+        let child_fn = self.emit(child, &accept);
+        // The body runs against `accept`, which always succeeds, so `emit_capture`'s
+        // per-group rollback never fires for a group inside it. The restore has to
+        // happen here, at the loop boundary, exactly as `emit_atomic` does for the
+        // `Node::Atomic(Node::Loop { .. })` spelling of the same construct.
+        let (save, restore) = capture_save_restore(child, self.capture_layout);
+        let min_lit = Literal::u32_unsuffixed(min);
+        let max_cap = if max == INFINITE {
+            quote! {}
+        } else {
+            let max_lit = Literal::u32_unsuffixed(max);
+            quote! { if (count as u32) >= #max_lit { break; } }
+        };
+        let progress = match self.dir {
+            Dir::Forward => quote! { np > p },
+            Dir::Backward => quote! { np < p },
+        };
+        // The mandatory minimum iterations are forced even if they match empty;
+        // beyond the minimum, an empty (non-progressing) iteration stops the loop.
+        // Emitted unconditionally: when `min == 0` the generated `while (count as
+        // u32) < 0` never executes, so no host-side `if min > 0` guard is needed
+        // (dropping that guard also removes an equivalent `>`->`>=` mutant that no
+        // behavioural test could distinguish).
+        let forced = quote! {
+            while (count as u32) < #min_lit {
+                match #child_fn(bytes, caps, p) {
+                    ::core::option::Option::Some(np) => {
+                        p = np;
+                        count += 1;
+                    }
+                    ::core::option::Option::None => {
+                        #( #restore )*
+                        return ::core::option::Option::None;
+                    }
+                }
+            }
+        };
+        self.push_fn(
+            "aloop",
+            quote! {
+                let mut p = pos;
+                let mut count: usize = 0;
+                #( #save )*
+                #forced
+                loop {
+                    #max_cap
+                    match #child_fn(bytes, caps, p) {
+                        ::core::option::Option::Some(np) if #progress => {
+                            p = np;
+                            count += 1;
+                        }
+                        _ => break,
+                    }
+                }
+                let r = #cont(bytes, caps, p);
+                if r.is_none() {
+                    #( #restore )*
+                }
+                r
+            },
+        )
+    }
+}
+
+/// Whether a loop body's answers can be enumerated by re-running it with a skip
+/// counter, which is what [`Emitter::emit_frame_stack_general_loop`] needs of a
+/// body that can answer more than once.
+///
+/// The requirement is *reproducibility*: re-running the body from the same
+/// position with the same state must offer the same answers in the same order,
+/// or answer `k + 1` is not the successor of the answer the loop actually took.
+/// The recursion is looking for the constructs that read or write state the
+/// driver does not put back.
+///
+/// The driver restores every capture slot the body writes, and `\K`'s slot with
+/// them, so a group, an assertion that leaves captures behind, and `\K` itself
+/// are all reproducible. What is not is a backreference, whose answer depends on
+/// text captured by a group that may lie *outside* the body and be rewritten by
+/// the loop's own continuation; a subroutine call, which consults a recursion
+/// guard slot that is not a capture; and a conditional, which branches on
+/// whether a group participated. All three still recurse.
+///
+/// An unbounded loop is reproducible and so is accepted, but not for free:
+/// asking for answer `k` costs a run that discards `k` answers, so a position
+/// offering `A` of them costs `O(A²)` to exhaust, and an unbounded loop makes
+/// `A` a property of the haystack rather than of the pattern. That is a real
+/// cost paid for a real one — the alternative for those bodies is the recursive
+/// star, whose native depth is the iteration count, and which aborts the process
+/// on an ordinary long input.
+fn body_answers_are_enumerable(node: &Node) -> bool {
+    match node {
+        Node::Empty
+        | Node::Nothing
+        | Node::One(_)
+        | Node::Notone(_)
+        | Node::Set(_)
+        | Node::Multi(_)
+        | Node::Anchor(_)
+        | Node::Boundary(_)
+        // Writes one slot, which the driver saves and restores with the capture
+        // slots, and writes the same value every time it is run at the same
+        // position.
+        | Node::MatchStartReset => true,
+        Node::Backreference { .. }
+        | Node::BackreferenceConditional { .. }
+        | Node::SubroutineCall { .. }
+        | Node::ExpressionConditional { .. } => false,
+        Node::Concatenate(v) | Node::Alternate(v) => v.iter().all(body_answers_are_enumerable),
+        // Zero width and one answer however its child backtracks inside it, so
+        // what matters is only whether re-running that child retraces it.
+        Node::Atomic(child)
+        | Node::Capture { child, .. }
+        | Node::Lookaround { child, .. } => body_answers_are_enumerable(child),
+        Node::SingleLoop { .. } => true,
+        Node::Loop { child, .. } => body_answers_are_enumerable(child),
+    }
+}

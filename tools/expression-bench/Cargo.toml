@@ -1,0 +1,31 @@
+[package]
+name = "regexity-expression-bench"
+version = "0.0.0"
+edition = "2024"
+publish = false
+build = "build.rs"
+default-run = "expression-runner"
+
+[workspace]
+
+[[bin]]
+name = "expression-runner"
+path = "src/main.rs"
+
+[dependencies]
+regex = "=1.12.4"
+regexity = { path = "../../crates/regexity", features = ["unicode-properties"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[build-dependencies]
+regex = "=1.12.4"
+regexity = { path = "../../crates/regexity", features = ["codegen", "unicode-properties"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+codegen-units = 1
+debug = true
+opt-level = 3
+

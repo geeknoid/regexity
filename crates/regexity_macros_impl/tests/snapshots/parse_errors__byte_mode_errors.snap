@@ -1,0 +1,12 @@
+---
+source: crates/regexity_macros_impl/tests/parse_errors.rs
+expression: out
+---
+"[é]"
+  => parse error at 2: `é` is not available inside a character class in byte mode, because it takes more than one byte to encode; write the bytes out (e.g. `\xc3\xa9`) or drop the `bytes` option
+"\\p{L}"
+  => parse error at 1: \p{...} is not available with Unicode disabled
+"(?u)a"
+  => parse error at 2: `(?u)` is not available in byte mode: a byte haystack has no code points to match against
+"[\\u00e9]"
+  => parse error at 7: `é` is not available inside a character class in byte mode, because it takes more than one byte to encode; write the bytes out (e.g. `\xc3\xa9`) or drop the `bytes` option

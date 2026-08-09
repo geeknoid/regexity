@@ -1,0 +1,238 @@
+[package]
+# Bench targets declared explicitly so the shared `benches/suite.rs` (included by the
+# bench, the count test, and the `cmp` example) is not itself a benchmark target.
+autobenches = false
+name = "regexity"
+description = "Compile static regular expressions into dedicated Rust matchers; runtime + macro facade."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+documentation = "https://docs.rs/regexity"
+rust-version.workspace = true
+readme = "README.md"
+keywords = ["regex", "regular-expression", "codegen", "compile-time", "no-std"]
+categories = ["text-processing", "development-tools"]
+
+[package.metadata.docs.rs]
+# The crate-level docs link to the `codegen` builder API, so docs.rs must build
+# with it enabled or those intra-doc links break.
+all-features = true
+
+[features]
+default = ["std", "macros"]
+
+# `std` uses the standard library (runtime SIMD detection, `std::sync::OnceLock`).
+# Without it the crate is `no_std` + `alloc`.
+std = ["memchr/std", "aho-corasick/std"]
+# `macros` re-exports the `regex!` proc-macro from `regexity_macros`.
+macros = ["dep:regexity_macros"]
+# `codegen` re-exports the build-time code generation API (`compile`, `EmitOptions`,
+# `RegexOptions`, `CompileError`) at the crate root for the `build.rs` workflow.
+# Pulls in host-side codegen dependencies.
+codegen = ["dep:regexity_macros_impl"]
+# Resolve `\p{...}` properties at build time into baked code-point ranges, split by
+# category so a build pays only for the tables it uses. The data crates are
+# build-time-only, so these affect compile time rather than binary size. Each applies
+# to whichever codegen path is in use (the `regex!` macro and/or the `codegen` build
+# API). A `\p{...}` whose category is off is a compile error naming that category,
+# never a silently empty match.
+#
+# `unicode-bool` covers boolean properties (`\p{Emoji}`, `\p{Dash}`, `\p{XID_Start}`)
+# and `unicode-script` covers scripts and script extensions (`\p{Greek}`,
+# `\p{Script=Latin}`, `\p{scx=Latin}`); both are backed by `icu_properties`.
+# `unicode-age` covers `\p{age=3.0}` and is backed by `regex-syntax`, since
+# `icu_properties` 2.x ships no Age data — so turning it off drops a whole
+# dependency on its own.
+#
+# General categories (`\p{L}`, `\p{Lu}`) and `Is<Block>` blocks are resolved by the
+# runtime and need none of these.
+unicode-bool = ["regexity_macros?/unicode-bool", "regexity_macros_impl?/unicode-bool"]
+unicode-script = ["regexity_macros?/unicode-script", "regexity_macros_impl?/unicode-script"]
+unicode-age = ["regexity_macros?/unicode-age", "regexity_macros_impl?/unicode-age"]
+# Umbrella over the three above.
+#
+# None of the four is a default. They are what a downstream build pays most for:
+# on a one-pattern crate a cold build is 11.6 s with them and 5.3 s without, and
+# 31 of the 43 crates in that tree exist only to answer `\p{...}`. A pattern that
+# needs one names it; a pattern that does not gets a compile error naming the
+# feature to add, so nothing narrows silently.
+unicode-properties = ["unicode-bool", "unicode-script", "unicode-age"]
+
+[dependencies]
+unicode-general-category = { workspace = true }
+memchr = { version = "2.8", default-features = false, features = ["alloc"] }
+aho-corasick = { version = "1.1", default-features = false, features = ["perf-literal"] }
+once_cell = { version = "1", default-features = false, features = ["race", "alloc"] }
+regexity_macros = { workspace = true, optional = true }
+regexity_macros_impl = { workspace = true, optional = true }
+
+[dev-dependencies]
+# The crate's own tests, benches and doctests use `\p{Alphabetic}` and `\p{Greek}`,
+# which need `unicode-properties`. It is no longer a default, so the test build asks
+# for it here rather than every downstream build paying for it.
+regexity = { path = ".", features = ["unicode-properties"] }
+# The compiler itself, so that tests can assert which codegen strategy a pattern
+# compiled to (see `tests/support/strategy.rs`). A dev-dependency rather than the
+# optional `codegen` feature, so those assertions run in a plain `cargo test`
+# instead of only under `--all-features`. It costs nothing: `regexity_macros`
+# already depends on it, and that is on by default.
+regexity_macros_impl = { workspace = true }
+# The reference engine the benchmark/comparison compare against (its best perf config).
+regex = { workspace = true, features = ["perf", "perf-dfa-full"] }
+criterion = "0.8"
+gungraun = "=0.19.4"
+proc-macro2 = { workspace = true }
+# Curated corpus workloads generated into Regexity matchers at build time.
+# This is a dev-dependency, so normal builds never pay for their codegen.
+regexity_bench_corpus = { path = "../regexity_bench_corpus" }
+# Provides the no-op `#[mutants::skip]` attribute used (under `cfg(test)`) to keep
+# cargo-mutants from generating infinite-loop mutations on forward-progress cursors.
+mutants = { workspace = true }
+
+
+[[bench]]
+name = "sherlock"
+harness = false
+
+# Gungraun instruction counts for the Sherlock suite.
+[[bench]]
+name = "sherlock_gungraun"
+harness = false
+
+# Gungraun instruction counts for the feature-level microbenchmarks.
+[[bench]]
+name = "features_gungraun"
+harness = false
+
+# Criterion wall-clock timing for the same feature-level registry.
+[[bench]]
+name = "features_walltime"
+harness = false
+
+# Large pure-literal alternation instruction counts.
+[[bench]]
+name = "literal_set_gungraun"
+harness = false
+
+# Criterion wall-clock timing for the same literal-set workload.
+[[bench]]
+name = "literal_set"
+harness = false
+
+# Peak heap bytes for one search: the memo table's growth in haystack length,
+# which the fixed-size assertions in `tests/allocation.rs` cannot see.
+[[bench]]
+name = "memory"
+harness = false
+
+# Unified wall-clock scenarios versus the `regex` crate; see `docs/PERF.md`.
+[[bench]]
+name = "performance"
+harness = false
+
+# Gungraun instruction counts for the same unified scenarios.
+[[bench]]
+name = "performance_gungraun"
+harness = false
+
+# P10: forced-forward before versus ordinary reverse-plan after at geometric
+# haystack sizes.
+[[bench]]
+name = "reverse_gungraun"
+harness = false
+
+# Adversarial workloads use deterministic instruction counts only.
+[[bench]]
+name = "stress_gungraun"
+harness = false
+
+# What we cost the *build*, rather than the match. Needs `codegen` for the
+# host-side `RegexBuilder`; gated on generated bytes, which are deterministic.
+[[bench]]
+name = "compile_time"
+harness = false
+required-features = ["codegen"]
+
+# Criterion wall-clock latency for code generation.
+[[bench]]
+name = "codegen"
+harness = false
+required-features = ["codegen"]
+
+# Gungraun instruction counts for the same code-generation registry.
+[[bench]]
+name = "codegen_gungraun"
+harness = false
+required-features = ["codegen"]
+
+# Gungraun adapter for calibration scripts that benchmark generated binaries.
+[[bench]]
+name = "command_gungraun"
+harness = false
+
+# Generated pattern/haystack regime matrix used to calibrate planner costs.
+[[bench]]
+name = "regime_matrix"
+harness = false
+
+# B9: generated-direct-control-flow vs packed-table vs `regex`, across the
+# OnePass backend's own internal state-count threshold.
+[[bench]]
+name = "backend_attribution"
+harness = false
+
+# P15: naturally selected single-pass heterogeneous-alternation candidates
+# versus `regex`, across held-out branch geometries.
+[[bench]]
+name = "alternation_candidate_attribution"
+harness = false
+
+# P11: identical captured ASTs exercised through independently planned public
+# operations, with a forced whole-matcher plan retained as the inherited-plan
+# control.
+[[bench]]
+name = "operation_attribution_gungraun"
+harness = false
+
+# P12/P13: forced count lowerings and equation-derived dispatch across
+# geometric length/density crossover points.
+[[bench]]
+name = "count_family_attribution"
+harness = false
+
+# P12: exhaustive primary/count/core family forcing, calibration and holdout.
+[[bench]]
+name = "p12_family_attribution"
+harness = false
+
+# P8: generated direct Pike control flow vs packed Pike tables vs `regex`.
+[[bench]]
+name = "pike_attribution"
+harness = false
+
+# P14: selected CPS/Pike routing and instruction growth at geometric sizes.
+[[bench]]
+name = "cps_bound_attribution"
+harness = false
+
+# B5: permanent, minimized differential-performance-loss fixtures, one per
+# dominant expressions-corpus family `tools/expression-bench/reduce.py`
+# reduces new losses into.
+[[bench]]
+name = "reduced_regressions"
+harness = false
+
+# Matched independent/batch downstream build and code-size generator.
+[[bench]]
+name = "batch_economics"
+harness = false
+required-features = ["codegen"]
+
+# Pins generated code size; needs the same host-side builder.
+[[test]]
+name = "codegen_size"
+required-features = ["codegen"]
+
+[lints]
+workspace = true
