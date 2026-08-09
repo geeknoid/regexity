@@ -1,0 +1,12 @@
+mod boundary_class_suffix;
+mod boundary_minimum_class_run;
+mod deterministic_small_form;
+mod fixed_byte_run_class;
+mod greedy_class_segment;
+mod maximal_class_run;
+mod mixed_opener_atom;
+mod paired_class;
+mod prefix_suffix_class;
+mod prefixed_class_tail;
+mod word_ending_n;
+mod word_punctuation_runs;

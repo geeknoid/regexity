@@ -1,0 +1,13 @@
+mod accelerated_operations;
+mod ascii_pairs;
+mod char_class_run_scan;
+mod class_marker_fields;
+mod class_run_operations;
+mod classpair_set_ops;
+mod firstset_utf8_needle_prefilter;
+mod fixed_suffixes;
+mod fused_run_unconfirmed_start;
+mod general_runs;
+mod scalar_range_oracle;
+mod unicode_token_sequences;
+mod vector_boundaries;

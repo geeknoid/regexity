@@ -1,0 +1,13 @@
+mod cache_and_byte_boundaries;
+mod capped_unicode_expansion;
+mod ci_prefilter_non_ascii;
+mod ci_teddy_fold;
+mod filtered_literal_counts;
+mod filtered_literal_public_regressions;
+mod folded_names;
+mod folded_prefix_alternation;
+mod folded_prefix_bounded_fallback;
+mod local_flags;
+mod substring_oracles;
+mod unicode_literal_priority_regressions;
+mod whole_ci_nullable;

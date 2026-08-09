@@ -1,0 +1,13 @@
+mod atomic_possessive;
+mod atomic_variable_width_body;
+mod backward_loop_body_edge;
+mod backward_prefilter_atomicity;
+mod loop_atomicity_scopes;
+mod nested_possessive_merge;
+mod nested_repeat_atomicity;
+mod nullable_adjacent_atomicity;
+mod outer_negation_complements;
+mod possessive_single_repeat;
+mod scaling_capture_atomicity;
+mod unicode_category_atomic;
+mod vectorized_unicode_floor;

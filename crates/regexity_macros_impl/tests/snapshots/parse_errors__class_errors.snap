@@ -1,0 +1,16 @@
+---
+source: crates/regexity_macros_impl/tests/parse_errors.rs
+expression: "errors(&[\"[a\", \"[]\", \"[z-a]\", \"[a-[b]c]\", \"[a-z-[b]c]\", \"[[:alpha:]]\",])"
+---
+"[a"
+  => parse error at 2: unterminated character class
+"[]"
+  => parse error at 2: unterminated character class
+"[z-a]"
+  => parse error at 4: character class range out of order
+"[a-[b]c]"
+  => parse error at 6: subtraction must be last in character class
+"[a-z-[b]c]"
+  => parse error at 8: subtraction must be last in character class
+"[[:alpha:]]"
+  => parse error at 1: the DotNet dialect has no POSIX bracket classes; it reads `[:alpha:]` as ordinary class members, so this would silently match something else

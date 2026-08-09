@@ -1,0 +1,5 @@
+---
+source: crates/regexity_macros_impl/tests/parse_errors.rs
+expression: err.to_string()
+---
+invalid options: `bytes` and `unicode(true)` conflict: a byte haystack has no code points, so byte mode always matches with Unicode disabled

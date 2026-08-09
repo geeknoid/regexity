@@ -1,0 +1,5 @@
+error: regex compile error: parse error at 7: expected ')'
+ --> tests/ui/parse_error.rs:5:20
+  |
+5 | regex!(Unbalanced, r"foo(bar");
+  |                    ^^^^^^^^^^

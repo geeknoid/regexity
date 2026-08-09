@@ -1,0 +1,14 @@
+---
+source: crates/regexity_macros_impl/tests/parse_errors.rs
+expression: "errors(&[\"\\\\p{Alphabetc}\", \"\\\\p{IsDeseret}\", \"\\\\p{Bogus=Latin}\", \"\\\\p{Qq}\",\n\"\\\\P{Alphabetc}\",])"
+---
+"\\p{Alphabetc}"
+  => parse error at 13: \p{Alphabetc} is not a recognized Unicode property
+"\\p{IsDeseret}"
+  => parse error at 13: \p{IsDeseret} is not a recognized Unicode property
+"\\p{Bogus=Latin}"
+  => parse error at 15: \p{Bogus=Latin} is not a recognized Unicode property
+"\\p{Qq}"
+  => parse error at 6: \p{Qq} is not a recognized Unicode property
+"\\P{Alphabetc}"
+  => parse error at 13: \p{Alphabetc} is not a recognized Unicode property

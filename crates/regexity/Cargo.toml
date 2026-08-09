@@ -1,0 +1,106 @@
+[package]
+name = "regexity"
+description = "Compile static regular expressions into dedicated Rust matchers; runtime + macro facade."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+documentation = "https://docs.rs/regexity"
+rust-version.workspace = true
+readme = "README.md"
+keywords = ["regex", "regular-expression", "codegen", "compile-time", "no-std"]
+categories = ["text-processing", "development-tools"]
+include = [
+    "/src/**",
+    "/README.md",
+    "/docs/DESIGN.md",
+    "/build.rs",
+    "/examples/basic.rs",
+    "/benches/corpus/re2_shim/*.cpp",
+    "/benches/corpus/re2_shim/*.h",
+]
+
+[package.metadata.docs.rs]
+# The crate-level docs link to the `codegen` builder API and Unicode property
+# features, while excluding the optional native C++ `bench-re2` shim.
+features = ["std", "macros", "codegen", "unicode-properties"]
+
+[features]
+default = ["std", "macros"]
+
+# `std` uses the standard library (runtime SIMD detection, `std::sync::OnceLock`).
+# Without it the crate is `no_std` + `alloc`.
+std = ["memchr/std", "aho-corasick/std"]
+# `macros` re-exports the `regex!` proc-macro from `regexity_macros`.
+macros = ["dep:regexity_macros"]
+# `codegen` re-exports the build-time code generation API (`compile`, `EmitOptions`,
+# `RegexOptions`, `CompileError`) at the crate root for the `build.rs` workflow.
+# Pulls in host-side codegen dependencies.
+codegen = ["dep:regexity_macros_impl"]
+# Resolve `\p{...}` properties at build time into baked code-point ranges, split by
+# category so a build pays only for the tables it uses. The data crates are
+# build-time-only, so these affect compile time rather than binary size. Each applies
+# to whichever codegen path is in use (the `regex!` macro and/or the `codegen` build
+# API). A `\p{...}` whose category is off is a compile error naming that category,
+# never a silently empty match.
+#
+# `unicode-bool` covers boolean properties (`\p{Emoji}`, `\p{Dash}`, `\p{XID_Start}`),
+# `unicode-script` covers scripts and script extensions (`\p{Greek}`,
+# `\p{Script=Latin}`, `\p{scx=Latin}`), and `unicode-age` covers `\p{age=3.0}`.
+# All three are backed by `regex-syntax`'s corresponding build-time table features.
+#
+# General categories (`\p{L}`, `\p{Lu}`) and `Is<Block>` blocks are resolved by the
+# runtime and need none of these.
+unicode-bool = ["regexity_macros?/unicode-bool", "regexity_macros_impl?/unicode-bool"]
+unicode-script = ["regexity_macros?/unicode-script", "regexity_macros_impl?/unicode-script"]
+unicode-age = ["regexity_macros?/unicode-age", "regexity_macros_impl?/unicode-age"]
+# Umbrella over the three above.
+#
+# None of the four is a default: the Unicode property tables add build-time
+# compilation cost, so they are opt-in. A pattern that needs one names it; a
+# pattern that does not gets a compile error naming the feature to add, so
+# nothing narrows silently.
+unicode-properties = ["unicode-bool", "unicode-script", "unicode-age"]
+
+# Compile the optional native RE2 benchmark shim when system headers are available.
+bench-re2 = ["dep:cc"]
+
+[dependencies]
+regexity_core = { workspace = true }
+memchr = { version = "2.8", default-features = false, features = ["alloc"] }
+aho-corasick = { version = "1.1", default-features = false, features = ["perf-literal"] }
+once_cell = { version = "1", default-features = false, features = ["race", "alloc"] }
+regexity_macros = { workspace = true, optional = true }
+regexity_macros_impl = { workspace = true, optional = true }
+
+[dev-dependencies]
+# The crate's own tests, benches and doctests use `\p{Alphabetic}` and `\p{Greek}`,
+# which need `unicode-properties`. It is no longer a default, so the test build asks
+# for it here rather than every downstream build paying for it.
+regexity = { path = ".", features = ["unicode-properties"] }
+# The compiler itself, so that tests can assert which codegen strategy a pattern
+# compiled to (see `tests/support/strategy.rs`). A dev-dependency rather than the
+# optional `codegen` feature, so those assertions run in a plain `cargo test`
+# instead of only under `--all-features`. It costs nothing: `regexity_macros`
+# already depends on it, and that is on by default.
+regexity_macros_impl = { workspace = true }
+# The reference engine the benchmark/comparison compare against (its best perf config).
+regex = { workspace = true, features = ["perf", "perf-dfa-full"] }
+criterion = "0.8"
+gungraun = "=0.19.4"
+metabench = "=0.2.0"
+bstr = { version = "1", default-features = false, features = ["std"] }
+pcre2 = "0.2"
+proc-macro2 = "1"
+serde_json = "1"
+
+[build-dependencies]
+cc = { version = "1", optional = true }
+
+# Unified wall-clock and instruction scenarios versus `regex`; see `docs/PERF.md`.
+[[bench]]
+name = "performance"
+harness = false
+
+[lints]
+workspace = true

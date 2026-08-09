@@ -1,0 +1,14 @@
+---
+source: crates/regexity_macros_impl/tests/parse_errors.rs
+expression: "errors(&[\"\\\\p{age=99.0}\", \"\\\\p{age=}\", \"\\\\p{Age=nope}\", \"\\\\p{sc=NotAScript}\",\n\"\\\\p{scx=NotAScript}\",])"
+---
+"\\p{age=99.0}"
+  => parse error at 12: \p{age=99.0} is not a recognized Unicode property value
+"\\p{age=}"
+  => parse error at 8: \p{age=} is not a recognized Unicode property value
+"\\p{Age=nope}"
+  => parse error at 12: \p{Age=nope} is not a recognized Unicode property value
+"\\p{sc=NotAScript}"
+  => parse error at 17: \p{sc=NotAScript} is not a recognized Unicode property value
+"\\p{scx=NotAScript}"
+  => parse error at 18: \p{scx=NotAScript} is not a recognized Unicode property value
