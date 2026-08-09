@@ -1,0 +1,33 @@
+[package]
+name = "regexity_tests"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+# The `regex!` macro front-end is exercised alongside the `RegexBuilder` one, so
+# the runtime crate is needed with its default (macro) features.
+regexity = { workspace = true, features = ["std", "macros", "unicode-properties"] }
+
+[dev-dependencies]
+# The reference engine: regexity is asserted to agree with it for every pattern
+# it can build (our oracle for the shared-feature subset).
+regex = { workspace = true }
+
+[build-dependencies]
+regexity = { workspace = true, features = ["std", "macros", "unicode-properties", "codegen"] }
+prettyplease = { workspace = true }
+proc-macro2 = { workspace = true }
+quote = { workspace = true }
+# `full` is enabled here rather than workspace-wide: this crate parses whole
+# generated files with `syn::File`, and it is unpublished, so the cost stays out
+# of every downstream user's build tree.
+syn = { workspace = true, features = ["full"] }
+
+[lints]
+workspace = true

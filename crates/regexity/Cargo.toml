@@ -1,0 +1,154 @@
+[package]
+# Bench targets declared explicitly so the shared `benches/suite.rs` (included by the
+# bench, the count test, and the `cmp` example) is not itself a benchmark target.
+autobenches = false
+name = "regexity"
+description = "Compile static regular expressions into dedicated Rust matchers; runtime + macro facade."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+documentation = "https://docs.rs/regexity"
+rust-version.workspace = true
+readme = "README.md"
+keywords = ["regex", "regular-expression", "codegen", "compile-time", "no-std"]
+categories = ["text-processing", "development-tools"]
+
+[package.metadata.docs.rs]
+# The crate-level docs link to the `codegen` builder API, so docs.rs must build
+# with it enabled or those intra-doc links break.
+all-features = true
+
+[features]
+default = ["std", "macros"]
+
+# `std` uses the standard library (runtime SIMD detection, `std::sync::OnceLock`).
+# Without it the crate is `no_std` + `alloc`.
+std = ["memchr/std", "aho-corasick/std"]
+# `macros` re-exports the `regex!` proc-macro from `regexity_macros`.
+macros = ["dep:regexity_macros"]
+# `codegen` re-exports the build-time code generation API (`compile`, `EmitOptions`,
+# `RegexOptions`, `CompileError`) at the crate root for the `build.rs` workflow.
+# Pulls in host-side codegen dependencies.
+codegen = ["dep:regexity_macros_impl"]
+# Resolve `\p{...}` properties at build time into baked code-point ranges, split by
+# category so a build pays only for the tables it uses. The data crates are
+# build-time-only, so these affect compile time rather than binary size. Each applies
+# to whichever codegen path is in use (the `regex!` macro and/or the `codegen` build
+# API). A `\p{...}` whose category is off is a compile error naming that category,
+# never a silently empty match.
+#
+# `unicode-bool` covers boolean properties (`\p{Emoji}`, `\p{Dash}`, `\p{XID_Start}`)
+# and `unicode-script` covers scripts and script extensions (`\p{Greek}`,
+# `\p{Script=Latin}`, `\p{scx=Latin}`); both are backed by `icu_properties`.
+# `unicode-age` covers `\p{age=3.0}` and is backed by `regex-syntax`, since
+# `icu_properties` 2.x ships no Age data — so turning it off drops a whole
+# dependency on its own.
+#
+# General categories (`\p{L}`, `\p{Lu}`) and `Is<Block>` blocks are resolved by the
+# runtime and need none of these.
+unicode-bool = ["regexity_macros?/unicode-bool", "regexity_macros_impl?/unicode-bool"]
+unicode-script = ["regexity_macros?/unicode-script", "regexity_macros_impl?/unicode-script"]
+unicode-age = ["regexity_macros?/unicode-age", "regexity_macros_impl?/unicode-age"]
+# Umbrella over the three above.
+#
+# None of the four is a default. They are what a downstream build pays most for:
+# on a one-pattern crate a cold build is 11.6 s with them and 5.3 s without, and
+# 31 of the 43 crates in that tree exist only to answer `\p{...}`. A pattern that
+# needs one names it; a pattern that does not gets a compile error naming the
+# feature to add, so nothing narrows silently.
+unicode-properties = ["unicode-bool", "unicode-script", "unicode-age"]
+
+[dependencies]
+unicode-general-category = { workspace = true }
+memchr = { version = "2.8", default-features = false, features = ["alloc"] }
+aho-corasick = { version = "1.1", default-features = false, features = ["perf-literal"] }
+once_cell = { version = "1", default-features = false, features = ["race", "alloc"] }
+regexity_macros = { workspace = true, optional = true }
+regexity_macros_impl = { workspace = true, optional = true }
+
+[dev-dependencies]
+# The crate's own tests, benches and doctests use `\p{Alphabetic}` and `\p{Greek}`,
+# which need `unicode-properties`. It is no longer a default, so the test build asks
+# for it here rather than every downstream build paying for it.
+regexity = { path = ".", features = ["unicode-properties"] }
+# The compiler itself, so that tests can assert which codegen strategy a pattern
+# compiled to (see `tests/support/strategy.rs`). A dev-dependency rather than the
+# optional `codegen` feature, so those assertions run in a plain `cargo test`
+# instead of only under `--all-features`. It costs nothing: `regexity_macros`
+# already depends on it, and that is on by default.
+regexity_macros_impl = { workspace = true }
+# The reference engine the benchmark/comparison compare against (its best perf config).
+regex = { workspace = true, features = ["perf", "perf-dfa-full"] }
+criterion = "0.8"
+# Provides the no-op `#[mutants::skip]` attribute used (under `cfg(test)`) to keep
+# cargo-mutants from generating infinite-loop mutations on forward-progress cursors.
+mutants = { workspace = true }
+
+
+[[bench]]
+name = "sherlock"
+harness = false
+
+# Load-independent instruction-count harness; see the file header.
+[[bench]]
+name = "icount"
+harness = false
+
+# Large pure-literal alternation throughput, isolated from generated matchers.
+[[bench]]
+name = "literal_set_icount"
+harness = false
+
+# Peak heap bytes for one search: the memo table's growth in haystack length,
+# which the fixed-size assertions in `tests/allocation.rs` cannot see.
+[[bench]]
+name = "memory"
+harness = false
+
+# Customer-facing scenarios vs the `regex` crate; the numbers in `docs/PERF.md`.
+[[bench]]
+name = "customer"
+harness = false
+
+# Adversarial Rust-dialect patterns aimed at Regexity's weakest mechanisms.
+[[bench]]
+name = "stress"
+harness = false
+
+# A second adversarial wave aimed at mechanisms not covered by `stress`.
+[[bench]]
+name = "stress2"
+harness = false
+
+# A third adversarial wave aimed at remaining matcher and strategy weaknesses.
+[[bench]]
+name = "stress3"
+harness = false
+
+# Load-independent instruction counts for all three adversarial suites.
+[[bench]]
+name = "stress_icount"
+harness = false
+
+# What we cost the *build*, rather than the match. Needs `codegen` for the
+# host-side `RegexBuilder`; gated on generated bytes, which are deterministic.
+[[bench]]
+name = "compile_time"
+harness = false
+required-features = ["codegen"]
+
+# What the *analysis* costs, in retired instructions rather than wall clock, so
+# it can be gated the way match cost is. See the file header.
+[[bench]]
+name = "codegen_icount"
+harness = false
+required-features = ["codegen"]
+
+# Pins generated code size; needs the same host-side builder.
+[[test]]
+name = "codegen_size"
+required-features = ["codegen"]
+
+[lints]
+workspace = true

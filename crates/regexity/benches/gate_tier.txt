@@ -1,0 +1,45 @@
+# The icount cases the pull-request gate measures, one per line.
+#
+# The whole suite does not fit a gate's budget: 107 cases, two callgrind
+# invocations each, on both sides of a merge base. This is the subset chosen to
+# span the scanners and the surfaces, so that a change to any of the machinery a
+# performance item has ever touched moves at least one line here. It is not a
+# claim that the rest does not matter -- the full suite still runs at the release
+# tier, and the point of a tier is that it catches a regression while the commit
+# that caused it is still identifiable.
+#
+# Adding a name costs roughly two callgrind runs per side. Removing one needs a
+# reason, because every name here was chosen to be the only witness for something.
+
+# Prefilters: the two ends of the strategy table, a hit that has to verify and a
+# miss that has to scan the whole haystack without finding anything.
+prefilter/substring-hit
+prefilter/teddy-miss
+
+# Classes: the dense contiguous range and the scattered set that routes to the
+# nibble scanner instead, which are the two different pieces of machinery.
+class/range-ascii
+class/scattered-25
+
+# Repetition: the run scanner at the width where it is chosen, the general loop
+# with a choice point, and the loop the atomicity pass rewrites.
+run/min-8
+loop/general
+loop/auto-atomic-hit
+
+# Unicode: the word class, which is the property table every other property
+# lookup shares a code path with.
+unicode/word
+
+# Backtracking: lookaround is the construct with no `regex`-crate equivalent and
+# the one whose cost is entirely ours.
+backtrack/lookahead
+
+# Surfaces: captures is the most expensive thing a caller can ask for, and the
+# streaming replace covers the block loop, the UTF-8 carry and the writer.
+surface/captures
+io/replace-all
+
+# Sets: the poor-literal miss is the largest of the six set cases by an order of
+# magnitude and the one the interleaved Shift-And work was measured against.
+set/literal-poor-miss

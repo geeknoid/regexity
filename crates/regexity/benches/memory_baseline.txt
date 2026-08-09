@@ -1,0 +1,24 @@
+# Peak live heap bytes for one search.
+# Regenerate with cargo bench --bench memory -- --write.
+nested/1k	3064
+nested/64k	188536
+nested/595k	1751800
+plain/1k	1024
+plain/64k	65536
+plain/595k	609280
+caps/2	8
+caps/8	248
+caps/20	632
+caps/40	1240
+rtl/find-dense-1k	33792
+rtl/find-dense-64k	2162688
+rtl/find-sparse-1k	1280
+rtl/find-sparse-64k	98304
+rtl/caps-dense-1k	230400
+rtl/caps-dense-64k	14745600
+rtl/caps-sparse-1k	2816
+rtl/caps-sparse-64k	294912
+rtl/replace-dense-1k	68608
+rtl/replace-dense-64k	4390912
+rtl/replace-sparse-1k	2528
+rtl/replace-sparse-64k	187072

@@ -1,0 +1,26 @@
+# Retired instructions per codegen_icount case, workload only.
+# Regenerate with benches/icount_baseline.sh --bench codegen_icount --write.
+# host: x86_64 rustc 1.98.0-nightly (6368fd52c 2026-05-29)
+literal	985358
+email	1898757
+rfc3339	5035255
+ipv4	7284580
+apache-log	5091597
+unroll-64	1052254
+unroll-1000	1052271
+unroll-8	1051912
+mandatory-8	1070914
+mandatory-64	1098215
+mandatory-1000	2031129
+mandatory-open-64	1039386
+alt-16	852506
+unicode-class	2622279
+deep-nest	5208265
+nested-groups	4053160
+class-heavy	2098584
+url	7938290
+set-pure-32	2261281
+set-literal-poor-32	42845140
+set-mixed-16	11395690
+set-wide-160	8041361
+set-routes-8	7478403

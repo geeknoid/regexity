@@ -1,0 +1,218 @@
+//! [`Groups`]: inline-or-heap storage for capture-group spans.
+//!
+//! Shared by [`Captures`](crate::Captures) and
+//! [`CaptureLocations`](crate::CaptureLocations). The two hold the same thing --
+//! a short list of optional `(start, end)` pairs -- and `CaptureLocations`, whose
+//! entire reason to exist is letting a caller reuse one buffer across searches,
+//! used to be the one that always allocated.
+
+use alloc::vec::Vec;
+
+/// Inline-or-heap storage for capture-group spans, avoiding a heap allocation for
+/// patterns with a small number of groups (the common case). Spans are `(start,
+/// end)` byte offsets; a non-participating group is `None`.
+#[derive(Clone, Debug)]
+pub(crate) enum Groups {
+    Inline {
+        buf: [Option<(usize, usize)>; INLINE_GROUPS],
+        len: usize,
+    },
+    Heap(Vec<Option<(usize, usize)>>),
+}
+
+/// Number of capture slots (including group 0) stored inline before spilling to the
+/// heap. Covers the vast majority of real patterns without allocating.
+pub(crate) const INLINE_GROUPS: usize = 8;
+
+impl Groups {
+    pub(crate) fn with_capacity(n: usize) -> Self {
+        if n <= INLINE_GROUPS {
+            Self::Inline {
+                buf: [None; INLINE_GROUPS],
+                len: 0,
+            }
+        } else {
+            Self::Heap(Vec::with_capacity(n))
+        }
+    }
+
+    pub(crate) fn push(&mut self, m: Option<(usize, usize)>) {
+        match self {
+            Self::Inline { buf, len } if *len < INLINE_GROUPS => {
+                buf[*len] = m;
+                *len += 1;
+            }
+            Self::Inline { buf, len } => {
+                // Spill to the heap (only when a pattern exceeds the inline cap).
+                let mut v = Vec::with_capacity(*len + 1);
+                v.extend_from_slice(&buf[..*len]);
+                v.push(m);
+                *self = Self::Heap(v);
+            }
+            Self::Heap(v) => v.push(m),
+        }
+    }
+
+    /// Replace the contents with `first` followed by `rest`.
+    ///
+    /// Equivalent to `clear` then a `push` per span, but it discriminates on the
+    /// representation once for the whole refill rather than once per span. That
+    /// matters: this is the hot path of `captures_read`, and a per-span match
+    /// cost `surface/captures-read` 17.8% in retired instructions when this was
+    /// first written as a `push` loop.
+    pub(crate) fn refill(
+        &mut self,
+        first: Option<(usize, usize)>,
+        rest: impl Iterator<Item = Option<(usize, usize)>>,
+    ) {
+        // One discrimination for the whole refill. A `let ... else` on `Inline`
+        // would leave an arm the `Heap` return above has already made
+        // impossible, so the two representations are separated once, here.
+        let (buf, len) = match self {
+            Self::Heap(v) => {
+                v.clear();
+                v.push(first);
+                v.extend(rest);
+                return;
+            }
+            Self::Inline { buf, len } => (buf, len),
+        };
+
+        let mut rest = rest;
+        let mut spilled = None;
+        buf[0] = first;
+        let mut n = 1;
+        for m in rest.by_ref() {
+            if n == INLINE_GROUPS {
+                // More spans than fit inline. Commit what we have and let
+                // the `push` path spill; this cannot happen for a buffer
+                // sized from its own pattern's group count.
+                spilled = Some(m);
+                break;
+            }
+            buf[n] = m;
+            n += 1;
+        }
+        *len = n;
+        if let Some(m) = spilled {
+            self.push(m);
+            for m in rest {
+                self.push(m);
+            }
+        }
+    }
+
+    pub(crate) fn len(&self) -> usize {
+        match self {
+            Self::Inline { len, .. } => *len,
+            Self::Heap(v) => v.len(),
+        }
+    }
+
+    pub(crate) fn get(&self, i: usize) -> Option<(usize, usize)> {
+        match self {
+            Self::Inline { buf, len } if i < *len => buf[i],
+            Self::Inline { .. } => None,
+            Self::Heap(v) => v.get(i).copied().flatten(),
+        }
+    }
+}
+
+// Direct unit tests for the inline/heap storage choice. The differential corpus
+// can't distinguish these -- inline vs heap is a storage choice with identical
+// spans -- so these pin the type's own contract: exactly where it spills to the
+// heap, and that clearing keeps the heap capacity a caller is reusing.
+#[cfg(test)]
+mod tests {
+    use super::{Groups, INLINE_GROUPS};
+
+    #[test]
+    fn with_capacity_picks_inline_up_to_the_cap() {
+        // At or below the cap stays inline; above spills to the heap.
+        assert!(matches!(Groups::with_capacity(0), Groups::Inline { .. }));
+        assert!(matches!(Groups::with_capacity(2), Groups::Inline { .. }));
+        assert!(matches!(
+            Groups::with_capacity(INLINE_GROUPS),
+            Groups::Inline { .. }
+        ));
+        assert!(matches!(
+            Groups::with_capacity(INLINE_GROUPS + 1),
+            Groups::Heap(_)
+        ));
+    }
+
+    #[test]
+    fn push_stays_inline_until_the_cap_then_spills() {
+        let mut g = Groups::with_capacity(INLINE_GROUPS);
+        // One push keeps it inline (an over-eager spill would make this `Heap`).
+        g.push(Some((0, 0)));
+        assert!(matches!(g, Groups::Inline { .. }));
+        // Fill exactly to the inline cap.
+        for i in 1..INLINE_GROUPS {
+            g.push(Some((i, i)));
+        }
+        assert!(matches!(g, Groups::Inline { .. }));
+        assert_eq!(g.len(), INLINE_GROUPS);
+        // The next push spills to the heap and preserves every prior value.
+        g.push(Some((INLINE_GROUPS, INLINE_GROUPS)));
+        assert!(matches!(g, Groups::Heap(_)));
+        assert_eq!(g.len(), INLINE_GROUPS + 1);
+        for i in 0..=INLINE_GROUPS {
+            assert_eq!(g.get(i), Some((i, i)));
+        }
+        // Further pushes keep growing on the heap.
+        g.push(Some((99, 99)));
+        assert_eq!(g.len(), INLINE_GROUPS + 2);
+        assert_eq!(g.get(INLINE_GROUPS + 1), Some((99, 99)));
+    }
+
+    #[test]
+    fn refill_replaces_the_contents_in_both_representations() {
+        // Inline: a refill must overwrite, not append.
+        let mut g = Groups::with_capacity(4);
+        g.refill(Some((0, 1)), [Some((2, 3)), None].into_iter());
+        assert_eq!(g.len(), 3);
+        assert_eq!(g.get(0), Some((0, 1)));
+        assert_eq!(g.get(1), Some((2, 3)));
+        assert_eq!(g.get(2), None);
+        g.refill(Some((9, 9)), core::iter::empty());
+        assert_eq!(g.len(), 1);
+        assert_eq!(g.get(0), Some((9, 9)));
+        assert_eq!(g.get(1), None, "the stale second span must be gone");
+
+        // Heap: same contract.
+        let mut g = Groups::with_capacity(INLINE_GROUPS + 1);
+        g.refill(Some((0, 1)), core::iter::once(Some((2, 3))));
+        assert_eq!(g.len(), 2);
+        g.refill(Some((5, 6)), core::iter::empty());
+        assert_eq!(g.len(), 1);
+        assert_eq!(g.get(0), Some((5, 6)));
+    }
+
+    #[test]
+    fn refill_spills_when_given_more_than_fits_inline() {
+        // A buffer sized from its own pattern is never overfilled, so nothing in
+        // the crate reaches this path; it exists so that a future caller that
+        // does is merely slow rather than wrong.
+        let mut g = Groups::with_capacity(1);
+        let rest = (1..=INLINE_GROUPS + 1).map(|i| Some((i, i)));
+        g.refill(Some((0, 0)), rest);
+        assert!(matches!(g, Groups::Heap(_)), "it must have spilled");
+        assert_eq!(g.len(), INLINE_GROUPS + 2);
+        for i in 0..=INLINE_GROUPS + 1 {
+            assert_eq!(g.get(i), Some((i, i)), "span {i} survived the spill");
+        }
+    }
+
+    #[test]
+    fn refill_keeps_the_heap_allocation_it_already_has() {
+        // The point of `CaptureLocations` is reusing one buffer across searches,
+        // so a spilled buffer must not drop back to inline and reallocate on the
+        // next search.
+        let mut g = Groups::with_capacity(INLINE_GROUPS + 1);
+        g.refill(Some((0, 0)), (1..=INLINE_GROUPS).map(|i| Some((i, i))));
+        g.refill(Some((7, 7)), core::iter::empty());
+        assert_eq!(g.len(), 1);
+        assert!(matches!(g, Groups::Heap(_)));
+    }
+}

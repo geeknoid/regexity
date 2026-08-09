@@ -1,0 +1,76 @@
+[package]
+name = "regexity_macros_impl"
+description = "Compile a static regex pattern into dedicated Rust source code (build-time code generation)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+documentation = "https://docs.rs/regexity_macros_impl"
+rust-version.workspace = true
+readme = "README.md"
+keywords = ["regex", "regular-expression", "codegen", "compile-time", "no-std"]
+categories = ["text-processing", "development-tools"]
+
+[dependencies]
+proc-macro2 = { workspace = true }
+# The general-category table, so build-time class membership is the same answer
+# the runtime gives rather than an approximation built from `std` predicates.
+# The runtime depends on this crate too, and both go through the shared
+# `general_category` module.
+unicode-general-category = { workspace = true }
+quote = { workspace = true }
+icu_properties = { version = "2", features = ["compiled_data"], optional = true }
+# Only for the Unicode `Age` property, which `icu_properties` 2.x does not ship;
+# `unicode-age` is the sole feature enabled, so this pulls in the age table and
+# the parser, not the regex engine. Build-time only, like `icu_properties`.
+regex-syntax = { version = "0.8", default-features = false, features = ["unicode-age"], optional = true }
+
+[features]
+# Resolve `\p{...}` properties to baked code-point ranges at build time. The data
+# crates are build-time-only, so these features cost compile time rather than
+# binary size; each is split out so a build that uses none of a category does not
+# pay for its tables. Names mirror the `regex` crate's.
+default = []
+# Boolean Unicode properties: `\p{Emoji}`, `\p{Dash}`, `\p{XID_Start}`, ...
+unicode-bool = ["dep:icu_properties"]
+# Scripts and script extensions: `\p{Greek}`, `\p{Script=Latin}`, `\p{scx=Latin}`.
+unicode-script = ["dep:icu_properties"]
+# The Age property, `\p{age=3.0}`. Backed by `regex-syntax`, not `icu_properties`,
+# because `icu_properties` 2.x ships no Age data.
+unicode-age = ["dep:regex-syntax"]
+# Umbrella over the three above. Not a default: the property backends are the
+# largest thing a downstream build pays for, so they are opt-in, and a `\p{...}`
+# whose category is off is a compile error naming the feature rather than a
+# silent narrowing.
+unicode-properties = ["unicode-bool", "unicode-script", "unicode-age"]
+
+[dev-dependencies]
+# NOT a self-dependency on `unicode-properties`. There used to be one, so that a
+# bare `cargo test` had the property tables -- and the cost was that **no test
+# build could ever have them off**: a dev-dependency's features are unioned into
+# the crate under test, so `--no-default-features` was powerless and every
+# `#[cfg(not(feature = "unicode-..."))]` arm, which is where the "a disabled
+# category is a compile error, never a silently empty match" contract lives, was
+# unreachable by any invocation whatsoever. The features are passed on the
+# command line now; see the `features` matrix in `.github/workflows/ci.yml`, and
+# run `cargo test -p regexity_macros_impl --features unicode-properties` to get
+# the old behaviour.
+# The runtime crate, so the compile-time Unicode tables can be compared directly
+# against the match-time ones they must agree with (a dev-only, dev-dependency
+# cycle that Cargo permits). Default features are off so this does not pull the
+# macro front-end back around into our own graph.
+regexity = { workspace = true, default-features = false, features = ["std"] }
+# The reference engine for the DFA tier. `regex` is leftmost-first, as we are,
+# so a disagreement over a span is a defect here rather than a difference of
+# opinion -- which is the only kind of oracle worth having for a construction
+# whose correctness is a claim about every pattern and every haystack.
+regex = { workspace = true }
+insta = "1"
+prettyplease = { workspace = true }
+# Provides the no-op `#[mutants::skip]` attribute used (under `cfg(test)`) to keep
+# cargo-mutants from generating infinite build-loop mutations on the compile-time
+# index-walk cursors in codegen heuristics (e.g. `inner_literal_runs`).
+mutants = { workspace = true }
+
+[lints]
+workspace = true

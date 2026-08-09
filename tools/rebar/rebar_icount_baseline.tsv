@@ -1,0 +1,36 @@
+benchmark	regexity	regex	advantage_percent	model	strategy	generated_bytes	memoized	fused_leading_run	emitted_funcs	alternation_switches	backend	rustc	regex_version	rebar_revision
+curated/01-literal/sherlock-en	341568	398069	14.194	count	Literal	1489	false	false	0	0	x86-64-v3	rustc_1.98.0-nightly_(6368fd52c_2026-05-29)	1.12.4	463d00f31887e84c38467805b9e3122c314b9521
+curated/01-literal/sherlock-casei-en	1121922	1416701	20.807	count	Literals	9283	false	false	17	0	x86-64-v3	rustc_1.98.0-nightly_(6368fd52c_2026-05-29)	1.12.4	463d00f31887e84c38467805b9e3122c314b9521
+curated/01-literal/sherlock-ru	587753	667466	11.943	count	Literal	1577	false	false	0	0	x86-64-v3	rustc_1.98.0-nightly_(6368fd52c_2026-05-29)	1.12.4	463d00f31887e84c38467805b9e3122c314b9521
+curated/01-literal/sherlock-casei-ru	2354902	2715624	13.283	count	Literals	6815	false	false	13	0	x86-64-v3	rustc_1.98.0-nightly_(6368fd52c_2026-05-29)	1.12.4	463d00f31887e84c38467805b9e3122c314b9521
+curated/01-literal/sherlock-zh	260167	263536	1.278	count	Literal	1580	false	false	0	0	x86-64-v3	rustc_1.98.0-nightly_(6368fd52c_2026-05-29)	1.12.4	463d00f31887e84c38467805b9e3122c314b9521
+curated/02-literal-alternate/sherlock-en	1231674	1233712	0.165	count	LiteralSet	1353	false	false	0	0	x86-64-v3	rustc_1.98.0-nightly_(6368fd52c_2026-05-29)	1.12.4	463d00f31887e84c38467805b9e3122c314b9521
+curated/02-literal-alternate/sherlock-casei-en	2275354	4731195	51.907	count	LiteralSet	1368	false	false	0	0	x86-64-v3	rustc_1.98.0-nightly_(6368fd52c_2026-05-29)	1.12.4	463d00f31887e84c38467805b9e3122c314b9521
+curated/02-literal-alternate/sherlock-ru	2588277	2590523	0.087	count	LiteralSet	1513	false	false	0	0	x86-64-v3	rustc_1.98.0-nightly_(6368fd52c_2026-05-29)	1.12.4	463d00f31887e84c38467805b9e3122c314b9521
+curated/02-literal-alternate/sherlock-casei-ru	8159069	9190521	11.223	count	Literals	33095	false	false	71	0	x86-64-v3	rustc_1.98.0-nightly_(6368fd52c_2026-05-29)	1.12.4	463d00f31887e84c38467805b9e3122c314b9521
+curated/02-literal-alternate/sherlock-zh	987694	988134	0.045	count	LiteralSet	1381	false	false	0	0	x86-64-v3	rustc_1.98.0-nightly_(6368fd52c_2026-05-29)	1.12.4	463d00f31887e84c38467805b9e3122c314b9521
+curated/03-date/ascii	12751757	30789627	58.584	count-spans	Dfa	3840604	true	false	4297	20	x86-64-v3	rustc_1.98.0-nightly_(6368fd52c_2026-05-29)	1.12.4	463d00f31887e84c38467805b9e3122c314b9521
+curated/03-date/unicode	12752960	30792111	58.584	count-spans	Dfa	19954717	true	false	4245	20	x86-64-v3	rustc_1.98.0-nightly_(6368fd52c_2026-05-29)	1.12.4	463d00f31887e84c38467805b9e3122c314b9521
+curated/04-ruff-noqa/real	168428724	301263570	44.093	grep-captures	ReverseInner { precheck: true }	35430	true	false	90	0	x86-64-v3	rustc_1.98.0-nightly_(6368fd52c_2026-05-29)	1.12.4	463d00f31887e84c38467805b9e3122c314b9521
+curated/04-ruff-noqa/tweaked	155060336	328225924	52.758	grep-captures	Literals	16447	true	false	39	0	x86-64-v3	rustc_1.98.0-nightly_(6368fd52c_2026-05-29)	1.12.4	463d00f31887e84c38467805b9e3122c314b9521
+curated/05-lexer-veryl/single	273114885	388180925	29.642	count-captures	Dfa	628697	true	false	507	12	x86-64-v3	rustc_1.98.0-nightly_(6368fd52c_2026-05-29)	1.12.4	463d00f31887e84c38467805b9e3122c314b9521
+curated/06-cloud-flare-redos/original	1418	4814	70.544	count-spans	FirstSet	17229	true	false	35	2	x86-64-v3	rustc_1.98.0-nightly_(6368fd52c_2026-05-29)	1.12.4	463d00f31887e84c38467805b9e3122c314b9521
+curated/06-cloud-flare-redos/simplified-short	803	1352	40.607	count-spans	FirstSet	2627	false	false	4	0	x86-64-v3	rustc_1.98.0-nightly_(6368fd52c_2026-05-29)	1.12.4	463d00f31887e84c38467805b9e3122c314b9521
+curated/06-cloud-flare-redos/simplified-long	2063	2507	17.710	count-spans	FirstSet	2627	false	false	4	0	x86-64-v3	rustc_1.98.0-nightly_(6368fd52c_2026-05-29)	1.12.4	463d00f31887e84c38467805b9e3122c314b9521
+curated/07-unicode-character-data/parse-line	75337158	113134263	33.409	grep-captures	AnchoredStart	23639	false	false	67	0	x86-64-v3	rustc_1.98.0-nightly_(6368fd52c_2026-05-29)	1.12.4	463d00f31887e84c38467805b9e3122c314b9521
+curated/08-words/all-english	3781856	9523868	60.291	count-spans	FirstSet	3088	false	false	5	0	x86-64-v3	rustc_1.98.0-nightly_(6368fd52c_2026-05-29)	1.12.4	463d00f31887e84c38467805b9e3122c314b9521
+curated/08-words/all-russian	6051325	189453219	96.806	count-spans	FirstSet	2857	false	false	4	0	x86-64-v3	rustc_1.98.0-nightly_(6368fd52c_2026-05-29)	1.12.4	463d00f31887e84c38467805b9e3122c314b9521
+curated/08-words/long-english	317894	635494	49.977	count-spans	ClassRun	3154	false	false	5	0	x86-64-v3	rustc_1.98.0-nightly_(6368fd52c_2026-05-29)	1.12.4	463d00f31887e84c38467805b9e3122c314b9521
+curated/08-words/long-russian	2902782	77715923	96.265	count-spans	CharClassRun	3180	false	false	4	0	x86-64-v3	rustc_1.98.0-nightly_(6368fd52c_2026-05-29)	1.12.4	463d00f31887e84c38467805b9e3122c314b9521
+curated/09-aws-keys/full	104139190	201157434	48.230	grep-captures	None	148904	true	false	240	6	x86-64-v3	rustc_1.98.0-nightly_(6368fd52c_2026-05-29)	1.12.4	463d00f31887e84c38467805b9e3122c314b9521
+curated/09-aws-keys/quick	122301098	233552606	47.634	grep	Literal	5884	false	false	13	1	x86-64-v3	rustc_1.98.0-nightly_(6368fd52c_2026-05-29)	1.12.4	463d00f31887e84c38467805b9e3122c314b9521
+curated/10-bounded-repeat/letters-en	934396	1749589	46.593	count	ClassRun	2500	false	false	3	0	x86-64-v3	rustc_1.98.0-nightly_(6368fd52c_2026-05-29)	1.12.4	463d00f31887e84c38467805b9e3122c314b9521
+curated/10-bounded-repeat/letters-ru	2130550	3255609	34.558	count	CharClassRun	2923	false	true	3	0	x86-64-v3	rustc_1.98.0-nightly_(6368fd52c_2026-05-29)	1.12.4	463d00f31887e84c38467805b9e3122c314b9521
+curated/10-bounded-repeat/context	20735971	1180337213	98.243	count	ReverseInner { precheck: true }	12186	false	false	23	0	x86-64-v3	rustc_1.98.0-nightly_(6368fd52c_2026-05-29)	1.12.4	463d00f31887e84c38467805b9e3122c314b9521
+curated/10-bounded-repeat/capitals	45820548	57243841	19.955	count	FirstSet	5769	false	false	8	0	x86-64-v3	rustc_1.98.0-nightly_(6368fd52c_2026-05-29)	1.12.4	463d00f31887e84c38467805b9e3122c314b9521
+curated/11-unstructured-to-json/extract	1287947	4520229	71.507	grep-captures	Dfa	439358	true	false	35	1	x86-64-v3	rustc_1.98.0-nightly_(6368fd52c_2026-05-29)	1.12.4	463d00f31887e84c38467805b9e3122c314b9521
+curated/12-dictionary/single	342927	477174	28.134	count	LiteralSet	112175	false	false	0	0	x86-64-v3	rustc_1.98.0-nightly_(6368fd52c_2026-05-29)	1.12.4	463d00f31887e84c38467805b9e3122c314b9521
+curated/13-noseyparker/single	2559234960	3874331691	33.944	count	FirstSet	3021436	true	false	2659	53	x86-64-v3	rustc_1.98.0-nightly_(6368fd52c_2026-05-29)	1.12.4	463d00f31887e84c38467805b9e3122c314b9521
+curated/14-quadratic/1x	32719	67042	51.196	count	FirstSet	12440	false	false	6	1	x86-64-v3	rustc_1.98.0-nightly_(6368fd52c_2026-05-29)	1.12.4	463d00f31887e84c38467805b9e3122c314b9521
+curated/14-quadratic/2x	72252	211092	65.772	count	FirstSet	12440	false	false	6	1	x86-64-v3	rustc_1.98.0-nightly_(6368fd52c_2026-05-29)	1.12.4	463d00f31887e84c38467805b9e3122c314b9521
+curated/14-quadratic/10x	665564	4153492	83.976	count	FirstSet	12440	false	false	6	1	x86-64-v3	rustc_1.98.0-nightly_(6368fd52c_2026-05-29)	1.12.4	463d00f31887e84c38467805b9e3122c314b9521

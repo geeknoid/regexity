@@ -1,0 +1,33 @@
+# Retired instructions per stress_icount case, workload only.
+# Regenerate with benches/icount_baseline.sh --bench stress_icount --write.
+# host: x86_64 rustc 1.98.0-nightly (6368fd52c 2026-05-29)
+nested-unicode-repeat	213745
+dense-lazy-suffix	606724
+ambiguous-bounded-repeat	37296
+credential-alternation	679315
+nested-nullable-repeat	33923
+alternating-unicode-classes	1724823
+nested-ascii-repeat	192830
+ordered-overlapping-alternation	1453538
+optional-chain-failure	37509
+greek-number-pairs	1741960
+combining-mark-runs	894491
+unicode-casefold-repeat	890123
+unicode-word-boundaries	6660822
+ambiguous-word-repeat	41638
+colon-hex-structure	606777
+nested-domain-loops	889111
+bounded-lazy-log-prefix	313216
+repeated-keyword-alternation	469328
+capture-heavy-failure	254977
+folded-header-loop	890875
+nullable-ambiguity	463360
+long-fixed-ascii	822452
+escaped-field	890160
+multiline-record	419002
+negated-unicode-runs	893570
+numeric-address	890101
+shared-prefix-boundaries	1043895
+optional-separators	889477
+captured-assignments	1024329
+large-literal-set	2151078

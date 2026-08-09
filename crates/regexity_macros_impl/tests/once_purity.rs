@@ -1,0 +1,236 @@
+//! Every `OnceLock::get_or_init` initializer the emitter writes must be pure.
+//!
+//! `regexity` resolves `OnceLock` to `std::sync::OnceLock` under `std` and to a
+//! lock-free `OnceBox` shim otherwise, and the two do not make the same promise:
+//! the shim lets several threads run the initializer concurrently, keeps the
+//! first result installed and drops the rest. An initializer that counts, logs,
+//! registers or mutates anything reachable would therefore be correct under
+//! `std` and wrong under `no_std` -- and the `no_std` build has no test suite
+//! that could catch it, being compile-only.
+//!
+//! So the rule is enforced where the code is *written* rather than where it
+//! runs. Every initializer the emitter generates is a single call to a runtime
+//! constructor over literal arguments, and this file holds it to that: a call
+//! site that grows a statement, an assignment or a second effect fails here, in
+//! the crate that introduced it, on a `cargo test` that needs no feature flags.
+//!
+//! Compared at the source level because the alternative -- inspecting the
+//! generated `TokenStream` -- would only see the call sites some pattern happens
+//! to reach, and the point is to cover all of them.
+
+#![allow(clippy::panic, reason = "test code: a panic is the intended report")]
+
+use std::collections::BTreeSet;
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use regexity_macros_impl::RegexBuilder;
+
+/// Call sites that interpolate a constructor built elsewhere instead of spelling
+/// it inline. The source scan cannot follow these, so they are covered by
+/// `every_generated_initializer_is_a_single_constructor_call` instead.
+///
+/// An allowlist rather than a blanket exemption: adding a third indirect call
+/// site is then a deliberate act, and one that has to say so here.
+const INDIRECT: &[&str] = &[
+    // emit/emitter/state.rs -- `#init` is a parameter of `push_static_scanner`.
+    "#init",
+    // emit/regex.rs -- `#set_new` is destructured from `ci_teddy_ok`'s branches.
+    "#set_new",
+];
+
+/// A hard floor, so that moving or renaming call sites cannot make this test
+/// pass by finding nothing. Raise it deliberately when a call site is added.
+const EXPECTED_CALL_SITES: usize = 10;
+
+fn emit_dir() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("src/emit")
+}
+
+fn rust_sources(dir: &Path) -> Vec<PathBuf> {
+    let mut out = Vec::new();
+    let entries = fs::read_dir(dir).unwrap_or_else(|e| panic!("reading {}: {e}", dir.display()));
+    for entry in entries {
+        let path = entry.expect("a readable directory entry").path();
+        if path.is_dir() {
+            out.extend(rust_sources(&path));
+        } else if path.extension().is_some_and(|e| e == "rs") {
+            out.push(path);
+        }
+    }
+    out.sort();
+    out
+}
+
+/// The text between `get_or_init(` and its matching `)`, for every occurrence.
+///
+/// Paren-balanced rather than line-based: `emit/set.rs` spells its initializer
+/// across five lines, and a line-based scan would silently see only the first.
+fn initializers(src: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut rest = src;
+    while let Some(at) = rest.find("get_or_init") {
+        // `TokenStream::to_string` writes `get_or_init (||`, with a space; the
+        // hand-written `quote!` sources write `get_or_init(||` without one.
+        let after = rest[at + "get_or_init".len()..].trim_start();
+        let Some(body) = after.strip_prefix('(') else {
+            rest = &rest[at + "get_or_init".len()..];
+            continue;
+        };
+        let mut depth = 1usize;
+        let mut end = None;
+        for (i, c) in body.char_indices() {
+            match c {
+                '(' => depth += 1,
+                ')' => {
+                    depth -= 1;
+                    if depth == 0 {
+                        end = Some(i);
+                        break;
+                    }
+                }
+                _ => {}
+            }
+        }
+        let end = end.unwrap_or_else(|| panic!("unbalanced get_or_init( in:\n{body}"));
+        out.push(body[..end].to_string());
+        rest = &body[end..];
+    }
+    out
+}
+
+/// Collapses whitespace so a multi-line `quote!` compares as one expression.
+fn flatten(s: &str) -> String {
+    s.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+#[test]
+fn every_emitted_initializer_is_a_single_constructor_call() {
+    let mut sites = 0usize;
+    for path in rust_sources(&emit_dir()) {
+        let src = fs::read_to_string(&path).unwrap_or_else(|e| panic!("reading {path:?}: {e}"));
+        for init in initializers(&src) {
+            sites += 1;
+            let flat = flatten(&init);
+            let body = flat
+                .strip_prefix("|| ")
+                .or_else(|| flat.strip_prefix("||"))
+                .unwrap_or_else(|| {
+                    panic!(
+                        "{}: get_or_init must take a closure, found `{flat}`",
+                        path.display()
+                    )
+                })
+                .trim();
+
+            if INDIRECT.contains(&body) {
+                continue;
+            }
+
+            assert!(
+                body.starts_with("#rt::"),
+                "{}: an initializer must construct a runtime type directly, found `{body}`",
+                path.display()
+            );
+            assert!(
+                body.contains("::new(") || body.contains("::new_nfa("),
+                "{}: an initializer must be a constructor call, found `{body}`",
+                path.display()
+            );
+            // A pure initializer is one expression. A `;` means a statement ran,
+            // a bare `=` means something outside the closure was written to, and
+            // `let` means state was threaded through -- each of which could make
+            // a discarded race loser observable.
+            for forbidden in [";", " = ", "let "] {
+                assert!(
+                    !body.contains(forbidden),
+                    "{}: `{forbidden}` in an initializer means it is not a single \
+                     pure expression, and the no_std cell may run it more than \
+                     once and drop the result: `{body}`",
+                    path.display()
+                );
+            }
+        }
+    }
+
+    assert!(
+        sites >= EXPECTED_CALL_SITES,
+        "found only {sites} get_or_init call sites, expected at least \
+         {EXPECTED_CALL_SITES}; if one was deliberately removed, lower \
+         EXPECTED_CALL_SITES in the same commit"
+    );
+}
+
+/// The source scan cannot see through `#init` and `#set_new`, so those two call
+/// sites are checked at the other end: in the code the emitter actually
+/// produces, over a corpus chosen to reach each family of scanner.
+///
+/// This is the weaker test of the two -- it only sees the call sites these
+/// patterns happen to reach -- which is exactly why it is the *second* test and
+/// not the only one.
+#[test]
+fn every_generated_initializer_is_a_single_constructor_call() {
+    // One pattern per shape that installs a cell: a class run, a trailing
+    // literal, a literal alternation, a case-folded literal, a plain literal,
+    // and a bounded class repeat.
+    const PATTERNS: &[&str] = &[
+        "[a-z]+x",
+        "foo|bar|baz",
+        "(?i)hello world",
+        "abcdef",
+        r"\d{3,}",
+        "(alpha|beta)gamma",
+        r"[[:alnum:]]+@[[:alnum:]]+",
+    ];
+
+    let mut constructors = BTreeSet::new();
+    for pattern in PATTERNS {
+        let code = RegexBuilder::new("T", *pattern)
+            .build()
+            .unwrap_or_else(|e| panic!("{pattern} must compile: {e}"))
+            .to_string();
+
+        for init in initializers(&code) {
+            let body = flatten(&init);
+            let body = body
+                .strip_prefix("|| ")
+                .unwrap_or_else(|| panic!("{pattern}: expected a closure, found `{body}`"));
+            assert!(
+                body.starts_with(":: regexity ::") || body.starts_with(":: core ::"),
+                "{pattern}: an initializer must name a runtime constructor, found `{body}`"
+            );
+            assert!(
+                !body.contains(';'),
+                "{pattern}: a statement in an initializer means it is not a single \
+                 pure expression, and the no_std cell may run it twice: `{body}`"
+            );
+            let name = body
+                .split(" :: new (")
+                .next()
+                .and_then(|head| head.rsplit(" :: ").next())
+                .unwrap_or_else(|| panic!("{pattern}: no constructor in `{body}`"));
+            constructors.insert(name.to_string());
+        }
+    }
+
+    // A floor on *distinct* constructors, so a corpus that quietly stops
+    // reaching the scanner families cannot keep this green by checking one
+    // shape seven times.
+    assert!(
+        constructors.len() >= 4,
+        "the corpus reached only {constructors:?}; it must exercise several \
+         scanner families for this test to mean anything"
+    );
+}
+
+/// A guard on the guard: the source scan above is worthless if `initializers`
+/// silently finds nothing, so this pins its behaviour on known input, including
+/// the multi-line case that a line-based scan would truncate.
+#[test]
+fn the_scanner_reads_whole_multi_line_initializers() {
+    let src = "a.get_or_init(|| #rt::X::new(\n    1,\n    (2, 3),\n))";
+    let found = initializers(src);
+    assert_eq!(found.len(), 1);
+    assert_eq!(flatten(&found[0]), "|| #rt::X::new( 1, (2, 3), )");
+    assert!(initializers("nothing here").is_empty());
+}

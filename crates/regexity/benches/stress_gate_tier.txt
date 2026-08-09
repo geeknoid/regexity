@@ -1,0 +1,20 @@
+# Representative adversarial cases for the pull-request instruction gate.
+# The release workflow measures all 30 cases.
+
+# Required-byte rejection over a short ambiguous matcher.
+ambiguous-bounded-repeat
+
+# Long literal-poor Unicode scan.
+alternating-unicode-classes
+
+# Fixed ASCII Shift-And matcher.
+colon-hex-structure
+
+# Multiline candidate-start scanning.
+multiline-record
+
+# Shared-prefix literal verification.
+shared-prefix-boundaries
+
+# Capture-bearing successful iteration.
+captured-assignments

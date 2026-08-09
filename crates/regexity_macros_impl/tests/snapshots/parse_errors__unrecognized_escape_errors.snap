@@ -1,0 +1,24 @@
+---
+source: crates/regexity_macros_impl/tests/parse_errors.rs
+expression: "errors(&[\"\\\\h\", \"\\\\H\", \"\\\\R\", \"\\\\N\", \"\\\\X\", \"\\\\K\", \"\\\\C\", \"\\\\y\",\n\"[\\\\Qa.b\\\\E]\", \"[\\\\h]\",])"
+---
+"\\h"
+  => parse error at 2: unrecognized escape `\h`; write `\\h` for a literal backslash followed by `h`, or `h` for the letter
+"\\H"
+  => parse error at 2: unrecognized escape `\H`; write `\\H` for a literal backslash followed by `H`, or `H` for the letter
+"\\R"
+  => parse error at 2: unrecognized escape `\R`; write `\\R` for a literal backslash followed by `R`, or `R` for the letter
+"\\N"
+  => parse error at 2: unrecognized escape `\N`; write `\\N` for a literal backslash followed by `N`, or `N` for the letter
+"\\X"
+  => parse error at 2: unrecognized escape `\X`; write `\\X` for a literal backslash followed by `X`, or `X` for the letter
+"\\K"
+  => parse error at 2: unrecognized escape `\K`; write `\\K` for a literal backslash followed by `K`, or `K` for the letter
+"\\C"
+  => parse error at 2: unrecognized escape `\C`; write `\\C` for a literal backslash followed by `C`, or `C` for the letter
+"\\y"
+  => parse error at 2: unrecognized escape `\y`; write `\\y` for a literal backslash followed by `y`, or `y` for the letter
+"[\\Qa.b\\E]"
+  => parse error at 3: `\Q...\E` (literal quoting) is not part of the DotNet dialect (available in the Pcre, Java dialects; select one with `dialect = Pcre` in the macro, or `.dialect(Dialect::Pcre)` on the builder)
+"[\\h]"
+  => parse error at 3: unrecognized escape `\h`; write `\\h` for a literal backslash followed by `h`, or `h` for the letter

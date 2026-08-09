@@ -1,0 +1,4 @@
+# Retired instructions per literal_set_icount case, workload only.
+# Regenerate with benches/icount_baseline.sh --bench literal_set_icount --write.
+# host: x86_64 rustc 1.98.0-nightly (6368fd52c 2026-05-29)
+literal-set/dictionary	389492

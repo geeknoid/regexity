@@ -1,0 +1,39 @@
+[package]
+name = "regexity-rebar"
+version = "0.1.0"
+edition = "2024"
+publish = false
+build = "build.rs"
+
+[[bin]]
+name = "regexity-rebar"
+path = "src/main.rs"
+
+[[bin]]
+name = "regex-reference"
+path = "src/reference.rs"
+
+[workspace]
+
+[dependencies]
+anyhow = "1"
+bstr = { version = "1", default-features = false, features = ["std"] }
+crabgrind = "=0.1.9"
+klv = { git = "https://github.com/BurntSushi/rebar", rev = "463d00f31887" }
+lexopt = "0.3"
+regexity = { path = "../../crates/regexity", features = ["unicode-properties"] }
+# Match rebar's reference runner feature unification exactly even though the
+# adapter calls regex-automata directly, as rebar does.
+regex = { version = "=1.12.4", features = ["logging", "perf-dfa-full"] }
+regex-automata = "=0.4.14"
+timer = { git = "https://github.com/BurntSushi/rebar", rev = "463d00f31887" }
+
+[build-dependencies]
+regex-lite = "0.1"
+regexity = { path = "../../crates/regexity", features = ["codegen", "unicode-properties"] }
+toml = "0.8"
+
+[profile.release]
+debug = true
+codegen-units = 1
+lto = "fat"

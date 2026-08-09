@@ -1,0 +1,5 @@
+error: `push` is not available on `regex_set!`: a set answers which of its patterns matched, and the set scan drives its components itself rather than through a window, so there is no single match to hold back or report. Use a separate `regex!(.., push)` matcher per pattern and combine the results
+ --> tests/ui/push_on_a_set.rs:5:36
+  |
+5 | regex_set!(Streamed, [r"a", r"b"], push);
+  |                                    ^^^^

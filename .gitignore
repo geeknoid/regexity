@@ -1,0 +1,8 @@
+/target
+/.idea
+/mutants*
+
+# `dotnet run` builds the fuzz oracle in place; only its sources are checked in.
+bin/
+obj/
+tools/rebar/target/

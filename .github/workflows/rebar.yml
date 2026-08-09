@@ -1,0 +1,46 @@
+name: Rebar differential
+
+on:
+  schedule:
+    - cron: '43 4 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  instruction-counts:
+    name: Regexity versus rust/regex
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: rebar
+
+      - name: Install Callgrind
+        run: sudo apt-get update && sudo apt-get install -y valgrind
+
+      - name: Check out the pinned rebar corpus
+        env:
+          REBAR_REVISION: 463d00f31887e84c38467805b9e3122c314b9521
+        run: |
+          git clone --filter=blob:none https://github.com/BurntSushi/rebar.git "$RUNNER_TEMP/rebar"
+          git -C "$RUNNER_TEMP/rebar" checkout --detach "$REBAR_REVISION"
+
+      - name: Run the differential instruction gate
+        env:
+          REGEXITY_REBAR_RESULT: ${{ runner.temp }}/rebar-result.tsv
+        run: tools/rebar/icount.sh "$RUNNER_TEMP/rebar"
+
+      - name: Upload the complete result
+        uses: actions/upload-artifact@v4
+        with:
+          name: rebar-instruction-counts
+          path: ${{ runner.temp }}/rebar-result.tsv
+          if-no-files-found: error
