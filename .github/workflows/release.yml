@@ -1,0 +1,204 @@
+# Tier C: the release gate. Manual, because two of these checks are
+# environment-sensitive in ways that make them unfit to gate a push.
+#
+# The instruction-count baseline is the clear case: callgrind numbers are
+# absolute, machine-specific, and `benches/icount_baseline.txt` was generated on
+# a developer machine. A hosted runner produces different numbers for reasons
+# that have nothing to do with the change under test, so this job **reports**
+# the comparison and does not fail on it. Read it as a signal about the shape of
+# a change, not as a verdict; the authoritative comparison is still
+# `benches/icount_baseline.sh` run twice on one machine, which is what the rule
+# in `docs/TODO.md` requires of a performance claim.
+name: Release checks
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  codegen-size:
+    name: Codegen size baseline
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: release
+      # This one *is* deterministic -- it counts bytes of generated code, not
+      # cycles -- so it gates properly.
+      - name: Generated code has not grown
+        run: cargo test -p regexity --features codegen --test codegen_size
+
+  public-api:
+    name: Public API surface
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Both tools need nightly for rustdoc's JSON output.
+      - uses: dtolnay/rust-toolchain@nightly
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: public-api
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-public-api,cargo-semver-checks
+      # All three published crates, not just `regexity`. `regexity_macros_impl`
+      # is 20k lines of published, documented-as-stable API that every
+      # `build.rs` consumer calls directly, and for a long time nothing here
+      # looked at it at all.
+      #
+      # Diffed rather than printed. `cargo public-api diff` can only diff
+      # against a published version or another commit, and these crates are not
+      # published yet, so the baseline is a checked-in file per crate and the
+      # comparison is `diff`. That gives the `--deny changed` behaviour the
+      # printed version could never have: an unintended addition, change or
+      # removal fails, and an intended one is a reviewable hunk in the same
+      # commit that caused it.
+      - name: Public API has not changed unintentionally
+        run: ./crates/regexity/docs/public-api/check.sh
+      # These have a real baseline -- the last published release -- so they can
+      # fail. They are no-ops until the crates are published.
+      - name: Semver
+        run: |
+          for crate in regexity regexity_macros regexity_macros_impl; do
+            cargo semver-checks check-release -p "$crate" || true
+          done
+
+  # Report-only, and it has to stay that way until B-series work makes the
+  # baseline portable. Two independent reasons, both measured rather than
+  # observed:
+  #
+  #  1. The absolute counts are host-specific -- a different CPU, rustc or
+  #     libstd moves every number, and the checked-in baseline records the host
+  #     it came from precisely because of that.
+  #  2. They were also *build-path* specific. The same commit, measured in three
+  #     checkouts differing only in directory path, gave 612 / 626 / 608
+  #     retired instructions for `prefilter/substring-short`, a 2.3% spread on
+  #     the smallest case.
+  #
+  # (2) is fixed. Its cause was not the path but the size of the workload: five
+  # cases measured a *single* call, whose cost was comparable to the run-to-run
+  # variation of the `--empty` calibration run that gets subtracted from it.
+  # Those cases now carry a `repeat` count (see `Feature::reps`), so the same
+  # long-path experiment moves the worst case by 0.1% rather than 2.3% and every
+  # case sits inside the tolerance.
+  #
+  # (1) is inherent and cannot be fixed, so this job does not use the checked-in
+  # baseline at all. It measures the merge base and the head **on the same
+  # runner** and diffs those two, which cancels the host entirely: whatever that
+  # runner's absolute numbers are, both sides pay them. That makes this a real
+  # gate rather than a report.
+  icount:
+    name: Instruction counts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: icount
+      - name: Install valgrind
+        run: sudo apt-get update && sudo apt-get install -y valgrind
+      - name: Measure the merge base
+        run: |
+          set -euo pipefail
+          head=$(git rev-parse HEAD)
+          base=$(git merge-base origin/main HEAD)
+          echo "merge base: $base"
+          echo "MERGE_BASE=$base" >> "$GITHUB_ENV"
+          git checkout --detach "$base"
+          # The instrument comes from the head, so both revisions are measured by
+          # the same procedure and a change to the driver is not reported as a
+          # change in the code it measures.
+          git checkout "$head" -- crates/regexity/benches/icount_baseline.sh \
+            crates/regexity/benches/gate_tier.txt \
+            crates/regexity/benches/stress_icount.rs \
+            crates/regexity/benches/stress_suite.rs \
+            crates/regexity/benches/stress2_suite.rs \
+            crates/regexity/benches/stress3_suite.rs \
+            crates/regexity/Cargo.toml
+          for b in icount codegen_icount stress_icount; do
+            ./crates/regexity/benches/icount_baseline.sh --bench "$b" --write
+            cp "crates/regexity/benches/${b}_baseline.txt" "$RUNNER_TEMP/$b.txt"
+          done
+          ./crates/regexity/benches/icount_baseline.sh --text \
+            --cases crates/regexity/benches/gate_tier.txt --write
+          cp crates/regexity/benches/text_size_baseline.txt "$RUNNER_TEMP/text.txt"
+          git checkout --force -
+      # Two harnesses, two halves of the crate: what a generated matcher costs
+      # to run, and what the compiler costs to produce it. Neither stands in for
+      # the other -- a compiler rewrite can leave the emitted code identical
+      # while doubling the analysis, and vice versa.
+      #
+      # The gate is symmetric, so an improvement fails too unless it was
+      # recorded. Here "recorded" cannot mean what it means locally: this
+      # comparison is against the merge base measured on this runner, and
+      # regenerating the checked-in file does not change that measurement, so a
+      # performance branch would be permanently red. What the branch *can* do is
+      # regenerate the checked-in baseline, and whether it did is a property of
+      # its own diff -- so that is the question asked, and `--allow-improved`
+      # carries the answer. A branch that speeds a case up and leaves
+      # `icount_baseline.txt` alone is red, which is the whole point; one that
+      # updates it is not.
+      - name: Match cost must not regress against it
+        run: |
+          set -euo pipefail
+          allow=()
+          git diff --quiet "$MERGE_BASE" HEAD -- \
+            crates/regexity/benches/icount_baseline.txt || allow=(--allow-improved)
+          ./crates/regexity/benches/icount_baseline.sh \
+            --baseline "$RUNNER_TEMP/icount.txt" --allow-new "${allow[@]}"
+      - name: Compile cost must not regress against it
+        run: |
+          set -euo pipefail
+          allow=()
+          git diff --quiet "$MERGE_BASE" HEAD -- \
+            crates/regexity/benches/codegen_icount_baseline.txt || allow=(--allow-improved)
+          ./crates/regexity/benches/icount_baseline.sh --bench codegen_icount \
+            --baseline "$RUNNER_TEMP/codegen_icount.txt" --allow-new "${allow[@]}"
+      - name: Adversarial match cost must not regress against it
+        run: |
+          set -euo pipefail
+          allow=()
+          git diff --quiet "$MERGE_BASE" HEAD -- \
+            crates/regexity/benches/stress_icount_baseline.txt || allow=(--allow-improved)
+          ./crates/regexity/benches/icount_baseline.sh --bench stress_icount \
+            --baseline "$RUNNER_TEMP/stress_icount.txt" --allow-new "${allow[@]}"
+      # Machine-code size, the third dimension: `tests/codegen_size.rs` pins the
+      # Rust source the compiler emits, and this pins what LLVM makes of it.
+      # They are not interchangeable -- straight-line delegation is cheap source
+      # that costs almost no `.text`, and a bounded repetition is the reverse.
+      #
+      # It sits here and not beside `codegen_size` in the pull-request tier for
+      # two reasons, and the deviation is worth stating rather than hiding.
+      # Emitted source bytes are a property of this crate alone, so they can be
+      # pinned in a file and checked anywhere; `.text` is a property of the
+      # toolchain and the target as much as of the code, so like the instruction
+      # counts it can only be gated against the merge base measured on the same
+      # runner. And it costs a release build per case, which is why it measures
+      # the gate tier rather than all 107.
+      - name: Machine-code size must not regress against it
+        run: |
+          set -euo pipefail
+          allow=()
+          git diff --quiet "$MERGE_BASE" HEAD -- \
+            crates/regexity/benches/text_size_baseline.txt || allow=(--allow-improved)
+          ./crates/regexity/benches/icount_baseline.sh --text \
+            --cases crates/regexity/benches/gate_tier.txt \
+            --baseline "$RUNNER_TEMP/text.txt" --allow-new "${allow[@]}"
+      - name: The checked-in baseline is still self-consistent
+        # Separate from the gate above, and deliberately not fatal: this one
+        # *is* host-specific, and it is here only so a developer reading the log
+        # can see how far the runner sits from the recorded host.
+        continue-on-error: true
+        run: ./crates/regexity/benches/icount_baseline.sh

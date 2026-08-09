@@ -1,0 +1,17 @@
+//! The core node emitter: one Rust function per regex node, tail-calling the
+//! statically known continuation of that node on success.
+
+mod char_access;
+mod class_test;
+mod composites;
+mod conditionals;
+mod leaves;
+mod loops;
+mod state;
+
+pub(in crate::emit) use class_test::is_unicode_letter_class;
+/// Re-exported for the unit tests in `emit::tests::analysis`, which pin what
+/// the first-byte classifier will and will not commit to.
+#[cfg(test)]
+pub(in crate::emit) use composites::branch_first_bytes;
+pub(in crate::emit) use state::{Dir, Emitter};

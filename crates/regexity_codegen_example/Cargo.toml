@@ -1,0 +1,27 @@
+[package]
+name = "regexity_codegen_example"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "The documented build.rs code-generation workflow, compiled and run as a workspace member."
+publish = false
+
+[lib]
+path = "src/lib.rs"
+
+# The runtime side. Deliberately *without* `macros`: this crate must prove the
+# `codegen` path stands on its own, and a stray `regex!` would hide a gap in it.
+[dependencies]
+regexity = { workspace = true, features = ["std", "unicode-properties"] }
+
+# The build side. `codegen` is the whole point; `proc_macro2` is reached through
+# `regexity`'s re-export rather than named here, which is the claim `lib.rs`
+# makes about this workflow and which this crate therefore has to honour.
+[build-dependencies]
+regexity = { workspace = true, features = ["std", "codegen"] }
+prettyplease = { workspace = true }
+syn = { workspace = true, features = ["full", "parsing"] }
+
+[lints]
+workspace = true

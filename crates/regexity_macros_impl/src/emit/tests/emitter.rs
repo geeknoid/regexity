@@ -1,0 +1,616 @@
+//! Tests for the emitted matcher body: loops, switches and range tests.
+//!
+//! Pins the exact return values of these helpers; see the module doc on the
+//! parent for why the differential corpus cannot.
+
+use proc_macro2::{Ident, Span};
+use quote::quote;
+
+use crate::ast::{INFINITE, LoopKind, Node, SingleUnit};
+use crate::char_class::{CharClass, ClassItem};
+use crate::emit::*;
+
+use super::support::*;
+
+#[test]
+fn alloc_slot_hands_out_increasing_slots() {
+    let mut em = Emitter::new(quote! { ::regexity }, Dir::Forward, 3);
+    assert_eq!(em.alloc_slot(), 3);
+    assert_eq!(em.alloc_slot(), 4);
+    assert_eq!(em.alloc_slot(), 5);
+}
+
+#[test]
+fn build_next_start_uses_direct_find_for_ascii_only_first_set() {
+    let rt = quote! { ::regexity };
+    // `[A-Z]z`: first set is a sparse ASCII-only 26-byte class -> a single
+    // `RangeScanner` find with no high-byte decode loop (`!include_high` branch).
+    let root = Node::Concatenate(vec![
+        Node::Set(cc(false, vec![range('A', 'Z')])),
+        Node::One('z'),
+    ]);
+    let scan = build_next_start(&Emitter::new(rt.clone(), Dir::Forward, 1), &root, &rt);
+    let s = format!("{} {}", scan.prep, scan.body);
+    assert!(s.contains("find"), "{s}");
+    assert!(!s.contains("loop"), "{s}");
+}
+
+#[test]
+fn try_emit_switch_dispatches_multi_branch_distinct_first_bytes() {
+    let cont = Ident::new("cont", Span::call_site());
+    // Two distinct ASCII first bytes -> a switch is emitted.
+    let mut em = Emitter::new(quote! { ::regexity }, Dir::Forward, 1);
+    assert!(
+        em.try_emit_switch(&[Node::One('a'), Node::One('b')], &cont)
+            .is_some()
+    );
+    // Three distinct -> still a switch.
+    let mut em = Emitter::new(quote! { ::regexity }, Dir::Forward, 1);
+    assert!(
+        em.try_emit_switch(&[Node::One('a'), Node::One('b'), Node::One('c')], &cont)
+            .is_some()
+    );
+    // Fewer than two branches -> no switch.
+    let mut em = Emitter::new(quote! { ::regexity }, Dir::Forward, 1);
+    assert!(em.try_emit_switch(&[Node::One('a')], &cont).is_none());
+    // Branches sharing a first byte -> no switch.
+    let mut em = Emitter::new(quote! { ::regexity }, Dir::Forward, 1);
+    assert!(
+        em.try_emit_switch(&[Node::One('a'), Node::Multi("ab".into())], &cont)
+            .is_none()
+    );
+    // Backward direction never switches.
+    let mut em = Emitter::new(quote! { ::regexity }, Dir::Backward, 1);
+    assert!(
+        em.try_emit_switch(&[Node::One('a'), Node::One('b')], &cont)
+            .is_none()
+    );
+}
+
+#[test]
+fn try_emit_switch_refines_shared_first_bytes_with_the_second_byte() {
+    let cont = Ident::new("cont", Span::call_site());
+    let mut em = Emitter::new(quote! { ::regexity }, Dir::Forward, 1);
+    let branches = [
+        Node::Multi("alpha".into()),
+        Node::Multi("amber".into()),
+        Node::Multi("beta".into()),
+    ];
+    assert!(em.try_emit_switch(&branches, &cont).is_some());
+    let funcs = &em.funcs;
+    let emitted = quote! { #( #funcs )* }.to_string();
+    assert!(emitted.contains("bytes [pos + 1"), "{emitted}");
+    assert!(emitted.contains("108 =>"), "{emitted}");
+    assert!(emitted.contains("109 =>"), "{emitted}");
+}
+
+#[test]
+fn item_test_uses_equality_for_single_char_ranges() {
+    let em = Emitter::new(quote! { ::regexity }, Dir::Forward, 1);
+    // `lo == hi` emits an equality test, not a range `contains`.
+    let single = em.item_test(&range('a', 'a'), &quote!(ch)).to_string();
+    assert!(
+        single.contains("=="),
+        "single-char item test should use `==`: {single}"
+    );
+    assert!(
+        !single.contains("contains"),
+        "single-char item test should not use a range: {single}"
+    );
+    // A real range still uses `contains`.
+    let ranged = em.item_test(&range('a', 'z'), &quote!(ch)).to_string();
+    assert!(
+        ranged.contains("contains"),
+        "range item test should use `contains`: {ranged}"
+    );
+}
+
+#[test]
+fn single_loop_min_zero_emits_no_min_check() {
+    // `a*` (min 0) must not emit a `count < 0` guard; the `min > 0` gate keeps it out.
+    let mut em = Emitter::new(quote! { ::regexity }, Dir::Forward, 1);
+    let cont = em.accept_ident();
+    let _ = em.emit_single_loop(&SingleUnit::One('a'), 0, INFINITE, LoopKind::Greedy, &cont);
+    let src: String = em.funcs.iter().map(ToString::to_string).collect();
+    assert!(
+        !src.contains("count < 0"),
+        "min-0 loop must not emit a min check: {src}"
+    );
+    // `a{2,}` (min 2) does emit an equivalent vectorized length guard.
+    let mut em = Emitter::new(quote! { ::regexity }, Dir::Forward, 1);
+    let cont = em.accept_ident();
+    let _ = em.emit_single_loop(&SingleUnit::One('a'), 2, INFINITE, LoopKind::Greedy, &cont);
+    let src: String = em.funcs.iter().map(ToString::to_string).collect();
+    assert!(
+        src.contains("end - pos < 2"),
+        "min-2 loop must emit a min check: {src}"
+    );
+}
+
+#[test]
+fn atomic_general_loop_uses_strict_progress() {
+    // The atomic general loop's progress guard must be strict (`np > p`); a `>=`
+    // would treat empty iterations as progress and spin forever.
+    let mut em = Emitter::new(quote! { ::regexity }, Dir::Forward, 1);
+    let cont = em.accept_ident();
+    let _ = em.emit_atomic_general_loop(
+        &Node::Concatenate(vec![Node::One('a'), Node::One('b')]),
+        0,
+        INFINITE,
+        &cont,
+    );
+    let src: String = em.funcs.iter().map(ToString::to_string).collect();
+    assert!(
+        src.contains("np > p"),
+        "atomic loop must use strict progress: {src}"
+    );
+    assert!(
+        !src.contains("np >= p"),
+        "atomic loop must not use `>=` progress: {src}"
+    );
+}
+
+#[test]
+fn bounded_general_loop_unrolls_to_the_limit_then_counts() {
+    // Exactly `MAX_UNROLL` optional layers still unrolls; one more switches to
+    // the counter. A `>=` boundary would count one case too early, and no
+    // behavioural test could tell the two shapes apart -- they differ only in
+    // emitted code, so the boundary has to be asserted on the code itself.
+    let emit = |min, max| {
+        let mut em = Emitter::new(quote! { ::regexity }, Dir::Forward, 1);
+        let cont = em.accept_ident();
+        em.emit_bounded_general_loop(
+            &Node::Concatenate(vec![Node::One('a'), Node::One('b')]),
+            min,
+            max,
+            LoopKind::Greedy,
+            &cont,
+        );
+        em.funcs
+            .iter()
+            .map(::std::string::ToString::to_string)
+            .collect::<String>()
+    };
+    // The counted form has two drivers: `iloop` when the body qualifies for
+    // iteration and `rep_entry` when it does not. `ab` qualifies, so asserting
+    // on `rep_entry` alone would now read "still unrolled" for a loop that had
+    // simply changed drivers. The boundary is about unrolling, so ask about
+    // whichever counter it produced.
+    let counted = |src: String| src.contains("rep_entry") || src.contains("iloop");
+    assert!(!counted(emit(0, MAX_UNROLL)));
+    assert!(counted(emit(0, MAX_UNROLL + 1)));
+    // The bound past the limit is no longer an error at all.
+    assert!(counted(emit(2, 1000)));
+    // And this body does take the iterative driver, so a regression that sent
+    // every counted loop back to recursion would show up here rather than
+    // hiding inside the `||` above.
+    assert!(emit(2, 1000).contains("iloop"));
+}
+
+#[test]
+fn single_loop_vectorizes_scannable_min0_unit() {
+    // `[^,]*` (min 0, greedy, scannable `Notone`) must take the vectorized
+    // `scan_to` path; the `min <= 1` gate flipping to `min > 1` would route the
+    // min-0 case to the scalar `decode_char`/`count` loop instead.
+    let mut em = Emitter::new(quote! { ::regexity }, Dir::Forward, 1);
+    let cont = em.accept_ident();
+    let _ = em.emit_single_loop(
+        &SingleUnit::Notone(','),
+        0,
+        INFINITE,
+        LoopKind::Greedy,
+        &cont,
+    );
+    let src: String = em.funcs.iter().map(ToString::to_string).collect();
+    assert!(
+        src.contains("scan_to"),
+        "min-0 scannable loop must vectorize: {src}"
+    );
+}
+
+#[test]
+fn greedy_vectorized_loop_scans_back_to_suffix_candidates() {
+    let mut em = Emitter::new(quote! { ::regexity }, Dir::Forward, 1);
+    let accept = em.accept_ident();
+    let root = Node::Concatenate(vec![
+        Node::SingleLoop {
+            unit: SingleUnit::Notone('\n'),
+            min: 0,
+            max: INFINITE,
+            kind: LoopKind::Greedy,
+        },
+        Node::One('='),
+    ]);
+    let _ = em.emit(&root, &accept);
+    let src: String = em.funcs.iter().map(ToString::to_string).collect();
+    assert!(
+        src.contains("scan_back_to") && src.contains("61u8"),
+        "greedy give-back must scan to possible suffix starts: {src}"
+    );
+}
+
+#[test]
+fn greedy_vectorized_loop_scans_forward_when_suffix_absorbs_the_run() {
+    let mut em = Emitter::new(quote! { ::regexity }, Dir::Forward, 1);
+    let accept = em.accept_ident();
+    let any = SingleUnit::Notone('\n');
+    let root = Node::Concatenate(vec![
+        Node::SingleLoop {
+            unit: any.clone(),
+            min: 0,
+            max: INFINITE,
+            kind: LoopKind::Greedy,
+        },
+        Node::One('='),
+        Node::SingleLoop {
+            unit: any,
+            min: 0,
+            max: INFINITE,
+            kind: LoopKind::Atomic,
+        },
+    ]);
+    let _ = em.emit(&root, &accept);
+    let src: String = em.funcs.iter().map(ToString::to_string).collect();
+    assert!(
+        src.contains("from = p + 1") && !src.contains("scan_back_to"),
+        "an absorbing capture-free suffix may try candidates forward: {src}"
+    );
+}
+
+#[test]
+fn greedy_vectorized_loop_preserves_observable_or_cross_run_order() {
+    let emit = |middle: Node| {
+        let mut em = Emitter::new(quote! { ::regexity }, Dir::Forward, 2);
+        let accept = em.accept_ident();
+        let any = SingleUnit::Notone('\n');
+        let root = Node::Concatenate(vec![
+            Node::SingleLoop {
+                unit: any.clone(),
+                min: 0,
+                max: INFINITE,
+                kind: LoopKind::Greedy,
+            },
+            middle,
+            Node::SingleLoop {
+                unit: any,
+                min: 0,
+                max: INFINITE,
+                kind: LoopKind::Atomic,
+            },
+        ]);
+        let _ = em.emit(&root, &accept);
+        em.funcs.iter().map(ToString::to_string).collect::<String>()
+    };
+    assert!(emit(Node::One('\n')).contains("scan_back_to"));
+    assert!(
+        emit(Node::Capture {
+            number: 1,
+            name: None,
+            child: Box::new(Node::One('=')),
+        })
+        .contains("scan_back_to")
+    );
+}
+
+#[test]
+fn single_loop_lazy_max_stop_tracks_finiteness() {
+    // A lazy `a+?` (max INFINITE) must NOT emit a `count == <max>` stop; a
+    // `max == INFINITE`->`!=` flip injects a spurious `count == u32::MAX` cap.
+    let mut em = Emitter::new(quote! { ::regexity }, Dir::Forward, 1);
+    let cont = em.accept_ident();
+    let _ = em.emit_single_loop(&SingleUnit::One('a'), 1, INFINITE, LoopKind::Lazy, &cont);
+    let src: String = em.funcs.iter().map(ToString::to_string).collect();
+    assert!(
+        !src.contains("4294967295"),
+        "infinite lazy loop must not cap: {src}"
+    );
+    // A bounded lazy `a{1,3}?` DOES emit its `count == 3` stop.
+    let mut em = Emitter::new(quote! { ::regexity }, Dir::Forward, 1);
+    let cont = em.accept_ident();
+    let _ = em.emit_single_loop(&SingleUnit::One('a'), 1, 3, LoopKind::Lazy, &cont);
+    let src: String = em.funcs.iter().map(ToString::to_string).collect();
+    assert!(
+        src.contains("count == 3"),
+        "bounded lazy loop must emit its max stop: {src}"
+    );
+}
+
+/// Byte mode reads one byte at a time, so no code-point decoding may survive
+/// into the generated code -- a stray `decode_char` would read past a byte
+/// boundary and could panic on a haystack that is not valid UTF-8.
+#[test]
+fn byte_mode_emits_no_utf8_decoding() {
+    for (dir, kind) in [
+        (Dir::Forward, LoopKind::Greedy),
+        (Dir::Forward, LoopKind::Lazy),
+        (Dir::Forward, LoopKind::Atomic),
+        (Dir::Backward, LoopKind::Greedy),
+        (Dir::Backward, LoopKind::Lazy),
+        (Dir::Backward, LoopKind::Atomic),
+    ] {
+        let mut em = Emitter::new(quote! { ::regexity }, dir, 1);
+        em.bytes = true;
+        let cont = em.accept_ident();
+        // A non-ASCII-decidable unit so the scalar path is taken as well.
+        let _ = em.emit_single_loop(&SingleUnit::One('a'), 1, INFINITE, kind, &cont);
+        // The SIMD path only serves forward greedy/atomic loops.
+        if matches!(kind, LoopKind::Greedy | LoopKind::Atomic) {
+            let _ = em.emit_vectorized_loop(ScanKind::Stops(vec![b',']), 1, INFINITE, kind, &cont);
+        }
+        let src: String = em.funcs.iter().map(ToString::to_string).collect();
+        assert!(
+            !src.contains("decode_char") && !src.contains("prev_char_boundary"),
+            "byte mode must not decode ({kind:?}): {src}"
+        );
+    }
+}
+
+#[test]
+fn vectorized_greedy_floor_tracks_min() {
+    // A greedy `[^,]+` (min 1) computes a floor one char past `pos` (reads a char
+    // via `decode_char`); the `min == 1`->`!=` flip would use the bare `pos` floor.
+    let mut em = Emitter::new(quote! { ::regexity }, Dir::Forward, 1);
+    let cont = em.accept_ident();
+    let _ = em.emit_vectorized_loop(
+        ScanKind::Stops(vec![b',']),
+        1,
+        INFINITE,
+        LoopKind::Greedy,
+        &cont,
+    );
+    let src: String = em.funcs.iter().map(ToString::to_string).collect();
+    assert!(
+        src.contains("decode_char"),
+        "min-1 greedy floor must step a char: {src}"
+    );
+    // `[^,]*` (min 0) uses the bare `pos` floor: no char decode at the floor.
+    let mut em = Emitter::new(quote! { ::regexity }, Dir::Forward, 1);
+    let cont = em.accept_ident();
+    let _ = em.emit_vectorized_loop(
+        ScanKind::Stops(vec![b',']),
+        0,
+        INFINITE,
+        LoopKind::Greedy,
+        &cont,
+    );
+    let src: String = em.funcs.iter().map(ToString::to_string).collect();
+    assert!(
+        !src.contains("decode_char"),
+        "min-0 greedy floor must be bare `pos`: {src}"
+    );
+}
+
+#[test]
+fn bounded_general_loop_unrolls_max_minus_min_copies() {
+    // `(ab){2,5}` unrolls `max - min` = 3 optional copies (each a fresh `opt_*`
+    // fn); a `max - min`->`max + min` flip would unroll 7.
+    let mut em = Emitter::new(quote! { ::regexity }, Dir::Forward, 1);
+    let cont = em.accept_ident();
+    em.emit_bounded_general_loop(
+        &Node::Concatenate(vec![Node::One('a'), Node::One('b')]),
+        2,
+        5,
+        LoopKind::Greedy,
+        &cont,
+    );
+    let opt_copies = em
+        .funcs
+        .iter()
+        .filter(|f| f.to_string().contains("fn opt_"))
+        .count();
+    assert_eq!(opt_copies, 3, "must unroll exactly max-min optional copies");
+}
+
+#[test]
+fn atomic_general_loop_max_cap_tracks_finiteness() {
+    // An atomic `(?>(ab)*)` (max INFINITE) emits no `count >= <max>` break; a
+    // `max == INFINITE`->`!=` flip injects a spurious `>= u32::MAX` cap.
+    let mut em = Emitter::new(quote! { ::regexity }, Dir::Forward, 1);
+    let cont = em.accept_ident();
+    let _ = em.emit_atomic_general_loop(
+        &Node::Concatenate(vec![Node::One('a'), Node::One('b')]),
+        0,
+        INFINITE,
+        &cont,
+    );
+    let src: String = em.funcs.iter().map(ToString::to_string).collect();
+    assert!(
+        !src.contains("4294967295"),
+        "infinite atomic loop must not cap: {src}"
+    );
+    // A bounded atomic `(?>(ab){0,3})` DOES emit its `>= 3` break.
+    let mut em = Emitter::new(quote! { ::regexity }, Dir::Forward, 1);
+    let cont = em.accept_ident();
+    let _ = em.emit_atomic_general_loop(
+        &Node::Concatenate(vec![Node::One('a'), Node::One('b')]),
+        0,
+        3,
+        &cont,
+    );
+    let src: String = em.funcs.iter().map(ToString::to_string).collect();
+    assert!(
+        src.contains(">= 3"),
+        "bounded atomic loop must emit its max cap: {src}"
+    );
+}
+
+#[test]
+fn build_next_start_uses_a_ci_substring_for_a_case_pair_class() {
+    let rt = quote! { ::regexity };
+    // `[aA]` is a single character under case folding, so the scan is a
+    // case-insensitive substring search rather than a range scan or a set.
+    let mut pair = CharClass::default();
+    pair.items.push(ClassItem::Range('a', 'a'));
+    pair.items.push(ClassItem::Range('A', 'A'));
+    let scan = build_next_start(
+        &Emitter::new(rt.clone(), Dir::Forward, 1),
+        &Node::Set(pair),
+        &rt,
+    );
+    let s = format!("{} {}", scan.prep, scan.body);
+    assert!(s.contains("CiSubstring"), "{s}");
+    assert!(s.contains("\"a\""), "{s}");
+}
+
+#[test]
+fn build_next_start_uses_a_unicode_prefilter_for_a_non_ascii_case_fold() {
+    let rt = quote! { ::regexity };
+    let mut pair = CharClass::default();
+    pair.items.push(ClassItem::Range('Ш', 'Ш'));
+    pair.items.push(ClassItem::Range('ш', 'ш'));
+    let scan = build_next_start(
+        &Emitter::new(rt.clone(), Dir::Forward, 1),
+        &Node::Set(pair),
+        &rt,
+    );
+    let s = format!("{} {}", scan.prep, scan.body);
+    assert!(s.contains("Prefilter"), "{s}");
+    assert!(!s.contains("CiSubstring"), "{s}");
+}
+
+#[test]
+fn build_next_start_uses_a_multi_literal_prefilter_for_an_alternation() {
+    let rt = quote! { ::regexity };
+    // An alternation of literals scans with the multi-literal prefilter, and
+    // both branches have to reach it or the scan would skip real matches.
+    let scan = build_next_start(
+        &Emitter::new(rt.clone(), Dir::Forward, 1),
+        &Node::Alternate(vec![Node::One('a'), Node::One('b')]),
+        &rt,
+    );
+    let s = format!("{} {}", scan.prep, scan.body);
+    assert!(s.contains("Prefilter"), "{s}");
+    assert!(s.contains("\"a\"") && s.contains("\"b\""), "{s}");
+}
+
+/// `[a..=b]`-style items, as `ClassItem::Range`s.
+fn ranges(pairs: &[(char, char)]) -> Vec<ClassItem> {
+    pairs
+        .iter()
+        .map(|(lo, hi)| ClassItem::Range(*lo, *hi))
+        .collect()
+}
+
+#[test]
+fn items_test_groups_several_ranges_into_one_matches() {
+    // Four or more ranges become a single `matches!`, which the compiler lowers
+    // to a jump table or binary search, rather than a `||` chain of
+    // `(lo..=hi).contains(&c)` calls it lowers to a sequential scan. The
+    // `class/nonascii-32` icount case fell 6.9% on this and went flat in the
+    // number of ranges.
+    let em = Emitter::new(quote! { ::regexity }, Dir::Forward, 1);
+    let c = quote!(ch);
+    let s = em
+        .items_test(
+            &ranges(&[
+                ('\u{100}', '\u{200}'),
+                ('\u{300}', '\u{400}'),
+                ('\u{500}', '\u{600}'),
+                ('\u{700}', '\u{800}'),
+            ]),
+            &c,
+        )
+        .to_string()
+        .replace(' ', "");
+    assert!(s.contains("matches!"), "{s}");
+    assert!(
+        !s.contains("contains"),
+        "should be one `matches!`, not a chain: {s}"
+    );
+    assert_eq!(s.matches("matches!").count(), 1, "{s}");
+    // Every range must survive the grouping: four arms, and no fewer.
+    assert_eq!(s.matches("..=").count(), 4, "a range was dropped: {s}");
+    assert_eq!(s.matches('|').count(), 3, "wrong number of arms: {s}");
+}
+
+#[test]
+fn items_test_leaves_a_few_ranges_as_a_chain() {
+    // Below the threshold the chain is already a couple of comparisons, and
+    // wrapping it in a `matches!` only moves the codegen-size baseline. Three
+    // ranges must stay a chain; the boundary is what an off-by-one would move.
+    let em = Emitter::new(quote! { ::regexity }, Dir::Forward, 1);
+    let c = quote!(ch);
+    let three = em
+        .items_test(
+            &ranges(&[
+                ('\u{100}', '\u{200}'),
+                ('\u{300}', '\u{400}'),
+                ('\u{500}', '\u{600}'),
+            ]),
+            &c,
+        )
+        .to_string();
+    assert!(three.contains("contains"), "{three}");
+    assert!(!three.contains("matches !"), "{three}");
+}
+
+#[test]
+fn items_test_keeps_builtins_beside_the_grouped_ranges() {
+    // A class mixing ranges and a builtin must keep both: the ranges collapse
+    // into one `matches!`, and the builtin stays a disjunct beside it. Dropping
+    // either half would make the class match the wrong set.
+    let em = Emitter::new(quote! { ::regexity }, Dir::Forward, 1);
+    let mut items = ranges(&[
+        ('\u{100}', '\u{200}'),
+        ('\u{300}', '\u{400}'),
+        ('\u{500}', '\u{600}'),
+        ('\u{700}', '\u{800}'),
+    ]);
+    items.push(ClassItem::Builtin(crate::char_class::Builtin::Digit));
+    let s = em.items_test(&items, &quote!(ch)).to_string();
+    assert!(s.contains("matches !"), "{s}");
+    assert!(
+        s.contains("is_digit"),
+        "the builtin disjunct was dropped: {s}"
+    );
+    assert!(s.contains("||"), "{s}");
+}
+
+/// The three loop kinds take three different unbounded shapes.
+///
+/// `emit_general_loop` is the single place that decides: atomic goes to its own
+/// emitter, and only greedy and lazy ever reach the star/iterative path. That
+/// routing is load-bearing rather than cosmetic -- an atomic loop given the lazy
+/// shape would offer its continuation a position it has already committed past,
+/// and given the greedy shape would walk back into iterations it is supposed to
+/// have frozen. Both compile, and both are silently wrong.
+///
+/// The shapes are told apart by what only each one emits: the greedy walk-back
+/// decrements `p`, the lazy form tries the continuation before consuming and so
+/// never does, and the atomic form is a different function entirely.
+#[test]
+fn an_unbounded_loop_is_routed_by_kind_to_its_own_shape() {
+    let emit = |kind| {
+        let mut em = Emitter::new(quote! { ::regexity }, Dir::Forward, 1);
+        let cont = Ident::new("cont", Span::call_site());
+        let name = em
+            .emit_general_loop(&Node::One('a'), 1, INFINITE, kind, &cont)
+            .to_string();
+        let body: String = em.funcs.iter().map(ToString::to_string).collect();
+        (name, body)
+    };
+
+    let (greedy, greedy_body) = emit(LoopKind::Greedy);
+    assert!(greedy.starts_with("iloop"), "{greedy}");
+    assert!(
+        greedy_body.contains("p -= 1"),
+        "greedy lost its walk-back: {greedy_body}"
+    );
+
+    let (lazy, lazy_body) = emit(LoopKind::Lazy);
+    assert!(lazy.starts_with("iloop"), "{lazy}");
+    assert!(
+        !lazy_body.contains("p -= 1"),
+        "lazy must not walk back: {lazy_body}"
+    );
+
+    let (atomic, atomic_body) = emit(LoopKind::Atomic);
+    assert!(
+        atomic.starts_with("aloop"),
+        "an atomic loop must not be emitted as a star: {atomic}"
+    );
+    assert!(
+        !atomic_body.contains("p -= 1"),
+        "atomic must not walk back: {atomic_body}"
+    );
+}

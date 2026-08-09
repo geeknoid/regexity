@@ -1,0 +1,457 @@
+pub mod regexity
+pub use regexity::CompileError
+pub use regexity::CompileErrorKind
+pub use regexity::Dialect
+pub use regexity::DialectProfile
+pub use regexity::OpenGroupBackref
+pub use regexity::RegexBuilder
+pub use regexity::RegexSetBuilder
+pub use regexity::WordCharacters
+pub use regexity::proc_macro2
+pub use regexity::regex
+pub use regexity::regex_set
+pub mod regexity::bytes
+pub trait regexity::bytes::Regex<H: ?core::marker::Sized + regexity::Haystack>
+pub const regexity::bytes::Regex::RIGHT_TO_LEFT: bool
+pub fn regexity::bytes::Regex::as_str(&self) -> &str
+pub fn regexity::bytes::Regex::capture_locations(&self) -> regexity::CaptureLocations
+pub fn regexity::bytes::Regex::capture_names(&self) -> regexity::CaptureNames<'_>
+pub fn regexity::bytes::Regex::captures<'h>(&self, &'h H) -> core::option::Option<regexity::Captures<'h, H>>
+pub fn regexity::bytes::Regex::captures_at<'h>(&self, &'h H, usize) -> core::option::Option<regexity::Captures<'h, H>>
+pub fn regexity::bytes::Regex::captures_iter<'r, 'h>(&'r self, &'h H) -> regexity::CaptureMatches<'r, 'h, Self, H>
+pub fn regexity::bytes::Regex::captures_len(&self) -> usize
+pub fn regexity::bytes::Regex::captures_read<'h>(&self, &mut regexity::CaptureLocations, &'h H) -> core::option::Option<regexity::Match<'h, H>>
+pub fn regexity::bytes::Regex::captures_read_at<'h>(&self, &mut regexity::CaptureLocations, &'h H, usize) -> core::option::Option<regexity::Match<'h, H>>
+pub fn regexity::bytes::Regex::count(&self, impl core::convert::AsRef<H>) -> usize
+pub fn regexity::bytes::Regex::find<'h>(&self, &'h H) -> core::option::Option<regexity::Match<'h, H>>
+pub fn regexity::bytes::Regex::find_at<'h>(&self, &'h H, usize) -> core::option::Option<regexity::Match<'h, H>>
+pub fn regexity::bytes::Regex::find_iter<'r, 'h>(&'r self, &'h H) -> regexity::Matches<'r, 'h, Self, H>
+pub fn regexity::bytes::Regex::is_match(&self, impl core::convert::AsRef<H>) -> bool
+pub fn regexity::bytes::Regex::is_match_at(&self, impl core::convert::AsRef<H>, usize) -> bool
+pub fn regexity::bytes::Regex::replace<'h>(&self, &'h H, impl regexity::Replacer<H>) -> alloc::borrow::Cow<'h, H>
+pub fn regexity::bytes::Regex::replace_all<'h>(&self, &'h H, impl regexity::Replacer<H>) -> alloc::borrow::Cow<'h, H>
+pub fn regexity::bytes::Regex::replacen<'h>(&self, &'h H, usize, impl regexity::Replacer<H>) -> alloc::borrow::Cow<'h, H>
+pub fn regexity::bytes::Regex::split<'r, 'h>(&'r self, &'h H) -> regexity::Split<'r, 'h, Self, H>
+pub fn regexity::bytes::Regex::splitn<'r, 'h>(&'r self, &'h H, usize) -> regexity::Split<'r, 'h, Self, H>
+pub fn regexity::bytes::Regex::static_captures_len(&self) -> core::option::Option<usize>
+pub trait regexity::bytes::RegexSet<H: ?core::marker::Sized + regexity::Haystack>
+pub fn regexity::bytes::RegexSet::is_empty(&self) -> bool
+pub fn regexity::bytes::RegexSet::is_match(&self, impl core::convert::AsRef<H>) -> bool
+pub fn regexity::bytes::RegexSet::len(&self) -> usize
+pub fn regexity::bytes::RegexSet::matches(&self, impl core::convert::AsRef<H>) -> regexity::SetMatches
+pub trait regexity::bytes::Replacer<H: ?core::marker::Sized + regexity::Haystack>
+pub fn regexity::bytes::Replacer::replace_append<S: regexity::Sink<H> + ?core::marker::Sized>(&mut self, &regexity::Captures<'_, H>, &mut S)
+impl regexity::Replacer for &alloc::string::String
+pub fn &alloc::string::String::replace_append<S: regexity::Sink<str> + ?core::marker::Sized>(&mut self, &regexity::Captures<'_, str>, &mut S)
+impl regexity::Replacer for &str
+pub fn &str::replace_append<S: regexity::Sink<str> + ?core::marker::Sized>(&mut self, &regexity::Captures<'_, str>, &mut S)
+impl regexity::Replacer for alloc::string::String
+pub fn alloc::string::String::replace_append<S: regexity::Sink<str> + ?core::marker::Sized>(&mut self, &regexity::Captures<'_, str>, &mut S)
+impl regexity::Replacer<[u8]> for &[u8]
+pub fn &[u8]::replace_append<S: regexity::Sink<[u8]> + ?core::marker::Sized>(&mut self, &regexity::Captures<'_, [u8]>, &mut S)
+impl regexity::Replacer<[u8]> for &alloc::vec::Vec<u8>
+pub fn &alloc::vec::Vec<u8>::replace_append<S: regexity::Sink<[u8]> + ?core::marker::Sized>(&mut self, &regexity::Captures<'_, [u8]>, &mut S)
+impl regexity::Replacer<[u8]> for alloc::vec::Vec<u8>
+pub fn alloc::vec::Vec<u8>::replace_append<S: regexity::Sink<[u8]> + ?core::marker::Sized>(&mut self, &regexity::Captures<'_, [u8]>, &mut S)
+impl<H, F, T> regexity::Replacer<H> for F where H: ?core::marker::Sized + regexity::Haystack, F: core::ops::function::FnMut(&regexity::Captures<'_, H>) -> T, T: core::convert::AsRef<H>
+pub fn F::replace_append<S: regexity::Sink<H> + ?core::marker::Sized>(&mut self, &regexity::Captures<'_, H>, &mut S)
+pub type regexity::bytes::CaptureMatches<'r, 'h, R> = regexity::CaptureMatches<'r, 'h, R, [u8]>
+pub type regexity::bytes::Captures<'h> = regexity::Captures<'h, [u8]>
+pub type regexity::bytes::Match<'h> = regexity::Match<'h, [u8]>
+pub type regexity::bytes::Matches<'r, 'h, R> = regexity::Matches<'r, 'h, R, [u8]>
+pub type regexity::bytes::Split<'r, 'h, R> = regexity::Split<'r, 'h, R, [u8]>
+pub type regexity::bytes::SubCaptureMatches<'c, 'h> = regexity::SubCaptureMatches<'c, 'h, [u8]>
+pub mod regexity::io
+pub struct regexity::io::IoSink<W>
+impl<W: std::io::Write> regexity::io::IoSink<W>
+pub fn regexity::io::IoSink<W>::finish(self) -> std::io::error::Result<W>
+pub const fn regexity::io::IoSink<W>::is_broken(&self) -> bool
+pub const fn regexity::io::IoSink<W>::new(W) -> Self
+pub const fn regexity::io::IoSink<W>::written(&self) -> u64
+impl<H: regexity::Haystack + ?core::marker::Sized, W: std::io::Write> regexity::Sink<H> for regexity::io::IoSink<W>
+pub fn regexity::io::IoSink<W>::end_field(&mut self)
+pub fn regexity::io::IoSink<W>::write(&mut self, &H)
+impl<W: core::fmt::Debug> core::fmt::Debug for regexity::io::IoSink<W>
+pub fn regexity::io::IoSink<W>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<W> core::marker::Freeze for regexity::io::IoSink<W> where W: core::marker::Freeze
+impl<W> core::marker::Send for regexity::io::IoSink<W> where W: core::marker::Send
+impl<W> core::marker::Sync for regexity::io::IoSink<W> where W: core::marker::Sync
+impl<W> core::marker::Unpin for regexity::io::IoSink<W> where W: core::marker::Unpin
+impl<W> core::marker::UnsafeUnpin for regexity::io::IoSink<W> where W: core::marker::UnsafeUnpin
+impl<W> !core::panic::unwind_safe::RefUnwindSafe for regexity::io::IoSink<W>
+impl<W> !core::panic::unwind_safe::UnwindSafe for regexity::io::IoSink<W>
+pub const regexity::io::DEFAULT_BLOCK_SIZE: usize
+pub fn regexity::io::replace_all<H, P, R, W, T>(&mut P, R, W, T) -> std::io::error::Result<u64> where H: regexity::Haystack + ?core::marker::Sized, P: regexity::Push<H>, R: std::io::Read, W: std::io::Write, T: regexity::Replacer<H>
+pub fn regexity::io::split<H, P, R, W>(&mut P, R, W) -> std::io::error::Result<u64> where H: regexity::Haystack + ?core::marker::Sized, P: regexity::Push<H>, R: std::io::Read, W: std::io::Write
+pub struct regexity::CaptureLocations
+impl regexity::CaptureLocations
+pub fn regexity::CaptureLocations::get(&self, usize) -> core::option::Option<(usize, usize)>
+pub fn regexity::CaptureLocations::is_empty(&self) -> bool
+pub fn regexity::CaptureLocations::len(&self) -> usize
+impl core::clone::Clone for regexity::CaptureLocations
+pub fn regexity::CaptureLocations::clone(&self) -> regexity::CaptureLocations
+impl core::fmt::Debug for regexity::CaptureLocations
+pub fn regexity::CaptureLocations::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Freeze for regexity::CaptureLocations
+impl core::marker::Send for regexity::CaptureLocations
+impl core::marker::Sync for regexity::CaptureLocations
+impl core::marker::Unpin for regexity::CaptureLocations
+impl core::marker::UnsafeUnpin for regexity::CaptureLocations
+impl core::panic::unwind_safe::RefUnwindSafe for regexity::CaptureLocations
+impl core::panic::unwind_safe::UnwindSafe for regexity::CaptureLocations
+pub struct regexity::CaptureMatches<'r, 'h, R: ?core::marker::Sized, H: ?core::marker::Sized + regexity::Haystack>
+impl<'h, R: regexity::Regex<H> + ?core::marker::Sized, H: ?core::marker::Sized + regexity::Haystack> core::iter::traits::iterator::Iterator for regexity::CaptureMatches<'_, 'h, R, H>
+pub type regexity::CaptureMatches<'_, 'h, R, H>::Item = regexity::Captures<'h, H>
+pub fn regexity::CaptureMatches<'_, 'h, R, H>::next(&mut self) -> core::option::Option<regexity::Captures<'h, H>>
+impl<'r, 'h, R: core::fmt::Debug + ?core::marker::Sized, H: core::fmt::Debug + ?core::marker::Sized + regexity::Haystack> core::fmt::Debug for regexity::CaptureMatches<'r, 'h, R, H>
+pub fn regexity::CaptureMatches<'r, 'h, R, H>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<H: ?core::marker::Sized + regexity::Haystack, R: regexity::Regex<H> + ?core::marker::Sized> core::iter::traits::marker::FusedIterator for regexity::CaptureMatches<'_, '_, R, H>
+impl<'r, 'h, R, H> core::marker::Freeze for regexity::CaptureMatches<'r, 'h, R, H> where R: ?core::marker::Sized, H: ?core::marker::Sized
+impl<'r, 'h, R, H> core::marker::Send for regexity::CaptureMatches<'r, 'h, R, H> where R: core::marker::Sync + ?core::marker::Sized, H: core::marker::Sync + ?core::marker::Sized
+impl<'r, 'h, R, H> core::marker::Sync for regexity::CaptureMatches<'r, 'h, R, H> where R: core::marker::Sync + ?core::marker::Sized, H: core::marker::Sync + ?core::marker::Sized
+impl<'r, 'h, R, H> core::marker::Unpin for regexity::CaptureMatches<'r, 'h, R, H> where R: ?core::marker::Sized, H: ?core::marker::Sized
+impl<'r, 'h, R, H> core::marker::UnsafeUnpin for regexity::CaptureMatches<'r, 'h, R, H> where R: ?core::marker::Sized, H: ?core::marker::Sized
+impl<'r, 'h, R, H> core::panic::unwind_safe::RefUnwindSafe for regexity::CaptureMatches<'r, 'h, R, H> where R: core::panic::unwind_safe::RefUnwindSafe + ?core::marker::Sized, H: core::panic::unwind_safe::RefUnwindSafe + ?core::marker::Sized
+impl<'r, 'h, R, H> core::panic::unwind_safe::UnwindSafe for regexity::CaptureMatches<'r, 'h, R, H> where R: core::panic::unwind_safe::RefUnwindSafe + ?core::marker::Sized, H: core::panic::unwind_safe::RefUnwindSafe + ?core::marker::Sized
+pub struct regexity::CaptureNames<'a>
+impl<'a> regexity::CaptureNames<'a>
+pub fn regexity::CaptureNames<'a>::from_slice(&'a [core::option::Option<&'a str>]) -> Self
+impl core::iter::traits::double_ended::DoubleEndedIterator for regexity::CaptureNames<'_>
+pub fn regexity::CaptureNames<'_>::next_back(&mut self) -> core::option::Option<Self::Item>
+impl core::iter::traits::exact_size::ExactSizeIterator for regexity::CaptureNames<'_>
+pub fn regexity::CaptureNames<'_>::len(&self) -> usize
+impl core::iter::traits::marker::FusedIterator for regexity::CaptureNames<'_>
+impl<'a> core::clone::Clone for regexity::CaptureNames<'a>
+pub fn regexity::CaptureNames<'a>::clone(&self) -> regexity::CaptureNames<'a>
+impl<'a> core::fmt::Debug for regexity::CaptureNames<'a>
+pub fn regexity::CaptureNames<'a>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<'a> core::iter::traits::iterator::Iterator for regexity::CaptureNames<'a>
+pub type regexity::CaptureNames<'a>::Item = core::option::Option<&'a str>
+pub fn regexity::CaptureNames<'a>::count(self) -> usize
+pub fn regexity::CaptureNames<'a>::last(self) -> core::option::Option<Self::Item>
+pub fn regexity::CaptureNames<'a>::next(&mut self) -> core::option::Option<Self::Item>
+pub fn regexity::CaptureNames<'a>::nth(&mut self, usize) -> core::option::Option<Self::Item>
+pub fn regexity::CaptureNames<'a>::size_hint(&self) -> (usize, core::option::Option<usize>)
+impl<'a> core::marker::Freeze for regexity::CaptureNames<'a>
+impl<'a> core::marker::Send for regexity::CaptureNames<'a>
+impl<'a> core::marker::Sync for regexity::CaptureNames<'a>
+impl<'a> core::marker::Unpin for regexity::CaptureNames<'a>
+impl<'a> core::marker::UnsafeUnpin for regexity::CaptureNames<'a>
+impl<'a> core::panic::unwind_safe::RefUnwindSafe for regexity::CaptureNames<'a>
+impl<'a> core::panic::unwind_safe::UnwindSafe for regexity::CaptureNames<'a>
+pub struct regexity::Captures<'h, H: ?core::marker::Sized + regexity::Haystack>
+impl<'h, H: ?core::marker::Sized + regexity::Haystack> regexity::Captures<'h, H>
+pub fn regexity::Captures<'h, H>::expand(&self, &H, &mut <H as alloc::borrow::ToOwned>::Owned)
+pub fn regexity::Captures<'h, H>::extract<const N: usize>(&self) -> (&'h H, [&'h H; N])
+pub fn regexity::Captures<'h, H>::get(&self, usize) -> core::option::Option<regexity::Match<'h, H>>
+pub fn regexity::Captures<'h, H>::is_empty(&self) -> bool
+pub fn regexity::Captures<'h, H>::iter(&self) -> regexity::SubCaptureMatches<'_, 'h, H>
+pub fn regexity::Captures<'h, H>::len(&self) -> usize
+pub fn regexity::Captures<'h, H>::name(&self, &str) -> core::option::Option<regexity::Match<'h, H>>
+pub fn regexity::Captures<'h, H>::name_text(&self, &str) -> core::option::Option<&'h H>
+pub fn regexity::Captures<'h, H>::overall(&self) -> regexity::Match<'h, H>
+pub fn regexity::Captures<'h, H>::text(&self, usize) -> core::option::Option<&'h H>
+impl<'c, 'h, H: ?core::marker::Sized + regexity::Haystack> core::iter::traits::collect::IntoIterator for &'c regexity::Captures<'h, H>
+pub type &'c regexity::Captures<'h, H>::IntoIter = regexity::SubCaptureMatches<'c, 'h, H>
+pub type &'c regexity::Captures<'h, H>::Item = core::option::Option<regexity::Match<'h, H>>
+pub fn &'c regexity::Captures<'h, H>::into_iter(self) -> Self::IntoIter
+impl<'n, H: ?core::marker::Sized + regexity::Haystack> core::ops::index::Index<&'n str> for regexity::Captures<'_, H>
+pub type regexity::Captures<'_, H>::Output = H
+pub fn regexity::Captures<'_, H>::index(&self, &'n str) -> &H
+impl<H: ?core::marker::Sized + regexity::Haystack + core::fmt::Debug> core::fmt::Debug for regexity::Captures<'_, H>
+pub fn regexity::Captures<'_, H>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<H: ?core::marker::Sized + regexity::Haystack> core::clone::Clone for regexity::Captures<'_, H>
+pub fn regexity::Captures<'_, H>::clone(&self) -> Self
+impl<H: ?core::marker::Sized + regexity::Haystack> core::ops::index::Index<usize> for regexity::Captures<'_, H>
+pub type regexity::Captures<'_, H>::Output = H
+pub fn regexity::Captures<'_, H>::index(&self, usize) -> &H
+impl<'h, H> core::marker::Freeze for regexity::Captures<'h, H> where H: ?core::marker::Sized
+impl<'h, H> core::marker::Send for regexity::Captures<'h, H> where H: core::marker::Sync + ?core::marker::Sized
+impl<'h, H> core::marker::Sync for regexity::Captures<'h, H> where H: core::marker::Sync + ?core::marker::Sized
+impl<'h, H> core::marker::Unpin for regexity::Captures<'h, H> where H: ?core::marker::Sized
+impl<'h, H> core::marker::UnsafeUnpin for regexity::Captures<'h, H> where H: ?core::marker::Sized
+impl<'h, H> core::panic::unwind_safe::RefUnwindSafe for regexity::Captures<'h, H> where H: core::panic::unwind_safe::RefUnwindSafe + ?core::marker::Sized
+impl<'h, H> core::panic::unwind_safe::UnwindSafe for regexity::Captures<'h, H> where H: core::panic::unwind_safe::RefUnwindSafe + ?core::marker::Sized
+pub struct regexity::Fields<H: regexity::Haystack + ?core::marker::Sized>
+impl<H: regexity::Haystack + ?core::marker::Sized> regexity::Fields<H>
+pub fn regexity::Fields<H>::as_slice(&self) -> &[<H as alloc::borrow::ToOwned>::Owned]
+pub fn regexity::Fields<H>::into_vec(self) -> alloc::vec::Vec<<H as alloc::borrow::ToOwned>::Owned>
+pub fn regexity::Fields<H>::new() -> Self
+impl<H: core::fmt::Debug + regexity::Haystack + ?core::marker::Sized> core::fmt::Debug for regexity::Fields<H> where <H as alloc::borrow::ToOwned>::Owned: core::fmt::Debug
+pub fn regexity::Fields<H>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<H: regexity::Haystack + ?core::marker::Sized> core::default::Default for regexity::Fields<H>
+pub fn regexity::Fields<H>::default() -> Self
+impl<H: regexity::Haystack + ?core::marker::Sized> regexity::Sink<H> for regexity::Fields<H>
+pub fn regexity::Fields<H>::end_field(&mut self)
+pub fn regexity::Fields<H>::write(&mut self, &H)
+impl<H> core::marker::Freeze for regexity::Fields<H> where <H as alloc::borrow::ToOwned>::Owned: core::marker::Freeze, H: ?core::marker::Sized
+impl<H> core::marker::Send for regexity::Fields<H> where <H as alloc::borrow::ToOwned>::Owned: core::marker::Send, H: ?core::marker::Sized
+impl<H> core::marker::Sync for regexity::Fields<H> where <H as alloc::borrow::ToOwned>::Owned: core::marker::Sync, H: ?core::marker::Sized
+impl<H> core::marker::Unpin for regexity::Fields<H> where <H as alloc::borrow::ToOwned>::Owned: core::marker::Unpin, H: ?core::marker::Sized
+impl<H> core::marker::UnsafeUnpin for regexity::Fields<H> where <H as alloc::borrow::ToOwned>::Owned: core::marker::UnsafeUnpin, H: ?core::marker::Sized
+impl<H> core::panic::unwind_safe::RefUnwindSafe for regexity::Fields<H> where <H as alloc::borrow::ToOwned>::Owned: core::panic::unwind_safe::RefUnwindSafe, H: ?core::marker::Sized
+impl<H> core::panic::unwind_safe::UnwindSafe for regexity::Fields<H> where <H as alloc::borrow::ToOwned>::Owned: core::panic::unwind_safe::UnwindSafe, H: ?core::marker::Sized
+pub struct regexity::FromFn<F>(_)
+impl<F: core::fmt::Debug> core::fmt::Debug for regexity::FromFn<F>
+pub fn regexity::FromFn<F>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<H: ?core::marker::Sized, F: core::ops::function::FnMut(&H)> regexity::Sink<H> for regexity::FromFn<F>
+pub fn regexity::FromFn<F>::end_field(&mut self)
+pub fn regexity::FromFn<F>::write(&mut self, &H)
+impl<F> core::marker::Freeze for regexity::FromFn<F> where F: core::marker::Freeze
+impl<F> core::marker::Send for regexity::FromFn<F> where F: core::marker::Send
+impl<F> core::marker::Sync for regexity::FromFn<F> where F: core::marker::Sync
+impl<F> core::marker::Unpin for regexity::FromFn<F> where F: core::marker::Unpin
+impl<F> core::marker::UnsafeUnpin for regexity::FromFn<F> where F: core::marker::UnsafeUnpin
+impl<F> core::panic::unwind_safe::RefUnwindSafe for regexity::FromFn<F> where F: core::panic::unwind_safe::RefUnwindSafe
+impl<F> core::panic::unwind_safe::UnwindSafe for regexity::FromFn<F> where F: core::panic::unwind_safe::UnwindSafe
+pub struct regexity::Match<'h, H: ?core::marker::Sized + regexity::Haystack>
+impl<'h, H: ?core::marker::Sized + regexity::Haystack> regexity::Match<'h, H>
+pub fn regexity::Match<'h, H>::as_bytes(&self) -> &'h [u8]
+pub fn regexity::Match<'h, H>::as_haystack(&self) -> &'h H
+pub fn regexity::Match<'h, H>::end(&self) -> usize
+pub fn regexity::Match<'h, H>::is_empty(&self) -> bool
+pub fn regexity::Match<'h, H>::len(&self) -> usize
+pub fn regexity::Match<'h, H>::new(&'h H, usize, usize) -> Self
+pub fn regexity::Match<'h, H>::range(&self) -> core::ops::range::Range<usize>
+pub fn regexity::Match<'h, H>::start(&self) -> usize
+impl<'h> regexity::Match<'h, str>
+pub fn regexity::Match<'h, str>::as_str(&self) -> &'h str
+impl<H: ?core::marker::Sized + regexity::Haystack + core::fmt::Debug> core::fmt::Debug for regexity::Match<'_, H>
+pub fn regexity::Match<'_, H>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<H: ?core::marker::Sized + regexity::Haystack> core::clone::Clone for regexity::Match<'_, H>
+pub fn regexity::Match<'_, H>::clone(&self) -> Self
+impl<H: ?core::marker::Sized + regexity::Haystack> core::cmp::Eq for regexity::Match<'_, H>
+impl<H: ?core::marker::Sized + regexity::Haystack> core::cmp::PartialEq for regexity::Match<'_, H>
+pub fn regexity::Match<'_, H>::eq(&self, &Self) -> bool
+impl<H: ?core::marker::Sized + regexity::Haystack> core::marker::Copy for regexity::Match<'_, H>
+impl<'h, H> core::marker::Freeze for regexity::Match<'h, H> where H: ?core::marker::Sized
+impl<'h, H> core::marker::Send for regexity::Match<'h, H> where H: core::marker::Sync + ?core::marker::Sized
+impl<'h, H> core::marker::Sync for regexity::Match<'h, H> where H: core::marker::Sync + ?core::marker::Sized
+impl<'h, H> core::marker::Unpin for regexity::Match<'h, H> where H: ?core::marker::Sized
+impl<'h, H> core::marker::UnsafeUnpin for regexity::Match<'h, H> where H: ?core::marker::Sized
+impl<'h, H> core::panic::unwind_safe::RefUnwindSafe for regexity::Match<'h, H> where H: core::panic::unwind_safe::RefUnwindSafe + ?core::marker::Sized
+impl<'h, H> core::panic::unwind_safe::UnwindSafe for regexity::Match<'h, H> where H: core::panic::unwind_safe::RefUnwindSafe + ?core::marker::Sized
+pub struct regexity::Matches<'r, 'h, R: ?core::marker::Sized, H: ?core::marker::Sized + regexity::Haystack>
+impl<'h, R: regexity::Regex<H> + ?core::marker::Sized, H: ?core::marker::Sized + regexity::Haystack> core::iter::traits::iterator::Iterator for regexity::Matches<'_, 'h, R, H>
+pub type regexity::Matches<'_, 'h, R, H>::Item = regexity::Match<'h, H>
+pub fn regexity::Matches<'_, 'h, R, H>::next(&mut self) -> core::option::Option<regexity::Match<'h, H>>
+impl<'r, 'h, R: core::fmt::Debug + ?core::marker::Sized, H: core::fmt::Debug + ?core::marker::Sized + regexity::Haystack> core::fmt::Debug for regexity::Matches<'r, 'h, R, H>
+pub fn regexity::Matches<'r, 'h, R, H>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<H: ?core::marker::Sized + regexity::Haystack, R: regexity::Regex<H> + ?core::marker::Sized> core::iter::traits::marker::FusedIterator for regexity::Matches<'_, '_, R, H>
+impl<'r, 'h, R, H> core::marker::Freeze for regexity::Matches<'r, 'h, R, H> where R: ?core::marker::Sized, H: ?core::marker::Sized
+impl<'r, 'h, R, H> core::marker::Send for regexity::Matches<'r, 'h, R, H> where R: core::marker::Sync + ?core::marker::Sized, H: core::marker::Sync + ?core::marker::Sized
+impl<'r, 'h, R, H> core::marker::Sync for regexity::Matches<'r, 'h, R, H> where R: core::marker::Sync + ?core::marker::Sized, H: core::marker::Sync + ?core::marker::Sized
+impl<'r, 'h, R, H> core::marker::Unpin for regexity::Matches<'r, 'h, R, H> where R: ?core::marker::Sized, H: ?core::marker::Sized
+impl<'r, 'h, R, H> core::marker::UnsafeUnpin for regexity::Matches<'r, 'h, R, H> where R: ?core::marker::Sized, H: ?core::marker::Sized
+impl<'r, 'h, R, H> core::panic::unwind_safe::RefUnwindSafe for regexity::Matches<'r, 'h, R, H> where R: core::panic::unwind_safe::RefUnwindSafe + ?core::marker::Sized, H: core::panic::unwind_safe::RefUnwindSafe + ?core::marker::Sized
+impl<'r, 'h, R, H> core::panic::unwind_safe::UnwindSafe for regexity::Matches<'r, 'h, R, H> where R: core::panic::unwind_safe::RefUnwindSafe + ?core::marker::Sized, H: core::panic::unwind_safe::RefUnwindSafe + ?core::marker::Sized
+pub struct regexity::PushMatch<'a, H: regexity::Haystack + ?core::marker::Sized>
+impl<'a, H: regexity::Haystack + ?core::marker::Sized> regexity::PushMatch<'a, H>
+pub fn regexity::PushMatch<'a, H>::as_bytes(&self) -> &'a [u8]
+pub fn regexity::PushMatch<'a, H>::as_haystack(&self) -> &'a H
+pub fn regexity::PushMatch<'a, H>::end(&self) -> u64
+pub fn regexity::PushMatch<'a, H>::is_empty(&self) -> bool
+pub fn regexity::PushMatch<'a, H>::len(&self) -> usize
+pub fn regexity::PushMatch<'a, H>::range(&self) -> core::ops::range::Range<u64>
+pub fn regexity::PushMatch<'a, H>::start(&self) -> u64
+impl<'a> regexity::PushMatch<'a, str>
+pub fn regexity::PushMatch<'a, str>::as_str(&self) -> &'a str
+impl<'a, H: core::fmt::Debug + regexity::Haystack + ?core::marker::Sized> core::fmt::Debug for regexity::PushMatch<'a, H>
+pub fn regexity::PushMatch<'a, H>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<'a, H> core::marker::Freeze for regexity::PushMatch<'a, H> where H: ?core::marker::Sized
+impl<'a, H> core::marker::Send for regexity::PushMatch<'a, H> where H: core::marker::Sync + ?core::marker::Sized
+impl<'a, H> core::marker::Sync for regexity::PushMatch<'a, H> where H: core::marker::Sync + ?core::marker::Sized
+impl<'a, H> core::marker::Unpin for regexity::PushMatch<'a, H> where H: ?core::marker::Sized
+impl<'a, H> core::marker::UnsafeUnpin for regexity::PushMatch<'a, H> where H: ?core::marker::Sized
+impl<'a, H> core::panic::unwind_safe::RefUnwindSafe for regexity::PushMatch<'a, H> where H: core::panic::unwind_safe::RefUnwindSafe + ?core::marker::Sized
+impl<'a, H> core::panic::unwind_safe::UnwindSafe for regexity::PushMatch<'a, H> where H: core::panic::unwind_safe::RefUnwindSafe + ?core::marker::Sized
+pub struct regexity::SetMatches
+impl regexity::SetMatches
+pub fn regexity::SetMatches::is_empty(&self) -> bool
+pub fn regexity::SetMatches::iter(&self) -> regexity::SetMatchesIter<'_>
+pub fn regexity::SetMatches::len(&self) -> usize
+pub fn regexity::SetMatches::matched(&self, usize) -> bool
+pub fn regexity::SetMatches::matched_any(&self) -> bool
+impl core::clone::Clone for regexity::SetMatches
+pub fn regexity::SetMatches::clone(&self) -> regexity::SetMatches
+impl core::fmt::Debug for regexity::SetMatches
+pub fn regexity::SetMatches::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<'s> core::iter::traits::collect::IntoIterator for &'s regexity::SetMatches
+pub type &'s regexity::SetMatches::IntoIter = regexity::SetMatchesIter<'s>
+pub type &'s regexity::SetMatches::Item = usize
+pub fn &'s regexity::SetMatches::into_iter(self) -> Self::IntoIter
+impl core::marker::Freeze for regexity::SetMatches
+impl core::marker::Send for regexity::SetMatches
+impl core::marker::Sync for regexity::SetMatches
+impl core::marker::Unpin for regexity::SetMatches
+impl core::marker::UnsafeUnpin for regexity::SetMatches
+impl core::panic::unwind_safe::RefUnwindSafe for regexity::SetMatches
+impl core::panic::unwind_safe::UnwindSafe for regexity::SetMatches
+pub struct regexity::SetMatchesIter<'s>
+impl core::iter::traits::iterator::Iterator for regexity::SetMatchesIter<'_>
+pub type regexity::SetMatchesIter<'_>::Item = usize
+pub fn regexity::SetMatchesIter<'_>::next(&mut self) -> core::option::Option<usize>
+impl core::iter::traits::marker::FusedIterator for regexity::SetMatchesIter<'_>
+impl<'s> core::clone::Clone for regexity::SetMatchesIter<'s>
+pub fn regexity::SetMatchesIter<'s>::clone(&self) -> regexity::SetMatchesIter<'s>
+impl<'s> core::fmt::Debug for regexity::SetMatchesIter<'s>
+pub fn regexity::SetMatchesIter<'s>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<'s> core::marker::Freeze for regexity::SetMatchesIter<'s>
+impl<'s> core::marker::Send for regexity::SetMatchesIter<'s>
+impl<'s> core::marker::Sync for regexity::SetMatchesIter<'s>
+impl<'s> core::marker::Unpin for regexity::SetMatchesIter<'s>
+impl<'s> core::marker::UnsafeUnpin for regexity::SetMatchesIter<'s>
+impl<'s> core::panic::unwind_safe::RefUnwindSafe for regexity::SetMatchesIter<'s>
+impl<'s> core::panic::unwind_safe::UnwindSafe for regexity::SetMatchesIter<'s>
+pub struct regexity::Split<'r, 'h, R: ?core::marker::Sized, H: ?core::marker::Sized + regexity::Haystack>
+impl<'h, R: regexity::Regex<H> + ?core::marker::Sized, H: ?core::marker::Sized + regexity::Haystack> core::iter::traits::iterator::Iterator for regexity::Split<'_, 'h, R, H>
+pub type regexity::Split<'_, 'h, R, H>::Item = &'h H
+pub fn regexity::Split<'_, 'h, R, H>::next(&mut self) -> core::option::Option<&'h H>
+impl<'r, 'h, R: core::fmt::Debug + ?core::marker::Sized, H: core::fmt::Debug + ?core::marker::Sized + regexity::Haystack> core::fmt::Debug for regexity::Split<'r, 'h, R, H>
+pub fn regexity::Split<'r, 'h, R, H>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<'r, 'h, R, H> core::marker::Freeze for regexity::Split<'r, 'h, R, H> where R: ?core::marker::Sized, H: ?core::marker::Sized
+impl<'r, 'h, R, H> core::marker::Send for regexity::Split<'r, 'h, R, H> where H: core::marker::Sync + ?core::marker::Sized, R: core::marker::Sync + ?core::marker::Sized
+impl<'r, 'h, R, H> core::marker::Sync for regexity::Split<'r, 'h, R, H> where H: core::marker::Sync + ?core::marker::Sized, R: core::marker::Sync + ?core::marker::Sized
+impl<'r, 'h, R, H> core::marker::Unpin for regexity::Split<'r, 'h, R, H> where R: ?core::marker::Sized, H: ?core::marker::Sized
+impl<'r, 'h, R, H> core::marker::UnsafeUnpin for regexity::Split<'r, 'h, R, H> where R: ?core::marker::Sized, H: ?core::marker::Sized
+impl<'r, 'h, R, H> core::panic::unwind_safe::RefUnwindSafe for regexity::Split<'r, 'h, R, H> where H: core::panic::unwind_safe::RefUnwindSafe + ?core::marker::Sized, R: core::panic::unwind_safe::RefUnwindSafe + ?core::marker::Sized
+impl<'r, 'h, R, H> core::panic::unwind_safe::UnwindSafe for regexity::Split<'r, 'h, R, H> where H: core::panic::unwind_safe::RefUnwindSafe + ?core::marker::Sized, R: core::panic::unwind_safe::RefUnwindSafe + ?core::marker::Sized
+pub struct regexity::SubCaptureMatches<'c, 'h, H: ?core::marker::Sized + regexity::Haystack>
+impl<'c, 'h, H: core::fmt::Debug + ?core::marker::Sized + regexity::Haystack> core::fmt::Debug for regexity::SubCaptureMatches<'c, 'h, H>
+pub fn regexity::SubCaptureMatches<'c, 'h, H>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<'h, H: ?core::marker::Sized + regexity::Haystack> core::iter::traits::iterator::Iterator for regexity::SubCaptureMatches<'_, 'h, H>
+pub type regexity::SubCaptureMatches<'_, 'h, H>::Item = core::option::Option<regexity::Match<'h, H>>
+pub fn regexity::SubCaptureMatches<'_, 'h, H>::next(&mut self) -> core::option::Option<core::option::Option<regexity::Match<'h, H>>>
+pub fn regexity::SubCaptureMatches<'_, 'h, H>::size_hint(&self) -> (usize, core::option::Option<usize>)
+impl<H: ?core::marker::Sized + regexity::Haystack> core::clone::Clone for regexity::SubCaptureMatches<'_, '_, H>
+pub fn regexity::SubCaptureMatches<'_, '_, H>::clone(&self) -> Self
+impl<H: ?core::marker::Sized + regexity::Haystack> core::iter::traits::exact_size::ExactSizeIterator for regexity::SubCaptureMatches<'_, '_, H>
+impl<H: ?core::marker::Sized + regexity::Haystack> core::iter::traits::marker::FusedIterator for regexity::SubCaptureMatches<'_, '_, H>
+impl<'c, 'h, H> core::marker::Freeze for regexity::SubCaptureMatches<'c, 'h, H> where H: ?core::marker::Sized
+impl<'c, 'h, H> core::marker::Send for regexity::SubCaptureMatches<'c, 'h, H> where H: core::marker::Sync + ?core::marker::Sized
+impl<'c, 'h, H> core::marker::Sync for regexity::SubCaptureMatches<'c, 'h, H> where H: core::marker::Sync + ?core::marker::Sized
+impl<'c, 'h, H> core::marker::Unpin for regexity::SubCaptureMatches<'c, 'h, H> where H: ?core::marker::Sized
+impl<'c, 'h, H> core::marker::UnsafeUnpin for regexity::SubCaptureMatches<'c, 'h, H> where H: ?core::marker::Sized
+impl<'c, 'h, H> core::panic::unwind_safe::RefUnwindSafe for regexity::SubCaptureMatches<'c, 'h, H> where H: core::panic::unwind_safe::RefUnwindSafe + ?core::marker::Sized
+impl<'c, 'h, H> core::panic::unwind_safe::UnwindSafe for regexity::SubCaptureMatches<'c, 'h, H> where H: core::panic::unwind_safe::RefUnwindSafe + ?core::marker::Sized
+pub struct regexity::Window<R, H: regexity::Haystack + ?core::marker::Sized, const WINDOW: usize, const MAX_MATCH: usize, const LOOKBEHIND: usize>
+impl<R, H, const WINDOW: usize, const MAX_MATCH: usize, const LOOKBEHIND: usize> regexity::Window<R, H, WINDOW, MAX_MATCH, LOOKBEHIND> where H: regexity::Haystack + ?core::marker::Sized, R: regexity::Regex<H>
+pub const regexity::Window<R, H, WINDOW, MAX_MATCH, LOOKBEHIND>::RETENTION: usize
+pub fn regexity::Window<R, H, WINDOW, MAX_MATCH, LOOKBEHIND>::finish<F: core::ops::function::FnMut(regexity::PushMatch<'_, H>)>(&mut self, F)
+pub fn regexity::Window<R, H, WINDOW, MAX_MATCH, LOOKBEHIND>::finish_replace<P: regexity::Replacer<H>, S: regexity::Sink<H> + ?core::marker::Sized>(&mut self, &mut P, &mut S)
+pub fn regexity::Window<R, H, WINDOW, MAX_MATCH, LOOKBEHIND>::finish_split<S: regexity::Sink<H> + ?core::marker::Sized>(&mut self, &mut S)
+pub fn regexity::Window<R, H, WINDOW, MAX_MATCH, LOOKBEHIND>::new(R) -> Self
+pub const fn regexity::Window<R, H, WINDOW, MAX_MATCH, LOOKBEHIND>::position(&self) -> u64
+pub fn regexity::Window<R, H, WINDOW, MAX_MATCH, LOOKBEHIND>::push<F: core::ops::function::FnMut(regexity::PushMatch<'_, H>)>(&mut self, &H, F)
+pub fn regexity::Window<R, H, WINDOW, MAX_MATCH, LOOKBEHIND>::push_replace<P: regexity::Replacer<H>, S: regexity::Sink<H> + ?core::marker::Sized>(&mut self, &H, &mut P, &mut S)
+pub fn regexity::Window<R, H, WINDOW, MAX_MATCH, LOOKBEHIND>::push_split<S: regexity::Sink<H> + ?core::marker::Sized>(&mut self, &H, &mut S)
+pub fn regexity::Window<R, H, WINDOW, MAX_MATCH, LOOKBEHIND>::reset(&mut self)
+impl<R, H, const WINDOW: usize, const MAX_MATCH: usize, const LOOKBEHIND: usize> core::fmt::Debug for regexity::Window<R, H, WINDOW, MAX_MATCH, LOOKBEHIND> where H: regexity::Haystack + ?core::marker::Sized
+pub fn regexity::Window<R, H, WINDOW, MAX_MATCH, LOOKBEHIND>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<R, H, const WINDOW: usize, const MAX_MATCH: usize, const LOOKBEHIND: usize> core::marker::Freeze for regexity::Window<R, H, WINDOW, MAX_MATCH, LOOKBEHIND> where R: core::marker::Freeze, H: ?core::marker::Sized
+impl<R, H, const WINDOW: usize, const MAX_MATCH: usize, const LOOKBEHIND: usize> core::marker::Send for regexity::Window<R, H, WINDOW, MAX_MATCH, LOOKBEHIND> where R: core::marker::Send, H: ?core::marker::Sized
+impl<R, H, const WINDOW: usize, const MAX_MATCH: usize, const LOOKBEHIND: usize> core::marker::Sync for regexity::Window<R, H, WINDOW, MAX_MATCH, LOOKBEHIND> where R: core::marker::Sync, H: ?core::marker::Sized
+impl<R, H, const WINDOW: usize, const MAX_MATCH: usize, const LOOKBEHIND: usize> core::marker::Unpin for regexity::Window<R, H, WINDOW, MAX_MATCH, LOOKBEHIND> where R: core::marker::Unpin, H: ?core::marker::Sized
+impl<R, H, const WINDOW: usize, const MAX_MATCH: usize, const LOOKBEHIND: usize> core::marker::UnsafeUnpin for regexity::Window<R, H, WINDOW, MAX_MATCH, LOOKBEHIND> where R: core::marker::UnsafeUnpin, H: ?core::marker::Sized
+impl<R, H, const WINDOW: usize, const MAX_MATCH: usize, const LOOKBEHIND: usize> core::panic::unwind_safe::RefUnwindSafe for regexity::Window<R, H, WINDOW, MAX_MATCH, LOOKBEHIND> where R: core::panic::unwind_safe::RefUnwindSafe, H: ?core::marker::Sized
+impl<R, H, const WINDOW: usize, const MAX_MATCH: usize, const LOOKBEHIND: usize> core::panic::unwind_safe::UnwindSafe for regexity::Window<R, H, WINDOW, MAX_MATCH, LOOKBEHIND> where R: core::panic::unwind_safe::UnwindSafe, H: ?core::marker::Sized
+pub trait regexity::Haystack: alloc::borrow::ToOwned<Ownedregexity::Sink<Self>> + regexity::haystack::sealed::Sealed
+pub fn regexity::Haystack::as_bytes(&self) -> &[u8]
+pub fn regexity::Haystack::empty_owned() -> Self::Owned
+pub fn regexity::Haystack::owned_with_capacity(usize) -> Self::Owned
+pub fn regexity::Haystack::push_to(&self, &mut Self::Owned)
+pub fn regexity::Haystack::slice(&self, usize, usize) -> &Self
+impl regexity::Haystack for [u8]
+pub fn [u8]::as_bytes(&self) -> &[u8]
+pub fn [u8]::empty_owned() -> alloc::vec::Vec<u8>
+pub fn [u8]::owned_with_capacity(usize) -> alloc::vec::Vec<u8>
+pub fn [u8]::push_to(&self, &mut alloc::vec::Vec<u8>)
+pub fn [u8]::slice(&self, usize, usize) -> &Self
+impl regexity::Haystack for str
+pub fn str::as_bytes(&self) -> &[u8]
+pub fn str::empty_owned() -> Self::Owned
+pub fn str::owned_with_capacity(usize) -> Self::Owned
+pub fn str::push_to(&self, &mut alloc::string::String)
+pub fn str::slice(&self, usize, usize) -> &Self
+pub trait regexity::Push<H: regexity::Haystack + ?core::marker::Sized>: core::default::Default
+pub const regexity::Push::MAX_LOOKBEHIND: usize
+pub const regexity::Push::MAX_MATCH_LEN: usize
+pub const regexity::Push::RETENTION: usize
+pub const regexity::Push::WINDOW: usize
+pub fn regexity::Push::finish<F: core::ops::function::FnMut(regexity::PushMatch<'_, H>)>(&mut self, F)
+pub fn regexity::Push::finish_replace<P: regexity::Replacer<H>, S: regexity::Sink<H> + ?core::marker::Sized>(&mut self, &mut P, &mut S)
+pub fn regexity::Push::finish_split<S: regexity::Sink<H> + ?core::marker::Sized>(&mut self, &mut S)
+pub fn regexity::Push::position(&self) -> u64
+pub fn regexity::Push::push<F: core::ops::function::FnMut(regexity::PushMatch<'_, H>)>(&mut self, &H, F)
+pub fn regexity::Push::push_replace<P: regexity::Replacer<H>, S: regexity::Sink<H> + ?core::marker::Sized>(&mut self, &H, &mut P, &mut S)
+pub fn regexity::Push::push_split<S: regexity::Sink<H> + ?core::marker::Sized>(&mut self, &H, &mut S)
+pub fn regexity::Push::reset(&mut self)
+pub trait regexity::Pushable<H: regexity::Haystack + ?core::marker::Sized>
+pub type regexity::Pushable::Pusher: regexity::Push<H>
+pub fn regexity::Pushable::pusher() -> Self::Pusher
+pub trait regexity::Regex<H: ?core::marker::Sized + regexity::Haystack>
+pub const regexity::Regex::RIGHT_TO_LEFT: bool
+pub fn regexity::Regex::as_str(&self) -> &str
+pub fn regexity::Regex::capture_locations(&self) -> regexity::CaptureLocations
+pub fn regexity::Regex::capture_names(&self) -> regexity::CaptureNames<'_>
+pub fn regexity::Regex::captures<'h>(&self, &'h H) -> core::option::Option<regexity::Captures<'h, H>>
+pub fn regexity::Regex::captures_at<'h>(&self, &'h H, usize) -> core::option::Option<regexity::Captures<'h, H>>
+pub fn regexity::Regex::captures_iter<'r, 'h>(&'r self, &'h H) -> regexity::CaptureMatches<'r, 'h, Self, H>
+pub fn regexity::Regex::captures_len(&self) -> usize
+pub fn regexity::Regex::captures_read<'h>(&self, &mut regexity::CaptureLocations, &'h H) -> core::option::Option<regexity::Match<'h, H>>
+pub fn regexity::Regex::captures_read_at<'h>(&self, &mut regexity::CaptureLocations, &'h H, usize) -> core::option::Option<regexity::Match<'h, H>>
+pub fn regexity::Regex::count(&self, impl core::convert::AsRef<H>) -> usize
+pub fn regexity::Regex::find<'h>(&self, &'h H) -> core::option::Option<regexity::Match<'h, H>>
+pub fn regexity::Regex::find_at<'h>(&self, &'h H, usize) -> core::option::Option<regexity::Match<'h, H>>
+pub fn regexity::Regex::find_iter<'r, 'h>(&'r self, &'h H) -> regexity::Matches<'r, 'h, Self, H>
+pub fn regexity::Regex::is_match(&self, impl core::convert::AsRef<H>) -> bool
+pub fn regexity::Regex::is_match_at(&self, impl core::convert::AsRef<H>, usize) -> bool
+pub fn regexity::Regex::replace<'h>(&self, &'h H, impl regexity::Replacer<H>) -> alloc::borrow::Cow<'h, H>
+pub fn regexity::Regex::replace_all<'h>(&self, &'h H, impl regexity::Replacer<H>) -> alloc::borrow::Cow<'h, H>
+pub fn regexity::Regex::replacen<'h>(&self, &'h H, usize, impl regexity::Replacer<H>) -> alloc::borrow::Cow<'h, H>
+pub fn regexity::Regex::split<'r, 'h>(&'r self, &'h H) -> regexity::Split<'r, 'h, Self, H>
+pub fn regexity::Regex::splitn<'r, 'h>(&'r self, &'h H, usize) -> regexity::Split<'r, 'h, Self, H>
+pub fn regexity::Regex::static_captures_len(&self) -> core::option::Option<usize>
+pub trait regexity::RegexSet<H: ?core::marker::Sized + regexity::Haystack>
+pub fn regexity::RegexSet::is_empty(&self) -> bool
+pub fn regexity::RegexSet::is_match(&self, impl core::convert::AsRef<H>) -> bool
+pub fn regexity::RegexSet::len(&self) -> usize
+pub fn regexity::RegexSet::matches(&self, impl core::convert::AsRef<H>) -> regexity::SetMatches
+pub trait regexity::Replacer<H: ?core::marker::Sized + regexity::Haystack>
+pub fn regexity::Replacer::replace_append<S: regexity::Sink<H> + ?core::marker::Sized>(&mut self, &regexity::Captures<'_, H>, &mut S)
+impl regexity::Replacer for &alloc::string::String
+pub fn &alloc::string::String::replace_append<S: regexity::Sink<str> + ?core::marker::Sized>(&mut self, &regexity::Captures<'_, str>, &mut S)
+impl regexity::Replacer for &str
+pub fn &str::replace_append<S: regexity::Sink<str> + ?core::marker::Sized>(&mut self, &regexity::Captures<'_, str>, &mut S)
+impl regexity::Replacer for alloc::string::String
+pub fn alloc::string::String::replace_append<S: regexity::Sink<str> + ?core::marker::Sized>(&mut self, &regexity::Captures<'_, str>, &mut S)
+impl regexity::Replacer<[u8]> for &[u8]
+pub fn &[u8]::replace_append<S: regexity::Sink<[u8]> + ?core::marker::Sized>(&mut self, &regexity::Captures<'_, [u8]>, &mut S)
+impl regexity::Replacer<[u8]> for &alloc::vec::Vec<u8>
+pub fn &alloc::vec::Vec<u8>::replace_append<S: regexity::Sink<[u8]> + ?core::marker::Sized>(&mut self, &regexity::Captures<'_, [u8]>, &mut S)
+impl regexity::Replacer<[u8]> for alloc::vec::Vec<u8>
+pub fn alloc::vec::Vec<u8>::replace_append<S: regexity::Sink<[u8]> + ?core::marker::Sized>(&mut self, &regexity::Captures<'_, [u8]>, &mut S)
+impl<H, F, T> regexity::Replacer<H> for F where H: ?core::marker::Sized + regexity::Haystack, F: core::ops::function::FnMut(&regexity::Captures<'_, H>) -> T, T: core::convert::AsRef<H>
+pub fn F::replace_append<S: regexity::Sink<H> + ?core::marker::Sized>(&mut self, &regexity::Captures<'_, H>, &mut S)
+pub trait regexity::Sink<H: ?core::marker::Sized>
+pub fn regexity::Sink::end_field(&mut self)
+pub fn regexity::Sink::write(&mut self, &H)
+impl regexity::Sink for alloc::string::String
+pub fn alloc::string::String::end_field(&mut self)
+pub fn alloc::string::String::write(&mut self, &str)
+impl regexity::Sink<[u8]> for alloc::vec::Vec<u8>
+pub fn alloc::vec::Vec<u8>::end_field(&mut self)
+pub fn alloc::vec::Vec<u8>::write(&mut self, &[u8])
+impl<H: ?core::marker::Sized, F: core::ops::function::FnMut(&H)> regexity::Sink<H> for regexity::FromFn<F>
+pub fn regexity::FromFn<F>::end_field(&mut self)
+pub fn regexity::FromFn<F>::write(&mut self, &H)
+impl<H: ?core::marker::Sized, S: regexity::Sink<H> + ?core::marker::Sized> regexity::Sink<H> for &mut S
+pub fn &mut S::end_field(&mut self)
+pub fn &mut S::write(&mut self, &H)
+impl<H: regexity::Haystack + ?core::marker::Sized, W: std::io::Write> regexity::Sink<H> for regexity::io::IoSink<W>
+pub fn regexity::io::IoSink<W>::end_field(&mut self)
+pub fn regexity::io::IoSink<W>::write(&mut self, &H)
+impl<H: regexity::Haystack + ?core::marker::Sized> regexity::Sink<H> for regexity::Fields<H>
+pub fn regexity::Fields<H>::end_field(&mut self)
+pub fn regexity::Fields<H>::write(&mut self, &H)
+pub fn regexity::from_fn<H: ?core::marker::Sized, F: core::ops::function::FnMut(&H)>(F) -> regexity::FromFn<F>

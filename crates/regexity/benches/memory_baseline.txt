@@ -1,0 +1,12 @@
+# Peak live heap bytes for one search.
+# Regenerate with cargo bench --bench memory -- --write.
+nested/1k	3064
+nested/64k	188536
+nested/595k	1751800
+plain/1k	1024
+plain/64k	65536
+plain/595k	609280
+caps/2	8
+caps/8	248
+caps/20	632
+caps/40	1240

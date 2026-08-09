@@ -1,0 +1,96 @@
+# cargo-mutants configuration.
+#
+# `exclude_re` lists mutants that are *equivalent mutants*: mutations that cannot
+# be killed by any test because they do not change observable behaviour for any
+# reachable input. Each entry is justified below. Everything else is expected to
+# be caught by the test suite.
+
+# Run the whole workspace's tests against each mutant. This is required so the
+# `regexity_tests` differential suite (which builds every pattern through both the
+# `RegexBuilder` and `regex!` front-ends and compares against the `regex` crate)
+# catches behavioural mutants in the runtime (`regexity`), and so the
+# `regexity_macros_impl` helper unit tests — which pin the exact output of each
+# codegen heuristic (start-opt / prefilter / loop-scan selection) that the
+# behaviour-only differential suite cannot distinguish — run against every mutant.
+test_workspace = true
+
+# Don't mutate the dedicated test crates themselves: their source is test
+# scaffolding, not library code under test. `regexity_nostd_tests` is a
+# compile-only smoke crate with no `#[test]`s (so its mutants are uncatchable),
+# and `regexity_tests` is the differential/oracle harness.
+exclude_globs = [
+    "crates/regexity_tests/**",
+    "crates/regexity_nostd_tests/**",
+]
+
+# Equivalent mutants: verified (by analysis + the reasoning in
+# `crates/regexity_tests/mutation_core.rs`) to be unobservable for every reachable,
+# in-contract input, so no test can kill them. Operator-specific regexes are used
+# (rather than a whole-function `#[mutants::skip]`) so that the many *killable*
+# mutants sharing these functions stay under test. `forward_step`'s equivalent
+# `at > n` guard is instead skipped at the source via `at_past_end`.
+#
+# A few entries have to carry `file:line:col` because the *same* operator appears
+# more than once in the same function and only one occurrence is equivalent -- see
+# `is_boundary` and `builtin_contains` below, where a whole-function regex would
+# silently stop testing a killable mutant. Those entries rot when the code moves,
+# so `validate-exclusions.sh` (run by the `mutants` CI job) fails the build if any
+# entry here matches no mutant. Run it after touching either this file or the code
+# any entry names; `cargo mutants` itself applies these silently and will never
+# tell you an exclusion has gone stale.
+exclude_re = [
+    # SIMD fast-paths whose fallback is the behavioural oracle: extending the scan
+    # range hits `matches_at`'s bounds check, and dropping the AVX2 arm falls back
+    # to `find_scalar` with identical results.
+    'replace - with \+ in CiSubstring::find_scalar',
+    'delete match arm Backend::Avx2 in CiTeddy::find',
+
+    # `scan_to` memchr arms each fall through to `iter().position(...)`, which finds
+    # the same first stop byte; `Prefilter`/`LiteralSet` `find` at `from == len`
+    # search an empty slice and return `None`, exactly what the `>` guard returns.
+    'delete match arm \[a\] in scan_to',
+    'delete match arm \[a, b\] in scan_to',
+    'delete match arm \[a, b, c\] in scan_to',
+    'replace > with >= in Prefilter::find',
+    'replace > with >= in LiteralSet::find',
+
+    # `count_matches`'s `at > n` end guard never fires (`at` is a match end, always
+    # `<= n`); a trailing empty match is already suppressed by `last_end`.
+    'replace > with == in count_matches\b',
+    'replace > with >= in count_matches\b',
+
+    # `in_unicode_category`'s ASCII fast paths compute exactly what the table lookup
+    # would, so deleting them is behaviour-preserving.
+    "delete match arm 'A'..= 'Z' in in_unicode_category",
+    "delete match arm 'a'..= 'z' in in_unicode_category",
+    "delete match arm '0'..= '9' in in_unicode_category",
+
+    # `is_boundary`'s after-branch ASCII test: `bytes[pos]` at a char boundary is
+    # ASCII or a lead byte, never a continuation byte, so `<` vs `==`/`<=` against
+    # `0x80` never differs on valid UTF-8. Line-scoped for two reasons: `< with >`
+    # at this very site IS killable (it sends lead bytes down the ASCII arm, so
+    # `\b` stops seeing non-ASCII word chars), and the *before*-branch test at
+    # line 451 is killable too (`bytes[pos - 1]` is the last byte of the previous
+    # character, which for a multi-byte character IS a continuation byte).
+    'unicode\.rs:460:14: replace < with == in is_boundary',
+    'unicode\.rs:460:14: replace < with <= in is_boundary',
+
+    # `decode_char`: `b0` is a valid char-start byte, so `< 0x80` vs `<= 0x80` never
+    # differs on valid UTF-8; and `|` combines DISJOINT UTF-8 bitfields, where
+    # `^` == `|` (no bits overlap after the shifts/masks). The `|` entry matches six
+    # mutants, which is intended: that is every bitfield join in the two-, three-
+    # and four-byte decode arms (1 + 2 + 3).
+    'replace < with <= in decode_char',
+    'replace \| with \^ in decode_char',
+
+    # `CharClass::empty` already *is* `Self::default()`, so the replacement is a
+    # textual no-op.
+    'replace CharClass::empty -> Self with Default::default',
+
+    # `builtin_contains` `\d`: `&&` makes the first disjunct `is_ascii_digit`, `||`
+    # makes it `is_numeric`; they differ only for non-ASCII numerics, and for those
+    # the second disjunct (`!c.is_ascii() && is_unicode_nd(c)`, where `is_unicode_nd`
+    # admits every non-ASCII numeric) is already true. So both forms agree on every
+    # char. Line-scoped because the other three `&&` in this function ARE killable.
+    'char_class/membership\.rs:21:28: replace && with \|\| in builtin_contains',
+]

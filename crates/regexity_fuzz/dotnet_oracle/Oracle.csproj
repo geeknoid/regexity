@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The .NET differential oracle. Kept as a checked-in project rather than a
+    string of source generated at run time (as the Node and CPython drivers
+    are) because `dotnet` has no `-e`/`-c` equivalent: it needs a project on
+    disk. Keeping it here also means the driver is reviewable beside the code it
+    oracles.
+
+    `InvariantGlobalization` avoids pulling in ICU, which is not present on every
+    machine and is not wanted anyway: see the `CultureInvariant` note in
+    `Program.cs`.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <AssemblyName>regexity_dotnet_oracle</AssemblyName>
+    <RootNamespace>RegexityDotNetOracle</RootNamespace>
+  </PropertyGroup>
+
+</Project>

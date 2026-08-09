@@ -1,0 +1,172 @@
+//! Emitting a compiled DFA as a matcher.
+//!
+//! The tier's tables are built in [`crate::dfa`]; this turns them into the
+//! module a generated matcher expects, with the same `run_from` signature every
+//! other shape produces so that `impl_regex!` does not need to know which
+//! engine it is wrapping.
+//!
+//! # The tables are data, and a proc macro's output is tokens
+//!
+//! The date pattern this tier exists for determinizes to 3.7 million transition
+//! entries. Emitting those as integer literals would send millions of
+//! tokens across the proc-macro bridge to be re-parsed one at a time by rustc,
+//! which is a compile-time cost of the same shape as the run-time cost the tier
+//! is here to remove.
+//!
+//! So the tables go out as **byte-string literals** -- one token each -- and a
+//! `const fn` in the runtime turns them back into arrays during constant
+//! evaluation. What lands in rodata is the same array either way; what changes
+//! is that the compiler front end never sees the elements individually.
+//!
+//! Little-endian is chosen and decoded explicitly rather than reinterpreted, so
+//! the emitted matcher is not tied to the endianness of the machine that
+//! compiled it.
+
+use proc_macro2::{Ident, Literal, Span, TokenStream};
+use quote::quote;
+
+use super::generated_attr::{default_derives, default_doc, describe_pattern, generated_code_attr};
+use super::regex::{
+    EmitContext, RegexImplShape, capture_names_array, emit_push_type, emit_regex_impl,
+};
+use crate::dfa::{CompiledDfa, Dfa};
+
+/// Emit a matcher whose search is a table walk.
+pub(super) fn emit_dfa(
+    dfa: &CompiledDfa,
+    opts: &EmitContext,
+    required_byte: Option<u8>,
+) -> TokenStream {
+    let type_ident = Ident::new(&opts.type_name, Span::call_site());
+    let module = Ident::new(
+        &format!("__regexity_{}", opts.type_name.to_lowercase()),
+        Span::call_site(),
+    );
+    let vis = &opts.visibility;
+    let attrs = &opts.attributes;
+    let rt = &opts.runtime_path;
+
+    let tables = emit_dfa_tables(dfa, rt);
+
+    let regex_impl = emit_regex_impl(
+        &type_ident,
+        rt,
+        &module,
+        RegexImplShape::Forward,
+        opts.bytes,
+        false,
+    );
+    let push_type = emit_push_type(&type_ident, vis, rt, opts.bytes, opts.push);
+    let pattern_lit = &opts.pattern;
+    let capture_names = capture_names_array(opts.capture_count, &opts.capture_names);
+    let required_guard = required_byte.map_or_else(TokenStream::new, |byte| {
+        let byte = Literal::u8_suffixed(byte);
+        quote! {
+            if !#rt::contains_byte(bytes, from, #byte) {
+                return ::core::option::Option::None;
+            }
+        }
+    });
+
+    let gen_attr = generated_code_attr();
+    let derives = default_derives(attrs);
+    let doc = default_doc(attrs, &describe_pattern(&opts.pattern));
+    quote! {
+        #doc
+        #attrs
+        #derives
+        #vis struct #type_ident;
+
+        #gen_attr
+        mod #module {
+            pub const NCAPS: usize = 1;
+            pub const NGROUPS: usize = 1;
+            // Zero because the table finds the shortest match itself; there is
+            // nothing for the outer length gate to add.
+            pub const MIN_LEN: usize = 0;
+            // The tier only takes patterns with no capture groups, so only the
+            // whole-match group can ever participate.
+            pub const STATIC_NGROUPS: ::core::option::Option<usize> =
+                ::core::option::Option::Some(1);
+            pub const PATTERN: &str = #pattern_lit;
+            pub type Caps = [::core::option::Option<(usize, usize)>; NCAPS];
+            pub static CAPTURE_NAMES: &[::core::option::Option<&str>] = #capture_names;
+
+            #tables
+
+            pub fn run_from(
+                bytes: &[u8],
+                from: usize,
+            ) -> ::core::option::Option<(usize, usize, Caps)> {
+                #required_guard
+                #rt::dfa_find_span(&f_tables(), &r_tables(), bytes, from, TERMINATOR)
+                    .map(|(s, e)| (s, e, [::core::option::Option::None; NCAPS]))
+            }
+
+        }
+
+        #regex_impl
+        #push_type
+    }
+}
+
+/// Emit both directional tables into an existing generated matcher module.
+pub(super) fn emit_dfa_tables(dfa: &CompiledDfa, rt: &TokenStream) -> TokenStream {
+    let fwd = emit_table(&dfa.forward, "F", dfa.quit_non_ascii, rt);
+    let rev = emit_table(&dfa.reverse, "R", dfa.quit_non_ascii, rt);
+    let terminator = Literal::u8_suffixed(dfa.terminator);
+    quote! {
+        const TERMINATOR: u8 = #terminator;
+        #fwd
+        #rev
+    }
+}
+
+/// Emit one direction's tables plus the borrow that ties them together.
+///
+/// `prefix` is `F` or `R`; the statics are named from it so the two directions
+/// can sit in one module without a nested one, which would cost another item in
+/// every expansion.
+fn emit_table(d: &Dfa, prefix: &str, quit_non_ascii: bool, rt: &TokenStream) -> TokenStream {
+    let classes = Ident::new(&format!("{prefix}_CLASSES"), Span::call_site());
+    let trans = Ident::new(&format!("{prefix}_TRANS"), Span::call_site());
+    let eoi = Ident::new(&format!("{prefix}_EOI"), Span::call_site());
+    let starts = Ident::new(&format!("{prefix}_STARTS"), Span::call_site());
+    let tables = Ident::new(
+        &format!("{}_tables", prefix.to_lowercase()),
+        Span::call_site(),
+    );
+
+    let class_bytes = Literal::byte_string(&d.byte_classes);
+    let mut trans_bytes = Vec::with_capacity(d.trans.len() * 2);
+    for e in &d.trans {
+        trans_bytes.extend_from_slice(&e.to_le_bytes());
+    }
+    let trans_bytes = Literal::byte_string(&trans_bytes);
+    let eoi_bytes =
+        Literal::byte_string(&d.eoi_match.iter().map(|&b| u8::from(b)).collect::<Vec<_>>());
+
+    let trans_len = Literal::usize_unsuffixed(d.trans.len());
+    let eoi_len = Literal::usize_unsuffixed(d.eoi_match.len());
+    let class_count = Literal::usize_unsuffixed(d.class_count);
+    let starts_lits = d.starts.iter().map(|&s| Literal::u16_suffixed(s));
+    quote! {
+        static #classes: [u8; 256] = #rt::decode_classes(#class_bytes);
+        #[allow(long_running_const_eval)]
+        static #trans: [u16; #trans_len] = #rt::decode_u16s(#trans_bytes);
+        static #eoi: [bool; #eoi_len] = #rt::decode_flags(#eoi_bytes);
+        static #starts: [u16; 4] = [ #( #starts_lits ),* ];
+
+        #[inline]
+        fn #tables() -> #rt::DfaTables<'static> {
+            #rt::DfaTables {
+                byte_classes: &#classes,
+                class_count: #class_count,
+                trans: &#trans,
+                eoi_match: &#eoi,
+                starts: &#starts,
+                quit_non_ascii: #quit_non_ascii,
+            }
+        }
+    }
+}

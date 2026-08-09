@@ -1,0 +1,251 @@
+# Tier B: the deep runs. Too slow to gate a push, and valuable precisely because
+# they are not deterministic in the way Tier A is -- the sweep draws a new
+# pattern pool each day, so it finds things a fixed suite cannot.
+#
+# Nothing here blocks a merge. It opens no issues either; a failure is a
+# notification, and the run log carries everything needed to reproduce it
+# (`sweep.sh` prints the two `REGEXITY_FUZZ_*` values with every finding).
+name: Nightly
+
+on:
+  schedule:
+    # 03:17 UTC. Off the hour because the whole world schedules on the hour and
+    # the runner queue shows it.
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+    inputs:
+      seed:
+        description: 'Pattern pool seed (default: today, UTC)'
+        required: false
+        type: string
+      patterns:
+        description: 'Pool size'
+        required: false
+        default: '500'
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  sweep:
+    name: Differential sweep
+    runs-on: ubuntu-latest
+    # The sweep is a deep run by design; it is not competing with a developer
+    # waiting on a merge.
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: nightly
+
+      # The sweep's whole purpose is the two out-of-process oracles; without
+      # them it degrades to the same coverage Tier A already has.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Sweep
+        env:
+          REGEXITY_FUZZ_PATTERNS: ${{ inputs.patterns || '500' }}
+          # A hosted runner is slower and noisier than the machine the 5 s
+          # default was chosen on; see the note in `ci.yml`.
+          REGEXITY_FUZZ_CASE_TIMEOUT_MS: '30000'
+          # This job exists to run the differential sweep; an oracle that is
+          # missing here makes it silently a no-op for that dialect.
+          REGEXITY_REQUIRE_ORACLES: '1'
+        run: ./crates/regexity_fuzz/sweep.sh ${{ inputs.seed }}
+
+  # `sherlock` and `customer` were executed by no workflow at any tier. Clippy
+  # compiles them, so they cannot rot syntactically, but a criterion benchmark
+  # that compiles can still panic on its first iteration -- a stale expected
+  # count, a corpus that no longer materialises, a `regex`-crate control arm that
+  # stopped accepting its pattern -- and nothing would have noticed. Criterion's
+  # `--test` runs every benchmark once and checks it completes, which is exactly
+  # the property at issue and costs a fraction of a measured run.
+  #
+  # Not a timing gate, and it must not become one: these two are wall-clock
+  # benchmarks, a hosted runner cannot produce a trustworthy wall-clock number,
+  # and `docs/PERF.md` says so. What the crate is judged by is the
+  # instruction-count tier in `ci.yml`.
+  benches:
+    name: Wall-clock benchmarks still run
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: nightly-benches
+      - name: Sherlock
+        run: cargo bench --bench sherlock -- --test
+      - name: Customer scenarios
+        run: cargo bench --bench customer -- --test
+      # Unlike every other benchmark in this repository, this one is *gated*
+      # against its checked-in file rather than merely run. Peak heap bytes are
+      # a property of the code -- `points x ceil((len + 1) / 64)` words for a
+      # memo table, two slots per capture group -- and not of the host, the
+      # backend or the compiler's inlining decisions, so a runner reproduces a
+      # developer machine's numbers exactly and an exact comparison is
+      # meaningful. That is also why it is here rather than in `ci.yml`: it is
+      # cheap and deterministic, but a change to search memory is a design
+      # decision to be made deliberately, not a PR-blocking accident.
+      - name: Peak search memory against its recorded numbers
+        run: cargo bench --bench memory -- --check
+
+  # The SIMD arms this project's own machines never select. Every gated number
+  # in the repository comes from whichever backend the measuring host detects --
+  # AVX2 on every runner and developer machine here -- so SSE2, the scalar
+  # fallback and NEON are executed only by the correctness tests, which assert
+  # agreement and measure nothing. Two tuning constants turned out to want
+  # different values per arm once this could be run at all.
+  #
+  # Report-only, and `continue-on-error` says so: the checked-in per-backend
+  # files are absolute counts from a developer machine, so a runner differs from
+  # them for reasons that have nothing to do with the change. The gate that does
+  # block is the merge-base one in `release.yml`, which measures whichever
+  # backend its runner selects.
+  backends:
+    name: Non-selected SIMD backends
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: nightly-backends
+      - name: Install valgrind
+        run: sudo apt-get update && sudo apt-get install -y valgrind
+      - name: Every x86 arm against its recorded numbers
+        run: |
+          set -euo pipefail
+          for arm in native sse2 scalar; do
+            ./crates/regexity/benches/icount_baseline.sh \
+              --backend "$arm" --cases crates/regexity/benches/backend_tier.txt
+          done
+
+  # NEON has no checked-in baseline: one recorded on x86 would be meaningless,
+  # and no aarch64 machine here can produce it. This job reports the numbers so
+  # the first one can be taken from a run that is reproducible, and so the arm
+  # that carries `unsafe` and is measured by nobody at least gets a column.
+  neon:
+    name: NEON instruction counts
+    runs-on: ubuntu-24.04-arm
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: nightly-neon
+      - name: Install valgrind
+        run: sudo apt-get update && sudo apt-get install -y valgrind
+      - name: Measure the NEON arm
+        run: |
+          set -euo pipefail
+          ./crates/regexity/benches/icount_baseline.sh --backend neon \
+            --cases crates/regexity/benches/backend_tier.txt \
+            --baseline "$RUNNER_TEMP/neon.txt" --write
+          cat "$RUNNER_TEMP/neon.txt"
+
+  # Deliberately manual for now. `cargo mutants` is configured
+  # (`.cargo/mutants.toml`) and worth running, but no full run has yet been
+  # confirmed clean, and scheduling a run that is expected to report survivors
+  # trains everyone to ignore the result. Move this to the `schedule` above once
+  # one full run has been triaged to zero unexplained survivors.
+  mutants:
+    name: Mutation testing
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: mutants
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-mutants
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+      # Before spending six hours on the run, check that every exclusion still
+      # matches something. A stale one either hides nothing (dead weight carrying a
+      # justification for code that no longer exists) or, if it was line-scoped,
+      # stops hiding a mutant that is still unkillable -- reporting it as a false
+      # survivor in the very run this job exists to make trustworthy.
+      - name: Validate the equivalent-mutant exclusions
+        run: ./.cargo/validate-exclusions.sh
+      - name: Mutants
+        run: cargo mutants --no-shuffle -j 2
+      - name: Upload the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mutants-out
+          path: mutants.out/
+
+  # Report-only, permanently. This project judges its tests by mutation, not by
+  # a percentage, and a coverage threshold is the easiest gate in existence to
+  # satisfy without writing a single assertion. What coverage does answer
+  # soundly is "does *any* test reach this line", which is worth asking
+  # occasionally and is worth nobody's merge being blocked on. The one run this
+  # job automates is triaged in `crates/regexity/docs/COVERAGE.md`; when the
+  # list printed here stops matching that file, triage the difference.
+  coverage:
+    name: Coverage (report only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: llvm-tools-preview
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: coverage
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-llvm-cov
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+      - name: Lines no test reaches
+        run: ./crates/regexity/docs/coverage.sh

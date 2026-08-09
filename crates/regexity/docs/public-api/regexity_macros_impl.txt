@@ -1,0 +1,337 @@
+pub mod regexity_macros_impl
+pub use regexity_macros_impl::proc_macro2
+pub mod regexity_macros_impl::dialect
+pub enum regexity_macros_impl::dialect::CapitalZAnchor
+pub regexity_macros_impl::dialect::CapitalZAnchor::BeforeFinalTerminator
+pub regexity_macros_impl::dialect::CapitalZAnchor::EndOfText
+pub regexity_macros_impl::dialect::CapitalZAnchor::Unsupported
+impl core::clone::Clone for regexity_macros_impl::dialect::CapitalZAnchor
+pub fn regexity_macros_impl::dialect::CapitalZAnchor::clone(&self) -> regexity_macros_impl::dialect::CapitalZAnchor
+impl core::cmp::Eq for regexity_macros_impl::dialect::CapitalZAnchor
+impl core::cmp::PartialEq for regexity_macros_impl::dialect::CapitalZAnchor
+pub fn regexity_macros_impl::dialect::CapitalZAnchor::eq(&self, &regexity_macros_impl::dialect::CapitalZAnchor) -> bool
+impl core::fmt::Debug for regexity_macros_impl::dialect::CapitalZAnchor
+pub fn regexity_macros_impl::dialect::CapitalZAnchor::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for regexity_macros_impl::dialect::CapitalZAnchor
+impl core::marker::StructuralPartialEq for regexity_macros_impl::dialect::CapitalZAnchor
+impl core::marker::Freeze for regexity_macros_impl::dialect::CapitalZAnchor
+impl core::marker::Send for regexity_macros_impl::dialect::CapitalZAnchor
+impl core::marker::Sync for regexity_macros_impl::dialect::CapitalZAnchor
+impl core::marker::Unpin for regexity_macros_impl::dialect::CapitalZAnchor
+impl core::marker::UnsafeUnpin for regexity_macros_impl::dialect::CapitalZAnchor
+impl core::panic::unwind_safe::RefUnwindSafe for regexity_macros_impl::dialect::CapitalZAnchor
+impl core::panic::unwind_safe::UnwindSafe for regexity_macros_impl::dialect::CapitalZAnchor
+pub enum regexity_macros_impl::dialect::ClassSetOps
+pub regexity_macros_impl::dialect::ClassSetOps::DotNetSubtraction
+pub regexity_macros_impl::dialect::ClassSetOps::Full
+pub regexity_macros_impl::dialect::ClassSetOps::Intersection
+pub regexity_macros_impl::dialect::ClassSetOps::None
+impl core::clone::Clone for regexity_macros_impl::dialect::ClassSetOps
+pub fn regexity_macros_impl::dialect::ClassSetOps::clone(&self) -> regexity_macros_impl::dialect::ClassSetOps
+impl core::cmp::Eq for regexity_macros_impl::dialect::ClassSetOps
+impl core::cmp::PartialEq for regexity_macros_impl::dialect::ClassSetOps
+pub fn regexity_macros_impl::dialect::ClassSetOps::eq(&self, &regexity_macros_impl::dialect::ClassSetOps) -> bool
+impl core::fmt::Debug for regexity_macros_impl::dialect::ClassSetOps
+pub fn regexity_macros_impl::dialect::ClassSetOps::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for regexity_macros_impl::dialect::ClassSetOps
+impl core::marker::StructuralPartialEq for regexity_macros_impl::dialect::ClassSetOps
+impl core::marker::Freeze for regexity_macros_impl::dialect::ClassSetOps
+impl core::marker::Send for regexity_macros_impl::dialect::ClassSetOps
+impl core::marker::Sync for regexity_macros_impl::dialect::ClassSetOps
+impl core::marker::Unpin for regexity_macros_impl::dialect::ClassSetOps
+impl core::marker::UnsafeUnpin for regexity_macros_impl::dialect::ClassSetOps
+impl core::panic::unwind_safe::RefUnwindSafe for regexity_macros_impl::dialect::ClassSetOps
+impl core::panic::unwind_safe::UnwindSafe for regexity_macros_impl::dialect::ClassSetOps
+pub enum regexity_macros_impl::dialect::Dialect
+pub regexity_macros_impl::dialect::Dialect::DotNet
+pub regexity_macros_impl::dialect::Dialect::Go
+pub regexity_macros_impl::dialect::Dialect::Java
+pub regexity_macros_impl::dialect::Dialect::JavaScript
+pub regexity_macros_impl::dialect::Dialect::Pcre
+pub regexity_macros_impl::dialect::Dialect::Python
+pub regexity_macros_impl::dialect::Dialect::Rust
+impl regexity_macros_impl::dialect::Dialect
+pub const fn regexity_macros_impl::dialect::Dialect::all() -> &'static [Self]
+pub fn regexity_macros_impl::dialect::Dialect::from_name(&str) -> core::option::Option<Self>
+pub const fn regexity_macros_impl::dialect::Dialect::name(self) -> &'static str
+pub const fn regexity_macros_impl::dialect::Dialect::profile(self) -> regexity_macros_impl::dialect::DialectProfile
+impl core::clone::Clone for regexity_macros_impl::dialect::Dialect
+pub fn regexity_macros_impl::dialect::Dialect::clone(&self) -> regexity_macros_impl::dialect::Dialect
+impl core::cmp::Eq for regexity_macros_impl::dialect::Dialect
+impl core::cmp::PartialEq for regexity_macros_impl::dialect::Dialect
+pub fn regexity_macros_impl::dialect::Dialect::eq(&self, &regexity_macros_impl::dialect::Dialect) -> bool
+impl core::default::Default for regexity_macros_impl::dialect::Dialect
+pub fn regexity_macros_impl::dialect::Dialect::default() -> regexity_macros_impl::dialect::Dialect
+impl core::fmt::Debug for regexity_macros_impl::dialect::Dialect
+pub fn regexity_macros_impl::dialect::Dialect::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for regexity_macros_impl::dialect::Dialect
+pub fn regexity_macros_impl::dialect::Dialect::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for regexity_macros_impl::dialect::Dialect
+impl core::marker::StructuralPartialEq for regexity_macros_impl::dialect::Dialect
+impl core::marker::Freeze for regexity_macros_impl::dialect::Dialect
+impl core::marker::Send for regexity_macros_impl::dialect::Dialect
+impl core::marker::Sync for regexity_macros_impl::dialect::Dialect
+impl core::marker::Unpin for regexity_macros_impl::dialect::Dialect
+impl core::marker::UnsafeUnpin for regexity_macros_impl::dialect::Dialect
+impl core::panic::unwind_safe::RefUnwindSafe for regexity_macros_impl::dialect::Dialect
+impl core::panic::unwind_safe::UnwindSafe for regexity_macros_impl::dialect::Dialect
+pub enum regexity_macros_impl::dialect::LineTerminators
+pub regexity_macros_impl::dialect::LineTerminators::Configured
+pub regexity_macros_impl::dialect::LineTerminators::Java
+pub regexity_macros_impl::dialect::LineTerminators::JavaScript
+impl regexity_macros_impl::dialect::LineTerminators
+pub const fn regexity_macros_impl::dialect::LineTerminators::chars(self) -> core::option::Option<&'static [char]>
+pub const fn regexity_macros_impl::dialect::LineTerminators::pairs_crlf(self) -> bool
+impl core::clone::Clone for regexity_macros_impl::dialect::LineTerminators
+pub fn regexity_macros_impl::dialect::LineTerminators::clone(&self) -> regexity_macros_impl::dialect::LineTerminators
+impl core::cmp::Eq for regexity_macros_impl::dialect::LineTerminators
+impl core::cmp::PartialEq for regexity_macros_impl::dialect::LineTerminators
+pub fn regexity_macros_impl::dialect::LineTerminators::eq(&self, &regexity_macros_impl::dialect::LineTerminators) -> bool
+impl core::fmt::Debug for regexity_macros_impl::dialect::LineTerminators
+pub fn regexity_macros_impl::dialect::LineTerminators::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for regexity_macros_impl::dialect::LineTerminators
+impl core::marker::StructuralPartialEq for regexity_macros_impl::dialect::LineTerminators
+impl core::marker::Freeze for regexity_macros_impl::dialect::LineTerminators
+impl core::marker::Send for regexity_macros_impl::dialect::LineTerminators
+impl core::marker::Sync for regexity_macros_impl::dialect::LineTerminators
+impl core::marker::Unpin for regexity_macros_impl::dialect::LineTerminators
+impl core::marker::UnsafeUnpin for regexity_macros_impl::dialect::LineTerminators
+impl core::panic::unwind_safe::RefUnwindSafe for regexity_macros_impl::dialect::LineTerminators
+impl core::panic::unwind_safe::UnwindSafe for regexity_macros_impl::dialect::LineTerminators
+pub enum regexity_macros_impl::dialect::LookbehindWidth
+pub regexity_macros_impl::dialect::LookbehindWidth::Bounded
+pub regexity_macros_impl::dialect::LookbehindWidth::Fixed
+pub regexity_macros_impl::dialect::LookbehindWidth::Unbounded
+impl core::clone::Clone for regexity_macros_impl::dialect::LookbehindWidth
+pub fn regexity_macros_impl::dialect::LookbehindWidth::clone(&self) -> regexity_macros_impl::dialect::LookbehindWidth
+impl core::cmp::Eq for regexity_macros_impl::dialect::LookbehindWidth
+impl core::cmp::Ord for regexity_macros_impl::dialect::LookbehindWidth
+pub fn regexity_macros_impl::dialect::LookbehindWidth::cmp(&self, &regexity_macros_impl::dialect::LookbehindWidth) -> core::cmp::Ordering
+impl core::cmp::PartialEq for regexity_macros_impl::dialect::LookbehindWidth
+pub fn regexity_macros_impl::dialect::LookbehindWidth::eq(&self, &regexity_macros_impl::dialect::LookbehindWidth) -> bool
+impl core::cmp::PartialOrd for regexity_macros_impl::dialect::LookbehindWidth
+pub fn regexity_macros_impl::dialect::LookbehindWidth::partial_cmp(&self, &regexity_macros_impl::dialect::LookbehindWidth) -> core::option::Option<core::cmp::Ordering>
+impl core::fmt::Debug for regexity_macros_impl::dialect::LookbehindWidth
+pub fn regexity_macros_impl::dialect::LookbehindWidth::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for regexity_macros_impl::dialect::LookbehindWidth
+impl core::marker::StructuralPartialEq for regexity_macros_impl::dialect::LookbehindWidth
+impl core::marker::Freeze for regexity_macros_impl::dialect::LookbehindWidth
+impl core::marker::Send for regexity_macros_impl::dialect::LookbehindWidth
+impl core::marker::Sync for regexity_macros_impl::dialect::LookbehindWidth
+impl core::marker::Unpin for regexity_macros_impl::dialect::LookbehindWidth
+impl core::marker::UnsafeUnpin for regexity_macros_impl::dialect::LookbehindWidth
+impl core::panic::unwind_safe::RefUnwindSafe for regexity_macros_impl::dialect::LookbehindWidth
+impl core::panic::unwind_safe::UnwindSafe for regexity_macros_impl::dialect::LookbehindWidth
+pub enum regexity_macros_impl::dialect::OpenGroupBackref
+pub regexity_macros_impl::dialect::OpenGroupBackref::Fail
+pub regexity_macros_impl::dialect::OpenGroupBackref::MatchEmpty
+pub regexity_macros_impl::dialect::OpenGroupBackref::Reject
+impl core::clone::Clone for regexity_macros_impl::dialect::OpenGroupBackref
+pub fn regexity_macros_impl::dialect::OpenGroupBackref::clone(&self) -> regexity_macros_impl::dialect::OpenGroupBackref
+impl core::cmp::Eq for regexity_macros_impl::dialect::OpenGroupBackref
+impl core::cmp::PartialEq for regexity_macros_impl::dialect::OpenGroupBackref
+pub fn regexity_macros_impl::dialect::OpenGroupBackref::eq(&self, &regexity_macros_impl::dialect::OpenGroupBackref) -> bool
+impl core::fmt::Debug for regexity_macros_impl::dialect::OpenGroupBackref
+pub fn regexity_macros_impl::dialect::OpenGroupBackref::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for regexity_macros_impl::dialect::OpenGroupBackref
+impl core::marker::StructuralPartialEq for regexity_macros_impl::dialect::OpenGroupBackref
+impl core::marker::Freeze for regexity_macros_impl::dialect::OpenGroupBackref
+impl core::marker::Send for regexity_macros_impl::dialect::OpenGroupBackref
+impl core::marker::Sync for regexity_macros_impl::dialect::OpenGroupBackref
+impl core::marker::Unpin for regexity_macros_impl::dialect::OpenGroupBackref
+impl core::marker::UnsafeUnpin for regexity_macros_impl::dialect::OpenGroupBackref
+impl core::panic::unwind_safe::RefUnwindSafe for regexity_macros_impl::dialect::OpenGroupBackref
+impl core::panic::unwind_safe::UnwindSafe for regexity_macros_impl::dialect::OpenGroupBackref
+pub enum regexity_macros_impl::dialect::UnsetBackref
+pub regexity_macros_impl::dialect::UnsetBackref::Fail
+pub regexity_macros_impl::dialect::UnsetBackref::MatchEmpty
+impl core::clone::Clone for regexity_macros_impl::dialect::UnsetBackref
+pub fn regexity_macros_impl::dialect::UnsetBackref::clone(&self) -> regexity_macros_impl::dialect::UnsetBackref
+impl core::cmp::Eq for regexity_macros_impl::dialect::UnsetBackref
+impl core::cmp::PartialEq for regexity_macros_impl::dialect::UnsetBackref
+pub fn regexity_macros_impl::dialect::UnsetBackref::eq(&self, &regexity_macros_impl::dialect::UnsetBackref) -> bool
+impl core::fmt::Debug for regexity_macros_impl::dialect::UnsetBackref
+pub fn regexity_macros_impl::dialect::UnsetBackref::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for regexity_macros_impl::dialect::UnsetBackref
+impl core::marker::StructuralPartialEq for regexity_macros_impl::dialect::UnsetBackref
+impl core::marker::Freeze for regexity_macros_impl::dialect::UnsetBackref
+impl core::marker::Send for regexity_macros_impl::dialect::UnsetBackref
+impl core::marker::Sync for regexity_macros_impl::dialect::UnsetBackref
+impl core::marker::Unpin for regexity_macros_impl::dialect::UnsetBackref
+impl core::marker::UnsafeUnpin for regexity_macros_impl::dialect::UnsetBackref
+impl core::panic::unwind_safe::RefUnwindSafe for regexity_macros_impl::dialect::UnsetBackref
+impl core::panic::unwind_safe::UnwindSafe for regexity_macros_impl::dialect::UnsetBackref
+pub enum regexity_macros_impl::dialect::WordCharacters
+pub regexity_macros_impl::dialect::WordCharacters::Ascii
+pub regexity_macros_impl::dialect::WordCharacters::DotNet
+pub regexity_macros_impl::dialect::WordCharacters::Python
+pub regexity_macros_impl::dialect::WordCharacters::Unicode
+impl core::clone::Clone for regexity_macros_impl::dialect::WordCharacters
+pub fn regexity_macros_impl::dialect::WordCharacters::clone(&self) -> regexity_macros_impl::dialect::WordCharacters
+impl core::cmp::Eq for regexity_macros_impl::dialect::WordCharacters
+impl core::cmp::PartialEq for regexity_macros_impl::dialect::WordCharacters
+pub fn regexity_macros_impl::dialect::WordCharacters::eq(&self, &regexity_macros_impl::dialect::WordCharacters) -> bool
+impl core::fmt::Debug for regexity_macros_impl::dialect::WordCharacters
+pub fn regexity_macros_impl::dialect::WordCharacters::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for regexity_macros_impl::dialect::WordCharacters
+impl core::marker::StructuralPartialEq for regexity_macros_impl::dialect::WordCharacters
+impl core::marker::Freeze for regexity_macros_impl::dialect::WordCharacters
+impl core::marker::Send for regexity_macros_impl::dialect::WordCharacters
+impl core::marker::Sync for regexity_macros_impl::dialect::WordCharacters
+impl core::marker::Unpin for regexity_macros_impl::dialect::WordCharacters
+impl core::marker::UnsafeUnpin for regexity_macros_impl::dialect::WordCharacters
+impl core::panic::unwind_safe::RefUnwindSafe for regexity_macros_impl::dialect::WordCharacters
+impl core::panic::unwind_safe::UnwindSafe for regexity_macros_impl::dialect::WordCharacters
+pub struct regexity_macros_impl::dialect::DialectProfile
+pub regexity_macros_impl::dialect::DialectProfile::atomic_groups: bool
+pub regexity_macros_impl::dialect::DialectProfile::backreferences: bool
+pub regexity_macros_impl::dialect::DialectProfile::capital_z: regexity_macros_impl::dialect::CapitalZAnchor
+pub regexity_macros_impl::dialect::DialectProfile::caret_at_end_of_input: bool
+pub regexity_macros_impl::dialect::DialectProfile::class_set_ops: regexity_macros_impl::dialect::ClassSetOps
+pub regexity_macros_impl::dialect::DialectProfile::combining_marks_extend_words: bool
+pub regexity_macros_impl::dialect::DialectProfile::conditionals: bool
+pub regexity_macros_impl::dialect::DialectProfile::dialect: regexity_macros_impl::dialect::Dialect
+pub regexity_macros_impl::dialect::DialectProfile::dollar_before_final_terminator: bool
+pub regexity_macros_impl::dialect::DialectProfile::explicit_capture_flag: bool
+pub regexity_macros_impl::dialect::DialectProfile::line_terminators: regexity_macros_impl::dialect::LineTerminators
+pub regexity_macros_impl::dialect::DialectProfile::literal_quoting: bool
+pub regexity_macros_impl::dialect::DialectProfile::lookahead: bool
+pub regexity_macros_impl::dialect::DialectProfile::lookbehind: bool
+pub regexity_macros_impl::dialect::DialectProfile::lookbehind_width: regexity_macros_impl::dialect::LookbehindWidth
+pub regexity_macros_impl::dialect::DialectProfile::open_group_backref: regexity_macros_impl::dialect::OpenGroupBackref
+pub regexity_macros_impl::dialect::DialectProfile::posix_classes: bool
+pub regexity_macros_impl::dialect::DialectProfile::possessive_quantifiers: bool
+pub regexity_macros_impl::dialect::DialectProfile::shared_duplicate_names: bool
+pub regexity_macros_impl::dialect::DialectProfile::supports_right_to_left: bool
+pub regexity_macros_impl::dialect::DialectProfile::text_anchors: bool
+pub regexity_macros_impl::dialect::DialectProfile::unset_backref: regexity_macros_impl::dialect::UnsetBackref
+pub regexity_macros_impl::dialect::DialectProfile::vertical_whitespace_class: bool
+pub regexity_macros_impl::dialect::DialectProfile::word_characters: regexity_macros_impl::dialect::WordCharacters
+impl regexity_macros_impl::dialect::DialectProfile
+pub const fn regexity_macros_impl::dialect::DialectProfile::is_linear_time(&self) -> bool
+impl core::clone::Clone for regexity_macros_impl::dialect::DialectProfile
+pub fn regexity_macros_impl::dialect::DialectProfile::clone(&self) -> regexity_macros_impl::dialect::DialectProfile
+impl core::cmp::Eq for regexity_macros_impl::dialect::DialectProfile
+impl core::cmp::PartialEq for regexity_macros_impl::dialect::DialectProfile
+pub fn regexity_macros_impl::dialect::DialectProfile::eq(&self, &regexity_macros_impl::dialect::DialectProfile) -> bool
+impl core::fmt::Debug for regexity_macros_impl::dialect::DialectProfile
+pub fn regexity_macros_impl::dialect::DialectProfile::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for regexity_macros_impl::dialect::DialectProfile
+impl core::marker::StructuralPartialEq for regexity_macros_impl::dialect::DialectProfile
+impl core::marker::Freeze for regexity_macros_impl::dialect::DialectProfile
+impl core::marker::Send for regexity_macros_impl::dialect::DialectProfile
+impl core::marker::Sync for regexity_macros_impl::dialect::DialectProfile
+impl core::marker::Unpin for regexity_macros_impl::dialect::DialectProfile
+impl core::marker::UnsafeUnpin for regexity_macros_impl::dialect::DialectProfile
+impl core::panic::unwind_safe::RefUnwindSafe for regexity_macros_impl::dialect::DialectProfile
+impl core::panic::unwind_safe::UnwindSafe for regexity_macros_impl::dialect::DialectProfile
+#[non_exhaustive] pub enum regexity_macros_impl::CompileErrorKind
+pub regexity_macros_impl::CompileErrorKind::Options
+pub regexity_macros_impl::CompileErrorKind::Parse
+impl core::clone::Clone for regexity_macros_impl::CompileErrorKind
+pub fn regexity_macros_impl::CompileErrorKind::clone(&self) -> regexity_macros_impl::CompileErrorKind
+impl core::cmp::Eq for regexity_macros_impl::CompileErrorKind
+impl core::cmp::PartialEq for regexity_macros_impl::CompileErrorKind
+pub fn regexity_macros_impl::CompileErrorKind::eq(&self, &regexity_macros_impl::CompileErrorKind) -> bool
+impl core::fmt::Debug for regexity_macros_impl::CompileErrorKind
+pub fn regexity_macros_impl::CompileErrorKind::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for regexity_macros_impl::CompileErrorKind
+pub fn regexity_macros_impl::CompileErrorKind::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for regexity_macros_impl::CompileErrorKind
+pub fn regexity_macros_impl::CompileErrorKind::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for regexity_macros_impl::CompileErrorKind
+impl core::marker::StructuralPartialEq for regexity_macros_impl::CompileErrorKind
+impl core::marker::Freeze for regexity_macros_impl::CompileErrorKind
+impl core::marker::Send for regexity_macros_impl::CompileErrorKind
+impl core::marker::Sync for regexity_macros_impl::CompileErrorKind
+impl core::marker::Unpin for regexity_macros_impl::CompileErrorKind
+impl core::marker::UnsafeUnpin for regexity_macros_impl::CompileErrorKind
+impl core::panic::unwind_safe::RefUnwindSafe for regexity_macros_impl::CompileErrorKind
+impl core::panic::unwind_safe::UnwindSafe for regexity_macros_impl::CompileErrorKind
+pub struct regexity_macros_impl::CompileError
+impl regexity_macros_impl::CompileError
+pub fn regexity_macros_impl::CompileError::kind(&self) -> regexity_macros_impl::CompileErrorKind
+pub fn regexity_macros_impl::CompileError::message(&self) -> &str
+pub fn regexity_macros_impl::CompileError::pos(&self) -> core::option::Option<usize>
+impl core::clone::Clone for regexity_macros_impl::CompileError
+pub fn regexity_macros_impl::CompileError::clone(&self) -> regexity_macros_impl::CompileError
+impl core::cmp::Eq for regexity_macros_impl::CompileError
+impl core::cmp::PartialEq for regexity_macros_impl::CompileError
+pub fn regexity_macros_impl::CompileError::eq(&self, &regexity_macros_impl::CompileError) -> bool
+impl core::error::Error for regexity_macros_impl::CompileError
+impl core::fmt::Debug for regexity_macros_impl::CompileError
+pub fn regexity_macros_impl::CompileError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for regexity_macros_impl::CompileError
+pub fn regexity_macros_impl::CompileError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for regexity_macros_impl::CompileError
+impl core::marker::Freeze for regexity_macros_impl::CompileError
+impl core::marker::Send for regexity_macros_impl::CompileError
+impl core::marker::Sync for regexity_macros_impl::CompileError
+impl core::marker::Unpin for regexity_macros_impl::CompileError
+impl core::marker::UnsafeUnpin for regexity_macros_impl::CompileError
+impl core::panic::unwind_safe::RefUnwindSafe for regexity_macros_impl::CompileError
+impl core::panic::unwind_safe::UnwindSafe for regexity_macros_impl::CompileError
+pub struct regexity_macros_impl::RegexBuilder
+impl regexity_macros_impl::RegexBuilder
+pub fn regexity_macros_impl::RegexBuilder::attributes(self, proc_macro2::TokenStream) -> Self
+pub fn regexity_macros_impl::RegexBuilder::build(&self) -> core::result::Result<proc_macro2::TokenStream, regexity_macros_impl::CompileError>
+pub fn regexity_macros_impl::RegexBuilder::bytes(self, bool) -> Self
+pub fn regexity_macros_impl::RegexBuilder::case_insensitive(self, bool) -> Self
+pub fn regexity_macros_impl::RegexBuilder::crlf(self, bool) -> Self
+pub fn regexity_macros_impl::RegexBuilder::dialect(self, regexity_macros_impl::dialect::Dialect) -> Self
+pub fn regexity_macros_impl::RegexBuilder::dot_matches_new_line(self, bool) -> Self
+pub fn regexity_macros_impl::RegexBuilder::ecma_script(self, bool) -> Self
+pub fn regexity_macros_impl::RegexBuilder::ignore_whitespace(self, bool) -> Self
+pub fn regexity_macros_impl::RegexBuilder::line_terminator(self, u8) -> Self
+pub fn regexity_macros_impl::RegexBuilder::multi_line(self, bool) -> Self
+pub fn regexity_macros_impl::RegexBuilder::new(impl core::convert::Into<alloc::string::String>, impl core::convert::Into<alloc::string::String>) -> Self
+pub fn regexity_macros_impl::RegexBuilder::octal(self, bool) -> Self
+pub fn regexity_macros_impl::RegexBuilder::push(self, bool) -> Self
+pub fn regexity_macros_impl::RegexBuilder::reduce(self, bool) -> Self
+pub fn regexity_macros_impl::RegexBuilder::right_to_left(self, bool) -> Self
+pub fn regexity_macros_impl::RegexBuilder::runtime_path(self, proc_macro2::TokenStream) -> Self
+pub fn regexity_macros_impl::RegexBuilder::swap_greed(self, bool) -> Self
+pub fn regexity_macros_impl::RegexBuilder::unicode(self, bool) -> Self
+pub fn regexity_macros_impl::RegexBuilder::visibility(self, proc_macro2::TokenStream) -> Self
+impl core::clone::Clone for regexity_macros_impl::RegexBuilder
+pub fn regexity_macros_impl::RegexBuilder::clone(&self) -> regexity_macros_impl::RegexBuilder
+impl core::fmt::Debug for regexity_macros_impl::RegexBuilder
+pub fn regexity_macros_impl::RegexBuilder::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Freeze for regexity_macros_impl::RegexBuilder
+impl !core::marker::Send for regexity_macros_impl::RegexBuilder
+impl !core::marker::Sync for regexity_macros_impl::RegexBuilder
+impl core::marker::Unpin for regexity_macros_impl::RegexBuilder
+impl core::marker::UnsafeUnpin for regexity_macros_impl::RegexBuilder
+impl core::panic::unwind_safe::RefUnwindSafe for regexity_macros_impl::RegexBuilder
+impl core::panic::unwind_safe::UnwindSafe for regexity_macros_impl::RegexBuilder
+pub struct regexity_macros_impl::RegexSetBuilder
+impl regexity_macros_impl::RegexSetBuilder
+pub fn regexity_macros_impl::RegexSetBuilder::attributes(self, proc_macro2::TokenStream) -> Self
+pub fn regexity_macros_impl::RegexSetBuilder::build(&self) -> core::result::Result<proc_macro2::TokenStream, regexity_macros_impl::CompileError>
+pub fn regexity_macros_impl::RegexSetBuilder::bytes(self, bool) -> Self
+pub fn regexity_macros_impl::RegexSetBuilder::case_insensitive(self, bool) -> Self
+pub fn regexity_macros_impl::RegexSetBuilder::crlf(self, bool) -> Self
+pub fn regexity_macros_impl::RegexSetBuilder::dialect(self, regexity_macros_impl::dialect::Dialect) -> Self
+pub fn regexity_macros_impl::RegexSetBuilder::dot_matches_new_line(self, bool) -> Self
+pub fn regexity_macros_impl::RegexSetBuilder::ecma_script(self, bool) -> Self
+pub fn regexity_macros_impl::RegexSetBuilder::ignore_whitespace(self, bool) -> Self
+pub fn regexity_macros_impl::RegexSetBuilder::line_terminator(self, u8) -> Self
+pub fn regexity_macros_impl::RegexSetBuilder::multi_line(self, bool) -> Self
+pub fn regexity_macros_impl::RegexSetBuilder::new(impl core::convert::Into<alloc::string::String>, impl core::iter::traits::collect::IntoIterator<Item = impl core::convert::Into<alloc::string::String>>) -> Self
+pub fn regexity_macros_impl::RegexSetBuilder::octal(self, bool) -> Self
+pub fn regexity_macros_impl::RegexSetBuilder::right_to_left(self, bool) -> Self
+pub fn regexity_macros_impl::RegexSetBuilder::runtime_path(self, proc_macro2::TokenStream) -> Self
+pub fn regexity_macros_impl::RegexSetBuilder::swap_greed(self, bool) -> Self
+pub fn regexity_macros_impl::RegexSetBuilder::unicode(self, bool) -> Self
+pub fn regexity_macros_impl::RegexSetBuilder::visibility(self, proc_macro2::TokenStream) -> Self
+impl core::clone::Clone for regexity_macros_impl::RegexSetBuilder
+pub fn regexity_macros_impl::RegexSetBuilder::clone(&self) -> regexity_macros_impl::RegexSetBuilder
+impl core::fmt::Debug for regexity_macros_impl::RegexSetBuilder
+pub fn regexity_macros_impl::RegexSetBuilder::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Freeze for regexity_macros_impl::RegexSetBuilder
+impl !core::marker::Send for regexity_macros_impl::RegexSetBuilder
+impl !core::marker::Sync for regexity_macros_impl::RegexSetBuilder
+impl core::marker::Unpin for regexity_macros_impl::RegexSetBuilder
+impl core::marker::UnsafeUnpin for regexity_macros_impl::RegexSetBuilder
+impl core::panic::unwind_safe::RefUnwindSafe for regexity_macros_impl::RegexSetBuilder
+impl core::panic::unwind_safe::UnwindSafe for regexity_macros_impl::RegexSetBuilder

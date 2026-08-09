@@ -1,0 +1,15 @@
+# .text bytes per icount case, less an empty harness's.
+# Regenerate with benches/icount_baseline.sh --text --cases benches/gate_tier.txt --write.
+# host: x86_64 rustc 1.98.0-nightly (6368fd52c 2026-05-29)
+prefilter/substring-hit	10352
+prefilter/teddy-miss	211440
+class/range-ascii	10784
+class/scattered-25	12656
+run/min-8	11024
+loop/general	6464
+loop/auto-atomic-hit	11024
+unicode/word	6592
+backtrack/lookahead	11152
+surface/captures	16496
+io/replace-all	24176
+set/literal-poor-miss	16416

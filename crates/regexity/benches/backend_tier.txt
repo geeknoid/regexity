@@ -1,0 +1,56 @@
+# The cases a SIMD backend actually changes, measured once per arm by
+# `icount_baseline.sh --backend <name>`.
+#
+# Deliberately not `gate_tier.txt`. That file selects one case per family so a
+# pull request can be gated cheaply; this one selects every case whose work is
+# done inside `helpers::simd`, because a per-backend comparison over cases that
+# never enter a scanner reports three identical columns and hides the ones that
+# differ. Everything here goes through `RangeScanner`, `CiSubstring` or
+# `CiTeddy`.
+#
+# `prefilter/teddy-hit` and `prefilter/teddy-miss` are the exception that earns
+# its place: they are case-*sensitive*, so they run the `memchr` crate's Teddy
+# rather than ours and are expected to be identical on all three arms. Keeping
+# them in makes that a checked expectation rather than an assumption, and gives
+# the comparison a control column.
+
+# `CiSubstring`: the case-folded literal scan, whose SSE2 arm chains from the
+# AVX2 tail and is therefore the tail measurement for short haystacks.
+prefilter/ci-substring-hit
+prefilter/ci-substring-miss
+prefilter/ci-substring-uuid
+prefilter/ci-substring-logs
+
+# `CiTeddy`, plus the case-sensitive control.
+prefilter/ci-teddy-hit
+prefilter/ci-teddy-miss
+prefilter/teddy-hit
+prefilter/teddy-miss
+
+# `RangeScanner`, the compare-chain arm: few enough ranges that the nibble
+# tables are not built.
+class/stop-1
+class/stop-2
+class/stop-3
+class/stop-4
+class/sparse
+class/range-ascii-short
+
+# `RangeScanner`, the nibble-table arm, across the range counts the
+# `NIBBLE_MIN_RANGES` and SSE2 fallback thresholds sit between.
+class/range-ascii
+class/dense
+class/many-ranges
+class/scattered
+class/scattered-15
+class/scattered-25
+class/scattered-32
+
+# Classes with members above `0x7F`, which cannot use the tables at all and so
+# exercise the high-range path on every arm.
+class/range-high
+class/mixed-ascii-nonascii
+class/mixed-scattered-33
+class/nonascii-8
+class/nonascii-16
+class/nonascii-32
