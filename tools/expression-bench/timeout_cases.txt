@@ -1,0 +1,8 @@
+# JSON Lines. One record per persistent Regexity runtime timeout at the
+# 10000ms budget this file was regenerated from. Regenerate with
+# `tools/expression-bench/refresh_timeout_cases.py` (see its module doc for
+# the complete rerun of all 1345 two-second suspects that must
+# exist first); do not hand-edit. `strategy`, `count_backend`, `regime`,
+# and `implementation` retain the independent timeout-cause cluster.
+# Consumed by B7's corpus gate, P16 and T2 as the one authoritative set -- see
+# `crates/regexity/docs/TODO.md`.

@@ -1,0 +1,44 @@
+[package]
+name = "regexity_bench_corpus"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Internal checked-in corpus fixtures and generated matchers for Regexity's unified performance benchmark."
+publish = false
+build = "build.rs"
+
+# The runtime registry and shared model-execution harness used by both engines.
+#
+# `pcre2` (BurntSushi, actively maintained) is the PCRE2 comparison arm: it
+# vendors the PCRE2 C source and, built with `PCRE2_SYS_STATIC=1` (set for the
+# whole workspace in `.cargo/config.toml`), compiles it statically with JIT
+# enabled, so no system PCRE2 package is required at all.
+#
+# RE2 has no comparable maintained lightweight Rust binding on crates.io (see
+# `PROVENANCE.md`): the only one, `re2`/`re2-sys`, pulls in a Spack-based build
+# toolchain wildly disproportionate to a benchmark dev-dependency and does not
+# build in this environment. `re2_shim/` is a small hand-rolled C++ FFI shim
+# against the system RE2 + Abseil C++ libraries instead, compiled and linked by
+# `build.rs`; see that file and `re2_shim/re2_shim.h` for the rationale and the
+# exact system packages it requires (`libre2-dev`, `libabsl-dev` or
+# equivalent). Its absence at build time is handled gracefully: every RE2 arm
+# is reported `Unsupported` with the missing-library reason rather than
+# failing the build.
+[dependencies]
+regexity = { workspace = true, features = ["std", "unicode-properties"] }
+regex = { workspace = true, features = ["perf", "perf-dfa-full"] }
+bstr = { version = "1", default-features = false, features = ["std"] }
+pcre2 = "0.2"
+
+# The build side: `RegexBuilder` generates one matcher per corpus case from the
+# checked-in fixtures, `regex-lite` performs literal escaping for the one case
+# (`12-dictionary/single`) that needs it, and `cc` compiles the RE2 FFI shim
+# (`re2_shim/`) when the system RE2 + Abseil headers are available.
+[build-dependencies]
+regexity = { workspace = true, features = ["std", "codegen", "unicode-properties"] }
+regex-lite = "0.1"
+cc = "1"
+
+[lints]
+workspace = true

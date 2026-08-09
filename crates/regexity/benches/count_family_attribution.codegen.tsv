@@ -1,0 +1,13 @@
+family	variant	decision	macro_instructions	source_bytes	binary_text_data_bytes	binary_file_bytes	emitted_functions	generated_units	descriptor_bytes	dispatch_functions	dispatch_units	dispatch_descriptors	dispatch_source	dispatch_binary	dispatch_macro	branch_cost	predicted_savings	amortization_calls
+node-modules	selected	Accepted	884534	4789	700744	901440	1	0	0	3	0	80	1440	3920	187000	32	6756	38
+node-modules	common-prefix	Accepted	768562	3854	362999	481760	1	0	80	0	0	0	0	0	0	0	0	0
+node-modules	literal-set	Accepted	698015	3356	696824	895672	1	0	0	0	0	0	0	0	0	0	0	0
+web-assets	selected	NotAmortized	699926	3281	696824	895672	1	0	0	3	0	68	1428	3920	187000	32	4766	38
+web-assets	common-prefix	NotAmortized	770612	3773	362983	481728	1	0	68	0	0	0	0	0	0	0	0	0
+web-assets	literal-set	NotAmortized	700049	3281	696824	895672	1	0	0	0	0	0	0	0	0	0	0	0
+packages	selected	Accepted	869024	4697	700712	901408	1	0	0	3	0	60	1420	3920	187000	32	5163	38
+packages	common-prefix	Accepted	753141	3773	362983	481728	1	0	60	0	0	0	0	0	0	0	0	0
+packages	literal-set	Accepted	682712	3285	696824	895672	1	0	0	0	0	0	0	0	0	0	0	0
+vendor	selected	Accepted	859224	4645	700712	901408	1	0	0	3	0	56	1416	3920	187000	32	5170	38
+vendor	common-prefix	Accepted	743820	3727	362983	481728	1	0	56	0	0	0	0	0	0	0	0	0
+vendor	literal-set	Accepted	673447	3245	696792	895640	1	0	0	0	0	0	0	0	0	0	0	0

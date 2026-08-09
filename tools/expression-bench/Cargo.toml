@@ -1,0 +1,164 @@
+[package]
+name = "regexity-expression-bench"
+version = "0.0.0"
+edition = "2024"
+publish = false
+build = "build.rs"
+default-run = "expression-runner"
+
+[workspace]
+
+[[bin]]
+name = "expression-runner"
+path = "src/main.rs"
+
+[[bin]]
+name = "primary-attribution"
+path = "../../crates/regexity/benches/p12_family_attribution.rs"
+
+[[bin]]
+name = "pike-attribution"
+path = "../../crates/regexity/benches/pike_attribution.rs"
+
+[[bin]]
+name = "pike-count-attribution"
+path = "../../crates/regexity/benches/pike_count_attribution.rs"
+
+[[bin]]
+name = "bounded-cps-attribution"
+path = "../../crates/regexity/benches/bounded_cps_attribution.rs"
+
+[[bin]]
+name = "inventory-families"
+path = "src/inventory_families.rs"
+
+[[bin]]
+name = "inventory-ast-families"
+path = "src/inventory_ast_families.rs"
+
+[[test]]
+name = "primary-inputs"
+path = "../../crates/regexity/tests/p12_family_inputs.rs"
+
+[[test]]
+name = "pike-inputs"
+path = "../../crates/regexity/tests/pike_attribution_inputs.rs"
+
+[[test]]
+name = "pike-start-scan"
+path = "../../crates/regexity/tests/direct_pike_start_scan.rs"
+
+[[test]]
+name = "pike-count-inputs"
+path = "../../crates/regexity/tests/pike_count_attribution_inputs.rs"
+
+[[test]]
+name = "bounded-cps-scan"
+path = "../../crates/regexity/tests/bounded_cps_scan.rs"
+
+[[test]]
+name = "fixed-opener-fields"
+path = "../../crates/regexity/tests/fixed_opener_field_count.rs"
+
+[[test]]
+name = "count-dfa-support"
+path = "../../crates/regexity/tests/count_dfa_support_ownership.rs"
+
+[[test]]
+name = "end-count-terminal"
+path = "../../crates/regexity/tests/end_anchored_count_terminal_guard.rs"
+
+[[test]]
+name = "end-count-reverse"
+path = "../../crates/regexity/tests/end_anchored_reverse_count.rs"
+
+[[test]]
+name = "lazy-on-demand"
+path = "../../crates/regexity/tests/lazy_dfa_on_demand.rs"
+
+[[test]]
+name = "nullable-greedy-suffix"
+path = "../../crates/regexity/tests/nullable_greedy_suffix_count.rs"
+
+[[test]]
+name = "unit-fallback-greedy-suffix"
+path = "../../crates/regexity/tests/unit_fallback_greedy_suffix_count.rs"
+
+[[test]]
+name = "unicode-nullable-greedy-suffix"
+path = "../../crates/regexity/tests/unicode_nullable_greedy_suffix_count.rs"
+
+[[test]]
+name = "unicode-unit-fallback-greedy-suffix"
+path = "../../crates/regexity/tests/unicode_unit_fallback_greedy_suffix_count.rs"
+
+[[test]]
+name = "word-nullable-greedy-suffix"
+path = "../../crates/regexity/tests/word_nullable_greedy_suffix_count.rs"
+
+[[test]]
+name = "unicode-word-nullable-greedy-suffix"
+path = "../../crates/regexity/tests/unicode_word_nullable_greedy_suffix_count.rs"
+
+[[test]]
+name = "nonboundary-nullable-greedy-suffix"
+path = "../../crates/regexity/tests/nonboundary_nullable_greedy_suffix_count.rs"
+
+[[test]]
+name = "guarded-unit-greedy-suffix"
+path = "../../crates/regexity/tests/guarded_unit_greedy_suffix_count.rs"
+
+[[test]]
+name = "class-unit-greedy-suffix"
+path = "../../crates/regexity/tests/class_unit_greedy_suffix_count.rs"
+
+[[test]]
+name = "class-nullable-greedy-suffix"
+path = "../../crates/regexity/tests/class_nullable_greedy_suffix_count.rs"
+
+[[test]]
+name = "positive-minimum-class-nullable-suffix"
+path = "../../crates/regexity/tests/positive_minimum_class_nullable_suffix_count.rs"
+
+[[test]]
+name = "positive-minimum-class-unit-suffix"
+path = "../../crates/regexity/tests/positive_minimum_class_unit_suffix_count.rs"
+
+[[test]]
+name = "banded-span-count-capture-erasure"
+path = "../../crates/regexity/tests/banded_span_count_capture_erasure.rs"
+
+[[test]]
+name = "literal-set-priority-overlap"
+path = "../../crates/regexity/tests/literal_set_priority_overlap.rs"
+
+[[test]]
+name = "greedy-class-segment"
+path = "../../crates/regexity/tests/greedy_class_segment_count.rs"
+
+[dependencies]
+regex = "=1.13.1"
+regex-syntax = "=0.8.11"
+regexity = { path = "../../crates/regexity", features = ["unicode-properties"] }
+regexity_macros_impl = { path = "../../crates/regexity_macros_impl" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[build-dependencies]
+regex = "=1.13.1"
+regexity = { path = "../../crates/regexity", features = ["codegen", "unicode-properties"] }
+regexity_macros_impl = { path = "../../crates/regexity_macros_impl" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+codegen-units = 1
+debug = true
+opt-level = 3
+
+[profile.primary-calibration]
+inherits = "release"
+lto = "fat"
+
+[profile.primary-calibration.build-override]
+opt-level = 2

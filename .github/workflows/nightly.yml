@@ -1,0 +1,395 @@
+# Tier B: the deep runs. Too slow to gate a push, and valuable precisely because
+# they are not deterministic in the way Tier A is -- the sweep draws a new
+# pattern pool each day, so it finds things a fixed suite cannot.
+#
+# Nothing here blocks a merge. It opens no issues either; a failure is a
+# notification, and the run log carries everything needed to reproduce it
+# (`sweep.sh` prints the two `REGEXITY_FUZZ_*` values with every finding).
+name: Nightly
+
+on:
+  schedule:
+    # 03:17 UTC. Off the hour because the whole world schedules on the hour and
+    # the runner queue shows it.
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+    inputs:
+      seed:
+        description: 'Pattern pool seed (default: today, UTC)'
+        required: false
+        type: string
+      patterns:
+        description: 'Pool size'
+        required: false
+        default: '500'
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  sweep:
+    name: Differential sweep
+    runs-on: ubuntu-latest
+    # The sweep is a deep run by design; it is not competing with a developer
+    # waiting on a merge.
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: nightly
+
+      # The sweep's whole purpose is the two out-of-process oracles; without
+      # them it degrades to the same coverage Tier A already has.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Sweep
+        env:
+          REGEXITY_FUZZ_PATTERNS: ${{ inputs.patterns || '500' }}
+          # A hosted runner is slower and noisier than the machine the 5 s
+          # default was chosen on; see the note in `ci.yml`.
+          REGEXITY_FUZZ_CASE_TIMEOUT_MS: '30000'
+          # This job exists to run the differential sweep; an oracle that is
+          # missing here makes it silently a no-op for that dialect.
+          REGEXITY_REQUIRE_ORACLES: '1'
+        run: ./crates/regexity_fuzz_tests/sweep.sh ${{ inputs.seed }}
+
+  # B7: the full 16,728-expression corpus, sharded across four workers so a
+  # ten-second per-case budget over the whole thing stays inside this job's
+  # own budget. Each shard compiles and single-regime-answer-checks its own
+  # window of `expressions.json` independently -- `run.py` is a sequential
+  # driver with no internal worker pool, so the sharding is at the matrix
+  # level, not inside the tool.
+  expressions-shard:
+    name: Expressions corpus (shard ${{ matrix.shard }}/${{ strategy.job-total }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: nightly-expressions-shard-${{ matrix.shard }}
+      - name: Compute this shard's window
+        id: window
+        run: |
+          python3 -c "
+          import json
+          total = len(json.load(open('expressions.json')))
+          shards = ${{ strategy.job-total }}
+          shard = ${{ matrix.shard }}
+          start = (total * shard) // shards
+          end = (total * (shard + 1)) // shards
+          print(f'start={start}')
+          print(f'limit={end - start}')
+          " >>"$GITHUB_OUTPUT"
+      - name: Run this shard at the ten-second B7 budget
+        run: |
+          tools/expression-bench/run.py --start ${{ steps.window.outputs.start }} \
+            --limit ${{ steps.window.outputs.limit }} \
+            --case-timeout-ms 10000
+      - name: Upload this shard's results
+        uses: actions/upload-artifact@v4
+        with:
+          name: expressions-shard-${{ matrix.shard }}
+          path: |
+            tools/expression-bench/results/runtime.ndjson
+            tools/expression-bench/results/compile.ndjson
+            tools/expression-bench/results/summary.json
+          if-no-files-found: error
+
+  # The blocking half of B7: a newly discovered timeout -- one the corpus
+  # produces that is not among the 71 witnesses already checked into
+  # `timeout_cases.txt` -- fails this job, which is what "automatically
+  # enters the reduction queue" means operationally. A known witness *not*
+  # timing out is reported but does not fail anything; see
+  # `corpus_gate.py`'s own module doc for why the two are not symmetric.
+  expressions-corpus-gate:
+    name: Expressions corpus gate (new timeouts)
+    needs: expressions-shard
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: expressions-shard-*
+          path: shards
+      - name: Check every shard's timeouts against the known set
+        run: |
+          shopt -s globstar
+          tools/expression-bench/corpus_gate.py shards/**/runtime.ndjson
+
+  benches:
+    name: End-to-end benchmark coverage
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: nightly-benches
+      - name: Sherlock
+        run: cargo bench --bench sherlock -- --criterion -- --test
+      - name: Unified performance suite
+        run: cargo bench --bench performance -- --criterion -- --test
+      - name: Install valgrind
+        run: sudo apt-get update && sudo apt-get install -y valgrind
+      - name: Install Gungraun runner
+        run: cargo install --locked --version 0.19.4 gungraun-runner
+      - name: Sherlock instruction counts
+        run: cargo bench --bench sherlock -- --gungraun -- --save-summary
+      - name: Unified performance instruction counts
+        run: cargo bench --bench performance -- --gungraun -- --save-summary
+      # Unlike every other benchmark in this repository, this one is *gated*
+      # against its checked-in file rather than merely run. Peak heap bytes are
+      # a property of the code -- `points x ceil((len + 1) / 64)` words for a
+      # memo table, two slots per capture group -- and not of the host, the
+      # backend or the compiler's inlining decisions, so a runner reproduces a
+      # developer machine's numbers exactly and an exact comparison is
+      # meaningful. That is also why it is here rather than in `ci.yml`: it is
+      # cheap and deterministic, but a change to search memory is a design
+      # decision to be made deliberately, not a PR-blocking accident.
+      - name: Peak search memory against its recorded numbers
+        run: cargo bench --bench memory -- --check
+
+  planner-calibration:
+    name: Planner and batch calibration
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: nightly-planner-calibration
+      - name: Install measurement tools
+        run: sudo apt-get update && sudo apt-get install -y valgrind binutils time
+      - name: Install Gungraun runner
+        run: cargo install --locked --version 0.19.4 gungraun-runner
+      # T1/T2: `cargo test -p regexity_fuzz_tests` already runs these on every PR
+      # (`ci.yml`'s "Fuzz targets" step), since they are ordinary test
+      # binaries under `tests/`. Repeated here, verbosely and on their own,
+      # because T1's forcing pool and T2's geometric growth sweep are exactly
+      # the two instruments this job's calibration data depends on being
+      # trustworthy -- a forced backend that silently regressed to running
+      # the wrong code, or a fallback family whose growth quietly stopped
+      # being linear, would make every number `regime_matrix.sh` and
+      # `calibrate_plans.py` report meaningless without failing on its own.
+      - name: T1 forcing pool against the regex oracle
+        run: cargo test -p regexity_fuzz_tests --test backend_forcing -- --nocapture
+      - name: T2 geometric growth per backend family
+        run: cargo test -p regexity_fuzz_tests --test complexity_bound -- --nocapture
+      - name: Measure the planner training and holdout partitions
+        run: |
+          ./crates/regexity/benches/regime_matrix.sh "$RUNNER_TEMP/regime.tsv"
+          tools/expression-bench/calibrate_plans.py \
+            "$RUNNER_TEMP/regime.tsv" "$RUNNER_TEMP/regime.plans.tsv" \
+            --backends "$RUNNER_TEMP/regime.backends.tsv" \
+            --output "$RUNNER_TEMP/calibration.json"
+      - name: B7 deterministic promoted tier (blocking)
+        run: ./crates/regexity/benches/regime_matrix.sh --gate
+      - name: B10 operation-specific promoted tier (blocking)
+        run: ./crates/regexity/benches/reduced_operation_regressions.sh --gate
+      - name: B10 rotating corpus operation matrix
+        env:
+          REGEXITY_CORPUS_ROTATION: ${{ github.run_number }}
+        run: |
+          tools/expression-bench/rotating_operation_matrix.sh \
+            "$RUNNER_TEMP/operation-matrix"
+      - name: B8 forced-backend lower envelope
+        env:
+          REGEXITY_CORPUS_ROTATION: ${{ github.run_number }}
+        run: |
+          tools/expression-bench/backend_envelope.sh --gate \
+            "$RUNNER_TEMP/backend-envelope"
+      - name: B9 backend attribution (generated vs table-driven vs regex)
+        run: |
+          ./crates/regexity/benches/backend_attribution.sh \
+            "$RUNNER_TEMP/attribution.tsv"
+      - name: Gate representative batch economics
+        run: |
+          ./crates/regexity/benches/batch_economics.sh \
+            --gate "$RUNNER_TEMP/batch-economics"
+      - name: Upload calibration reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: planner-calibration
+          path: |
+            ${{ runner.temp }}/regime.tsv
+            ${{ runner.temp }}/regime.plans.tsv
+            ${{ runner.temp }}/regime.backends.tsv
+            ${{ runner.temp }}/calibration.json
+            ${{ runner.temp }}/attribution.tsv
+            ${{ runner.temp }}/operation-matrix/compile.ndjson
+            ${{ runner.temp }}/operation-matrix/matrix.tsv
+            ${{ runner.temp }}/operation-matrix/metadata.json
+            ${{ runner.temp }}/backend-envelope/compile.ndjson
+            ${{ runner.temp }}/backend-envelope/envelope.tsv
+            ${{ runner.temp }}/backend-envelope/forced.tsv
+            ${{ runner.temp }}/backend-envelope/inventory.tsv
+            ${{ runner.temp }}/backend-envelope/metadata.json
+            ${{ runner.temp }}/backend-envelope/summary.json
+            ${{ runner.temp }}/batch-economics/build.tsv
+            ${{ runner.temp }}/batch-economics/runtime.tsv
+          if-no-files-found: error
+
+  # The SIMD arms this project's own machines never select. Every gated number
+  # in the repository comes from whichever backend the measuring host detects --
+  # AVX2 on every runner and developer machine here -- so SSE2, the scalar
+  # fallback and NEON are executed only by the correctness tests, which assert
+  # agreement and measure nothing. Two tuning constants turned out to want
+  # different values per arm once this could be run at all.
+  #
+  # Report-only: the blocking merge-base comparison uses the runner's native
+  # backend, while this job makes the other x86 implementations visible.
+  backends:
+    name: Non-selected SIMD backends
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: nightly-backends
+      - name: Install valgrind
+        run: sudo apt-get update && sudo apt-get install -y valgrind
+      - name: Install Gungraun runner
+        run: cargo install --locked --version 0.19.4 gungraun-runner
+      - name: Measure non-native x86 arms
+        run: |
+          set -euo pipefail
+          for arm in sse2 scalar; do
+            CARGO_TARGET_DIR="target/gungraun-$arm" \
+            RUSTFLAGS="-C target-cpu=x86-64-v3 --cfg regexity_backend --cfg regexity_backend=\\\"$arm\\\"" \
+              cargo bench --bench features -- --gungraun -- --save-summary
+          done
+
+  # NEON must be measured on aarch64; an x86 baseline would be meaningless.
+  neon:
+    name: NEON instruction counts
+    runs-on: ubuntu-24.04-arm
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: nightly-neon
+      - name: Install valgrind
+        run: sudo apt-get update && sudo apt-get install -y valgrind
+      - name: Install Gungraun runner
+        run: cargo install --locked --version 0.19.4 gungraun-runner
+      - name: Measure the NEON arm
+        run: >-
+          CARGO_TARGET_DIR=target/gungraun-neon
+          RUSTFLAGS='--cfg regexity_backend --cfg regexity_backend="neon"'
+          cargo bench --bench features -- --gungraun -- --save-summary
+
+  # Deliberately manual for now. `cargo mutants` is configured
+  # (`.cargo/mutants.toml`) and worth running, but no full run has yet been
+  # confirmed clean, and scheduling a run that is expected to report survivors
+  # trains everyone to ignore the result. Move this to the `schedule` above once
+  # one full run has been triaged to zero unexplained survivors.
+  mutants:
+    name: Mutation testing
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: mutants
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-mutants
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+      # Before spending six hours on the run, check that every exclusion still
+      # matches something. A stale one either hides nothing (dead weight carrying a
+      # justification for code that no longer exists) or, if it was line-scoped,
+      # stops hiding a mutant that is still unkillable -- reporting it as a false
+      # survivor in the very run this job exists to make trustworthy.
+      - name: Validate the equivalent-mutant exclusions
+        run: ./.cargo/validate-exclusions.sh
+      - name: Mutants
+        run: cargo mutants --no-shuffle -j 2
+      - name: Upload the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mutants-out
+          path: mutants.out/
+
+  # Report-only, permanently. This project judges its tests by mutation, not by
+  # a percentage, and a coverage threshold is the easiest gate in existence to
+  # satisfy without writing a single assertion. What coverage does answer
+  # soundly is "does *any* test reach this line", which is worth asking
+  # occasionally and is worth nobody's merge being blocked on. The one run this
+  # job automates is triaged in `crates/regexity/docs/COVERAGE.md`; when the
+  # list printed here stops matching that file, triage the difference.
+  coverage:
+    name: Coverage (report only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: llvm-tools-preview
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: coverage
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-llvm-cov
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+      - name: Lines no test reaches
+        run: ./crates/regexity/docs/coverage.sh

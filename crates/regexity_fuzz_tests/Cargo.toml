@@ -1,0 +1,53 @@
+[package]
+name = "regexity_fuzz_tests"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Differential fuzzing of regexity against the regex and fancy-regex crates."
+publish = false
+
+[lib]
+path = "src/lib.rs"
+# Nothing here is published or documented; the value is entirely in the tests.
+doctest = false
+
+[dependencies]
+regexity = { workspace = true, features = ["std", "macros", "unicode-properties"] }
+# Oracles. `regex` covers the shared feature surface; `fancy-regex` is a
+# backtracking engine with leftmost-first semantics, so it can oracle the
+# constructs `regex` cannot express (lookaround, backreferences, atomic groups).
+# It is a normal dependency, not a dev-dependency, because the differential
+# drivers live in the library and are called from `tests/`.
+regex = { workspace = true }
+fancy-regex = "0.19"
+# The Node/Python oracles talk to a subprocess; JSON is the only interchange
+# format both interpreters parse and emit from their standard library.
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[dev-dependencies]
+bolero = "0.13"
+# The compiler itself, for the direction property in `tests/mirror.rs`: the
+# reduction passes and the AST are private to that crate, so the property lives
+# there and is driven from here, where the pattern pool is.
+regexity_macros_impl = { workspace = true }
+
+[build-dependencies]
+regexity = { workspace = true, features = ["std", "macros", "unicode-properties", "codegen"] }
+# T1: `RegexBuilder::force_backend` and the `CodegenFacts` it reports back are
+# not part of `regexity`'s public `codegen` re-export (only the builder types
+# themselves are), so pinning and inspecting the backend the forcing pool
+# actually selected needs the compiler crate directly, the same as the
+# `dev-dependencies` entry below needs it for `tests/mirror.rs`.
+regexity_macros_impl = { workspace = true }
+prettyplease = { workspace = true }
+proc-macro2 = { workspace = true }
+quote = { workspace = true }
+# `full` is enabled here rather than workspace-wide: this crate parses whole
+# generated files with `syn::File`, and it is unpublished, so the cost stays out
+# of every downstream user's build tree.
+syn = { workspace = true, features = ["full"] }
+
+[lints]
+workspace = true

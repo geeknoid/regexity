@@ -1,0 +1,134 @@
+pattern	backend	outcome	score	complexity
+literal-1	Literal	eligible	1001000000000	LinearBytes
+literal-1	Dfa	declined	0	Unspecified
+literal-1	Nfa	declined	0	Unspecified
+literal-1	OnePass	declined	0	Unspecified
+literal-1	Reverse	declined	0	Unspecified
+literal-1	LazyDfa	declined	0	Unspecified
+literal-2	Literal	eligible	1001000000000	LinearBytes
+literal-2	Dfa	declined	0	Unspecified
+literal-2	Nfa	declined	0	Unspecified
+literal-2	OnePass	declined	0	Unspecified
+literal-2	Reverse	declined	0	Unspecified
+literal-2	LazyDfa	declined	0	Unspecified
+literal-3	Literal	eligible	1001000000000	LinearBytes
+literal-3	Dfa	declined	0	Unspecified
+literal-3	Nfa	declined	0	Unspecified
+literal-3	OnePass	declined	0	Unspecified
+literal-3	Reverse	declined	0	Unspecified
+literal-3	LazyDfa	declined	0	Unspecified
+literal-8	Literal	eligible	1001000000000	LinearBytes
+literal-8	Dfa	declined	0	Unspecified
+literal-8	Nfa	declined	0	Unspecified
+literal-8	OnePass	declined	0	Unspecified
+literal-8	Reverse	declined	0	Unspecified
+literal-8	LazyDfa	declined	0	Unspecified
+set-2	Literal	eligible	1002000000000	LinearBytes
+set-2	Dfa	declined	0	Unspecified
+set-2	Nfa	declined	0	Unspecified
+set-2	OnePass	declined	0	Unspecified
+set-2	Reverse	declined	0	Unspecified
+set-2	LazyDfa	declined	0	Unspecified
+set-3	Literal	eligible	1003000000000	LinearBytes
+set-3	Dfa	declined	0	Unspecified
+set-3	Nfa	declined	0	Unspecified
+set-3	OnePass	declined	0	Unspecified
+set-3	Reverse	declined	0	Unspecified
+set-3	LazyDfa	declined	0	Unspecified
+set-4	Literal	eligible	1004000000000	LinearBytes
+set-4	Dfa	declined	0	Unspecified
+set-4	Nfa	declined	0	Unspecified
+set-4	OnePass	declined	0	Unspecified
+set-4	Reverse	declined	0	Unspecified
+set-4	LazyDfa	declined	0	Unspecified
+set-8	Literal	eligible	1008000000000	LinearBytes
+set-8	Dfa	declined	0	Unspecified
+set-8	Nfa	declined	0	Unspecified
+set-8	OnePass	declined	0	Unspecified
+set-8	Reverse	declined	0	Unspecified
+set-8	LazyDfa	declined	0	Unspecified
+set-9	Literal	eligible	1009000000000	LinearBytes
+set-9	Dfa	declined	0	Unspecified
+set-9	Nfa	declined	0	Unspecified
+set-9	OnePass	declined	0	Unspecified
+set-9	Reverse	declined	0	Unspecified
+set-9	LazyDfa	declined	0	Unspecified
+set-16	Literal	eligible	1016000000000	LinearBytes
+set-16	Dfa	declined	0	Unspecified
+set-16	Nfa	declined	0	Unspecified
+set-16	OnePass	declined	0	Unspecified
+set-16	Reverse	declined	0	Unspecified
+set-16	LazyDfa	declined	0	Unspecified
+set-16	BranchCandidates	declined	0	LinearWithRestart { max_validation_bytes: Some(8), max_candidates: None }
+preference-shadow	Literal	eligible	1003000000000	LinearBytes
+preference-shadow	Dfa	declined	0	Unspecified
+preference-shadow	Nfa	declined	0	Unspecified
+preference-shadow	OnePass	declined	0	Unspecified
+preference-shadow	Reverse	declined	0	Unspecified
+preference-shadow	LazyDfa	declined	0	Unspecified
+poisoned-set	Literal	eligible	1004000000000	LinearBytes
+poisoned-set	Dfa	declined	0	Unspecified
+poisoned-set	Nfa	declined	0	Unspecified
+poisoned-set	OnePass	declined	0	Unspecified
+poisoned-set	Reverse	declined	0	Unspecified
+poisoned-set	LazyDfa	declined	0	Unspecified
+set-inexact	OnePass	eligible	4000000000000040	LinearWithRestart { max_validation_bytes: Some(12), max_candidates: None }
+set-inexact	Dfa	declined	0	Unspecified
+set-inexact	Nfa	eligible	4000000000000000	LinearBytesTimesStates { states: 9 }
+set-inexact	Reverse	declined	0	Unspecified
+set-inexact	LazyDfa	declined	0	Unspecified
+set-inexact	Cps	declined	0	LinearWithRestart { max_validation_bytes: Some(12), max_candidates: None }
+anchored	Cps	eligible	1000000000	LinearBytes
+anchored	Dfa	declined	0	Unspecified
+anchored	Nfa	declined	0	Unspecified
+anchored	OnePass	declined	0	Unspecified
+anchored	Reverse	eligible	1001000000002	LinearBytes
+anchored	LazyDfa	declined	0	Unspecified
+line-anchored	Cps	eligible	20001000000000	PolynomialBytes { degree: 2 }
+line-anchored	Dfa	declined	0	Unspecified
+line-anchored	Nfa	declined	0	Unspecified
+line-anchored	OnePass	declined	0	Unspecified
+line-anchored	Reverse	declined	0	Unspecified
+line-anchored	LazyDfa	declined	0	Unspecified
+class-run	OnePass	eligible	7004000000000	LinearWithRestart { max_validation_bytes: Some(16), max_candidates: None }
+class-run	Dfa	declined	0	Unspecified
+class-run	Nfa	eligible	4000000000000000	LinearBytesTimesStates { states: 9 }
+class-run	Reverse	declined	0	Unspecified
+class-run	LazyDfa	declined	0	Unspecified
+class-run	Cps	declined	0	LinearWithRestart { max_validation_bytes: Some(16), max_candidates: None }
+bounded-run	Cps	eligible	1002000100003	LinearWithRestart { max_validation_bytes: Some(20), max_candidates: None }
+bounded-run	Dfa	declined	0	Unspecified
+bounded-run	Nfa	declined	0	Unspecified
+bounded-run	OnePass	declined	0	Unspecified
+bounded-run	Reverse	declined	0	Unspecified
+bounded-run	LazyDfa	declined	0	Unspecified
+capture	OnePass	eligible	1001000000000	LinearWithRestart { max_validation_bytes: Some(12), max_candidates: None }
+capture	Dfa	declined	0	Unspecified
+capture	Nfa	declined	0	Unspecified
+capture	Reverse	declined	0	Unspecified
+capture	LazyDfa	declined	0	Unspecified
+capture	Literal	declined	0	LinearWithRestart { max_validation_bytes: Some(12), max_candidates: None }
+unicode-class	Nfa	eligible	4000000000000000	LinearBytesTimesStates { states: 236 }
+unicode-class	Dfa	declined	0	Unspecified
+unicode-class	OnePass	declined	0	Unspecified
+unicode-class	Reverse	declined	0	Unspecified
+unicode-class	LazyDfa	declined	0	Unspecified
+unicode-class	Cps	declined	0	PolynomialBytes { degree: 2 }
+word-boundary	Cps	eligible	3000000000	LinearWithRestart { max_validation_bytes: Some(12), max_candidates: None }
+word-boundary	Dfa	declined	0	Unspecified
+word-boundary	Nfa	declined	0	Unspecified
+word-boundary	OnePass	declined	0	Unspecified
+word-boundary	Reverse	declined	0	Unspecified
+word-boundary	LazyDfa	declined	0	Unspecified
+end-anchor-regression	Cps	eligible	7005000100002	LinearWithRestart { max_validation_bytes: None, max_candidates: None }
+end-anchor-regression	Dfa	declined	0	Unspecified
+end-anchor-regression	Nfa	declined	0	Unspecified
+end-anchor-regression	OnePass	declined	0	Unspecified
+end-anchor-regression	Reverse	eligible	8001000000002	LinearBytes
+end-anchor-regression	LazyDfa	declined	0	Unspecified
+captured-ambiguous-loop	Cps	eligible	1000000000	LinearBytes
+captured-ambiguous-loop	Dfa	declined	0	Unspecified
+captured-ambiguous-loop	Nfa	declined	0	Unspecified
+captured-ambiguous-loop	OnePass	declined	0	Unspecified
+captured-ambiguous-loop	Reverse	declined	0	Unspecified
+captured-ambiguous-loop	LazyDfa	declined	0	Unspecified

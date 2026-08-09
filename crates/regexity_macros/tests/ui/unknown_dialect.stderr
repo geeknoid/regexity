@@ -1,0 +1,5 @@
+error: unknown regex dialect `Klingon`; expected one of: Rust, Go, DotNet, Pcre, JavaScript, Python, Java
+ --> tests/ui/unknown_dialect.rs:4:31
+  |
+4 | regex!(Alien, r"a", dialect = Klingon);
+  |                               ^^^^^^^

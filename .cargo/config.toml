@@ -1,0 +1,21 @@
+# Compile for the x86-64-v3 microarchitecture level (AVX2, BMI1/2, FMA, …).
+# This makes the whole workspace — including the `regex` crate we benchmark
+# against — target the same modern instruction set, keeping the comparison fair,
+# and lets the SIMD paths in `regexity-simd` be selected with AVX2 always present.
+#
+# Scoped to x86_64 rather than set under `[build]`, because `[build] rustflags`
+# applies to every target: on aarch64 — where CI now runs the unit tests so the
+# NEON arms execute — `-C target-cpu=x86-64-v3` is not a CPU rustc recognises and
+# the build fails before a single test runs. A `cfg` predicate is still applied
+# when not cross-compiling, so the x86 build is unchanged.
+[target.'cfg(target_arch = "x86_64")']
+rustflags = ["-C", "target-cpu=x86-64-v3"]
+
+[env]
+# Forces `pcre2-sys` (the PCRE2 comparison arm in `regexity_bench_corpus`) to
+# vendor and statically build PCRE2 from source rather than link whatever
+# system PCRE2 a host happens to have via pkg-config. This keeps the PCRE2 arm
+# fully self-contained (no system PCRE2 package needed) and guarantees JIT
+# support, which is enabled unconditionally in `pcre2-sys`'s vendored build for
+# this target but is not guaranteed for an arbitrary system PCRE2 build.
+PCRE2_SYS_STATIC = "1"

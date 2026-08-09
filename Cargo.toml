@@ -1,0 +1,172 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/regexity",
+    "crates/regexity_bench_corpus",
+    "crates/regexity_codegen_tests",
+    "crates/regexity_fuzz_tests",
+    "crates/regexity_macros",
+    "crates/regexity_macros_impl",
+    "crates/regexity_nostd_tests",
+    "crates/regexity_tests",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+repository = "https://github.com/geeknoid/regexity"
+rust-version = "1.88"
+
+[workspace.dependencies]
+unicode-general-category = "1.1"
+# Intra-workspace crates. Declared once here so the path/version pairs cannot
+# drift apart at release time. `default-features = false` is the neutral base:
+# a member that wants the defaults names them, which keeps every member's
+# feature choice visible at its own use site.
+regexity = { path = "crates/regexity", version = "0.1.0", default-features = false }
+regexity_macros = { path = "crates/regexity_macros", version = "0.1.0", default-features = false }
+regexity_macros_impl = { path = "crates/regexity_macros_impl", version = "0.1.0", default-features = false }
+
+mutants = "0.0.4"
+prettyplease = "0.2"
+proc-macro2 = "1"
+quote = "1"
+regex = "1.12"
+# `full` is deliberately absent. It pulls in syn's complete item, expression and
+# statement grammar -- one of its largest compilation units -- and the only crate
+# a downstream build tree compiles syn for is the published `regexity_macros`,
+# whose entire syn surface is available under `derive`. The two internal crates
+# that genuinely need `full` (they parse generated output with `syn::File`)
+# enable it themselves.
+syn = { version = "2", features = ["parsing"] }
+trybuild = "1.0"
+
+[workspace.lints.rust]
+ambiguous_negative_literals = "warn"
+missing_debug_implementations = "warn"
+missing_docs = "warn"
+redundant_imports = "warn"
+redundant_lifetimes = "warn"
+trivial_numeric_casts = "warn"
+unreachable_pub = "warn"
+unsafe_op_in_unsafe_fn = "warn"
+unused_lifetimes = "warn"
+unexpected_cfgs = { level = "warn", check-cfg = [
+    'cfg(coverage,coverage_nightly)',
+    'cfg(loom)',
+    'cfg(regexity_backend, values(none(), "native", "scalar", "sse2", "neon"))',
+    'cfg(utc_backend)',
+] }
+
+[workspace.lints.clippy]
+cargo = { level = "warn", priority = -1 }
+complexity = { level = "warn", priority = -1 }
+correctness = { level = "warn", priority = -1 }
+nursery = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+perf = { level = "warn", priority = -1 }
+style = { level = "warn", priority = -1 }
+suspicious = { level = "warn", priority = -1 }
+
+# Lints from the `restriction` group that are not enabled by categories above but are still useful.
+allow_attributes = "warn"
+allow_attributes_without_reason = "warn"
+as_pointer_underscore = "warn"
+assertions_on_result_states = "warn"
+clone_on_ref_ptr = "warn"
+deref_by_slicing = "warn"
+disallowed_script_idents = "warn"
+empty_drop = "warn"
+empty_enum_variants_with_brackets = "warn"
+empty_structs_with_brackets = "warn"
+fn_to_numeric_cast_any = "warn"
+if_then_some_else_none = "warn"
+map_err_ignore = "warn"
+multiple_unsafe_ops_per_block = "warn"
+panic = "warn"
+redundant_type_annotations = "warn"
+renamed_function_params = "warn"
+semicolon_outside_block = "warn"
+too_long_first_doc_paragraph = "warn"
+undocumented_unsafe_blocks = "warn"
+unnecessary_safety_comment = "warn"
+unnecessary_safety_doc = "warn"
+unneeded_field_pattern = "warn"
+unused_result_ok = "warn"
+unwrap_used = "warn"
+
+# Undesirable lints enabled by the categories above but not useful.
+option_if_let_else = "allow"
+missing_const_for_fn = "allow"
+redundant_pub_crate = "allow"
+should_panic_without_expect = "allow"
+significant_drop_tightening = "allow"
+wildcard_imports = "allow"
+multiple_crate_versions = "allow"
+
+[workspace.lints.rustdoc]
+missing_crate_level_docs = "warn"
+unescaped_backticks = "warn"
+
+# Maximum-optimization release profile for benchmarking: fat LTO across all crates
+# and a single codegen unit so the optimizer can inline/specialize across the whole
+# dependency graph (including the `regex` crate).
+[profile.release]
+lto = "fat"
+codegen-units = 1
+
+# DFA construction runs inside the proc macro. Cargo otherwise builds proc-macro
+# dependencies at opt-level 0 even for release builds, which makes exhausting
+# the deterministic DFA work budget roughly twelve times slower than the
+# measurements used to set it. Optimizing build dependencies keeps accepted and
+# declined DFA compilation within the budget's intended wall-clock scale.
+[profile.dev.build-override]
+opt-level = 2
+
+[profile.release.build-override]
+opt-level = 2
+
+# `regexity_tests` compiles a ~185K-line machine-generated file (one matcher per
+# tested pattern, emitted by build.rs and `regex!`). Emitting full debuginfo for
+# that generated code is pure compile-time cost we never use — failures surface
+# through the harness's own assertion messages, not source line numbers. Turning
+# debuginfo off here is the dominant lever for mutation-test wall time, since
+# cargo-mutants rebuilds this crate from scratch for every mutant (build was ~88%
+# of per-mutant time). Scoped to this package so library crates keep full
+# debuginfo for normal debugging.
+[profile.dev.package.regexity_tests]
+debug = false
+
+[profile.test.package.regexity_tests]
+debug = false
+
+# Same reasoning as `regexity_tests` above: `regexity_fuzz_tests` compiles one matcher
+# per generated pattern, so debuginfo for that generated code is pure build cost.
+[profile.dev.package.regexity_fuzz_tests]
+debug = false
+
+[profile.test.package.regexity_fuzz_tests]
+debug = false
+
+# `regexity_tests` and `regexity_fuzz_tests` each compile a machine-generated pool of
+# matchers -- one per tested pattern -- and nobody measures how fast that code
+# runs. The `[profile.release]` above is a *benchmarking* profile: fat LTO and a
+# single codegen unit, so the optimizer can specialize across the whole dependency
+# graph. Inheriting it here buys nothing and costs a great deal.
+#
+# `lto` cannot be set in a package override, so `codegen-units` and `opt-level` are
+# the levers. Measured on a cold `cargo build --release --all-features`:
+# `regexity_tests` 447s -> 191s (-57%) and `regexity_fuzz_tests` 613s -> 260s (-58%), with
+# `codegen-units` alone worth 447s -> 193s and `opt-level` the rest. `opt-level`
+# stops at 1 rather than 0 deliberately: 0 would take `regexity_tests` to 85s, but
+# the only reason to build these crates released at all is to run their suites
+# faster than the dev profile does, and `opt-level = 0` is exactly the dev profile's
+# code quality, so it would make the released build pointless.
+[profile.release.package.regexity_tests]
+opt-level = 1
+codegen-units = 256
+
+[profile.release.package.regexity_fuzz_tests]
+opt-level = 1
+codegen-units = 256

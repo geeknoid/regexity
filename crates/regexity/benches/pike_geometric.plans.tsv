@@ -1,0 +1,5 @@
+name	form	state_bound	source_bytes
+direct-erased	direct-erased	12	3205
+direct-tagged	direct-tagged	12	7540
+compact-erased	compact-erased	256	3672
+compact-tagged	compact-tagged	256	4596

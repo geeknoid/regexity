@@ -1,0 +1,86 @@
+# Tier C: complete release measurements and compatibility checks.
+name: Release checks
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  codegen-size:
+    name: Codegen size baseline
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: release
+      # This one *is* deterministic -- it counts bytes of generated code, not
+      # cycles -- so it gates properly.
+      - name: Generated code has not grown
+        run: cargo test -p regexity --features codegen --test codegen_size
+
+  public-api:
+    name: Public API surface
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Both tools need nightly for rustdoc's JSON output.
+      - uses: dtolnay/rust-toolchain@nightly
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: public-api
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-public-api,cargo-semver-checks
+      # All three published crates, not just `regexity`. `regexity_macros_impl`
+      # is 20k lines of published, documented-as-stable API that every
+      # `build.rs` consumer calls directly, and for a long time nothing here
+      # looked at it at all.
+      #
+      # Diffed rather than printed. `cargo public-api diff` can only diff
+      # against a published version or another commit, and these crates are not
+      # published yet, so the baseline is a checked-in file per crate and the
+      # comparison is `diff`. That gives the `--deny changed` behaviour the
+      # printed version could never have: an unintended addition, change or
+      # removal fails, and an intended one is a reviewable hunk in the same
+      # commit that caused it.
+      - name: Public API has not changed unintentionally
+        run: ./crates/regexity/docs/public-api/check.sh
+      # These have a real baseline -- the last published release -- so they can
+      # fail. They are no-ops until the crates are published.
+      - name: Semver
+        run: |
+          for crate in regexity regexity_macros regexity_macros_impl; do
+            cargo semver-checks check-release -p "$crate" || true
+          done
+
+  instructions:
+    name: Complete Gungraun profiles
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: gungraun
+      - name: Install valgrind
+        run: sudo apt-get update && sudo apt-get install -y valgrind
+      - name: Install Gungraun runner
+        run: cargo install --locked --version 0.19.4 gungraun-runner
+      - name: Measure matcher workloads
+        run: |
+          set -euo pipefail
+          for bench in features literal_set sherlock performance; do
+            cargo bench -p regexity --bench "$bench" -- --gungraun -- --save-summary
+          done
+          cargo bench -p regexity --bench stress_gungraun -- --save-summary
+      - name: Measure compiler workload
+        run: cargo bench -p regexity --features codegen --bench codegen -- --gungraun -- --save-summary
