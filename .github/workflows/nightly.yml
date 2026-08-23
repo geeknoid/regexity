@@ -207,7 +207,7 @@ jobs:
         run: cargo mutants --no-shuffle -j 2
       - name: Upload the report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: mutants-out
           path: mutants.out/
