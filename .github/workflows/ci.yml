@@ -39,7 +39,7 @@ jobs:
     name: clippy, fmt and tests
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install the pinned toolchain
         uses: dtolnay/rust-toolchain@stable
@@ -179,7 +179,7 @@ jobs:
     name: NEON (aarch64)
     runs-on: ubuntu-24.04-arm
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
@@ -220,7 +220,7 @@ jobs:
     name: MSRV (1.88)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # `rust-version` is a promise in `Cargo.toml` that nothing checked.
       #
       # Scoped to the three crates that are actually published: the promise is
@@ -263,7 +263,7 @@ jobs:
           - '--no-default-features --features unicode-age'
           - '--no-default-features --features unicode-properties'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
@@ -289,7 +289,7 @@ jobs:
     name: Instruction counts (gate tier)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           # The merge base has to be reachable, so the shallow default will not do.
           fetch-depth: 0
