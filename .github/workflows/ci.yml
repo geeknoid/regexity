@@ -231,7 +231,7 @@ jobs:
       #
       # Build rather than test, for the same reason: dev-dependencies are not
       # part of the promise.
-      - uses: dtolnay/rust-toolchain@1.88.0
+      - uses: dtolnay/rust-toolchain@1.120.0
       - uses: Swatinem/rust-cache@v2
         with:
           key: msrv
