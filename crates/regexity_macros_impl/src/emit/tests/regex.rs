@@ -10399,7 +10399,7 @@ fn anchored_literal_count_rejects_prefix_misses_before_global_literal_scans() {
         .expect("mandatory prefix guard");
     let entry = count
         .find("single_count_f_is_match (bytes , 0")
-        .expect("full-language Boolean entry");
+        .unwrap_or_else(|| panic!("full-language Boolean entry: {count}"));
     assert!(first < prefix && prefix < entry, "{count}");
     let boolean = public_module_function_body(&out, "AnchoredLiteralCount", "single_count_f_is_match");
     assert!(boolean.contains("single_count_f_find_any_end"), "{boolean}");
