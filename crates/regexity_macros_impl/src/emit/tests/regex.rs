@@ -2660,15 +2660,15 @@ fn unicode_nullable_suffix_count_is_structural_and_linear() {
 
 #[test]
 fn shared_nfa_span_count_reports_whole_iteration_restarts() {
-    for (pattern, max) in [
-        (r"(\b.*Z|a?)", None),
-        (r"(\b[a-z]*Z|a?)", None),
-        (r"(\b.*Z|[ab]?)", None),
-        (r"(\b[^é]*Z|a?)", None),
-        (r"(\b.*?Z|a?)", None),
-        (r"(\b.{0,4}Z|a?)", Some(20)),
-        (r"(\b[a-z]{0,4}Z|a?)", Some(20)),
-        (r"(\bZ|a?)", Some(4)),
+    for (pattern, max, record_marker) in [
+        (r"(\b.*Z|a?)", None, Some("suffix_segment_end")),
+        (r"(\b[a-z]*Z|a?)", None, Some("unit_suffix_end")),
+        (r"(\b.*Z|[ab]?)", None, Some("suffix_segment_end")),
+        (r"(\b[^é]*Z|a?)", None, Some("suffix_segment_end")),
+        (r"(\b.*?Z|a?)", None, None),
+        (r"(\b.{0,4}Z|a?)", Some(20), None),
+        (r"(\b[a-z]{0,4}Z|a?)", Some(20), None),
+        (r"(\bZ|a?)", Some(4), None),
     ] {
         for forced in [None, Some(PlanBackend::Cps), Some(PlanBackend::Dfa)] {
             let builder = crate::RegexBuilder::new("SharedNfaSpan", pattern);
@@ -2677,8 +2677,10 @@ fn shared_nfa_span_count_reports_whole_iteration_restarts() {
                 None => builder,
             };
             let (tokens, facts) = builder.build_reporting().unwrap();
-            let specialized =
-                forced.is_none() && matches!(pattern, r"(\b.*Z|a?)" | r"(\b.*Z|[ab]?)");
+            let specialized = forced.is_none() && record_marker.is_some();
+            assert_eq!(facts.operations.count().plan, facts.plans.count);
+            assert_eq!(facts.plans.count.captures, CapturePlan::Erased);
+            assert_eq!(facts.plans.count.advance, AdvancePlan::NonOverlappingForward);
             assert_eq!(
                 facts.plans.count.backend,
                 if specialized {
@@ -2688,7 +2690,43 @@ fn shared_nfa_span_count_reports_whole_iteration_restarts() {
                 },
                 "{pattern}"
             );
-            assert!(tokens.to_string().contains("count_spans"), "{pattern}");
+            let source = tokens.to_string();
+            let count = public_count_body(&source, "SharedNfaSpan");
+            if specialized {
+                assert!(count.contains(record_marker.unwrap()), "{pattern}: {count}");
+                assert!(count.contains("is_boundary (bytes , from)"), "{pattern}: {count}");
+                assert!(count.contains("suppress_empty"), "{pattern}: {count}");
+                assert!(count.contains("decode_char"), "{pattern}: {count}");
+                for forbidden in ["count_spans", "run_from", "slots", "captures"] {
+                    assert!(!count.contains(forbidden), "{pattern}: {count}");
+                }
+            } else {
+                assert!(
+                    count.contains("__regexity_sharednfaspanspanonly :: count (bytes)"),
+                    "{pattern}: {count}"
+                );
+                let parent = public_module_source(&source, "SharedNfaSpan");
+                let companion = direct_item_body(&parent, "mod", "__regexity_sharednfaspanspanonly");
+                let iterator = direct_item_body(&companion, "fn", "count");
+                assert!(
+                    iterator.contains(":: count_spans (bytes , true , __regexity_sharednfaspanspanonly :: MIN_LEN , run_from"),
+                    "{pattern}: {iterator}"
+                );
+                let callback = direct_item_body(&companion, "fn", "run_from");
+                assert!(
+                    callback.contains("__regexity_sharednfaspanspanonly :: run_from (bytes , from)"),
+                    "{pattern}: {callback}"
+                );
+                assert!(callback.contains(". map (| (start , end , _) | (start , end))"), "{callback}");
+                let erased = direct_item_body(&companion, "mod", "__regexity_sharednfaspanspanonly");
+                assert!(erased.contains("NCAPS : usize = 1 as usize"), "{erased}");
+                let erased_run = direct_item_body(&erased, "fn", "run_from");
+                for body in [&count, &iterator, &callback, &erased_run] {
+                    for forbidden in ["slots", "captures"] {
+                        assert!(!body.contains(forbidden), "{pattern}: {body}");
+                    }
+                }
+            }
             assert_eq!(
                 chosen_complexity(&facts.operations.count().backends),
                 if specialized {
