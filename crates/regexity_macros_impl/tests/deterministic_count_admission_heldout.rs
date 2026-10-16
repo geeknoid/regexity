@@ -10,18 +10,17 @@ mod selected_count;
 
 #[test]
 fn compiled_nonempty_deterministic_count_uses_forward_end_and_keeps_quit_replay() {
-    // A class prevents the independent exact-literal greedy-chain parser from
-    // satisfying this fixture without ever entering the DFA end walk.
-    let (tokens, facts) = RegexBuilder::new("HeldoutSelected", r"(.*[ab].*c)")
+    // The Unicode boundary requires a real non-ASCII Quit fallback; the class
+    // prevents the exact-literal greedy-chain parser from bypassing the DFA.
+    let (tokens, facts) = RegexBuilder::new("HeldoutSelected", r"(\b.*[ab].*c)")
         .dialect(Dialect::Rust)
-        .force_backend(PlanBackend::Dfa)
         .force_operation_backend(
             RegexOperation::Count,
             PlanBackend::CountKernel(CountKernel::Deterministic),
         )
         .build_reporting()
         .expect("selected deterministic fixture");
-    assert_eq!(facts.backends.chosen, PlanBackend::Dfa);
+    assert_eq!(facts.backends.chosen, PlanBackend::Cps);
     assert_eq!(
         facts.operations.count().backends.chosen,
         PlanBackend::Dfa
