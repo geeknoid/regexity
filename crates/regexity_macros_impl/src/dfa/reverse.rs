@@ -83,7 +83,8 @@ pub(crate) enum ReverseDriver {
 /// reason: a threshold on program size is the only input either decision has
 /// before a haystack exists.
 const LAZY_DRIVER_MIN_STATES: usize = 24;
-const MAX_PROBE_OFFSET: usize = 16;
+const MAX_PROBE_OFFSET: usize = 256;
+const MAX_PROBE_WORK: usize = 65_536;
 
 /// A byte constraint every accepting reverse walk must satisfy at a fixed
 /// distance before its candidate end.
@@ -131,13 +132,20 @@ impl ReverseProgram {
     }
 
     /// Find the narrowest sound fixed-offset byte probe exposed by the
-    /// mirrored program's first few consuming frontiers.
+    /// mirrored program's bounded consuming frontiers.
     pub(crate) fn probe(&self) -> Option<ReverseProbe> {
         use super::pike::PikeInst;
 
         let mut seeds = vec![self.program.start];
         let mut best: Option<(usize, usize, Vec<(u8, u8)>)> = None;
-        for offset in 1..=MAX_PROBE_OFFSET {
+        let mut frontiers = std::collections::BTreeSet::new();
+        let mut work = 0usize;
+        'frontier: for offset in 1..=MAX_PROBE_OFFSET {
+            seeds.sort_unstable();
+            seeds.dedup();
+            if !frontiers.insert(seeds.clone()) {
+                break;
+            }
             let mut seen = vec![false; self.program.insts.len()];
             let mut stack = seeds;
             let mut byte_states = Vec::new();
@@ -148,6 +156,10 @@ impl ReverseProgram {
                     continue;
                 }
                 seen[index] = true;
+                work += 1;
+                if work > MAX_PROBE_WORK {
+                    break 'frontier;
+                }
                 match &self.program.insts[index] {
                     PikeInst::Byte { .. } => byte_states.push(state),
                     PikeInst::Split { off, len, .. } => {
@@ -196,6 +208,9 @@ impl ReverseProgram {
                     byte += 1;
                 }
                 best = Some((offset, member_count, ranges));
+                if member_count == 1 {
+                    break;
+                }
             }
             seeds = next;
         }

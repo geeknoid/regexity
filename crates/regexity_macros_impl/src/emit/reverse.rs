@@ -106,9 +106,6 @@ pub(super) fn emit_reverse(
         &guard_emitter,
         quote! { return ::core::option::Option::None; },
     );
-    let reverse_program_guard =
-        reverse_program_guard(plan, rt, quote! { return ::core::option::Option::None; });
-
     let name_index_fn = emit_name_index(&opts.capture_names);
     let regex_impl = emit_regex_impl(
         &type_ident,
@@ -167,7 +164,6 @@ pub(super) fn emit_reverse(
                 }
                 #reverse_literal_guard
                 #reverse_class_guard
-                #reverse_program_guard
                 if let ::core::option::Option::Some(start) = find_start(bytes, len, from) {
                     return finish(bytes, start, len);
                 }
@@ -206,7 +202,6 @@ pub(super) fn emit_reverse_count(
     let terminator_lit = Literal::u8_suffixed(plan.terminator);
     let (engine_defs, find_start) = emit_backward_engine(plan, opts, true);
     let endz_fallback = end_anchor_fallback(plan, rt, |_, _, _| quote! { return true; });
-    let reverse_program_guard = reverse_program_guard(plan, rt, quote! { return false; });
     // Keep terminal bytes out of registers live across a content-presence scan.
     let inline_attribute = out_of_line.then(|| quote! { #[inline(never)] });
     quote! {
@@ -219,7 +214,6 @@ pub(super) fn emit_reverse_count(
             pub fn is_match(bytes: &[u8]) -> bool {
                 let len = bytes.len();
                 let from = 0;
-                #reverse_program_guard
                 if find_start(bytes, len, from).is_some() {
                     return true;
                 }
@@ -374,6 +368,22 @@ fn emit_backward_engine(
     count_only: bool,
 ) -> (TokenStream, TokenStream) {
     let rt = &opts.runtime_path;
+    let candidate_guard = plan.probe.as_ref().map(|probe| {
+        let offset = Literal::u32_unsuffixed(probe.offset);
+        let ranges = probe.ranges.iter().map(|&(lo, hi)| {
+            let lo = Literal::u8_unsuffixed(lo);
+            let hi = Literal::u8_unsuffixed(hi);
+            quote! { (#lo..=#hi).contains(&probe_byte) }
+        });
+        quote! {
+            // Each end must satisfy the proof before constructing its backward engine.
+            let probe_at = end.checked_sub(#offset as usize)?;
+            let probe_byte = bytes[probe_at];
+            if !(false #(|| #ranges)*) {
+                return ::core::option::Option::None;
+            }
+        }
+    });
     match &plan.engine {
         ReverseEngine::Dfa(dfa) => {
             let find = if count_only {
@@ -397,6 +407,7 @@ fn emit_backward_engine(
                         end: usize,
                         floor: usize,
                     ) -> ::core::option::Option<usize> {
+                        #candidate_guard
                         match #find(&r_tables(), bytes, end, floor, TERMINATOR) {
                             #rt::DfaOutcome::Found(start) => ::core::option::Option::Some(start),
                             _ => ::core::option::Option::None,
@@ -426,6 +437,7 @@ fn emit_backward_engine(
                             end: usize,
                             floor: usize,
                         ) -> ::core::option::Option<usize> {
+                            #candidate_guard
                             match #find(
                                 &backward::dir(),
                                 bytes,
@@ -458,6 +470,7 @@ fn emit_backward_engine(
                             end: usize,
                             floor: usize,
                         ) -> ::core::option::Option<usize> {
+                            #candidate_guard
                             backward::compact_find_start(bytes, end, floor)
                         }
                     },
