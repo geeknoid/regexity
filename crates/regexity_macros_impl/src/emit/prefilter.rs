@@ -394,7 +394,9 @@ pub(super) fn positional_class_span(root: &Node, opts: &EmitContext) -> Option<T
         }
     };
     let layout = CaptureLayout::new(opts.capture_count as usize + 1);
-    let whole = layout.user_slot(0)?;
+    let whole = layout
+        .user_slot(0)
+        .expect("every published capture layout contains the whole match");
     let assignments = captures
         .iter()
         .map(|&(number, first, last)| {
