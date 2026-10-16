@@ -61,6 +61,7 @@ struct CommonPrefixSet {
 #[derive(Debug)]
 struct FewLiterals {
     finders: Vec<memchr::memmem::Finder<'static>>,
+    common_prefix_count: Option<Box<CommonPrefixSet>>,
 }
 
 struct LiteralCursor {
@@ -660,6 +661,7 @@ impl FewLiterals {
                 .iter()
                 .map(|pattern| memchr::memmem::Finder::new(pattern.as_bytes()).into_owned())
                 .collect(),
+            common_prefix_count: CommonPrefixSet::new(patterns).map(Box::new),
         })
     }
 
@@ -690,6 +692,9 @@ impl FewLiterals {
 
     #[inline]
     fn count(&self, bytes: &[u8]) -> usize {
+        if let Some(prefix) = &self.common_prefix_count {
+            return prefix.count(bytes);
+        }
         let Some((_, end, _)) = self.find(bytes, 0) else {
             return 0;
         };
@@ -768,24 +773,6 @@ impl CommonPrefixSet {
     }
 
     #[inline]
-    fn match_at(&self, bytes: &[u8], start: usize) -> Option<(usize, usize)> {
-        let rest = bytes.get(start..)?;
-        if let [first, second] = self.patterns.as_slice() {
-            if rest.starts_with(first) {
-                return Some((start + first.len(), 0));
-            }
-            return rest
-                .starts_with(second)
-                .then_some((start + second.len(), 1));
-        }
-        self.patterns
-            .iter()
-            .enumerate()
-            .find(|(_, literal)| rest.starts_with(literal))
-            .map(|(pattern, literal)| (start + literal.len(), pattern))
-    }
-
-    #[inline]
     fn match_after_prefix(&self, bytes: &[u8], start: usize) -> Option<(usize, usize)> {
         let prefix_len = self.prefix.needle().len();
         let suffix = bytes.get(start + prefix_len..)?;
@@ -836,37 +823,21 @@ impl CommonPrefixSet {
         }
         let mut count = 0;
         let mut from = 0;
-        while let Some((start, end, _)) = self.find_count(bytes, from) {
-            count += 1;
-            from = end.max(start + 1);
+        let mut cursor = LiteralCursor {
+            next: None,
+            probe: self.probe,
+            candidates: 0,
+            previous: None,
+        };
+        while let Some(start) = cursor.find(&self.prefix, bytes, from) {
+            if let Some((end, _)) = self.match_after_prefix(bytes, start) {
+                count += 1;
+                from = end;
+            } else {
+                from = start + 1;
+            }
         }
         count
-    }
-
-    #[inline]
-    fn find_count(&self, bytes: &[u8], from: usize) -> Option<(usize, usize, usize)> {
-        let Some((probe, offset)) = self.probe else {
-            return self.find(bytes, from);
-        };
-        let original_from = from;
-        let mut probe_from = from.checked_add(offset)?;
-        let mut candidates = 0usize;
-        let mut first = 0usize;
-        loop {
-            let found = probe_from + memchr::memchr(probe, bytes.get(probe_from..)?)?;
-            if candidates == 0 {
-                first = found;
-            }
-            candidates += 1;
-            if candidates == 5 && found - first <= 512 {
-                return self.find(bytes, original_from);
-            }
-            let start = found - offset;
-            if let Some((end, pattern)) = self.match_at(bytes, start) {
-                return Some((start, end, pattern));
-            }
-            probe_from = found + 1;
-        }
     }
 }
 
