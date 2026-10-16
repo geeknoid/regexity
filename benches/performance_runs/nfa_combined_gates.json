@@ -336,7 +336,9 @@
     }
   },
   "post_change": {
-    "status": "not_started_after_atomic_repair"
+    "status": "runtime_running",
+    "source_head_at_runtime_start": "c31e6d0",
+    "production_source": "f9efb202de30fd2fe41a1ff5ec22eaf46ce19c1f"
   },
   "performance_acceptance": "Not measured; all 41154 combined-final records remain null.",
   "source_repairs": {
@@ -783,6 +785,422 @@
       "nfa_search::tests::split_byte_filter_keeps_position_sensitive_and_save_paths ... ok",
       "nfa_search::tests::start_and_end_anchors_restrict_the_match ... ok",
       "nfa_search::tests::wide_state_ids_survive_repeated_workspace_stamp_wraps ... ok"
+    ]
+  },
+  "post_compiler_integration": {
+    "command": "cargo test -p regexity_macros_impl --test '*' --no-fail-fast",
+    "compiled_production_source": "f9efb202de30fd2fe41a1ff5ec22eaf46ce19c1f",
+    "exit_code": 101,
+    "targets": [
+      {
+        "target": "tests/anchored_count_kernel_admission.rs",
+        "result": "FAILED. 3 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.65s",
+        "failures": [
+          {
+            "test": "automatic_anchored_count_selects_an_erased_single_result_boolean_body",
+            "location": "crates/regexity_macros_impl/tests/anchored_count_kernel_admission.rs:66:9:",
+            "observation": "thread 'automatic_anchored_count_selects_an_erased_single_result_boolean_body' (19697) panicked at crates/regexity_macros_impl/tests/anchored_count_kernel_admission.rs:66:9: \\A(?P<whole>(?:ivy|elm)+)(?P<tail>[!?]?)\\z: { if bytes . len () < MIN_LEN { return 0 ; } if bytes . is_empty () { return 0 ; } let (ch , clen) = :: regexity :: decode_char (bytes , 0) ; if ! ((ch == 'i') || (ch == 'e')) { return 0 ; } { let :: core :: option :: Option :: Some (& terminal_byte) = bytes . last () else { return 0 ; } ; if terminal_byte . is_ascii () && ! (((26",
+            "classification": "active_unclassified_not_assumed_inherited"
+          },
+          {
+            "test": "selected_generic_end_count_uses_boolean_existence_not_span_replay",
+            "location": "crates/regexity_macros_impl/tests/anchored_count_kernel_admission.rs:95:9:",
+            "observation": "thread 'selected_generic_end_count_uses_boolean_existence_not_span_replay' (19699) panicked at crates/regexity_macros_impl/tests/anchored_count_kernel_admission.rs:95:9: (?P<version>\\d+\\.\\d+\\.\\d+)\\n$: { if ! (bytes . len () > 0 && ((bytes [bytes . len () - 1] as char == '\\n'))) { return 0 ; } if ! :: regexity :: contains_byte (bytes , 0 , 46) { return 0 ; } if ! :: regexity :: contains_byte (bytes , 0 , 46u8) { return 0 ; } if ! :: regexity :: contains_byte (bytes , 0 , 10u8) { return 0 ; } usize :: from (match :: regexity :: dfa_find_any_start",
+            "classification": "active_unclassified_not_assumed_inherited"
+          }
+        ]
+      },
+      {
+        "target": "tests/batch.rs",
+        "result": "FAILED. 17 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.02s",
+        "failures": [
+          {
+            "test": "a_const_is_not_shared",
+            "location": "crates/regexity_macros_impl/tests/batch.rs:586:5:",
+            "observation": "thread 'a_const_is_not_shared' (19710) panicked at crates/regexity_macros_impl/tests/batch.rs:586:5: assertion `left == right` failed: the table is the only thing shared, in: # [doc = \"Matches `[0-9]{4}bar`.\"] # [derive (Debug)] pub struct Left ; # [allow (warnings , clippy :: all , clippy :: pedantic , clippy :: nursery , clippy :: restriction)] mod __regexity_left { pub const NCAPS : usize = 1 ; pub const NGROUPS : usize = 1 ; pub const MIN_LEN : usize = 7 ; pub const STATIC_NGROUPS : :: core :: option :: Option < usize > = :: core :: option ",
+            "classification": "active_unclassified_not_assumed_inherited"
+          },
+          {
+            "test": "a_lazily_built_engine_is_not_shared",
+            "location": "crates/regexity_macros_impl/tests/batch.rs:550:5:",
+            "observation": "thread 'a_lazily_built_engine_is_not_shared' (19712) panicked at crates/regexity_macros_impl/tests/batch.rs:550:5: no shared module holds a lazily-built engine, in: # [allow (warnings , clippy :: all , clippy :: pedantic , clippy :: nursery , clippy :: restriction)] mod __regexity_batch_2186c43846df1b56 { # [allow (warnings , clippy :: all , clippy :: pedantic , clippy :: nursery , clippy :: restriction)] use super :: * ; mod __regexity_shared_data_0 { pub static SINGLE_COUNT_F_CLASSES : [u8 ; 256] = :: regexity :: decode_classes (b\"\\0\\0\\0\\0\\0\\",
+            "classification": "active_unclassified_not_assumed_inherited"
+          },
+          {
+            "test": "an_immutable_table_found_in_the_tokens_is_emitted_once",
+            "location": "crates/regexity_macros_impl/tests/batch.rs:452:9:",
+            "observation": "thread 'an_immutable_table_found_in_the_tokens_is_emitted_once' (19715) panicked at crates/regexity_macros_impl/tests/batch.rs:452:9: assertion `left == right` failed: `Left` borrows the table rather than declaring it left: [] right: [(0, \"MEMBER\")]",
+            "classification": "active_unclassified_not_assumed_inherited"
+          },
+          {
+            "test": "an_item_inside_a_function_body_is_not_shared",
+            "location": "crates/regexity_macros_impl/tests/batch.rs:614:14:",
+            "observation": "thread 'an_item_inside_a_function_body_is_not_shared' (19716) panicked at crates/regexity_macros_impl/tests/batch.rs:614:14: the member borrows the shared table",
+            "classification": "active_unclassified_not_assumed_inherited"
+          },
+          {
+            "test": "putting_every_relocation_back_gives_the_lone_members_module",
+            "location": "crates/regexity_macros_impl/tests/batch.rs:496:41:",
+            "observation": "thread 'putting_every_relocation_back_gives_the_lone_members_module' (19723) panicked at crates/regexity_macros_impl/tests/batch.rs:496:41: a shared module exists failures: a_const_is_not_shared a_lazily_built_engine_is_not_shared an_immutable_table_found_in_the_tokens_is_emitted_once an_item_inside_a_function_body_is_not_shared putting_every_relocation_back_gives_the_lone_members_module test result: FAILED. 17 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.02s error: test failed, to rerun pass `-p regexity_macros_impl -",
+            "classification": "active_unclassified_not_assumed_inherited"
+          }
+        ]
+      },
+      {
+        "target": "tests/bounded_field_count_binding.rs",
+        "result": "FAILED. 13 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.70s",
+        "failures": [
+          {
+            "test": "actual_hp_patterns_bind_public_count_to_new_kernel",
+            "location": "crates/regexity_macros_impl/tests/bounded_field_count_binding.rs:111:5:",
+            "observation": "thread 'actual_hp_patterns_bind_public_count_to_new_kernel' (19758) panicked at crates/regexity_macros_impl/tests/bounded_field_count_binding.rs:111:5: selected public Count does not execute bounded kernel: RegexBuilder { type_name: \"Heldout\", pattern: \"; {0,2}HP ([^/]{1,4})(?: Build|\\\\) AppleWebKit)\", visibility: TokenStream [Ident { sym: pub }], attributes: TokenStream [], runtime_path: TokenStream [Punct { char: ':', spacing: Joint }, Punct { char: ':', spacing: Alone }, Ident { sym: regexity }], opts: BuilderOptions { options: NONE, explici",
+            "classification": "active_unclassified_not_assumed_inherited"
+          }
+        ]
+      },
+      {
+        "target": "tests/ci_substring_admission_heldout.rs",
+        "result": "FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s",
+        "failures": [
+          {
+            "test": "exact_folded_literals_are_proven_onepass_not_advisory_fallbacks",
+            "location": "crates/regexity_macros_impl/tests/ci_substring_admission_heldout.rs:61:13:",
+            "observation": "thread 'exact_folded_literals_are_proven_onepass_not_advisory_fallbacks' (19815) panicked at crates/regexity_macros_impl/tests/ci_substring_admission_heldout.rs:61:13: (?i)(q): # [doc = \"Matches `(?i)(q)`.\"] # [derive (Debug)] pub struct HeldoutExact ; # [allow (warnings , clippy :: all , clippy :: pedantic , clippy :: nursery , clippy :: restriction)] mod __regexity_heldoutexact { pub const NCAPS : usize = 2 as usize ; pub const NGROUPS : usize = 2 as usize ; pub const MIN_LEN : usize = 1usize ; pub const STATIC_NGROUPS : :: core :: option :: ",
+            "classification": "active_unclassified_not_assumed_inherited"
+          }
+        ]
+      },
+      {
+        "target": "tests/class_suffix_fixed_width_admission.rs",
+        "result": "ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.95s",
+        "failures": []
+      },
+      {
+        "target": "tests/common_prefix_capturefree_admission_heldout.rs",
+        "result": "ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s",
+        "failures": []
+      },
+      {
+        "target": "tests/count_alternative_pruning_admission.rs",
+        "result": "ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s",
+        "failures": []
+      },
+      {
+        "target": "tests/deterministic_count_admission_heldout.rs",
+        "result": "FAILED. 2 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s",
+        "failures": [
+          {
+            "test": "compiled_nonempty_deterministic_count_uses_forward_end_and_keeps_quit_replay",
+            "location": "crates/regexity_macros_impl/tests/deterministic_count_admission_heldout.rs:54:5:",
+            "observation": "thread 'compiled_nonempty_deterministic_count_uses_forward_end_and_keeps_quit_replay' (19873) panicked at crates/regexity_macros_impl/tests/deterministic_count_admission_heldout.rs:54:5: let finders = GREEDY_CHAIN_FINDERS . get_or_init (|| [:: regexity :: Substring :: new (b\"a\") , :: regexity :: Substring :: new (b\"b\")]) ; let lengths = [1usize , 1usize] ; let mut count = 0usize ; let mut from = 0usize ; while let :: core :: option :: Option :: Some (first) = finders [0] . find (bytes , from) { let line_end = :: regexity :: find_byte_set (bytes",
+            "classification": "active_unclassified_not_assumed_inherited"
+          },
+          {
+            "test": "ordinary_selected_count_facts_match_the_actual_reported_plan",
+            "location": "crates/regexity_macros_impl/tests/deterministic_count_admission_heldout.rs:88:5:",
+            "observation": "thread 'ordinary_selected_count_facts_match_the_actual_reported_plan' (19876) panicked at crates/regexity_macros_impl/tests/deterministic_count_admission_heldout.rs:88:5: assertion `left == right` failed left: CountKernel(Deterministic) right: Dfa failures: compiled_nonempty_deterministic_count_uses_forward_end_and_keeps_quit_replay ordinary_selected_count_facts_match_the_actual_reported_plan test result: FAILED. 2 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s error: test failed, to rerun pass `-p regexity_macros_im",
+            "classification": "active_unclassified_not_assumed_inherited"
+          }
+        ]
+      },
+      {
+        "target": "tests/dfa_acceleration_admission.rs",
+        "result": "ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s",
+        "failures": []
+      },
+      {
+        "target": "tests/dialects.rs",
+        "result": "ok. 64 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 23.29s",
+        "failures": []
+      },
+      {
+        "target": "tests/end_anchored_reverse_count_admission.rs",
+        "result": "FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.05s",
+        "failures": [
+          {
+            "test": "unsupported_and_disabled_routes_retain_original_recognizer",
+            "location": "crates/regexity_macros_impl/tests/end_anchored_reverse_count_admission.rs:141:9:",
+            "observation": "thread 'unsupported_and_disabled_routes_retain_original_recognizer' (20062) panicked at crates/regexity_macros_impl/tests/end_anchored_reverse_count_admission.rs:141:9: { { let :: core :: option :: Option :: Some (& terminal_byte) = bytes . last () else { return 0 ; } ; if terminal_byte . is_ascii () && ! (((10633823807823001954701781295154855936u128 >> terminal_byte) & 1) != 0) { return 0 ; } } { static REQUIRED_CLASS : :: regexity :: OnceLock < :: regexity :: RangeScanner > = :: regexity :: OnceLock :: new () ; let required_class = REQUIRED_C",
+            "classification": "active_unclassified_not_assumed_inherited"
+          }
+        ]
+      },
+      {
+        "target": "tests/execution_plan.rs",
+        "result": "FAILED. 76 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.57s",
+        "failures": [
+          {
+            "test": "dfa_count_plan_and_lowering_agree",
+            "location": "crates/regexity_macros_impl/tests/execution_plan.rs:417:5:",
+            "observation": "thread 'dfa_count_plan_and_lowering_agree' (20092) panicked at crates/regexity_macros_impl/tests/execution_plan.rs:417:5: # [doc = \"Matches `.*?needle`.\"] # [derive (Debug)] pub struct DfaCountPlan ; # [allow (warnings , clippy :: all , clippy :: pedantic , clippy :: nursery , clippy :: restriction)] mod __regexity_dfacountplan { pub const NCAPS : usize = 1 ; pub const NGROUPS : usize = 1 ; pub const MIN_LEN : usize = 0 ; pub const STATIC_NGROUPS : :: core :: option :: Option < usize > = :: core :: option :: Option :: Some (1) ; pub const PATTE",
+            "classification": "active_unclassified_not_assumed_inherited"
+          },
+          {
+            "test": "every_early_route_reports_its_actual_count_family",
+            "location": "crates/regexity_macros_impl/tests/execution_plan.rs:408:9:",
+            "observation": "thread 'every_early_route_reports_its_actual_count_family' (20097) panicked at crates/regexity_macros_impl/tests/execution_plan.rs:408:9: # [doc = \"Matches `(?s:.*?)needle`.\"] # [allow (warnings , clippy :: all , clippy :: pedantic , clippy :: nursery , clippy :: restriction)] # [derive (Debug)] struct LazySuffixEarlyPlanLazySuffix ; # [allow (warnings , clippy :: all , clippy :: pedantic , clippy :: nursery , clippy :: restriction)] mod __regexity_lazysuffixearlyplanlazysuffix { pub const NCAPS : usize = 1 ; pub const NGROUPS : usize = 1 ; pub",
+            "classification": "active_unclassified_not_assumed_inherited"
+          },
+          {
+            "test": "folded_literal_alternation_count_uses_the_selected_span",
+            "location": "crates/regexity_macros_impl/tests/execution_plan.rs:352:5:",
+            "observation": "thread 'folded_literal_alternation_count_uses_the_selected_span' (20138) panicked at crates/regexity_macros_impl/tests/execution_plan.rs:352:5: assertion `left == right` failed left: CountKernel(LiteralSet) right: Span",
+            "classification": "active_unclassified_not_assumed_inherited"
+          },
+          {
+            "test": "ordinary_literal_alternation_count_uses_the_selected_direct_span",
+            "location": "crates/regexity_macros_impl/tests/execution_plan.rs:338:5:",
+            "observation": "thread 'ordinary_literal_alternation_count_uses_the_selected_direct_span' (20179) panicked at crates/regexity_macros_impl/tests/execution_plan.rs:338:5: assertion `left == right` failed left: CountKernel(LiteralSet) right: Span",
+            "classification": "active_unclassified_not_assumed_inherited"
+          },
+          {
+            "test": "single_count_families_are_reported_as_sole_eligible",
+            "location": "crates/regexity_macros_impl/tests/execution_plan.rs:1883:9:",
+            "observation": "thread 'single_count_families_are_reported_as_sole_eligible' (20188) panicked at crates/regexity_macros_impl/tests/execution_plan.rs:1883:9: assertion `left == right` failed: CountDeterministic left: CountKernel(Deterministic) right: Dfa failures: dfa_count_plan_and_lowering_agree every_early_route_reports_its_actual_count_family folded_literal_alternation_count_uses_the_selected_span ordinary_literal_alternation_count_uses_the_selected_direct_span single_count_families_are_reported_as_sole_eligible test result: FAILED. 76 passed; 5 failed; 0 i",
+            "classification": "active_unclassified_not_assumed_inherited"
+          }
+        ]
+      },
+      {
+        "target": "tests/filtered_literal_ci_count_admission.rs",
+        "result": "ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s",
+        "failures": []
+      },
+      {
+        "target": "tests/fixed_capture_proof_admission_heldout.rs",
+        "result": "ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s",
+        "failures": []
+      },
+      {
+        "target": "tests/fixed_segments_admission.rs",
+        "result": "ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.94s",
+        "failures": []
+      },
+      {
+        "target": "tests/folded_prefix_bounded_admission.rs",
+        "result": "ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "failures": []
+      },
+      {
+        "target": "tests/frozen_count_public_binding.rs",
+        "result": "ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s",
+        "failures": []
+      },
+      {
+        "target": "tests/frozen_runtime_count_binding.rs",
+        "result": "FAILED. 2 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s",
+        "failures": [
+          {
+            "test": "captured_equal_prefix_and_punctuation_count_bind_casefolded_runtime",
+            "location": "crates/regexity_macros_impl/tests/frozen_runtime_count_binding.rs:45:5:",
+            "observation": "thread 'captured_equal_prefix_and_punctuation_count_bind_casefolded_runtime' (20241) panicked at crates/regexity_macros_impl/tests/frozen_runtime_count_binding.rs:45:5: public Count must call the module count function: ltr_span_operations note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+            "classification": "active_unclassified_not_assumed_inherited"
+          },
+          {
+            "test": "captured_utf8_byte_count_binds_raw_byte_constructor_once",
+            "location": "crates/regexity_macros_impl/tests/frozen_runtime_count_binding.rs:45:5:",
+            "observation": "thread 'captured_utf8_byte_count_binds_raw_byte_constructor_once' (20244) panicked at crates/regexity_macros_impl/tests/frozen_runtime_count_binding.rs:45:5: public Count must call the module count function: ltr_span_operations failures: captured_equal_prefix_and_punctuation_count_bind_casefolded_runtime captured_utf8_byte_count_binds_raw_byte_constructor_once test result: FAILED. 2 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s error: test failed, to rerun pass `-p regexity_macros_impl --test frozen_runtime_count_bi",
+            "classification": "active_unclassified_not_assumed_inherited"
+          }
+        ]
+      },
+      {
+        "target": "tests/general_class_run_admission_heldout.rs",
+        "result": "ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 23.07s",
+        "failures": []
+      },
+      {
+        "target": "tests/greedy_chain_count_admission.rs",
+        "result": "FAILED. 12 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.07s",
+        "failures": [
+          {
+            "test": "capture_only_wrappers_and_multibyte_slices_reach_actual_counter",
+            "location": "crates/regexity_macros_impl/tests/greedy_chain_count_admission.rs:63:5:",
+            "observation": "thread 'capture_only_wrappers_and_multibyte_slices_reach_actual_counter' (20344) panicked at crates/regexity_macros_impl/tests/greedy_chain_count_admission.rs:63:5: public Count must call the emitted module's counter: # [doc = \"Matches `(.*)(ax)(.*)(long_marker)(.*)`.\"] # [derive (Debug)] pub struct HeldoutChain ; # [allow (warnings , clippy :: all , clippy :: pedantic , clippy :: nursery , clippy :: restriction)] mod __regexity_heldoutchain { # [allow (warnings , clippy :: all , clippy :: pedantic , clippy :: nursery , clippy :: restriction)] ",
+            "classification": "active_unclassified_not_assumed_inherited"
+          }
+        ]
+      },
+      {
+        "target": "tests/legion_v2_count_binding.rs",
+        "result": "ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.45s",
+        "failures": []
+      },
+      {
+        "target": "tests/nullable_soft_end_admission.rs",
+        "result": "ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s",
+        "failures": []
+      },
+      {
+        "target": "tests/once_purity.rs",
+        "result": "FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.82s",
+        "failures": [
+          {
+            "test": "every_emitted_initializer_is_a_single_constructor_call",
+            "location": "crates/regexity_macros_impl/tests/once_purity.rs:201:13:",
+            "observation": "thread 'every_emitted_initializer_is_a_single_constructor_call' (20389) panicked at crates/regexity_macros_impl/tests/once_purity.rs:201:13: /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/regex.rs: an initializer must construct a runtime type directly, found `#initializer` note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace failures: every_emitted_initializer_is_a_single_constructor_call test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out",
+            "classification": "active_unclassified_not_assumed_inherited"
+          }
+        ]
+      },
+      {
+        "target": "tests/onepass_span_count_admission.rs",
+        "result": "FAILED. 3 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s",
+        "failures": [
+          {
+            "test": "automatically_selected_direct_fallback_entries_are_span_not_dfa",
+            "location": "crates/regexity_macros_impl/tests/onepass_span_count_admission.rs:41:5:",
+            "observation": "thread 'automatically_selected_direct_fallback_entries_are_span_not_dfa' (20399) panicked at crates/regexity_macros_impl/tests/onepass_span_count_admission.rs:41:5: assertion `left == right` failed: (?m)^ left: CountKernel(Literal) right: Span note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+            "classification": "active_unclassified_not_assumed_inherited"
+          },
+          {
+            "test": "operation_specific_dfa_request_is_not_misreported_as_onepass_span",
+            "location": "crates/regexity_macros_impl/tests/onepass_span_count_admission.rs:142:5:",
+            "observation": "thread 'operation_specific_dfa_request_is_not_misreported_as_onepass_span' (20403) panicked at crates/regexity_macros_impl/tests/onepass_span_count_admission.rs:142:5: forced operation must reach a callable DFA Count entry: [\"if ! :: regexity :: contains_byte (bytes , 0 , 122) { return 0 ; } if ! :: regexity :: contains_byte (bytes , 0 , 122u8) { return 0 ; } if ! :: regexity :: contains_byte (bytes , 0 , 97u8) { return 0 ; } let mut count = 0usize ; let mut from = 0usize ; while bytes . len () - from >= MIN_LEN { match { let candidate = if byt",
+            "classification": "active_unclassified_not_assumed_inherited"
+          },
+          {
+            "test": "exact_literal_set_wrapper_count_has_no_redundant_required_scan",
+            "location": "crates/regexity_macros_impl/tests/onepass_span_count_admission.rs:160:9:",
+            "observation": "thread 'exact_literal_set_wrapper_count_has_no_redundant_required_scan' (20401) panicked at crates/regexity_macros_impl/tests/onepass_span_count_admission.rs:160:9: assertion `left == right` failed left: Dfa right: Span failures: automatically_selected_direct_fallback_entries_are_span_not_dfa exact_literal_set_wrapper_count_has_no_redundant_required_scan operation_specific_dfa_request_is_not_misreported_as_onepass_span test result: FAILED. 3 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s error: test failed, to rerun ",
+            "classification": "active_unclassified_not_assumed_inherited"
+          }
+        ]
+      },
+      {
+        "target": "tests/onepass_start_scan_plan.rs",
+        "result": "FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s",
+        "failures": [
+          {
+            "test": "runtime_matrix_has_sixteen_proven_onepass_and_eight_fallback_patterns",
+            "location": "crates/regexity_macros_impl/tests/onepass_start_scan_plan.rs:48:13:",
+            "observation": "thread 'runtime_matrix_has_sixteen_proven_onepass_and_eight_fallback_patterns' (20410) panicked at crates/regexity_macros_impl/tests/onepass_start_scan_plan.rs:48:13: assertion `left == right` failed: (a(b){1,3}c?z) left: OnePass right: Dfa note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace failures: runtime_matrix_has_sixteen_proven_onepass_and_eight_fallback_patterns test result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s error: test failed, to rerun pass `-p regexity_macros",
+            "classification": "active_unclassified_not_assumed_inherited"
+          }
+        ]
+      },
+      {
+        "target": "tests/p20_heldout_admission.rs",
+        "result": "ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.58s",
+        "failures": []
+      },
+      {
+        "target": "tests/p20_yuzu_admission.rs",
+        "result": "FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s",
+        "failures": [
+          {
+            "test": "nullable_nfa_proof_is_in_actual_run_from_for_capture_erased_searches",
+            "location": "crates/regexity_macros_impl/tests/p20_yuzu_admission.rs:101:9:",
+            "observation": "thread 'nullable_nfa_proof_is_in_actual_run_from_for_capture_erased_searches' (20441) panicked at crates/regexity_macros_impl/tests/p20_yuzu_admission.rs:101:9: public Find must reach the proved entry: (?:pq|rs)* note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace failures: nullable_nfa_proof_is_in_actual_run_from_for_capture_erased_searches test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s error: test failed, to rerun pass `-p regexity_macros_impl --test p20_yuzu_admissi",
+            "classification": "active_unclassified_not_assumed_inherited"
+          }
+        ]
+      },
+      {
+        "target": "tests/parse_errors.rs",
+        "result": "ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s",
+        "failures": []
+      },
+      {
+        "target": "tests/positional_class_marker_admission_heldout.rs",
+        "result": "ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s",
+        "failures": []
+      },
+      {
+        "target": "tests/public_surface.rs",
+        "result": "FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s",
+        "failures": [
+          {
+            "test": "the_batch_builder_and_its_facts_are_reachable_from_outside_the_crate",
+            "location": "crates/regexity_macros_impl/tests/public_surface.rs:391:5:",
+            "observation": "thread 'the_batch_builder_and_its_facts_are_reachable_from_outside_the_crate' (20468) panicked at crates/regexity_macros_impl/tests/public_surface.rs:391:5: assertion `left == right` failed left: [] right: [(0, \"MEMBER\")] note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace failures: the_batch_builder_and_its_facts_are_reachable_from_outside_the_crate test result: FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s error: test failed, to rerun pass `-p regexity_macros_impl --test public_",
+            "classification": "active_unclassified_not_assumed_inherited"
+          }
+        ]
+      },
+      {
+        "target": "tests/record_required_piece_binding.rs",
+        "result": "ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s",
+        "failures": []
+      },
+      {
+        "target": "tests/reverse_candidate_admission.rs",
+        "result": "FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 22.99s",
+        "failures": [
+          {
+            "test": "strict_and_soft_find_bind_to_a_locally_guarded_reverse_walk",
+            "location": "crates/regexity_macros_impl/tests/reverse_candidate_admission.rs:102:9:",
+            "observation": "thread 'strict_and_soft_find_bind_to_a_locally_guarded_reverse_walk' (20494) panicked at crates/regexity_macros_impl/tests/reverse_candidate_admission.rs:102:9: assertion `left == right` failed: ([ab]+)(b?)\\Z left: Nfa right: Reverse note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace failures: strict_and_soft_find_bind_to_a_locally_guarded_reverse_walk test result: FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 22.99s error: test failed, to rerun pass `-p regexity_macros_impl --test rev",
+            "classification": "active_unclassified_not_assumed_inherited"
+          }
+        ]
+      },
+      {
+        "target": "tests/root_search_admission.rs",
+        "result": "FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s",
+        "failures": [
+          {
+            "test": "leading_position_assertions_never_skip_a_failed_entire_run",
+            "location": "crates/regexity_macros_impl/tests/root_search_admission.rs:106:14:",
+            "observation": "thread 'leading_position_assertions_never_skip_a_failed_entire_run' (20578) panicked at crates/regexity_macros_impl/tests/root_search_admission.rs:106:14: unrecognized public Count binding: ltr_span_operations note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace failures: leading_position_assertions_never_skip_a_failed_entire_run test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s error: test failed, to rerun pass `-p regexity_macros_impl --test root_search_admission`",
+            "classification": "active_unclassified_not_assumed_inherited"
+          }
+        ]
+      },
+      {
+        "target": "tests/selected_cps_proofs_admission.rs",
+        "result": "ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s",
+        "failures": []
+      },
+      {
+        "target": "tests/selected_nfa_span_admission.rs",
+        "result": "FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s",
+        "failures": [
+          {
+            "test": "actual_public_span_binder_routes_find_is_match_captures_and_count",
+            "location": "crates/regexity_macros_impl/tests/selected_nfa_span_admission.rs:254:10:",
+            "observation": "thread 'actual_public_span_binder_routes_find_is_match_captures_and_count' (20592) panicked at crates/regexity_macros_impl/tests/selected_nfa_span_admission.rs:254:10: public Regex implementation exists note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace failures: actual_public_span_binder_routes_find_is_match_captures_and_count test result: FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s error: test failed, to rerun pass `-p regexity_macros_impl --test selected_nfa_span_admission`",
+            "classification": "active_unclassified_not_assumed_inherited"
+          }
+        ]
+      },
+      {
+        "target": "tests/tagged_arena_routes.rs",
+        "result": "FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+        "failures": [
+          {
+            "test": "unoptimized_baseline_cannot_be_silently_replaced_by_nfa",
+            "location": "crates/regexity_macros_impl/tests/tagged_arena_routes.rs:62:5:",
+            "observation": "thread 'unoptimized_baseline_cannot_be_silently_replaced_by_nfa' (20602) panicked at crates/regexity_macros_impl/tests/tagged_arena_routes.rs:62:5: assertion `left == right` failed left: Nfa right: Cps note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace failures: unoptimized_baseline_cannot_be_silently_replaced_by_nfa test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s error: test failed, to rerun pass `-p regexity_macros_impl --test tagged_arena_routes`",
+            "classification": "active_unclassified_not_assumed_inherited"
+          }
+        ]
+      },
+      {
+        "target": "tests/tangerine_acceleration_admission.rs",
+        "result": "ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.68s",
+        "failures": []
+      },
+      {
+        "target": "tests/tangerine_nullable_oracle.rs",
+        "result": "ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+        "failures": []
+      },
+      {
+        "target": "tests/tuning.rs",
+        "result": "ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s",
+        "failures": []
+      },
+      {
+        "target": "tests/whole_ascii_count_guard.rs",
+        "result": "ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.04s",
+        "failures": []
+      },
+      {
+        "target": "tests/whole_ci_nullable_admission_heldout.rs",
+        "result": "ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.54s",
+        "failures": []
+      }
     ]
   }
 }
