@@ -1,0 +1,143 @@
+{
+  "schema": "regexity-all-expression-baseline-status-v1",
+  "status": "blocked_dependency_access",
+  "production_ref": "bcb848e4f06b6c977bd1299fe407b8ffb2359334",
+  "production_fingerprint": "03722c2ebde3d7a6e7a75cd25b98e7227de7623b95191d5e522b54a455d5e3c1",
+  "production_changes": false,
+  "metric": "Gungraun named-region Ir only; no subtraction",
+  "scope": {
+    "expressions": 16728,
+    "regimes_per_expression": 13,
+    "declared_count_cells": 217464,
+    "dialect": "Rust",
+    "inventory": "benches/performance_runs/sswork_all_expression_contracts.json.gz",
+    "fresh_measured_pairs": 0,
+    "fresh_wins": 0,
+    "fresh_ties": 0,
+    "fresh_losses": 0,
+    "fresh_unmeasured_cells": 217464,
+    "qualification": "Zero fresh comparisons means unknown competitive performance, not success. All expression entries are retained; compilation/reference rejections and parity/tool/resource failures must remain explicit when collection becomes possible."
+  },
+  "archived_evidence": {
+    "raw_artifact": "benches/performance_runs/current_snapshot.json.gz",
+    "qualification": "Already committed historical raw counters and provenance, not remeasured or recertified. Totals are canonical record counts, including aliases and nonmatching/unsupported records, not a complete all-expression baseline.",
+    "baseline": {
+      "source_ref": "1f46101dcaaa9fbea8a93d346768ffc6838b0c8c",
+      "report": "benches/performance_runs/sswork_archived_baseline_summary.json",
+      "total_records": 41154,
+      "paired_records": 37527,
+      "wins": 12228,
+      "ties": 3,
+      "losses": 25296,
+      "without_pairs": 3627,
+      "corpus_count_records": 33699,
+      "corpus_count_pairs": 33694,
+      "corpus_count_wins": 9730,
+      "corpus_count_ties": 3,
+      "corpus_count_losses": 23961,
+      "worst_corpus_cell": {
+        "id": "source/corpus_losses/10264/a-run-65536/count",
+        "regexity_ir": 30285575,
+        "regex_ir": 380,
+        "ratio": 79698.88157894737
+      }
+    },
+    "partial_snapshot": {
+      "source_ref": "a7f6c029b9ecd0fbd91a2a3084b9837a0275981d",
+      "report": "benches/performance_runs/sswork_archived_snapshot_summary.json",
+      "total_records": 41154,
+      "paired_records": 21967,
+      "wins": 13416,
+      "ties": 5,
+      "losses": 8546,
+      "without_pairs": 19187
+    },
+    "per_family_worst_deficits": "Each report's families object retains every family, exact worst cell ID, both raw Ir counters and ratio; families without comparable counters remain explicit."
+  },
+  "setup": {
+    "rustc": "rustc 1.97.1 (f4154c5f17 2026-09-01) (1.97.1-ms-20260901.3+f4154c5f17)",
+    "cargo": "cargo 1.97.1 (1.97.1-ms-20260901.3+f4154c5f17)",
+    "cargo_home": "/opt/cargo",
+    "cargo_registry_cache": "absent",
+    "required_valgrind": "3.26.0",
+    "required_gungraun_runner": "0.19.4",
+    "required_regex": "1.13.1",
+    "installed_valgrind": false,
+    "installed_gungraun_runner": false,
+    "installer": "benches/performance_runs/install_tools.sh",
+    "network_probe_commands": [
+      "curl -I --max-time 20 https://sourceware.org/pub/valgrind/valgrind-3.26.0.tar.bz2",
+      "curl -I --max-time 20 https://index.crates.io/config.json"
+    ],
+    "network_probe_result": "curl exit 56: CONNECT tunnel failed, response 403",
+    "authorization_requests_awaiting_human_decision": {
+      "sourceware.org": "01a146b0-29b9-7483-a57d-22b9f0503d41",
+      "index.crates.io": "01a146b0-3156-761c-999c-9392a9b6173b",
+      "static.crates.io": "01a146b0-40a3-7514-851e-6d7cf66dde4b"
+    },
+    "constraint": "Do not run archived baseline mode against current production or weaken historical source guards. The new contracts use candidate mode and explicitly pinned current production."
+  },
+  "validation": [
+    {
+      "command": "cargo build --workspace --locked --offline",
+      "exit_code": 101,
+      "result": "Blocked before compilation: no matching package named aho-corasick found in crates.io index."
+    },
+    {
+      "command": "cargo test --workspace --locked --offline",
+      "exit_code": 101,
+      "result": "Blocked before compilation: no matching package named aho-corasick found in crates.io index."
+    },
+    {
+      "command": "cargo clippy --workspace --locked --offline -- -D warnings",
+      "exit_code": 101,
+      "result": "Blocked before compilation: no matching package named aho-corasick found in crates.io index."
+    },
+    {
+      "command": "CORPUS_INDEXES=1 RUSTC_WRAPPER= cargo bench --locked --offline --manifest-path tools/corpus-instructions/Cargo.toml --bench corpus --no-run",
+      "exit_code": 101,
+      "result": "Blocked before compilation: no matching package named regex found in crates.io index."
+    },
+    {
+      "command": "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tools/expression-bench -p 'test_*.py' -q",
+      "exit_code": 0,
+      "tests": 48,
+      "result": "All passed. Expected argparse negative-case diagnostics were printed."
+    },
+    {
+      "command": "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tools -p test_corpus_attested_resume.py -q",
+      "exit_code": 1,
+      "tests": 38,
+      "errors": 34,
+      "result": "All 34 errors: required tool not found: valgrind. No source guards changed or tests skipped."
+    },
+    {
+      "command": "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tools -p test_native_provenance.py -q",
+      "exit_code": 1,
+      "tests": 52,
+      "errors": 15,
+      "failures": 1,
+      "result": "13 error records and one assertion failure caused by missing valgrind; one error record includes two subtest errors. Two other errors require unavailable shallow-history commits acc7ef2 and 1f46101. No source guards changed or tests skipped."
+    },
+    {
+      "command": "PYTHONDONTWRITEBYTECODE=1 python3 benches/performance_runs/all_expression_instructions.py compare benches/performance_runs/current_snapshot.json.gz benches/performance_runs/current_snapshot.json.gz --columns snapshot --output target/sswork-comparison-smoke.json.gz",
+      "exit_code": 0,
+      "result": "Identity smoke: 21967 ties and 19187 records without paired measurements; not new performance evidence."
+    }
+  ],
+  "reproduction_commands": {
+    "setup_after_network_authorization": "bash benches/performance_runs/install_tools.sh",
+    "environment_after_setup": "export PATH=\"$PWD/target/tools/installed/bin:$PATH\"",
+    "regenerate_full_inventory": "PYTHONDONTWRITEBYTECODE=1 python3 benches/performance_runs/all_expression_instructions.py inventory --output target/all-expression-contracts.json.gz",
+    "first_training_control": "PYTHONDONTWRITEBYTECODE=1 python3 benches/performance_runs/all_expression_instructions.py collect --manifest benches/performance_runs/sswork_all_expression_contracts.json.gz --output target/p20-before.json.gz --work target/p20-before-work --target-dir target/instruction-shared-build --expression-index 1022",
+    "full_current_source": "PYTHONDONTWRITEBYTECODE=1 python3 benches/performance_runs/all_expression_instructions.py collect --manifest benches/performance_runs/sswork_all_expression_contracts.json.gz --output target/all-before.json.gz --work target/all-before-work --target-dir target/instruction-shared-build",
+    "after_committed_source_changes": "PYTHONDONTWRITEBYTECODE=1 python3 benches/performance_runs/all_expression_instructions.py collect --manifest benches/performance_runs/sswork_all_expression_contracts.json.gz --output target/all-after.json.gz --work target/all-after-work --target-dir target/instruction-shared-build",
+    "summarize_current": "PYTHONDONTWRITEBYTECODE=1 python3 benches/performance_runs/all_expression_instructions.py summarize target/all-before.json.gz --output target/all-before-summary.json",
+    "compare_current": "PYTHONDONTWRITEBYTECODE=1 python3 benches/performance_runs/all_expression_instructions.py compare target/all-before.json.gz target/all-after.json.gz --output target/all-before-after.json.gz",
+    "summarize_archived_baseline": "PYTHONDONTWRITEBYTECODE=1 python3 benches/performance_runs/all_expression_instructions.py summarize benches/performance_runs/current_snapshot.json.gz --columns historical --output target/archived-baseline-summary.json",
+    "summarize_archived_partial_snapshot": "PYTHONDONTWRITEBYTECODE=1 python3 benches/performance_runs/all_expression_instructions.py summarize benches/performance_runs/current_snapshot.json.gz --columns snapshot --output target/archived-snapshot-summary.json",
+    "sharding": "Use identical --shard-count N and --shard-index I on before/after; execute every I in 0..N-1 for full scope. Ownership uses SHA256(pattern) modulo N. Diagnostic --expression-index subsets never establish full coverage.",
+    "resume": "Repeat the exact collection command while source, tools, target path and environment remain unchanged; retained raw profiles and private executable attestations are checked by the existing collector.",
+    "durability": "Collection outputs retain raw Ir, profile paths/hashes, source/tool fingerprints and immutable ELF attestations. Commit completed quantitative reports and preserve their raw profile/ELF files before claiming a durable new baseline. target/ is not durable evidence by itself."
+  }
+}
