@@ -49039,6 +49039,16 @@ fn emit_regex_selected(
         && !anchored
         && anchored_guard_worthwhile
         && (has_selective_required_class
+            || candidate_required_classes.iter().any(|class| {
+                class_run_ranges(class).is_some_and(|(ranges, include_high)| {
+                    include_high
+                        && ranges
+                            .iter()
+                            .map(|(lo, hi)| usize::from(*hi - *lo) + 1)
+                            .sum::<usize>()
+                            < 128
+                })
+            })
             || candidate_required_classes.len() >= 2
             || (strategy == SearchStrategy::FirstSet
                 && (leading_unbounded_unit(root).is_some()
@@ -49058,6 +49068,24 @@ fn emit_regex_selected(
         }
     } else if !required_classes.is_empty() {
         let class_guards = required_classes.iter().map(|required_class| {
+            if let Some((mut ranges, include_high)) = class_run_ranges(required_class) {
+                if include_high {
+                    ranges.push((128, 255));
+                }
+                let ranges = ranges.iter().map(|&(lo, hi)| {
+                    let lo = Literal::u8_suffixed(lo);
+                    let hi = Literal::u8_suffixed(hi);
+                    quote! { (#lo, #hi) }
+                });
+                let scanner = em.push_static_scanner(quote! {
+                    #rt::RangeScanner::new(&[#(#ranges),*], false)
+                });
+                return quote! {
+                    if #scanner().find(bytes, from).is_none() {
+                        return ::core::option::Option::None;
+                    }
+                };
+            }
             let required_test = em.class_test(required_class, &quote! { ch });
             quote! {
                 {

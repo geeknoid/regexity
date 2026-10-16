@@ -590,6 +590,36 @@ pub(super) fn is_common_line_separator(node: &Node) -> bool {
 /// Concatenation needs only one required child. Alternation unions the required
 /// classes of every branch: a match takes one branch, and therefore consumes a
 /// member of that union. Nullable loops contribute nothing.
+fn required_class_union(classes: &[CharClass]) -> Option<CharClass> {
+    if classes.iter().all(|class| !class.negated && !class.has_ops()) {
+        let mut classes = classes.iter().cloned();
+        let mut union = classes.next()?;
+        for class in classes {
+            union.union_with(class);
+        }
+        return Some(union);
+    }
+    // Materialize complements before unioning: adding exclusions to a negated
+    // class would intersect its members instead of taking their union.
+    let mut items = Vec::new();
+    for class in classes {
+        let (ranges, include_high) = class_run_ranges(class)?;
+        items.extend(
+            ranges
+                .into_iter()
+                .map(|(lo, hi)| ClassItem::Range(char::from(lo), char::from(hi))),
+        );
+        if include_high {
+            items.push(ClassItem::Range('\u{80}', '\u{10ffff}'));
+        }
+    }
+    Some(CharClass {
+        negated: false,
+        items,
+        ops: Vec::new(),
+    })
+}
+
 pub(super) fn required_character_classes(node: &Node) -> Vec<CharClass> {
     let unit_class = |unit: &SingleUnit| match unit {
         SingleUnit::One(character) => CharClass::single(*character),
@@ -625,7 +655,7 @@ pub(super) fn required_character_classes(node: &Node) -> Vec<CharClass> {
             let Some(first) = branch_required.first() else {
                 return Vec::new();
             };
-            let common: Vec<_> = first
+            let mut common: Vec<_> = first
                 .iter()
                 .filter(|required| {
                     branch_required[1..]
@@ -683,20 +713,32 @@ pub(super) fn required_character_classes(node: &Node) -> Vec<CharClass> {
             else {
                 return common;
             };
-            if alternatives
-                .iter()
-                .any(|class| class.negated || class.has_ops())
-            {
-                return common;
+            if let Some(alternative) = required_class_union(&alternatives) {
+                common.push(alternative);
             }
-            let mut alternatives = alternatives.into_iter();
-            let Some(mut alternative) = alternatives.next() else {
-                return common;
-            };
-            for class in alternatives {
-                alternative.union_with(class);
+            // A narrow requirement need not reject the same misses as a broad
+            // complement. Keep both proofs without expanding the branch product.
+            if branch_required.iter().flatten().any(|class| class.negated) {
+                for seed in first {
+                    let mut union = seed.clone();
+                    let mut complete = true;
+                    for branch in &branch_required[1..] {
+                        let next = branch
+                            .iter()
+                            .filter_map(|class| required_class_union(&[union.clone(), class.clone()]))
+                            .min_by_key(&score);
+                        let Some(next) = next else {
+                            complete = false;
+                            break;
+                        };
+                        union = next;
+                    }
+                    if complete && !common.contains(&union) {
+                        common.push(union);
+                    }
+                }
             }
-            common.into_iter().chain([alternative]).collect()
+            common
         }
         Node::Loop { child, min, .. } if *min > 0 => required_character_classes(child),
         Node::Capture { child, .. } | Node::Atomic(child) => required_character_classes(child),
