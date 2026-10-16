@@ -1651,12 +1651,40 @@ impl Emitter {
         max: u32,
         cont: &Ident,
     ) -> Ident {
-        let accept = self.accept_ident();
-        let child_fn = self.emit(child, &accept);
-        // The body runs against `accept`, which always succeeds, so `emit_capture`'s
-        // per-group rollback never fires for a group inside it. The restore has to
-        // happen here, at the loop boundary, exactly as `emit_atomic` does for the
-        // `Node::Atomic(Node::Loop { .. })` spelling of the same construct.
+        let progress_slot = (self.preserve_consuming_captures
+            && crate::reduce::min_length(child) == 0)
+            .then(|| self.alloc_slot());
+        let accept = if let Some(slot) = progress_slot {
+            self.push_fn(
+                "aprogress",
+                quote! {
+                    if matches!(caps[#slot], ::core::option::Option::Some((start, 0)) if start == pos) {
+                        ::core::option::Option::None
+                    } else {
+                        ::core::option::Option::Some(pos)
+                    }
+                },
+            )
+        } else {
+            self.accept_ident()
+        };
+        let child_fn = if progress_slot.is_some() {
+            self.emit_in_loop_body(child, &accept)
+        } else {
+            self.emit(child, &accept)
+        };
+        // Reject repeated empty iterations inside the body so alternatives can
+        // backtrack and capture writes roll back. Initial and mandatory empty
+        // iterations still participate, as do final empty iterations in PCRE.
+        let forced_start = progress_slot.map(|slot| {
+            quote! { caps[#slot] = ::core::option::Option::Some((p, 1)); }
+        });
+        let optional_start = progress_slot.map(|slot| {
+            quote! {
+                caps[#slot] = ::core::option::Option::Some((p, if count == 0 { 1 } else { 0 }));
+            }
+        });
+        // Successful body captures must also roll back if the continuation fails.
         let (save, restore) = capture_save_restore(child, self.capture_layout);
         let min_lit = Literal::u32_unsuffixed(min);
         let max_cap = if max == INFINITE {
@@ -1677,6 +1705,7 @@ impl Emitter {
         // behavioural test could distinguish).
         let forced = quote! {
             while (count as u32) < #min_lit {
+                #forced_start
                 match #child_fn(bytes, caps, p) {
                     ::core::option::Option::Some(np) => {
                         p = np;
@@ -1698,6 +1727,7 @@ impl Emitter {
                 #forced
                 loop {
                     #max_cap
+                    #optional_start
                     match #child_fn(bytes, caps, p) {
                         ::core::option::Option::Some(np) if #progress => {
                             p = np;
