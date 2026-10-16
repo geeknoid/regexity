@@ -101,9 +101,31 @@ fn nullable_nfa_proof_is_in_actual_run_from_for_capture_erased_searches() {
         assert!(
             function_bodies(tokens.clone(), "run_find_from")
                 .iter()
-                .any(|body| body.contains("run_from"))
+                .any(|body| body.contains("run_span_from")
+                    && body.contains("Option :: None ; NCAPS")
+                    && !body.contains("run_from ("))
                 && tokens.to_string().contains("@ ltr_operations"),
-            "public Find must reach the proved entry: {pattern}"
+            "public Find must erase captures through the ordered span entry: {pattern}"
+        );
+        assert!(
+            function_bodies(tokens.clone(), "run_captures_from")
+                .iter()
+                .any(|body| body.contains("run_from (bytes , from)")),
+            "public Captures must retain the tagged entry: {pattern}"
+        );
+        assert!(
+            function_bodies(tokens.clone(), "run_is_match")
+                .iter()
+                .any(|body| body.contains("let pos = from")
+                    && body.contains("run_span_from (bytes , from) . is_some")),
+            "existence must retain its epsilon proof and erased fallback: {pattern}"
+        );
+        assert!(
+            function_bodies(tokens, "run_span_from")
+                .iter()
+                .any(|body| !body.contains("run_from (")
+                    && (body.contains("direct_find_span") || body.contains("compact_find_span"))),
+            "span entry must reach the ordered capture-erased NFA walk: {pattern}"
         );
     }
 }

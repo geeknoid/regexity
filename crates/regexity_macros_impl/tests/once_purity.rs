@@ -37,6 +37,8 @@ const INDIRECT: &[&str] = &[
     "#init",
     // emit/regex.rs -- `#set_new` is destructured from `ci_teddy_ok`'s branches.
     "#set_new",
+    // emit/regex.rs -- captured exact literals choose one of three constructors.
+    "#initializer",
 ];
 
 /// The emitter's *own* memoization cells, which this rule is not about.
@@ -282,6 +284,60 @@ fn every_generated_initializer_is_a_single_constructor_call() {
                 .and_then(|head| head.rsplit(" :: ").next())
                 .unwrap_or_else(|| panic!("{pattern}: no constructor in `{body}`"));
             constructors.insert(name.to_string());
+        }
+    }
+
+    #[test]
+    fn captured_literal_initializer_branches_are_single_pure_constructors() {
+        for (pattern, bytes, constructor, arguments) in [
+            (
+                "(\u{e9}x|\u{e8}|x\u{e9}|\u{1f642}!)",
+                true,
+                "AhoLiteralSet :: new_bytes",
+                r#"b"\xC3\xA9x""#,
+            ),
+            (
+                "(?i:(\u{e9}x|\u{e8}|x\u{e9}|\u{1f642}!))",
+                true,
+                "AhoLiteralSet :: new_bytes",
+                ", true",
+            ),
+            (
+                "(\u{3b1}\u{3b2}|\u{3b1}\u{3b3}|\u{3b4})",
+                false,
+                "MergedLiteralSet :: new",
+                "\"\u{3b1}\u{3b2}\"",
+            ),
+            (
+                r"(?i:(alpha!|alpha\?|alpha#))",
+                false,
+                "LiteralSet :: new",
+                ", true",
+            ),
+        ] {
+            let generated = RegexBuilder::new("PureCaptured", pattern)
+                .bytes(bytes)
+                .build()
+                .expect("captured constructor fixture compiles")
+                .to_string();
+            let sites: Vec<_> = initializers(&generated)
+                .into_iter()
+                .filter(|site| site.cell == "COUNT_LITERALS")
+                .collect();
+            assert_eq!(sites.len(), 1, "{pattern}: {generated}");
+            let flat = flatten(&sites[0].body);
+            let body = expression_body(flat.strip_prefix("|| ").expect("initializer closure"));
+            assert!(
+                body.starts_with(&format!(":: regexity :: {constructor} (")),
+                "{pattern}: {body}"
+            );
+            assert!(body.contains(arguments), "{pattern}: {body}");
+            for forbidden in [";", " = ", "let ", "get_or_init"] {
+                assert!(!body.contains(forbidden), "{pattern}: {body}");
+            }
+            if bytes {
+                assert!(!body.contains(r"\xC3\x83\xC2\xA9"), "{body}");
+            }
         }
     }
 
