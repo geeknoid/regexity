@@ -922,54 +922,44 @@ impl RangeScanner {
         use core::arch::x86_64::*;
 
         const LANES: usize = 32;
-        let step = LANES + 1 - min;
-        let start_mask = u32::MAX >> (LANES - step);
-        let lo_tbl = _mm256_broadcastsi128_si256(load128(&self.nibble_lo));
-        let hi_tbl = _mm256_broadcastsi128_si256(load128(&self.nibble_hi));
-        let low_nibble = _mm256_set1_epi8(0x0F);
-        let zero = _mm256_setzero_si256();
-        let high = _mm256_set1_epi8(0x80u8 as i8);
         let mut at = from;
+        let mut carry = 0usize;
         while haystack.len().saturating_sub(at) >= LANES {
             // SAFETY: the loop condition proves that a full vector remains.
             let v = unsafe { _mm256_loadu_si256(haystack.as_ptr().add(at).cast()) };
-            let mut members = if nibble {
-                let idx_lo = _mm256_and_si256(v, low_nibble);
-                let idx_hi = _mm256_and_si256(_mm256_srli_epi16(v, 4), low_nibble);
-                let selected = _mm256_and_si256(
-                    _mm256_shuffle_epi8(lo_tbl, idx_lo),
-                    _mm256_shuffle_epi8(hi_tbl, idx_hi),
-                );
-                !(_mm256_movemask_epi8(_mm256_cmpeq_epi8(selected, zero)) as u32)
-            } else {
-                let mut acc = _mm256_setzero_si256();
-                for &(lo, hi) in &self.ranges {
-                    let ge = _mm256_cmpeq_epi8(_mm256_max_epu8(v, _mm256_set1_epi8(lo as i8)), v);
-                    let le = _mm256_cmpeq_epi8(_mm256_min_epu8(v, _mm256_set1_epi8(hi as i8)), v);
-                    acc = _mm256_or_si256(acc, _mm256_and_si256(ge, le));
+            let members = self.member_mask_avx2(v, nibble);
+            if carry + members.trailing_ones() as usize >= min {
+                return Some(at - carry);
+            }
+            if members != 0 {
+                // Double the proven run width, then cover the remaining suffix.
+                let mut starts = members;
+                let mut width = 1;
+                while width * 2 <= min {
+                    starts &= starts >> width;
+                    width *= 2;
                 }
-                _mm256_movemask_epi8(acc) as u32
-            };
-            if self.include_high {
-                members |=
-                    _mm256_movemask_epi8(_mm256_cmpeq_epi8(_mm256_max_epu8(v, high), v)) as u32;
+                starts &= starts >> (min - width);
+                if starts != 0 {
+                    return Some(at + starts.trailing_zeros() as usize);
+                }
             }
-            for &(lo, hi) in &self.high_ranges {
-                let ge = _mm256_cmpeq_epi8(_mm256_max_epu8(v, _mm256_set1_epi8(lo as i8)), v);
-                let le = _mm256_cmpeq_epi8(_mm256_min_epu8(v, _mm256_set1_epi8(hi as i8)), v);
-                members |= _mm256_movemask_epi8(_mm256_and_si256(ge, le)) as u32;
-            }
-            let mut starts = members;
-            for shift in 1..min {
-                starts &= members >> shift;
-            }
-            starts &= start_mask;
-            if starts != 0 {
-                return Some(at + starts.trailing_zeros() as usize);
-            }
-            at += step;
+            // No complete run remains in this chunk, so its suffix is shorter
+            // than min and is the only state needed by the next disjoint load.
+            carry = members.leading_ones() as usize;
+            at += LANES;
         }
-        self.find_run_scalar(haystack, at, min)
+        for (offset, &byte) in haystack.get(at..)?.iter().enumerate() {
+            if self.member(byte) {
+                carry += 1;
+                if carry == min {
+                    return Some(at + offset + 1 - min);
+                }
+            } else {
+                carry = 0;
+            }
+        }
+        None
     }
 
     // `inline(always)`, not `inline`: the whole point is that the chosen scan loop
