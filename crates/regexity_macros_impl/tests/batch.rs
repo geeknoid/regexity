@@ -409,7 +409,7 @@ fn the_builder_accepts_members_one_at_a_time_or_all_at_once() {
 /// A pair of patterns that build the same 256-byte class membership table, so
 /// that the token-level pass has something to find that the plan-level one
 /// cannot.
-const TABLE_PATTERNS: [&str; 2] = [r"[0-9]{4}(?=bar)", r"[0-9]{4}(?=qux)"];
+const TABLE_PATTERNS: [&str; 2] = [r"[01]{4}(?=bar)", r"[01]{4}(?=qux)"];
 
 fn table_member(name: &str, pattern: &str) -> RegexBuilder {
     // Lookahead needs CPS while retaining the optional class-run start scan;
