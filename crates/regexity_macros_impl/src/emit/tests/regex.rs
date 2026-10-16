@@ -10341,11 +10341,16 @@ fn end_anchored_count_owns_its_terminal_boundary_and_nullable_suffix_proofs() {
             .build_reporting()
             .unwrap();
         let output = tokens.to_string();
-        assert!(output.contains("impl_regex ! (@ ltr_span InternalOrLineBoundary , __regexity_internalorlineboundary"),
-            "{pattern}: {output}");
         let module = direct_item_body(&output, "mod", "__regexity_internalorlineboundary");
-        let callback = direct_item_body(&module, "fn", "run_span_from");
-        assert!(callback.contains("compact_find_span"), "{callback}");
+        if pattern.starts_with("(?m)") {
+            assert!(output.contains("impl_regex ! (@ ltr_span InternalOrLineBoundary , __regexity_internalorlineboundary"),
+                "{pattern}: {output}");
+            let callback = direct_item_body(&module, "fn", "run_span_from");
+            assert!(callback.contains("compact_find_span"), "{callback}");
+        } else {
+            let count = public_count_body(&output, "InternalOrLineBoundary");
+            assert!(count.contains("dfa_find_any_start"), "{count}");
+        }
         assert!(!module.contains("bytes . last () . is_some_and (| byte | byte . is_ascii ())"),
             "{pattern}: {module}");
     }
