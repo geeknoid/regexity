@@ -10106,9 +10106,7 @@ fn lower_guarded_dfa(required: Option<u8>, cx: &mut RegexCountContext<'_>) -> To
                     #required_search_guard
                     let required_at = #rt::find_byte_set(bytes, from, &[#required])?;
                     #window
-                    match #rt::helpers::find_end(
-                        &count_f_tables(), bytes, scan_from, COUNT_TERMINATOR,
-                    ) {
+                    match count_f_find_end(bytes, scan_from, COUNT_TERMINATOR) {
                         #rt::DfaOutcome::Found(end) => ::core::option::Option::Some(end),
                         #rt::DfaOutcome::NoMatch => ::core::option::Option::None,
                         #rt::DfaOutcome::Quit => {
@@ -47422,7 +47420,7 @@ impl CountDfaSupport {
         let span_search = emit_span_search(
             root,
             opts,
-            quote!(count_f_tables()),
+            quote!(count_f_find_end),
             quote!(count_r_tables()),
             quote!(COUNT_TERMINATOR),
         );
@@ -47443,6 +47441,7 @@ impl CountDfaSupport {
                     use super::#module::{
                         TERMINATOR as COUNT_TERMINATOR,
                         f_tables as count_f_tables,
+                        f_find_end as count_f_find_end,
                         r_tables as count_r_tables,
                     };
                 }
@@ -47477,6 +47476,7 @@ impl CountDfaSupport {
                 use self::{
                     TERMINATOR as COUNT_TERMINATOR,
                     f_tables as count_f_tables,
+                    f_find_end as count_f_find_end,
                     r_tables as count_r_tables,
                 };
                 #span
@@ -50142,7 +50142,7 @@ fn emit_regex_selected(
     let dfa_span_search = emit_span_search(
         root,
         opts,
-        quote!(f_tables()),
+        quote!(f_find_end),
         quote!(r_tables()),
         quote!(TERMINATOR),
     );
@@ -51907,6 +51907,7 @@ fn emit_regex_selected(
             use self::{
                 TERMINATOR as COUNT_TERMINATOR,
                 f_tables as count_f_tables,
+                f_find_end as count_f_find_end,
                 run_span_from_unfiltered as count_run_span_from,
             };
         }

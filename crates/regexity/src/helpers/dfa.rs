@@ -136,6 +136,7 @@ pub fn find_end(t: &DfaTables<'_>, haystack: &[u8], at: usize, terminator: u8) -
 /// The compiler proves this contract from the emitted transition row.
 #[doc(hidden)]
 #[must_use]
+#[expect(clippy::inline_always, reason = "specialize the walk for constant emitted tables and scanners")]
 #[inline(always)]
 pub fn find_end_accelerated<const EARLY: bool>(
     t: &DfaTables<'_>,
@@ -148,6 +149,7 @@ pub fn find_end_accelerated<const EARLY: bool>(
     find_end_impl::<EARLY, true>(t, haystack, at, terminator, accelerated_state, next_exit)
 }
 
+#[expect(clippy::inline_always, reason = "erase unused acceleration and early-exit branches")]
 #[inline(always)]
 fn find_end_impl<const EARLY: bool, const ACCELERATE: bool>(
     t: &DfaTables<'_>,

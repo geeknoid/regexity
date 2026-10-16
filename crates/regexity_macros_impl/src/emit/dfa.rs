@@ -97,21 +97,29 @@ pub(super) fn emit_start_search(
 pub(super) fn emit_span_search(
     root: &Node,
     opts: &EmitContext,
-    forward: TokenStream,
+    forward_end: TokenStream,
     reverse: TokenStream,
     terminator: TokenStream,
 ) -> TokenStream {
     let rt = &opts.runtime_path;
     let Some(width) = fixed_byte_width(root, opts.bytes) else {
         return quote! {
-            #rt::dfa_try_find_span(
-                &#forward, &#reverse, bytes, from, #terminator,
-            )
+            match #forward_end(bytes, from, #terminator) {
+                #rt::DfaOutcome::Found(end) => {
+                    match #rt::helpers::find_start(&#reverse, bytes, end, from, #terminator) {
+                        #rt::DfaOutcome::Found(start) => #rt::DfaSpanOutcome::Found(start, end),
+                        #rt::DfaOutcome::NoMatch => #rt::DfaSpanOutcome::NoMatch,
+                        #rt::DfaOutcome::Quit => #rt::DfaSpanOutcome::Quit,
+                    }
+                }
+                #rt::DfaOutcome::NoMatch => #rt::DfaSpanOutcome::NoMatch,
+                #rt::DfaOutcome::Quit => #rt::DfaSpanOutcome::Quit,
+            }
         };
     };
     let width = Literal::usize_unsuffixed(width as usize);
     quote! {
-        match #rt::helpers::find_end(&#forward, bytes, from, #terminator) {
+        match #forward_end(bytes, from, #terminator) {
             #rt::DfaOutcome::Found(end) => {
                 // Exact encoded width makes the start unique even when the
                 // forward automaton merged several alternative paths.
@@ -167,11 +175,11 @@ pub(super) fn emit_dfa(
     let vis = &opts.visibility;
     let attrs = &opts.attributes;
     let rt = &opts.runtime_path;
-    let span_search = if fixed_byte_width(root, opts.bytes).is_some() {
+    let span_search = {
         let span_search = emit_span_search(
             root,
             opts,
-            quote!(f_tables()),
+            quote!(f_find_end),
             quote!(r_tables()),
             quote!(TERMINATOR),
         );
@@ -184,11 +192,6 @@ pub(super) fn emit_dfa(
                 #rt::DfaSpanOutcome::NoMatch | #rt::DfaSpanOutcome::Quit =>
                     ::core::option::Option::None,
             }
-        }
-    } else {
-        quote! {
-            #rt::dfa_find_span(&f_tables(), &r_tables(), bytes, from, TERMINATOR)
-                .map(|(s, e)| (s, e, [::core::option::Option::None; NCAPS]))
         }
     };
     let public_search = emit_start_search(
@@ -223,7 +226,7 @@ pub(super) fn emit_dfa(
     let boolean_search = emit_start_search(
         root,
         opts,
-        quote!(#rt::dfa_is_match(&f_tables(), bytes, from, TERMINATOR)),
+        quote!(f_is_match(bytes, from, TERMINATOR)),
         quote!(false),
     );
     let is_match = selected_count
