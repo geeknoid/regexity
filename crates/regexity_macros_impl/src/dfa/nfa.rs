@@ -230,6 +230,29 @@ pub(crate) fn build(
     bytes: bool,
     captures: bool,
 ) -> Result<Nfa, Unsupported> {
+    build_with_capture_priority(
+        root, line_terminator, unanchored, reversed, bytes, captures, false,
+    )
+}
+
+/// Build tagged Rust loops without publishing a final non-progressing iteration.
+pub(crate) fn build_rust_tagged(
+    root: &Node,
+    line_terminator: u8,
+    bytes: bool,
+) -> Result<Nfa, Unsupported> {
+    build_with_capture_priority(root, line_terminator, false, false, bytes, true, true)
+}
+
+fn build_with_capture_priority(
+    root: &Node,
+    line_terminator: u8,
+    unanchored: bool,
+    reversed: bool,
+    bytes: bool,
+    captures: bool,
+    preserve_consuming_captures: bool,
+) -> Result<Nfa, Unsupported> {
     let mut b = Builder {
         states: Vec::new(),
         zero_progress_exits: Vec::new(),
@@ -240,6 +263,7 @@ pub(crate) fn build(
         reversed,
         bytes,
         captures,
+        preserve_consuming_captures,
     };
     let accept = b.push(State::Match);
     let pattern = b.node(root, accept)?;
@@ -292,6 +316,7 @@ struct Builder {
     /// closures stay ignorant that captures exist at all. `true` only for
     /// [`super::onepass`], which needs the slot positions to write directly.
     captures: bool,
+    preserve_consuming_captures: bool,
 }
 
 impl Builder {
@@ -491,7 +516,7 @@ impl Builder {
     fn repeat(
         &mut self,
         body: &Node,
-        min: u32,
+        mut min: u32,
         max: u32,
         kind: LoopKind,
         next: StateId,
@@ -510,7 +535,8 @@ impl Builder {
             // itself, which is the cycle.
             let entry = self.push(State::Split(Vec::new()));
             let body_start = self.node(body, entry)?;
-            if self.epsilon_reaches(body_start, entry) {
+            let nullable = self.epsilon_reaches(body_start, entry);
+            if nullable && !self.preserve_consuming_captures {
                 for state in entry as usize + 1..self.states.len() {
                     if matches!(self.states[state], State::Save(..))
                         && self.epsilon_reaches(state as StateId, entry)
@@ -526,9 +552,21 @@ impl Builder {
             } else {
                 vec![next, body_start]
             };
-            self.states[entry as usize] = State::Split(targets);
-            self.zero_progress_exits[entry as usize] = Some(next);
-            entry
+            self.states[entry as usize] = State::Split(targets.clone());
+            if nullable && self.preserve_consuming_captures {
+                // Put the cycle after the first body, so an initially empty
+                // capture can exit but a later empty iteration cannot bypass
+                // the already visited cycle with a new capture history.
+                if min == 0 {
+                    self.push(State::Split(targets))
+                } else {
+                    min -= 1;
+                    body_start
+                }
+            } else {
+                self.zero_progress_exits[entry as usize] = Some(next);
+                entry
+            }
         } else {
             // The optional copies, innermost first. Each may be skipped, and
             // greediness decides whether taking it is preferred.

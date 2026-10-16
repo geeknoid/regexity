@@ -167,7 +167,7 @@ pub(crate) fn compile(
     terminator: u8,
     bytes: bool,
 ) -> Result<PikeProgram, Unsupported> {
-    compile_within(root, terminator, bytes, false)
+    compile_within(root, terminator, bytes, false, false)
 }
 
 /// Compile `root` to a *tagged* Pike-VM program -- one that publishes capture
@@ -190,13 +190,7 @@ pub(crate) fn compile_tagged(
     terminator: u8,
     bytes: bool,
 ) -> Result<PikeProgram, Unsupported> {
-    let mut program = compile_within(root, terminator, bytes, true)?;
-    // Rust preserves the first capture history reaching a Save at this
-    // position, rather than replaying a final empty iteration over it.
-    // Keep the loop exits: they publish captures when the first iteration
-    // itself is empty.
-    program.replay_exits.fill(None);
-    Ok(program)
+    compile_within(root, terminator, bytes, true, true)
 }
 
 /// Compile tagged captures with the selected dialect's empty-loop priority.
@@ -209,7 +203,7 @@ pub(crate) fn compile_tagged_in(
     if dialect == crate::dialect::Dialect::Rust {
         compile_tagged(root, terminator, bytes)
     } else {
-        compile_within(root, terminator, bytes, true)
+        compile_within(root, terminator, bytes, true, false)
     }
 }
 
@@ -218,6 +212,7 @@ fn compile_within(
     terminator: u8,
     bytes: bool,
     captures: bool,
+    preserve_consuming_captures: bool,
 ) -> Result<PikeProgram, Unsupported> {
     let group_count = if captures {
         let mut numbers = Vec::new();
@@ -226,7 +221,11 @@ fn compile_within(
     } else {
         0
     };
-    let built = nfa::build(root, terminator, false, false, bytes, captures)?;
+    let built = if preserve_consuming_captures {
+        nfa::build_rust_tagged(root, terminator, bytes)?
+    } else {
+        nfa::build(root, terminator, false, false, bytes, captures)?
+    };
     if built.states.len() > MAX_PIKE_STATES {
         return Err(Unsupported::TooLarge);
     }
