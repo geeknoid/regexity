@@ -144,6 +144,8 @@ fn soft_end_preserves_forward_spans_and_captures() {
 fn greek_script_runs_preserve_public_operations_at_utf8_boundaries() {
     crate::regex!(Greek, r"\p{Greek}+");
     crate::regex!(GreekPair, r"\p{Greek}{2,}");
+    crate::regex!(GreekCps, r"\p{Greek}+", force_backend = Cps);
+    crate::regex!(GreekPairCps, r"\p{Greek}{2,}", force_backend = Cps);
     let haystacks = [
         "",
         "ASCII",
@@ -151,9 +153,12 @@ fn greek_script_runs_preserve_public_operations_at_utf8_boundaries() {
         "\u{3b1}",
         "\u{3b1}\u{3b2}",
         "\u{10140}\u{10141}",
+        "\u{1d200}\u{1d201}",
         "x\u{3b1}\u{3b2}y\u{10140}\u{3b3}z",
         "\u{3b1}x\u{3b2}\u{3b3}\n\u{3b4}",
     ];
     assert_oracle(&Greek, r"\p{Greek}+", &haystacks);
     assert_oracle(&GreekPair, r"\p{Greek}{2,}", &haystacks);
+    assert_oracle(&GreekCps, r"\p{Greek}+", &haystacks);
+    assert_oracle(&GreekPairCps, r"\p{Greek}{2,}", &haystacks);
 }

@@ -143,6 +143,7 @@ mod tests {
         "literal/literal_set.rs::count#8",
         "literal/literal_set.rs::count#9",
         "literal/literal_set.rs::count#10",
+        "literal/literal_set.rs::count_literal_streams#1",
         "literal/prefilter.rs::count#1",
         "literal/substring.rs::count#1",
         "literal/substring.rs::count_with_probe#1",
@@ -271,6 +272,9 @@ mod tests {
         "literal/substring.rs::count_prefixed_class_tails_with#1",
         "search.rs::count_matches#1",
         "search.rs::count_spans#1",
+        "search.rs::count_spans_indexed#1",
+        "search.rs::count_spans_indexed_shortcut#1",
+        "search.rs::count_prepared_spans_indexed#1",
         "search.rs::count_matches_rtl#1",
         "simd/ascii_pair_set.rs::count#1",
         "simd/ascii_pair_set.rs::count_avx2#1",
@@ -284,6 +288,7 @@ mod tests {
         "simd/byte_set.rs::count_byte_set_avx2#1",
         "simd/ci_teddy.rs::count#1",
         "simd/range_scanner.rs::count_runs#1",
+        "simd/range_scanner.rs::count_runs_avx2#1",
         "unicode.rs::count_unicode_word_runs#1",
     ];
 
@@ -300,12 +305,16 @@ mod tests {
         "literal/literal_set.rs::count#8",
         "literal/literal_set.rs::count#9",
         "literal/literal_set.rs::count#10",
+        "literal/literal_set.rs::count_literal_streams#1",
         "literal/prefilter.rs::count#1",
         "literal/substring.rs::count#1",
         "literal/substring.rs::count_with_probe#1",
         "literal/substring.rs::count_with_byte_probe#1",
         "search.rs::count_matches#1",
         "search.rs::count_spans#1",
+        "search.rs::count_spans_indexed#1",
+        "search.rs::count_spans_indexed_shortcut#1",
+        "search.rs::count_prepared_spans_indexed#1",
         "search.rs::count_matches_rtl#1",
         "simd/ascii_pair_set.rs::count#1",
         "simd/ascii_pair_set.rs::count_avx2#1",
@@ -319,6 +328,7 @@ mod tests {
         "simd/byte_set.rs::count_byte_set_avx2#1",
         "simd/ci_teddy.rs::count#1",
         "simd/range_scanner.rs::count_runs#1",
+        "simd/range_scanner.rs::count_runs_avx2#1",
     ];
 
     const MEASURED_EXCEPTIONS: &[&str] = &["literal/literal_set.rs::count#1"];
