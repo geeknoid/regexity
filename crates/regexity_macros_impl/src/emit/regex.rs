@@ -49343,9 +49343,7 @@ fn emit_regex_selected(
             // and is the same scanner the matcher's own leading-run scan
             // uses, so the guard and the loop behind it agree by
             // construction.
-            if class_ascii_ranges_only(required_class)
-                && let Some((ranges, include_high)) = class_run_ranges(required_class)
-            {
+            if let Some((ranges, include_high)) = class_run_ranges(required_class) {
                 let range_literals = ranges.iter().map(|(low, high)| {
                     let low = Literal::u8_suffixed(*low);
                     let high = Literal::u8_suffixed(*high);
