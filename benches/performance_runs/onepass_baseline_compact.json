@@ -1,0 +1,197 @@
+{
+  "schema": "onepass-baseline-subset-v1",
+  "source_report": {
+    "commit": "9f558066152f81929e7afebd120091dd76cde956",
+    "path": "benches/performance_runs/capture_replay.json",
+    "sha256": "59a9ecc57a69c27827be10616afa3fdfbd62e196f692362d086ad89cb88beb82"
+  },
+  "matcher_commit": "acc7ef242646bb31ef705adf032d50e5cb063b5d",
+  "corpus": {
+    "lengths": [
+      64,
+      65536
+    ],
+    "patterns": [
+      {
+        "id": "heldout_small_optional",
+        "pattern": "(a(?:b?c?)z)",
+        "sample": "abcz"
+      },
+      {
+        "id": "heldout_large_optional",
+        "pattern": "(a(?:b?c?d?e?f?g?h?i?)z)",
+        "sample": "abcdefghiz"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "id": "heldout_large_optional-64-dense",
+      "input_sha256": "2eea933e8b5a4d39f5924174661eeae932e91bd15ee52563ace3d7920fdba64e",
+      "Ir": {
+        "captures": {
+          "regexity": 758,
+          "reference": 1674
+        },
+        "find": {
+          "regexity": 484,
+          "reference": 893
+        }
+      }
+    },
+    {
+      "id": "heldout_large_optional-64-late",
+      "input_sha256": "b704ea5976297bb9063d49878f28b1df20a3d706ce417bc94bebb86a3df3fbfd",
+      "Ir": {
+        "captures": {
+          "regexity": 3996,
+          "reference": 1674
+        },
+        "find": {
+          "regexity": 3722,
+          "reference": 937
+        }
+      }
+    },
+    {
+      "id": "heldout_large_optional-64-miss",
+      "input_sha256": "1049f7787008516a44e781e66f45beb7ee7e773124c98e0f8456366a7e9d1113",
+      "Ir": {
+        "captures": {
+          "regexity": 3981,
+          "reference": 566
+        },
+        "find": {
+          "regexity": 3965,
+          "reference": 283
+        }
+      }
+    },
+    {
+      "id": "heldout_large_optional-65536-dense",
+      "input_sha256": "92679f981b580af34886282cc6140b79112dd571d2b82d157cdb6d64b407415a",
+      "Ir": {
+        "captures": {
+          "regexity": 758,
+          "reference": 1674
+        },
+        "find": {
+          "regexity": 484,
+          "reference": 893
+        }
+      }
+    },
+    {
+      "id": "heldout_large_optional-65536-late",
+      "input_sha256": "07d9ff5caac6ada79fd88ed97cc919e3dd3d18f30521c1945527496c6fec487b",
+      "Ir": {
+        "captures": {
+          "regexity": 3932316,
+          "reference": 9360
+        },
+        "find": {
+          "regexity": 3932042,
+          "reference": 8623
+        }
+      }
+    },
+    {
+      "id": "heldout_large_optional-65536-miss",
+      "input_sha256": "bbfa386ae2992c9f36e648c491b91cefa00f00a5633d5d90f7776d0388fa9e0b",
+      "Ir": {
+        "captures": {
+          "regexity": 3932301,
+          "reference": 8252
+        },
+        "find": {
+          "regexity": 3932285,
+          "reference": 7969
+        }
+      }
+    },
+    {
+      "id": "heldout_small_optional-64-dense",
+      "input_sha256": "cdf4e1fccb7ba6c7a63b8596187c22b6d161cbd35f29ffdd62133e4e49ea825f",
+      "Ir": {
+        "captures": {
+          "regexity": 467,
+          "reference": 1356
+        },
+        "find": {
+          "regexity": 193,
+          "reference": 752
+        }
+      }
+    },
+    {
+      "id": "heldout_small_optional-64-late",
+      "input_sha256": "75b9721f1cebe3dec8e56dbec868215d1d5e4f7fb0103966b254944fbd03fe4e",
+      "Ir": {
+        "captures": {
+          "regexity": 4007,
+          "reference": 1356
+        },
+        "find": {
+          "regexity": 3733,
+          "reference": 787
+        }
+      }
+    },
+    {
+      "id": "heldout_small_optional-64-miss",
+      "input_sha256": "1049f7787008516a44e781e66f45beb7ee7e773124c98e0f8456366a7e9d1113",
+      "Ir": {
+        "captures": {
+          "regexity": 3912,
+          "reference": 566
+        },
+        "find": {
+          "regexity": 3896,
+          "reference": 283
+        }
+      }
+    },
+    {
+      "id": "heldout_small_optional-65536-dense",
+      "input_sha256": "3663fb2b9d95daa77cb89f2a1f3be8215af46a19e155596a59f63670738c269d",
+      "Ir": {
+        "captures": {
+          "regexity": 467,
+          "reference": 1356
+        },
+        "find": {
+          "regexity": 193,
+          "reference": 752
+        }
+      }
+    },
+    {
+      "id": "heldout_small_optional-65536-late",
+      "input_sha256": "c8e1ce09bc00d4104f56e9889938a1f239f549c40cdc264d532dec20bbbc5daa",
+      "Ir": {
+        "captures": {
+          "regexity": 3866855,
+          "reference": 9042
+        },
+        "find": {
+          "regexity": 3866581,
+          "reference": 8473
+        }
+      }
+    },
+    {
+      "id": "heldout_small_optional-65536-miss",
+      "input_sha256": "bbfa386ae2992c9f36e648c491b91cefa00f00a5633d5d90f7776d0388fa9e0b",
+      "Ir": {
+        "captures": {
+          "regexity": 3866760,
+          "reference": 8252
+        },
+        "find": {
+          "regexity": 3866744,
+          "reference": 7969
+        }
+      }
+    }
+  ]
+}

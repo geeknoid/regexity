@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Replay exact committed critical recipes and emit a log-free evidence bundle."""
+"""Replay delivered critical inputs, or collect an archival full-report summary.
+
+--critical uses the self-contained replay.py runner. --collect-summary (also
+--summary/--compact) is archival collection, NOT replay: it requires private full
+reports, raw metadata, recipe files and historical source objects.
+"""
 
 import argparse
 import hashlib
@@ -49,7 +54,8 @@ def compact_cell(directory, operation, before, baseline_valid=True):
     if metadata["exit_code"] != 0 or not metadata["source_unchanged"]:
         raise RuntimeError(f"invalid collected cell {directory}")
     log = (directory / "run.log").read_text()
-    name = {"count": "Count", "is_match": "IsMatch", "find": "Find"}[operation]
+    name = {"count": "Count", "is_match": "IsMatch", "find": "Find",
+            "captures": "Captures"}[operation]
     parity = sorted(set(line for line in log.splitlines()
                         if line.startswith(f"FOCUSED_PARITY {name} ")))
     if not parity or "FOCUSED_SPANS" not in log:
@@ -100,87 +106,8 @@ def compact_cell(directory, operation, before, baseline_valid=True):
 
 
 def critical():
-    if git("rev-parse", "HEAD") != PIN:
-        raise RuntimeError("critical replay requires the exact authorized final HEAD")
-    subprocess.run(["git", "diff", "--exit-code", "HEAD"], cwd=ROOT, check=True)
-    env = dict(os.environ)
-    env["RUSTC_WRAPPER"] = ""
-    env["PATH"] = str(ROOT / "target/measurement-tools/installed/bin") + ":" + env["PATH"]
-    env["TMPDIR"] = str(ROOT / "target/p20/tmp")
-    env["GUNGRAUN_PARALLEL"] = "2"
-    recipes = WORK / "recipes"
-    recipes.mkdir(parents=True, exist_ok=True)
-    for filename, (commit, path) in SOURCES.items():
-        data = subprocess.check_output(["git", "show", f"{commit}:{path}"], cwd=ROOT)
-        (recipes / filename).write_bytes(data)
-    unicode = module("unicode_recipe", recipes / "unicode_count_recipe.py")
-    unicode.ROOT = ROOT
-    unicode.ARTIFACTS = ROOT / "target/unicode-count"
-    literal = module("literal_recipe", recipes / "literal_search_recipe.py")
-    structural = module("structural_recipe", recipes / "fixed_segments.py")
-    unicode_baseline = load(recipes / "unicode_count.json")
-    literal_baseline = load(recipes / "literal_search.json")
-    structural_baseline = load(recipes / "fixed_segments.json")
-    cases = []
-    corpus = unicode.generate()
-    for case in corpus["inputs"]:
-        if case["encoding"] != "ascii" or case["bytes"] not in (31, 65536):
-            continue
-        before = next(row for row in unicode_baseline["stages"]["baseline"]["cases"]
-                      if row["pattern_id"] == "word_colon_choice" and row["regime"] == case["id"])
-        cases.append(("unicode", case["id"], unicode.PATTERNS["word_colon_choice"],
-                      (ROOT / case["path"]).read_bytes(), {"count": before["raw_ir_regexity"]},
-                      {"count": True}, before["input_sha256"]))
-    for case in load(recipes / "literal_search_count_cases.json")["cases"]:
-        if case["id"] not in ("few3_tiny_dense", "few3_long_dense", "few3_long_miss", "few3_long_late"):
-            continue
-        before = next(row for row in literal_baseline["count_followup"]["cases"]
-                      if row["id"] == case["id"])
-        cases.append(("few_literals", case["id"], case["pattern"], literal.materialize(case),
-                      {"count": before["baseline"]["regexity_ir"]}, {"count": True},
-                      before["input_sha256"]))
-    for name, width, repeats, separator, regime in (
-        ("slash_k1_m1", 1, 1, "/", "tiny_valid"),
-        ("colon_k4_m3", 4, 3, ":", "sparse_late"),
-    ):
-        before = structural_baseline["measurements"]["before"][f"{name}/{regime}"]
-        text = structural.workloads(width, repeats, separator)[regime]
-        pattern = f"(?:[A-F0-9]{{{width}}}{separator}){{{repeats}}}[A-F0-9]{{{width}}}"
-        counts = {op: row.get("regexity_ir") for op, row in before["operations"].items()}
-        valid = {op: row["parity"] == "pass" for op, row in before["operations"].items()}
-        cases.append(("fixed_segments", f"{name}/{regime}", pattern, text.encode(),
-                      counts, valid, before["input_sha256"]))
-    report = {
-        "source_pin": PIN,
-        "measurement": "Actual warmed Gungraun function Ir; setup excluded; no subtraction.",
-        "recipe_fingerprints": {path.name: sha(path.read_bytes()) for path in recipes.iterdir()
-                                if path.is_file()},
-        "cases": [],
-    }
-    destination = ROOT / "benches/performance_runs/combined_critical.json"
-    for family, name, pattern, data, before, valid, expected_hash in cases:
-        if sha(data) != expected_hash:
-            raise RuntimeError(f"recipe differs from preserved baseline: {name}")
-        directory = WORK / family / name
-        directory.mkdir(parents=True, exist_ok=True)
-        haystack = directory / "haystack.txt"
-        haystack.write_bytes(data)
-        output = directory / "measurement"
-        if not (output / "instructions.json").exists():
-            subprocess.run([
-                "python3", "tools/focused-instructions/run.py",
-                "--pattern", pattern, "--haystack", str(haystack), "--regime", name,
-                "--output", str(output), "--target-dir", str(ROOT / "target/p20-build"),
-                "--operations", *before,
-            ], cwd=ROOT, env=env, check=True)
-        for operation in before:
-            row = compact_cell(output, operation, before[operation], valid[operation])
-            row.update(family=family, case=name)
-            report["cases"].append(row)
-            print(family, name, operation, row["regexity_Ir"], row["reference_Ir"], flush=True)
-        destination.write_text(json.dumps(report, indent=2) + "\n")
-    if len(report["cases"]) != 14:
-        raise RuntimeError("expected four Unicode, four Few and six structural paired cells")
+    from replay import main
+    main(["--family", "critical"])
 
 
 def summarize():
@@ -188,6 +115,15 @@ def summarize():
     p20_path = directory / "p20_gungraun.json"
     onepass_path = directory / "onepass_start_scan_composed.json"
     critical_path = directory / "combined_critical.json"
+    required = [p20_path, onepass_path, directory / "capture_replay.json",
+                *(WORK / "recipes" / filename for filename in SOURCES)]
+    missing = [str(path.relative_to(ROOT)) for path in required if not path.is_file()]
+    if missing:
+        raise RuntimeError(
+            "Archival collection requires private full evidence; missing: "
+            + ", ".join(missing)
+            + ". For self-contained replay use replay.py --generate-only or --critical."
+        )
     p20 = load(p20_path)
     onepass = load(onepass_path)
     extra = load(critical_path)
@@ -370,12 +306,24 @@ def summarize():
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--critical", action="store_true")
-    parser.add_argument("--summary", action="store_true")
+    modes = parser.add_mutually_exclusive_group(required=True)
+    modes.add_argument("--critical", action="store_true", help="self-contained critical replay")
+    modes.add_argument("--collect-summary", "--summary", "--compact", dest="summary",
+                       action="store_true", help="archival collection; requires private full reports")
+    parser.add_argument("--generate-only", action="store_true", help="with --critical: check input hashes only")
+    parser.add_argument("--work", type=Path)
+    parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     if args.critical:
-        critical()
+        from replay import main
+        options = ["--family", "critical"]
+        if args.generate_only:
+            options.append("--generate-only")
+        for flag in ("work", "output"):
+            if getattr(args, flag) is not None:
+                options.extend([f"--{flag}", str(getattr(args, flag))])
+        main(options)
     elif args.summary:
+        if args.generate_only or args.work or args.output:
+            parser.error("--generate-only, --work and --output are replay options")
         summarize()
-    else:
-        parser.error("choose --critical or --summary")
