@@ -1,38 +1,16 @@
 //! Actual selected Count facts and the nonempty forward-only lowering boundary.
 
-use proc_macro2::{TokenStream, TokenTree};
 use regexity_macros_impl::dialect::Dialect;
 use regexity_macros_impl::{CountKernel, PlanBackend, RegexBuilder, RegexOperation};
 
-fn count_body(tokens: TokenStream) -> Option<String> {
-    let tokens: Vec<_> = tokens.into_iter().collect();
-    for (index, window) in tokens.windows(4).enumerate() {
-        if matches!(&window[0], TokenTree::Ident(ident) if ident == "fn")
-            && matches!(&window[1], TokenTree::Ident(ident) if ident == "count")
-        {
-            // The return type lies between the argument group and body group.
-            for token in &tokens[index + 3..] {
-                if let TokenTree::Group(body) = token
-                    && body.delimiter() == proc_macro2::Delimiter::Brace
-                {
-                    return Some(body.stream().to_string());
-                }
-            }
-        }
-    }
-    for token in tokens {
-        if let TokenTree::Group(group) = token
-            && let Some(body) = count_body(group.stream())
-        {
-            return Some(body);
-        }
-    }
-    None
-}
+#[path = "support/selected_count.rs"]
+mod selected_count;
 
 #[test]
 fn compiled_nonempty_deterministic_count_uses_forward_end_and_keeps_quit_replay() {
-    let (tokens, facts) = RegexBuilder::new("HeldoutSelected", r"(.*a.*b)")
+    // A class prevents the independent exact-literal greedy-chain parser from
+    // satisfying this fixture without ever entering the DFA end walk.
+    let (tokens, facts) = RegexBuilder::new("HeldoutSelected", r"(.*[ab].*c)")
         .dialect(Dialect::Rust)
         .force_backend(PlanBackend::Dfa)
         .force_operation_backend(
@@ -50,7 +28,7 @@ fn compiled_nonempty_deterministic_count_uses_forward_end_and_keeps_quit_replay(
         facts.plans.count.backend,
         facts.operations.count().backends.chosen
     );
-    let body = count_body(tokens).expect("actual emitted Count body");
+    let body = selected_count::body(tokens, "HeldoutSelected");
     assert!(body.contains("find_end"), "{body}");
     assert!(body.contains("count_f_tables"), "{body}");
     assert!(body.contains("DfaOutcome :: Quit"), "{body}");
@@ -73,7 +51,7 @@ fn forced_deterministic_without_compiled_dfa_keeps_original_fallback() {
         facts.operations.count().backends.chosen,
         PlanBackend::CountKernel(CountKernel::Deterministic)
     );
-    let body = count_body(tokens).expect("actual forced Count body");
+    let body = selected_count::body(tokens, "HeldoutForced");
     assert!(body.contains("count_matches"), "{body}");
     assert!(!body.contains("count_f_tables"), "{body}");
     assert!(body.contains("run_from"), "{body}");
@@ -81,15 +59,24 @@ fn forced_deterministic_without_compiled_dfa_keeps_original_fallback() {
 
 #[test]
 fn ordinary_selected_count_facts_match_the_actual_reported_plan() {
-    let facts = RegexBuilder::new("HeldoutOrdinary", r"(.*a.*b)")
+    let (tokens, facts) = RegexBuilder::new("HeldoutOrdinary", r"(.*a.*b)")
         .dialect(Dialect::Rust)
-        .codegen_facts()
+        .build_reporting()
         .expect("ordinary selected fixture");
-    assert_eq!(facts.operations.count().backends.chosen, PlanBackend::Dfa);
+    assert_eq!(
+        facts.operations.count().backends.chosen,
+        PlanBackend::CountKernel(CountKernel::Deterministic)
+    );
     assert_eq!(
         facts.plans.count.backend,
         facts.operations.count().backends.chosen
     );
+    let body = selected_count::body(tokens, "HeldoutOrdinary");
+    assert!(body.contains("GREEDY_CHAIN_FINDERS . get_or_init"), "{body}");
+    assert!(body.contains("finders [1 ..]"), "{body}");
+    assert!(body.contains(r#"b"a""#) && body.contains(r#"b"b""#), "{body}");
+    assert!(!body.contains("count_matches"), "{body}");
+    assert!(!body.contains("run_from"), "{body}");
 }
 
 #[test]
@@ -107,7 +94,7 @@ fn nullable_and_non_dfa_patterns_decline_the_nonempty_end_only_lowering() {
             facts.operations.count().backends.chosen,
             facts.plans.count.backend
         );
-        let body = count_body(tokens).expect("actual fallback Count body");
+        let body = selected_count::body(tokens, name);
         assert!(!body.contains("count_f_tables"), "{name}: {body}");
         if dialect == Dialect::Pcre {
             assert_ne!(facts.backends.chosen, PlanBackend::Dfa);

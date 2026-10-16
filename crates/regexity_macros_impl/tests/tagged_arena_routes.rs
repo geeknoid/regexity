@@ -1,6 +1,6 @@
 //! Compiler-side witnesses that heldouts reach shared tagged runtime helpers.
 
-use regexity_macros_impl::{PlanBackend, RegexBuilder, dialect::Dialect};
+use regexity_macros_impl::{PlanBackend, RegexBuilder, SearchStrategy, dialect::Dialect};
 
 fn emitted(pattern: &str) -> String {
     let (tokens, facts) = RegexBuilder::new("TaggedArenaRoute", pattern)
@@ -54,10 +54,33 @@ fn legacy_nullable_replay_uses_dynamic_tagged_runtime() {
 
 #[test]
 fn unoptimized_baseline_cannot_be_silently_replaced_by_nfa() {
-    let (_, facts) = RegexBuilder::new("UnoptimizedTaggedArena", r"((a?)*)((b?)*)c")
+    let (tokens, facts) = RegexBuilder::new("UnoptimizedTaggedArena", r"(a|ab)")
         .dialect(Dialect::Rust)
         .heuristics(false)
         .build_reporting()
         .expect("unoptimized baseline remains supported");
     assert_eq!(facts.backends.chosen, PlanBackend::Cps);
+    assert_eq!(facts.strategy, SearchStrategy::Disabled);
+    let source = tokens.to_string();
+    assert!(source.contains("pub fn run_from"), "{source}");
+    assert!(!source.contains("pike_find_span"), "{source}");
+    assert!(!source.contains("direct_find_span"), "{source}");
+}
+
+#[test]
+fn disabled_optional_heuristics_preserve_the_ambiguous_nfa_safety_floor() {
+    let (tokens, facts) = RegexBuilder::new("BoundedTaggedArena", r"((a?)*)((b?)*)c")
+        .dialect(Dialect::Rust)
+        .heuristics(false)
+        .build_reporting()
+        .expect("ambiguous baseline requires bounded execution");
+    assert_eq!(facts.backends.chosen, PlanBackend::Nfa);
+    assert_eq!(facts.strategy, SearchStrategy::Disabled);
+    let source = tokens.to_string();
+    assert!(source.contains("pub fn run_span_from"), "{source}");
+    assert!(source.contains("pub fn run_from"), "{source}");
+    assert!(source.contains("pike_find_span_captures"), "{source}");
+    for optional in ["CiSubstring", "SubstringSearcher", "next_start"] {
+        assert!(!source.contains(optional), "{optional}: {source}");
+    }
 }
