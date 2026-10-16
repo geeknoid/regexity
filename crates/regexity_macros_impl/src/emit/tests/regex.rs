@@ -4146,7 +4146,7 @@ fn assert_nonquitting_deterministic_count(
     let count = public_count_body(source, public_type);
     assert_literal_guard_before(&count, literal, ":: regexity :: helpers :: find_end");
     for required in [
-        ":: regexity :: helpers :: find_end (& count_f_tables () , bytes , from , COUNT_TERMINATOR)",
+        ":: regexity :: helpers :: find_end (& count_f_tables () , bytes , from , COUNT_TERMINATOR ,)",
         "DfaOutcome :: Found (end) => end",
         "DfaOutcome :: NoMatch => break",
         "DfaOutcome :: Quit =>",
