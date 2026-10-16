@@ -46112,8 +46112,7 @@ fn lower_primary_family(
                 programs: Rc::new(BackendPrograms::none()),
                 ..opts.without_forced_backend()
             };
-            let (tokens, mut facts) =
-                emit_regex_selected(root, &cps_opts, tables, &mut None, true);
+            let (tokens, mut facts) = emit_regex_selected(root, &cps_opts, tables, &mut None, true);
             declines.record_into(&mut facts.backends);
             (tokens, facts)
         }
