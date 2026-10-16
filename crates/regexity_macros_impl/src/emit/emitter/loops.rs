@@ -1652,6 +1652,7 @@ impl Emitter {
         cont: &Ident,
     ) -> Ident {
         let progress_slot = (self.preserve_consuming_captures
+            && max == INFINITE
             && crate::reduce::min_length(child) == 0)
             .then(|| self.alloc_slot());
         let accept = if let Some(slot) = progress_slot {
@@ -1675,7 +1676,8 @@ impl Emitter {
         };
         // Reject repeated empty iterations inside the body so alternatives can
         // backtrack and capture writes roll back. Initial and mandatory empty
-        // iterations still participate, as do final empty iterations in PCRE.
+        // iterations still participate. Finite repeats and PCRE retain final
+        // empty captures because they do not use Rust's unbounded cycle rule.
         let forced_start = progress_slot.map(|slot| {
             quote! { caps[#slot] = ::core::option::Option::Some((p, 1)); }
         });
