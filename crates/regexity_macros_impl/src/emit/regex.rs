@@ -10005,20 +10005,39 @@ fn lower_captured_exact_literal_set(
     cx: &RegexCountContext<'_>,
 ) -> TokenStream {
     let rt = &cx.opts.runtime_path;
-    let (set_type, constructor) =
-        if merged_unicode_literal_set(literals, case_insensitive, cx.opts.bytes) {
-            (quote! { #rt::MergedLiteralSet }, quote! {})
+    let (set_type, initializer) = if cx.opts.bytes
+        && literals.iter().any(|literal| !literal.is_ascii())
+    {
+        // Byte-mode AST strings store bytes as characters, not UTF-8 text.
+        let literals = literals
+            .iter()
+            .map(|literal| Literal::byte_string(&literal_needle(true, literal)));
+        (
+            quote!(#rt::AhoLiteralSet),
+            quote!(#rt::AhoLiteralSet::new_bytes(&[#(#literals),*], #case_insensitive)),
+        )
+    } else {
+        let merged = merged_unicode_literal_set(literals, case_insensitive, cx.opts.bytes);
+        let literals = literals.iter().map(|literal| Literal::string(literal));
+        if merged {
+            (
+                quote!(#rt::MergedLiteralSet),
+                quote!(#rt::MergedLiteralSet::new(&[#(#literals),*])),
+            )
         } else {
-            (quote! { #rt::LiteralSet }, quote! { , #case_insensitive })
-        };
-    let literals = literals.iter().map(|literal| Literal::string(literal));
+            (
+            quote!(#rt::LiteralSet),
+            quote!(#rt::LiteralSet::new(&[#(#literals),*], #case_insensitive)),
+            )
+        }
+    };
     quote! {
         static COUNT_LITERALS: #rt::OnceLock<#set_type> = #rt::OnceLock::new();
 
         #[inline]
         pub fn count(bytes: &[u8]) -> usize {
             COUNT_LITERALS
-                .get_or_init(|| #set_type::new(&[#(#literals),*] #constructor))
+                .get_or_init(|| #initializer)
                 .count(bytes)
         }
     }
