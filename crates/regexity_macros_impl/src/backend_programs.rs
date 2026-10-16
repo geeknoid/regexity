@@ -49,10 +49,13 @@ struct Inputs {
     /// the atomicity pass a compiler-derived atomic loop is indistinguishable
     /// from one the user wrote, and only the latter changes the language.
     root: Node,
-    semantics: SemanticProfile,
+    line_terminator: u8,
+    bytes: bool,
+    right_to_left: bool,
     push: bool,
     capture_count: u32,
     heuristics: bool,
+    dialect: Dialect,
 }
 
 /// The alternative backends' programs, each compiled at most once and only
@@ -77,13 +80,10 @@ impl BackendPrograms {
     /// compiled yet.
     pub(crate) fn new(
         root: Node,
-        line_terminator: u8,
-        bytes: bool,
-        right_to_left: bool,
+        semantics: SemanticProfile,
         push: bool,
         capture_count: u32,
         heuristics: bool,
-        dialect: Dialect,
     ) -> Self {
         Self {
             inputs: Some(Inputs {
