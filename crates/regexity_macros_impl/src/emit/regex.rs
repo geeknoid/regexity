@@ -30562,10 +30562,6 @@ fn maximal_class_run_count(root: &Node) -> Option<MaximalClassRunCount> {
 }
 
 pub(super) fn whole_ascii_class_match(root: &Node) -> Option<(u128, usize)> {
-    if !root.memo_safe() {
-        return None;
-    }
-
     fn class_mask(class: &CharClass) -> u128 {
         (0u8..=127).fold(0, |mask, byte| {
             mask | (u128::from(class.contains(byte as char)) << byte)
@@ -30677,6 +30673,9 @@ pub(super) fn whole_ascii_class_match(root: &Node) -> Option<(u128, usize)> {
         }
     }
 
+    if !root.memo_safe() {
+        return None;
+    }
     analyze(root, false)
         .filter(|(_, _, unbounded)| *unbounded)
         .map(|(mask, min, _)| (mask, min))
