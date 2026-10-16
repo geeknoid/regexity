@@ -5820,6 +5820,7 @@ fn whitespace_and_quoted_fields_emit_fixed_field_counts() {
         let reduced = builder.zz_reduced();
         let (source, out) = emitted_count_proof(&builder, name);
         if name == "SendRecord" {
+            eprintln!("Send Count facts: {:#?}", builder.codegen_facts().unwrap().operations.count());
             assert_banded_span_count(&source, name, "send");
             continue;
         }
@@ -7191,6 +7192,7 @@ fn selective_fixed_openers_drive_terminal_field_branches() {
     let builder = crate::RegexBuilder::new("AdrenoModel", r"adreno[-_](\d+)")
         .dialect(crate::dialect::Dialect::Rust);
     let (source, _) = emitted_count_proof(&builder, "AdrenoModel");
+    eprintln!("Adreno Count facts: {:#?}", builder.codegen_facts().unwrap().operations.count());
     assert_banded_span_count(&source, "AdrenoModel", "adreno");
 }
 
