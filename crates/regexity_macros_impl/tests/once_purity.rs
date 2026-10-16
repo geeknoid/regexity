@@ -96,6 +96,8 @@ struct Initializer {
     cell: String,
     /// The tokens between `get_or_init(` and its matching `)`.
     body: String,
+    /// A lexically enclosing, invocation-local `core::cell::OnceCell` binding.
+    invocation_local: bool,
 }
 
 fn token_text(src: &str) -> String {
@@ -110,14 +112,37 @@ fn initializers(src: &str) -> Vec<Initializer> {
     collect_initializers(
         src.parse::<TokenStream>().expect("valid Rust source tokens"),
         &mut out,
+        &BTreeSet::new(),
     );
     out
 }
 
-fn collect_initializers(stream: TokenStream, out: &mut Vec<Initializer>) {
+fn collect_initializers(
+    stream: TokenStream,
+    out: &mut Vec<Initializer>,
+    inherited_locals: &BTreeSet<String>,
+) {
     let tokens = stream.into_iter().collect::<Vec<_>>();
-    for (index, window) in tokens.windows(2).enumerate() {
-        if let [TokenTree::Ident(method), TokenTree::Group(arguments)] = window
+    let mut locals = inherited_locals.clone();
+    for (index, token) in tokens.iter().enumerate() {
+        if let Some([TokenTree::Ident(keyword), TokenTree::Ident(name), TokenTree::Punct(eq)]) =
+            tokens.get(index..index + 3)
+            && keyword == "let"
+            && eq.as_char() == '='
+        {
+            locals.remove(&name.to_string());
+            let initializer = tokens[index + 3..]
+                .iter()
+                .take_while(|token| !matches!(token, TokenTree::Punct(p) if p.as_char() == ';'))
+                .cloned()
+                .collect::<TokenStream>()
+                .to_string();
+            if initializer == token_text("::core::cell::OnceCell::new()") {
+                locals.insert(name.to_string());
+            }
+        }
+        if let Some([TokenTree::Ident(method), TokenTree::Group(arguments)]) =
+            tokens.get(index..index + 2)
             && method == "get_or_init"
             && arguments.delimiter() == Delimiter::Parenthesis
         {
@@ -137,14 +162,13 @@ fn collect_initializers(stream: TokenStream, out: &mut Vec<Initializer>) {
                 _ => "<qualified or function call>".to_owned(),
             };
             out.push(Initializer {
+                invocation_local: locals.contains(&cell),
                 cell,
                 body: arguments.stream().to_string(),
             });
         }
-    }
-    for token in tokens {
         if let TokenTree::Group(group) = token {
-            collect_initializers(group.stream(), out);
+            collect_initializers(group.stream(), out, &locals);
         }
     }
 }
@@ -170,6 +194,9 @@ fn every_emitted_initializer_is_a_single_constructor_call() {
             // The emitter's own memoization of its own analysis: one thread,
             // one run, nothing generated. See `COMPILER_CELLS`.
             if COMPILER_CELLS.contains(&init.cell.as_str()) {
+                continue;
+            }
+            if init.invocation_local {
                 continue;
             }
             sites += 1;
@@ -257,6 +284,9 @@ fn every_generated_initializer_is_a_single_constructor_call() {
             .to_string();
 
         for init in initializers(&code) {
+            if init.invocation_local {
+                continue;
+            }
             let body = flatten(&init.body);
             let body = body
                 .strip_prefix("|| ")
@@ -371,6 +401,42 @@ fn greedy_chain_initializer_is_exactly_an_array_of_literal_constructors() {
 /// A guard on the guard: the source scan above is worthless if `initializers`
 /// silently finds nothing, so this pins its behaviour on known input, including
 /// the multi-line case that a line-based scan would truncate.
+#[test]
+fn local_once_cell_guards_do_not_exempt_nested_shared_initializers() {
+    let sites = initializers(
+        r"quote! {
+            let selected = ::core::cell::OnceCell::new();
+            move |bytes: &[u8]| {
+                selected.get_or_init(|| {
+                    if guard(bytes) {
+                        Some(SHARED.get_or_init(|| #rt::X::new(1)))
+                    } else {
+                        None
+                    }
+                })
+            }
+        }",
+    );
+    assert_eq!(sites.len(), 2);
+    assert_eq!(sites[0].cell, "selected");
+    assert!(sites[0].invocation_local);
+    assert_eq!(sites[1].cell, "SHARED");
+    assert!(!sites[1].invocation_local);
+    for constructor in ["#rt::OnceLock::new()", "::std::sync::OnceLock::new()"] {
+        let sites = initializers(&format!(
+            "let selected = {constructor}; selected.get_or_init(|| side_effect());"
+        ));
+        assert_eq!(sites.len(), 1);
+        assert!(!sites[0].invocation_local);
+    }
+    let shadowed = initializers(
+        "let selected = ::core::cell::OnceCell::new(); \
+         { let selected = shared(); selected.get_or_init(|| side_effect()); }",
+    );
+    assert_eq!(shadowed.len(), 1);
+    assert!(!shadowed[0].invocation_local);
+}
+
 #[test]
 fn the_scanner_reads_whole_multi_line_initializers() {
     let src = "a.get_or_init(|| #rt::X::new(\n    1,\n    (2, 3),\n))";
