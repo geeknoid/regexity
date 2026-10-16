@@ -2723,7 +2723,7 @@ fn shared_nfa_span_count_reports_whole_iteration_restarts() {
                 let erased_run = direct_item_body(&erased, "fn", "run_from");
                 let runner = if matches!(
                     pattern,
-                    r"(\b[a-z]*Z|a?)" | r"(\b[a-z]{0,4}Z|a?)" | r"(\bZ|a?)"
+                    r"(\b[a-z]*Z|a?)" | r"(\bZ|a?)"
                 ) {
                     "direct_find_span"
                 } else {
