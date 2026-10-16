@@ -10232,24 +10232,108 @@ fn end_anchored_count_owns_its_terminal_boundary_and_nullable_suffix_proofs() {
         (r"(?-u:\<)[^\[\]]*(?-u:\>)$", true),
         (r"[-_]v?\d+(\.\d+)*(-[a-zA-Z0-9]+(\.\d+)?)?$", false),
     ] {
-        let (tokens, facts) = crate::RegexBuilder::new("ProvenEndCount", pattern)
-            .dialect(crate::dialect::Dialect::Rust)
-            .build_reporting()
-            .unwrap();
+        let builder = crate::RegexBuilder::new("ProvenEndCount", pattern)
+            .dialect(crate::dialect::Dialect::Rust);
+        let (tokens, facts) = builder.build_reporting().unwrap();
         assert_eq!(
             facts.plans.count.backend,
-            PlanBackend::CountKernel(CountKernel::EndAnchored),
+            PlanBackend::CountKernel(if boundary { CountKernel::EndAnchored } else { CountKernel::Reverse }),
             "{pattern}"
         );
+        assert_eq!(facts.plans.count.captures, CapturePlan::Erased);
+        assert_eq!(facts.operations.count().plan, facts.plans.count);
         let output = tokens.to_string();
-        let count = output.rsplit_once("pub fn count").unwrap().1;
+        let count = public_count_body(&output, "ProvenEndCount");
         let marker = if boundary {
             "is_some_and"
         } else {
             "terminal_byte"
         };
         assert!(count.contains(marker), "{pattern}: {count}");
-        assert!(count.find(marker).unwrap() < count.find("run_from").unwrap());
+        if boundary {
+            let entry = count.find("dfa_find_any_start (& single_count_r_tables ()").unwrap();
+            assert!(count.find(marker).unwrap() < entry, "{count}");
+            assert!(count.contains("DfaOutcome :: Quit => run_from (bytes , 0) . is_some ()"), "{count}");
+            let tables = public_module_function_body(&output, "ProvenEndCount", "single_count_r_tables");
+            assert!(tables.contains("trans : & SINGLE_COUNT_R_TRANS"), "{tables}");
+            let ascii = pattern.starts_with("(?-u:");
+            assert!(tables.contains(if ascii { "quit_non_ascii : false" } else { "quit_non_ascii : true" }),
+                "{tables}");
+            assert!(count.contains(if ascii { "is_word_end_ascii" } else { "is_word_end (" }), "{count}");
+            let fallback = public_module_function_body(&output, "ProvenEndCount", "run_from");
+            assert!(fallback.contains("compact_find_span (bytes , from)"), "{fallback}");
+            let span = public_module_function_body(&output, "ProvenEndCount", "compact_find_span");
+            assert!(span.contains("pike_find_span"), "{span}");
+            assert!(!span.contains("captures"), "{span}");
+            let analyzed = builder.analyze().unwrap();
+            let program = analyzed.ctx.nfa().unwrap();
+            let (tags, arg_a, arg_b, arg_c) = program.flat_arrays();
+            let tables = crate::nfa_search::PikeTables {
+                tags: &tags, arg_a: &arg_a, arg_b: &arg_b, arg_c: &arg_c,
+                splits: &program.splits, start: program.start, terminator: b'\n', utf8: true,
+            };
+            for (haystack, span) in [
+                ("", None), ("abc", Some((0, 3))), ("abc!", None),
+                ("abc\n", None), ("a[b", Some((2, 3))),
+                ("é", (!ascii).then_some((0, 2))),
+                ("éa", Some((if ascii { 2 } else { 0 }, 3))),
+            ] {
+                assert_eq!(crate::nfa_search::find_span(&tables, haystack.as_bytes(), 0),
+                    span, "{pattern}: {haystack:?}");
+            }
+        } else {
+            let entry = count.find("segmented_suffix_hybrid (bytes)").unwrap();
+            assert!(count.find(marker).unwrap() < entry, "{count}");
+            let hybrid = public_module_function_body(&output, "ProvenEndCount", "segmented_suffix_hybrid");
+            assert!(hybrid.contains("bytes . len () < 1024 || bytes [bytes . len () - 1] >= 0x80"),
+                "{hybrid}");
+            assert!(hybrid.contains("return __segmented_suffix_reverse :: is_match (bytes)"), "{hybrid}");
+            assert!(hybrid.ends_with("segmented_suffix_match (bytes)"), "{hybrid}");
+            let nested = direct_item_body(&hybrid, "mod", "__segmented_suffix_reverse");
+            let boolean = direct_item_body(&nested, "fn", "is_match");
+            assert!(boolean.contains("find_start (bytes , len , from) . is_some ()"), "{boolean}");
+            let reverse = direct_item_body(&nested, "fn", "find_start");
+            assert!(reverse.contains("dfa_find_any_start (& r_tables () , bytes , end , floor , TERMINATOR)"),
+                "{reverse}");
+            let tables = direct_item_body(&nested, "fn", "r_tables");
+            assert!(tables.contains("trans : & R_TRANS"), "{tables}");
+            assert!(tables.contains("quit_non_ascii : false"), "{tables}");
+            let parser = public_module_function_body(&output, "ProvenEndCount", "segmented_suffix_match");
+            assert!(parser.contains("segmented_suffix_base (bytes , bytes . len ()) || segmented_suffix_release (bytes , true) || segmented_suffix_release (bytes , false)"),
+                "{parser}");
+            let base = public_module_function_body(&output, "ProvenEndCount", "segmented_suffix_base");
+            assert!(base.contains("is_digit (ch)"), "{base}");
+            assert!(base.contains("bytes [pos - 1] != 46"), "{base}");
+            assert!(base.contains("bytes [pos - 1] == 118"), "{base}");
+            assert!(base.contains("bytes [pos - 1] == 45 || bytes [pos - 1] == 95"), "{base}");
+            let release = public_module_function_body(&output, "ProvenEndCount", "segmented_suffix_release");
+            assert!(release.contains("if numeric_tail"), "{release}");
+            assert!(release.contains("if pos == end"), "{release}");
+            assert!(release.contains("bytes [pos - 1] != 46"), "{release}");
+            assert!(release.contains("bytes [pos - 1] == 45 && segmented_suffix_base (bytes , pos - 1)"),
+                "{release}");
+            for body in [&count, &hybrid, &boolean, &reverse, &parser, &base, &release] {
+                for forbidden in ["run_from", "captures", "slots"] {
+                    assert!(!body.contains(forbidden), "{body}");
+                }
+            }
+            let analyzed = builder.analyze().unwrap();
+            let program = analyzed.ctx.nfa().unwrap();
+            let (tags, arg_a, arg_b, arg_c) = program.flat_arrays();
+            let tables = crate::nfa_search::PikeTables {
+                tags: &tags, arg_a: &arg_a, arg_b: &arg_b, arg_c: &arg_c,
+                splits: &program.splits, start: program.start, terminator: b'\n', utf8: true,
+            };
+            for (haystack, total) in [
+                ("-1", 1), ("_v1.2", 1), ("-1-beta", 1), ("-1-beta.2", 1),
+                ("-١", 1), ("-1-beta.٢", 1), ("", 0), ("-v", 0),
+                ("-1-", 0), ("-1-beta.", 0), ("-1-é", 0), ("-1\n", 0),
+            ] {
+                assert_eq!(regexity::count_spans(haystack.as_bytes(), true, 2, |bytes, from| {
+                    crate::nfa_search::find_span(&tables, bytes, from)
+                }), total, "{pattern}: {haystack:?}");
+            }
+        }
     }
     for pattern in [r"\<[^\[\]]*\>[ ]*$", r"(?m)\<[^\[\]]*\>$"] {
         let (tokens, _) = crate::RegexBuilder::new("InternalOrLineBoundary", pattern)
@@ -10257,10 +10341,9 @@ fn end_anchored_count_owns_its_terminal_boundary_and_nullable_suffix_proofs() {
             .build_reporting()
             .unwrap();
         let output = tokens.to_string();
-        assert!(
-            !output.contains("bytes . last () . is_some_and (| byte | byte . is_ascii ())"),
-            "{pattern}: {output}"
-        );
+        let count = public_count_body(&output, "InternalOrLineBoundary");
+        assert!(!count.contains("bytes . last () . is_some_and (| byte | byte . is_ascii ())"),
+            "{pattern}: {count}");
     }
 }
 
