@@ -1,6 +1,7 @@
 {
   "schema_version": 1,
-  "status": "focused_19_passed_full_330_actual_source_validation_pending",
+  "status": "original_330_passed_finite_21_integrated_validation_pending",
+  "finite_test_integration_ref": "b0c063f5e387d3fa39b8d9e77831a7c48c32c0e3",
   "finite_guard_source_ref": "3b537454c05d8749a79b3a188f7e6fc8f757f433",
   "finite_guard_review": "Chef Cortana independently reviewing; finite-bound tests owned by Mrs Spelt.",
   "baseline_ref": "69bf7760475e2caf3d37a66bc746b5c36df210fc",
@@ -56,6 +57,8 @@
       "profile.dev.build-override": {"opt-level": 2}
     },
     "command": "RUSTC_WRAPPER= CARGO_BUILD_JOBS=1 REGEXITY_MUTANTS=1 cargo test --manifest-path target/runtime-library-validation/Cargo.toml --target-dir target --features unicode-properties --lib",
+    "atomic_successor_full_result": {"source_ref": "34e5721", "total": 330, "passed": 330, "failed": 0, "ignored": 0, "log": "target/runtime-library-validation/library-successor.log"},
+    "finite_successor_validation": {"expected_focused": 40, "expected_full": 351, "result": null},
     "focused_successor_validation": {
       "command": "RUSTC_WRAPPER= CARGO_BUILD_JOBS=1 REGEXITY_MUTANTS=1 cargo test --manifest-path target/runtime-library-validation/Cargo.toml --target-dir target --features unicode-properties --lib route_regressions::",
       "expected_tests": 19,
