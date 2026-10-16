@@ -19912,6 +19912,101 @@ fn lower_fixed_opener_field(
 ) -> TokenStream {
     let rt = &cx.opts.runtime_path;
     let em = &mut *cx.emitter;
+    if let Some(suffixes) = &plan.late_suffixes {
+        let branch = &plan.branches[0];
+        let FixedFieldPiecePlan::Literal(opener) = &branch.pieces[0] else {
+            unreachable!("bounded field sequences start with a literal")
+        };
+        let opener_len = opener.len();
+        let opener = Literal::byte_string(opener);
+        let alternatives = suffixes.iter().map(|suffix| {
+            let len = suffix.len();
+            let suffix = Literal::byte_string(suffix);
+            quote! {
+                if bytes[at..].starts_with(#suffix) {
+                    return ::core::option::Option::Some(at + #len);
+                }
+            }
+        });
+        let mut verify = quote! {
+            #(#alternatives)*
+            ::core::option::Option::None
+        };
+        for piece in branch.pieces[1..].iter().rev() {
+            verify = match piece {
+                FixedFieldPiecePlan::Literal(literal) => {
+                    let len = literal.len();
+                    let literal = Literal::byte_string(literal);
+                    quote! {
+                        if bytes[at..].starts_with(#literal) {
+                            let at = at + #len;
+                            #verify
+                        } else {
+                            ::core::option::Option::None
+                        }
+                    }
+                }
+                FixedFieldPiecePlan::Run { unit, min, max, .. } => {
+                    let min = *min as usize;
+                    let max = *max as usize;
+                    let test = em.unit_test(unit, &quote! { character });
+                    quote! {
+                        let mut end = at;
+                        let mut length = 0usize;
+                        while length < #max && end < bytes.len() {
+                            let (character, width) = #rt::decode_char(bytes, end);
+                            if !(#test) {
+                                break;
+                            }
+                            end += width;
+                            length += 1;
+                        }
+                        loop {
+                            if length < #min {
+                                break ::core::option::Option::None;
+                            }
+                            let result = (|| {
+                                let at = end;
+                                #verify
+                            })();
+                            if result.is_some() {
+                                break result;
+                            }
+                            if length == #min {
+                                break ::core::option::Option::None;
+                            }
+                            end = #rt::prev_char_boundary(bytes, end);
+                            length -= 1;
+                        }
+                    }
+                }
+            };
+        }
+        return quote! {
+            static BOUNDED_FIELD_OPENER: #rt::OnceLock<#rt::Substring> =
+                #rt::OnceLock::new();
+
+            #[inline]
+            pub fn count(bytes: &[u8]) -> usize {
+                let finder = BOUNDED_FIELD_OPENER.get_or_init(|| #rt::Substring::new(#opener));
+                let mut from = 0usize;
+                let mut count = 0usize;
+                while let ::core::option::Option::Some(start) = finder.find(bytes, from) {
+                    let matched = (|| {
+                        let at = start + #opener_len;
+                        #verify
+                    })();
+                    if let ::core::option::Option::Some(end) = matched {
+                        count += 1;
+                        from = end;
+                    } else {
+                        from = start + 1;
+                    }
+                }
+                count
+            }
+        };
+    }
     let opener_skip = plan
         .branches
         .first()
@@ -20932,6 +21027,7 @@ struct FixedWordRecordCount {
 struct FixedOpenerFieldCount {
     branches: Vec<FixedFieldBranchPlan>,
     anchors: Vec<Vec<u8>>,
+    late_suffixes: Option<Vec<Vec<u8>>>,
 }
 
 impl FixedOpenerFieldCount {
@@ -20958,7 +21054,14 @@ impl FixedOpenerFieldCount {
     }
 
     fn count_plan(&self) -> CountPlanSpec {
-        self.common_opener().map_or_else(
+        let opener = self.common_opener().or_else(|| {
+            self.late_suffixes.as_ref()?;
+            match self.branches.first()?.pieces.first()? {
+                FixedFieldPiecePlan::Literal(opener) => Some(opener.as_slice()),
+                FixedFieldPiecePlan::Run { .. } => None,
+            }
+        });
+        opener.map_or_else(
             || CountPlanSpec::linear_literal_validated(CountKernel::Record, false),
             |opener| {
                 CountPlanSpec::linear_literal_confirmed(
@@ -32405,6 +32508,79 @@ fn fixed_opener_field_count(root: &Node) -> Option<FixedOpenerFieldCount> {
             FixedFieldPiecePlan::Run { ascii_mask, .. } => (ascii_mask >> byte) & 1 != 0,
             FixedFieldPiecePlan::Literal(_) => false,
         }
+
+        fn bounded_suffix_fields(root: &Node) -> Option<FixedOpenerFieldCount> {
+            fn captures(node: &Node) -> &Node {
+                match node {
+                    Node::Capture { child, .. } => captures(child),
+                    _ => node,
+                }
+            }
+            let Node::Concatenate(nodes) = captures(root) else {
+                return None;
+            };
+            let (suffix, prefix) = nodes.split_last()?;
+            let Node::Alternate(alternatives) = captures(suffix) else {
+                return None;
+            };
+            let suffixes = alternatives
+                .iter()
+                .map(|node| {
+                    let (literal, false) = pure_literal(captures(node))? else {
+                        return None;
+                    };
+                    (!literal.is_empty()).then(|| literal.into_bytes())
+                })
+                .collect::<Option<Vec<_>>>()?;
+            let mut pieces = Vec::new();
+            let mut literal = Vec::new();
+            for node in prefix {
+                let node = captures(node);
+                if append_literal(node, &mut literal) {
+                    continue;
+                }
+                if !matches!(
+                    node,
+                    Node::SingleLoop { kind: LoopKind::Greedy, max, .. } if *max != INFINITE
+                ) {
+                    return None;
+                }
+                if !literal.is_empty() {
+                    pieces.push(FixedFieldPiecePlan::Literal(core::mem::take(&mut literal)));
+                }
+                let (unit, ascii_mask, ascii_only, min, max) = run(node)?;
+                pieces.push(FixedFieldPiecePlan::Run {
+                    unit,
+                    ascii_mask,
+                    ascii_only,
+                    min,
+                    max,
+                });
+            }
+            if !literal.is_empty()
+                || !matches!(pieces.last(), Some(FixedFieldPiecePlan::Run { .. }))
+            {
+                return None;
+            }
+            let FixedFieldPiecePlan::Literal(opener) = pieces.first()? else {
+                return None;
+            };
+            // Keep alternatives inside the greedy field's continuation. Expanding
+            // them into whole branches would try a shorter first suffix before a
+            // longer field that ends with a later suffix.
+            Some(FixedOpenerFieldCount {
+                anchors: vec![opener.clone()],
+                branches: vec![FixedFieldBranchPlan {
+                    pieces,
+                    anchor_piece: 0,
+                }],
+                late_suffixes: Some(suffixes),
+            })
+        }
+
+        if let Some(plan) = bounded_suffix_fields(root) {
+            return Some(plan);
+        }
     }
 
     fn expand_branches(node: &Node, branches: &mut Vec<Vec<Node>>) -> Option<()> {
@@ -32612,7 +32788,11 @@ fn fixed_opener_field_count(root: &Node) -> Option<FixedOpenerFieldCount> {
     {
         return None;
     }
-    (anchors.len() <= 16).then_some(FixedOpenerFieldCount { branches, anchors })
+    (anchors.len() <= 16).then_    Some(FixedOpenerFieldCount {
+        branches,
+        anchors,
+        late_suffixes: None,
+    })
 }
 
 fn prefixed_class_tail_count(root: &Node) -> Option<PrefixedClassTailCount> {
