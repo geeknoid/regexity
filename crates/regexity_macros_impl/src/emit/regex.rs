@@ -39385,7 +39385,7 @@ fn emit_captured_compact_literal_set(
                 },
                 quote! {
                     let prefix_guard = CAPTURED_COMPACT_LITERAL_PREFIXES.get_or_init(|| {
-                        #rt::LiteralSet::new_dfa(&[#(#prefixes),*], false)
+                        #rt::LiteralSet::new_filtered(&[#(#prefixes),*])
                     });
                 },
                 quote! {

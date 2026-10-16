@@ -293,15 +293,18 @@ impl LiteralSet {
                 patterns.len()
             )
         });
-        let ascii_patterns = patterns
-            .iter()
-            .copied()
-            .filter(|pattern| pattern.is_ascii())
-            .collect::<Vec<_>>();
-        let ascii_count = (case_insensitive
-            && !patterns.iter().any(|pattern| pattern.is_empty())
-            && (1..=8).contains(&ascii_patterns.len()))
-        .then(|| Box::new(super::ci_literal_set::CiLiteralSet::new(&ascii_patterns)));
+        let ascii_count = if case_insensitive && !patterns.iter().any(|pattern| pattern.is_empty()) {
+            let ascii_patterns = patterns
+                .iter()
+                .copied()
+                .filter(|pattern| pattern.is_ascii())
+                .collect::<Vec<_>>();
+            (1..=8)
+                .contains(&ascii_patterns.len())
+                .then(|| Box::new(super::ci_literal_set::CiLiteralSet::new(&ascii_patterns)))
+        } else {
+            None
+        };
         Self {
             matcher: Matcher::Aho {
                 matcher: ac,
