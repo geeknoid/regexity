@@ -1,0 +1,2163 @@
+{
+  "schema": "regexity-current-a7-compiler-gates-v1",
+  "production_ref": "a7f6c029b9ecd0fbd91a2a3084b9837a0275981d",
+  "branch": "sswork",
+  "status": "completed_with_active_failures",
+  "scope": "Full compiler library, every registered compiler integration target, private NFA tests, existing build and strict Clippy gates. No production, fixture or configuration edits.",
+  "environment": {
+    "REGEXITY_MUTANTS": "1",
+    "CARGO_BUILD_JOBS": "1",
+    "RUSTC_WRAPPER": ""
+  },
+  "commands": [
+    "cargo test -p regexity_macros_impl --lib --no-fail-fast",
+    "cargo test -p regexity_macros_impl --test '*' --no-fail-fast",
+    "cargo test -p regexity_macros_impl --lib nfa_search::tests",
+    "cargo build -p regexity_macros_impl -p regexity_tests",
+    "cargo clippy -p regexity_macros_impl --lib -- -D warnings",
+    "cargo clippy -p regexity --lib -- -D warnings",
+    "cargo clippy --workspace -- -D warnings"
+  ],
+  "prior_observations_not_current_results": {
+    "compiler_library": {
+      "total": 965,
+      "passed": 897,
+      "failed": 68
+    },
+    "compiler_integrations": {
+      "targets": 41,
+      "clean_targets": 23,
+      "failed_targets": 18,
+      "failed_tests": 31
+    },
+    "private_nfa": {
+      "passed": 20,
+      "failed": 0
+    },
+    "compiler_strict_clippy_diagnostics": 204
+  },
+  "gates": [
+    {
+      "command": "cargo test -p regexity_macros_impl --lib --no-fail-fast",
+      "started_at": "2026-10-16T13:35:11.910953+00:00",
+      "elapsed_seconds": 661.913,
+      "exit_code": 101,
+      "status": "failed_active",
+      "output_sha256": "443ee611cc5ebf34313a7bb5ad7ee9feac8d866817968c31edb24909aa813515",
+      "targets": [
+        {
+          "target": "Running unittests src/lib.rs (target/debug/deps/regexity_macros_impl-41b91c60a9910672)",
+          "failed_test_ids": [
+            "dfa::pike::tests::an_empty_final_iteration_updates_its_capture",
+            "emit::tests::emitter::ascii_fold_scanner_keeps_non_ascii_simple_fold_candidates",
+            "emit::tests::emitter::build_next_start_uses_a_ci_substring_for_a_case_pair_class",
+            "emit::tests::regex::a_hybrid_dfa_count_uses_a_rare_mandatory_byte_guard",
+            "emit::tests::regex::a_pike_floor_count_keeps_its_mandatory_content_guard",
+            "emit::tests::regex::an_end_anchored_alternative_emits_a_constant_time_final_class_guard",
+            "emit::tests::regex::an_end_anchored_required_atom_is_not_a_single_match_start",
+            "emit::tests::regex::an_end_guard_does_not_cross_a_variable_width_captured_prefix",
+            "emit::tests::regex::anchored_count_checks_the_first_character_before_scanning_required_bytes",
+            "emit::tests::regex::anchored_count_reuses_absolute_terminal_proofs_after_cheap_guards",
+            "emit::tests::regex::anchored_field_validators_emit_compact_runtime_counts",
+            "emit::tests::regex::anchored_greedy_path_emits_compact_runtime_parser",
+            "emit::tests::regex::anchored_literal_count_rejects_prefix_misses_before_global_literal_scans",
+            "emit::tests::regex::anchored_patterns_reuse_complete_boolean_count_dfa_without_span_tables",
+            "emit::tests::regex::anchored_segmented_path_emits_whole_path_validation",
+            "emit::tests::regex::banded_anchored_count_keeps_the_long_nfa_arm_capture_free",
+            "emit::tests::regex::boundary_identifier_runs_select_the_linear_class_kernel",
+            "emit::tests::regex::boundary_prefixed_unbounded_class_tail_emits_candidate_count",
+            "emit::tests::regex::bounded_capitalized_tokens_emit_linear_sequence_counts",
+            "emit::tests::regex::bounded_guarded_count_keeps_its_direct_cps_entry",
+            "emit::tests::regex::capture_free_count_rejects_when_a_required_inner_byte_is_absent",
+            "emit::tests::regex::delimited_fields_emit_compact_deterministic_counts",
+            "emit::tests::regex::delimiter_line_emits_compact_count_parser",
+            "emit::tests::regex::deterministic_numeric_sequences_emit_compact_runtime_counts",
+            "emit::tests::regex::deterministic_record_residuals_emit_specialized_counts",
+            "emit::tests::regex::eager_dfa_rejects_terminal_ascii_class_before_span_search",
+            "emit::tests::regex::end_anchored_count_owns_its_terminal_boundary_and_nullable_suffix_proofs",
+            "emit::tests::regex::end_anchored_unicode_count_has_an_independent_ascii_terminal_guard",
+            "emit::tests::regex::end_z_and_end_z_any_tail_anchors_get_a_reverse_candidate",
+            "emit::tests::regex::end_z_and_end_z_any_with_captures_still_confirm_through_the_reverse_backend",
+            "emit::tests::regex::finite_exact_labeled_numeric_identifiers_emit_literal_set_parser",
+            "emit::tests::regex::finite_hybrid_count_cps_alternative_keeps_the_primary_and_local_entry",
+            "emit::tests::regex::fixed_byte_run_final_class_ast_and_codegen_are_deterministic",
+            "emit::tests::regex::fixed_opener_field_sequences_emit_compact_parser",
+            "emit::tests::regex::fixed_opener_numeric_fields_emit_compact_runtime_counts",
+            "emit::tests::regex::gettext_tokenizer_span_count_prices_nfa_state_width",
+            "emit::tests::regex::guarded_count_reports_its_callback_and_whole_iteration_bound",
+            "emit::tests::regex::heterogeneous_literal_space_gap_emits_compact_candidates",
+            "emit::tests::regex::indexed_count_shortcuts_require_a_shared_first_nonclass_marker",
+            "emit::tests::regex::large_structured_literal_alternation_uses_compact_count_set",
+            "emit::tests::regex::nested_finite_field_alternatives_use_suffix_anchored_parser",
+            "emit::tests::regex::newline_candidate_parsers_emit_compact_runtime_counts",
+            "emit::tests::regex::markup_residuals_emit_deterministic_count_routes",
+            "emit::tests::regex::nonabsolute_reverse_primary_preserves_count_iteration",
+            "emit::tests::regex::nonempty_hybrid_dfa_count_uses_forward_ends_without_capture_confirmation",
+            "emit::tests::regex::numeric_keyword_suffixes_require_deterministic_reverse_boundaries",
+            "emit::tests::regex::optional_count_prefixes_keep_consumed_and_skipped_paths",
+            "emit::tests::regex::optional_separator_pairs_require_safe_merged_runs",
+            "emit::tests::regex::percentage_tail_uses_suffix_numeric_parser",
+            "emit::tests::regex::portable_nfa_span_count_prices_replay_after_guards_pass",
+            "emit::tests::regex::nfa_count_prunes_only_proven_absent_alternatives",
+            "emit::tests::regex::repeated_suffix_count_requires_a_single_disjoint_terminal_group",
+            "emit::tests::regex::reverse_end_anchored_class_fields_emit_validation",
+            "emit::tests::regex::reverse_end_finite_shapes_emit_direct_validation",
+            "emit::tests::regex::reverse_field_chains_preserve_ambiguous_field_prefixes",
+            "emit::tests::regex::residual47_fixed_record_families_emit_compact_counts",
+            "emit::tests::regex::segmented_suffixes_require_disjoint_unbounded_segments",
+            "emit::tests::regex::selective_fixed_openers_drive_terminal_field_branches",
+            "emit::tests::regex::shared_nfa_span_count_reports_whole_iteration_restarts",
+            "emit::tests::regex::shared_opener_record_count_reports_necessary_prefix_and_field_validation",
+            "emit::tests::regex::small_ascii_class_runs_select_the_cheapest_count_route",
+            "emit::tests::regex::suffix_anchored_fields_share_an_opener_only_with_bounded_verification",
+            "emit::tests::regex::tagged_nfa_default_count_erases_capture_history",
+            "emit::tests::regex::transferred_dfa_count_owns_tables_unless_onepass_operations_already_do",
+            "emit::tests::regex::unconditional_nfa_anchored_count_keeps_guards_without_capture_confirmation",
+            "emit::tests::regex::unicode_only_class_runs_scan_non_ascii_candidates",
+            "emit::tests::regex::whitespace_and_quoted_fields_emit_fixed_field_counts",
+            "emit::tests::regex::whitespace_delimited_suffix_emits_linear_count_parser"
+          ],
+          "results": [
+            "FAILED. 897 passed; 68 failed; 0 ignored; 0 measured; 0 filtered out; finished in 530.10s"
+          ],
+          "counts": {
+            "passed": 897,
+            "failed": 68,
+            "ignored": 0,
+            "measured": 0,
+            "filtered_out": 0
+          },
+          "status": "failed_active"
+        }
+      ],
+      "diagnostics": [
+        {
+          "message": "error: test failed, to rerun pass `-p regexity_macros_impl --lib`",
+          "location": null,
+          "lint_context": null
+        },
+        {
+          "message": "error: 1 target failed:",
+          "location": null,
+          "lint_context": null
+        }
+      ],
+      "cargo_summaries": [
+        "    Finished `test` profile [unoptimized + debuginfo] target(s) in 2m 11s",
+        "error: test failed, to rerun pass `-p regexity_macros_impl --lib`",
+        "error: 1 target failed:"
+      ]
+    },
+    {
+      "command": "cargo test -p regexity_macros_impl --test '*' --no-fail-fast",
+      "started_at": "2026-10-16T13:46:13.834691+00:00",
+      "elapsed_seconds": 214.902,
+      "exit_code": 101,
+      "status": "failed_active",
+      "output_sha256": "a485f12590e6ead87e51d25af7174a5198a6786b6e944a36ccda4213d1eab7ae",
+      "targets": [
+        {
+          "target": "Running tests/anchored_count_kernel_admission.rs (target/debug/deps/anchored_count_kernel_admission-57c55dea46768486)",
+          "failed_test_ids": [
+            "automatic_anchored_count_selects_an_erased_single_result_boolean_body",
+            "selected_generic_end_count_uses_boolean_existence_not_span_replay"
+          ],
+          "results": [
+            "FAILED. 3 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.83s"
+          ],
+          "counts": {
+            "passed": 3,
+            "failed": 2,
+            "ignored": 0,
+            "measured": 0,
+            "filtered_out": 0
+          },
+          "status": "failed_active",
+          "registered_target": "anchored_count_kernel_admission"
+        },
+        {
+          "target": "Running tests/batch.rs (target/debug/deps/batch-37907f1705d81bf9)",
+          "failed_test_ids": [
+            "a_const_is_not_shared",
+            "a_lazily_built_engine_is_not_shared",
+            "an_immutable_table_found_in_the_tokens_is_emitted_once",
+            "an_item_inside_a_function_body_is_not_shared",
+            "putting_every_relocation_back_gives_the_lone_members_module"
+          ],
+          "results": [
+            "FAILED. 17 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.39s"
+          ],
+          "counts": {
+            "passed": 17,
+            "failed": 5,
+            "ignored": 0,
+            "measured": 0,
+            "filtered_out": 0
+          },
+          "status": "failed_active",
+          "registered_target": "batch"
+        },
+        {
+          "target": "Running tests/bounded_field_count_binding.rs (target/debug/deps/bounded_field_count_binding-58595008577ba67a)",
+          "failed_test_ids": [
+            "actual_hp_patterns_bind_public_count_to_new_kernel"
+          ],
+          "results": [
+            "FAILED. 13 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.02s"
+          ],
+          "counts": {
+            "passed": 13,
+            "failed": 1,
+            "ignored": 0,
+            "measured": 0,
+            "filtered_out": 0
+          },
+          "status": "failed_active",
+          "registered_target": "bounded_field_count_binding"
+        },
+        {
+          "target": "Running tests/ci_substring_admission_heldout.rs (target/debug/deps/ci_substring_admission_heldout-fe584360dff6d674)",
+          "failed_test_ids": [
+            "exact_folded_literals_are_proven_onepass_not_advisory_fallbacks"
+          ],
+          "results": [
+            "FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s"
+          ],
+          "counts": {
+            "passed": 4,
+            "failed": 1,
+            "ignored": 0,
+            "measured": 0,
+            "filtered_out": 0
+          },
+          "status": "failed_active",
+          "registered_target": "ci_substring_admission_heldout"
+        },
+        {
+          "target": "Running tests/class_suffix_fixed_width_admission.rs (target/debug/deps/class_suffix_fixed_width_admission-f3f68b7ecb41424d)",
+          "failed_test_ids": [],
+          "results": [
+            "ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.90s"
+          ],
+          "counts": {
+            "passed": 7,
+            "failed": 0,
+            "ignored": 0,
+            "measured": 0,
+            "filtered_out": 0
+          },
+          "status": "passed",
+          "registered_target": "class_suffix_fixed_width_admission"
+        },
+        {
+          "target": "Running tests/common_prefix_capturefree_admission_heldout.rs (target/debug/deps/common_prefix_capturefree_admission_heldout-beffba2ef49087bc)",
+          "failed_test_ids": [],
+          "results": [
+            "ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s"
+          ],
+          "counts": {
+            "passed": 6,
+            "failed": 0,
+            "ignored": 0,
+            "measured": 0,
+            "filtered_out": 0
+          },
+          "status": "passed",
+          "registered_target": "common_prefix_capturefree_admission_heldout"
+        },
+        {
+          "target": "Running tests/count_alternative_pruning_admission.rs (target/debug/deps/count_alternative_pruning_admission-88b28450d2e84534)",
+          "failed_test_ids": [],
+          "results": [
+            "ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s"
+          ],
+          "counts": {
+            "passed": 7,
+            "failed": 0,
+            "ignored": 0,
+            "measured": 0,
+            "filtered_out": 0
+          },
+          "status": "passed",
+          "registered_target": "count_alternative_pruning_admission"
+        },
+        {
+          "target": "Running tests/deterministic_count_admission_heldout.rs (target/debug/deps/deterministic_count_admission_heldout-dff4035dfabb46e8)",
+          "failed_test_ids": [
+            "compiled_nonempty_deterministic_count_uses_forward_end_and_keeps_quit_replay",
+            "ordinary_selected_count_facts_match_the_actual_reported_plan"
+          ],
+          "results": [
+            "FAILED. 2 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s"
+          ],
+          "counts": {
+            "passed": 2,
+            "failed": 2,
+            "ignored": 0,
+            "measured": 0,
+            "filtered_out": 0
+          },
+          "status": "failed_active",
+          "registered_target": "deterministic_count_admission_heldout"
+        },
+        {
+          "target": "Running tests/dfa_acceleration_admission.rs (target/debug/deps/dfa_acceleration_admission-026490dbba5da01e)",
+          "failed_test_ids": [],
+          "results": [
+            "ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s"
+          ],
+          "counts": {
+            "passed": 2,
+            "failed": 0,
+            "ignored": 0,
+            "measured": 0,
+            "filtered_out": 0
+          },
+          "status": "passed",
+          "registered_target": "dfa_acceleration_admission"
+        },
+        {
+          "target": "Running tests/dialects.rs (target/debug/deps/dialects-ddb2316c8f9333b9)",
+          "failed_test_ids": [],
+          "results": [
+            "ok. 64 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 19.73s"
+          ],
+          "counts": {
+            "passed": 64,
+            "failed": 0,
+            "ignored": 0,
+            "measured": 0,
+            "filtered_out": 0
+          },
+          "status": "passed",
+          "registered_target": "dialects"
+        },
+        {
+          "target": "Running tests/end_anchored_reverse_count_admission.rs (target/debug/deps/end_anchored_reverse_count_admission-0a6e9fe6e0aeb0ba)",
+          "failed_test_ids": [
+            "unsupported_and_disabled_routes_retain_original_recognizer"
+          ],
+          "results": [
+            "FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.99s"
+          ],
+          "counts": {
+            "passed": 6,
+            "failed": 1,
+            "ignored": 0,
+            "measured": 0,
+            "filtered_out": 0
+          },
+          "status": "failed_active",
+          "registered_target": "end_anchored_reverse_count_admission"
+        },
+        {
+          "target": "Running tests/execution_plan.rs (target/debug/deps/execution_plan-e7b71082bff46cd2)",
+          "failed_test_ids": [
+            "dfa_count_plan_and_lowering_agree",
+            "every_early_route_reports_its_actual_count_family",
+            "folded_literal_alternation_count_uses_the_selected_span",
+            "ordinary_literal_alternation_count_uses_the_selected_direct_span",
+            "single_count_families_are_reported_as_sole_eligible"
+          ],
+          "results": [
+            "FAILED. 76 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.38s"
+          ],
+          "counts": {
+            "passed": 76,
+            "failed": 5,
+            "ignored": 0,
+            "measured": 0,
+            "filtered_out": 0
+          },
+          "status": "failed_active",
+          "registered_target": "execution_plan"
+        },
+        {
+          "target": "Running tests/filtered_literal_ci_count_admission.rs (target/debug/deps/filtered_literal_ci_count_admission-30f1258d53213f68)",
+          "failed_test_ids": [],
+          "results": [
+            "ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s"
+          ],
+          "counts": {
+            "passed": 4,
+            "failed": 0,
+            "ignored": 0,
+            "measured": 0,
+            "filtered_out": 0
+          },
+          "status": "passed",
+          "registered_target": "filtered_literal_ci_count_admission"
+        },
+        {
+          "target": "Running tests/fixed_capture_proof_admission_heldout.rs (target/debug/deps/fixed_capture_proof_admission_heldout-af071de6a47febc1)",
+          "failed_test_ids": [],
+          "results": [
+            "ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s"
+          ],
+          "counts": {
+            "passed": 5,
+            "failed": 0,
+            "ignored": 0,
+            "measured": 0,
+            "filtered_out": 0
+          },
+          "status": "passed",
+          "registered_target": "fixed_capture_proof_admission_heldout"
+        },
+        {
+          "target": "Running tests/fixed_segments_admission.rs (target/debug/deps/fixed_segments_admission-e709cebffa89122b)",
+          "failed_test_ids": [],
+          "results": [
+            "ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.05s"
+          ],
+          "counts": {
+            "passed": 7,
+            "failed": 0,
+            "ignored": 0,
+            "measured": 0,
+            "filtered_out": 0
+          },
+          "status": "passed",
+          "registered_target": "fixed_segments_admission"
+        },
+        {
+          "target": "Running tests/folded_prefix_bounded_admission.rs (target/debug/deps/folded_prefix_bounded_admission-a905ed7f1d645ca3)",
+          "failed_test_ids": [],
+          "results": [
+            "ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s"
+          ],
+          "counts": {
+            "passed": 2,
+            "failed": 0,
+            "ignored": 0,
+            "measured": 0,
+            "filtered_out": 0
+          },
+          "status": "passed",
+          "registered_target": "folded_prefix_bounded_admission"
+        },
+        {
+          "target": "Running tests/frozen_count_public_binding.rs (target/debug/deps/frozen_count_public_binding-1ef0f5ac731f4dc1)",
+          "failed_test_ids": [],
+          "results": [
+            "ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s"
+          ],
+          "counts": {
+            "passed": 8,
+            "failed": 0,
+            "ignored": 0,
+            "measured": 0,
+            "filtered_out": 0
+          },
+          "status": "passed",
+          "registered_target": "frozen_count_public_binding"
+        },
+        {
+          "target": "Running tests/frozen_runtime_count_binding.rs (target/debug/deps/frozen_runtime_count_binding-aa800e6e89159ddc)",
+          "failed_test_ids": [
+            "captured_equal_prefix_and_punctuation_count_bind_casefolded_runtime",
+            "captured_utf8_byte_count_binds_raw_byte_constructor_once"
+          ],
+          "results": [
+            "FAILED. 2 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s"
+          ],
+          "counts": {
+            "passed": 2,
+            "failed": 2,
+            "ignored": 0,
+            "measured": 0,
+            "filtered_out": 0
+          },
+          "status": "failed_active",
+          "registered_target": "frozen_runtime_count_binding"
+        },
+        {
+          "target": "Running tests/general_class_run_admission_heldout.rs (target/debug/deps/general_class_run_admission_heldout-01aa9af0e28b8895)",
+          "failed_test_ids": [],
+          "results": [
+            "ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 22.06s"
+          ],
+          "counts": {
+            "passed": 5,
+            "failed": 0,
+            "ignored": 0,
+            "measured": 0,
+            "filtered_out": 0
+          },
+          "status": "passed",
+          "registered_target": "general_class_run_admission_heldout"
+        },
+        {
+          "target": "Running tests/greedy_chain_count_admission.rs (target/debug/deps/greedy_chain_count_admission-41ce8e690a172a73)",
+          "failed_test_ids": [
+            "capture_only_wrappers_and_multibyte_slices_reach_actual_counter"
+          ],
+          "results": [
+            "FAILED. 12 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.00s"
+          ],
+          "counts": {
+            "passed": 12,
+            "failed": 1,
+            "ignored": 0,
+            "measured": 0,
+            "filtered_out": 0
+          },
+          "status": "failed_active",
+          "registered_target": "greedy_chain_count_admission"
+        },
+        {
+          "target": "Running tests/legion_v2_count_binding.rs (target/debug/deps/legion_v2_count_binding-cdf812897092e442)",
+          "failed_test_ids": [],
+          "results": [
+            "ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.38s"
+          ],
+          "counts": {
+            "passed": 14,
+            "failed": 0,
+            "ignored": 0,
+            "measured": 0,
+            "filtered_out": 0
+          },
+          "status": "passed",
+          "registered_target": "legion_v2_count_binding"
+        },
+        {
+          "target": "Running tests/nullable_soft_end_admission.rs (target/debug/deps/nullable_soft_end_admission-b96c9f5b2b2f9d67)",
+          "failed_test_ids": [],
+          "results": [
+            "ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s"
+          ],
+          "counts": {
+            "passed": 7,
+            "failed": 0,
+            "ignored": 0,
+            "measured": 0,
+            "filtered_out": 0
+          },
+          "status": "passed",
+          "registered_target": "nullable_soft_end_admission"
+        },
+        {
+          "target": "Running tests/once_purity.rs (target/debug/deps/once_purity-3ce8d0625b9b63f2)",
+          "failed_test_ids": [
+            "every_emitted_initializer_is_a_single_constructor_call"
+          ],
+          "results": [
+            "FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.66s"
+          ],
+          "counts": {
+            "passed": 2,
+            "failed": 1,
+            "ignored": 0,
+            "measured": 0,
+            "filtered_out": 0
+          },
+          "status": "failed_active",
+          "registered_target": "once_purity"
+        },
+        {
+          "target": "Running tests/onepass_span_count_admission.rs (target/debug/deps/onepass_span_count_admission-a5088c981be2066e)",
+          "failed_test_ids": [
+            "automatically_selected_direct_fallback_entries_are_span_not_dfa",
+            "exact_literal_set_wrapper_count_has_no_redundant_required_scan",
+            "operation_specific_dfa_request_is_not_misreported_as_onepass_span"
+          ],
+          "results": [
+            "FAILED. 3 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s"
+          ],
+          "counts": {
+            "passed": 3,
+            "failed": 3,
+            "ignored": 0,
+            "measured": 0,
+            "filtered_out": 0
+          },
+          "status": "failed_active",
+          "registered_target": "onepass_span_count_admission"
+        },
+        {
+          "target": "Running tests/onepass_start_scan_plan.rs (target/debug/deps/onepass_start_scan_plan-b7680ea3571595dc)",
+          "failed_test_ids": [
+            "runtime_matrix_has_sixteen_proven_onepass_and_eight_fallback_patterns"
+          ],
+          "results": [
+            "FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s"
+          ],
+          "counts": {
+            "passed": 4,
+            "failed": 1,
+            "ignored": 0,
+            "measured": 0,
+            "filtered_out": 0
+          },
+          "status": "failed_active",
+          "registered_target": "onepass_start_scan_plan"
+        },
+        {
+          "target": "Running tests/p20_heldout_admission.rs (target/debug/deps/p20_heldout_admission-3aa5946988e2e75b)",
+          "failed_test_ids": [],
+          "results": [
+            "ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.33s"
+          ],
+          "counts": {
+            "passed": 6,
+            "failed": 0,
+            "ignored": 0,
+            "measured": 0,
+            "filtered_out": 0
+          },
+          "status": "passed",
+          "registered_target": "p20_heldout_admission"
+        },
+        {
+          "target": "Running tests/p20_yuzu_admission.rs (target/debug/deps/p20_yuzu_admission-4fbed91a465a943f)",
+          "failed_test_ids": [
+            "nullable_nfa_proof_is_in_actual_run_from_for_capture_erased_searches"
+          ],
+          "results": [
+            "FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s"
+          ],
+          "counts": {
+            "passed": 2,
+            "failed": 1,
+            "ignored": 0,
+            "measured": 0,
+            "filtered_out": 0
+          },
+          "status": "failed_active",
+          "registered_target": "p20_yuzu_admission"
+        },
+        {
+          "target": "Running tests/parse_errors.rs (target/debug/deps/parse_errors-1b67ba12c4e22d12)",
+          "failed_test_ids": [],
+          "results": [
+            "ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s"
+          ],
+          "counts": {
+            "passed": 16,
+            "failed": 0,
+            "ignored": 0,
+            "measured": 0,
+            "filtered_out": 0
+          },
+          "status": "passed",
+          "registered_target": "parse_errors"
+        },
+        {
+          "target": "Running tests/positional_class_marker_admission_heldout.rs (target/debug/deps/positional_class_marker_admission_heldout-2b0c3a7ac6d63f79)",
+          "failed_test_ids": [],
+          "results": [
+            "ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s"
+          ],
+          "counts": {
+            "passed": 4,
+            "failed": 0,
+            "ignored": 0,
+            "measured": 0,
+            "filtered_out": 0
+          },
+          "status": "passed",
+          "registered_target": "positional_class_marker_admission_heldout"
+        },
+        {
+          "target": "Running tests/public_surface.rs (target/debug/deps/public_surface-7be2e0b3523f1e2d)",
+          "failed_test_ids": [
+            "the_batch_builder_and_its_facts_are_reachable_from_outside_the_crate"
+          ],
+          "results": [
+            "FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s"
+          ],
+          "counts": {
+            "passed": 6,
+            "failed": 1,
+            "ignored": 0,
+            "measured": 0,
+            "filtered_out": 0
+          },
+          "status": "failed_active",
+          "registered_target": "public_surface"
+        },
+        {
+          "target": "Running tests/record_required_piece_binding.rs (target/debug/deps/record_required_piece_binding-d1aa412ffe73d2ea)",
+          "failed_test_ids": [],
+          "results": [
+            "ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s"
+          ],
+          "counts": {
+            "passed": 7,
+            "failed": 0,
+            "ignored": 0,
+            "measured": 0,
+            "filtered_out": 0
+          },
+          "status": "passed",
+          "registered_target": "record_required_piece_binding"
+        },
+        {
+          "target": "Running tests/reverse_candidate_admission.rs (target/debug/deps/reverse_candidate_admission-ea37c33550457534)",
+          "failed_test_ids": [
+            "strict_and_soft_find_bind_to_a_locally_guarded_reverse_walk"
+          ],
+          "results": [
+            "FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 18.52s"
+          ],
+          "counts": {
+            "passed": 6,
+            "failed": 1,
+            "ignored": 0,
+            "measured": 0,
+            "filtered_out": 0
+          },
+          "status": "failed_active",
+          "registered_target": "reverse_candidate_admission"
+        },
+        {
+          "target": "Running tests/root_search_admission.rs (target/debug/deps/root_search_admission-731fa2207bc43c2d)",
+          "failed_test_ids": [
+            "leading_position_assertions_never_skip_a_failed_entire_run"
+          ],
+          "results": [
+            "FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s"
+          ],
+          "counts": {
+            "passed": 3,
+            "failed": 1,
+            "ignored": 0,
+            "measured": 0,
+            "filtered_out": 0
+          },
+          "status": "failed_active",
+          "registered_target": "root_search_admission"
+        },
+        {
+          "target": "Running tests/selected_cps_proofs_admission.rs (target/debug/deps/selected_cps_proofs_admission-b1a74237fbda8ff7)",
+          "failed_test_ids": [],
+          "results": [
+            "ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s"
+          ],
+          "counts": {
+            "passed": 9,
+            "failed": 0,
+            "ignored": 0,
+            "measured": 0,
+            "filtered_out": 0
+          },
+          "status": "passed",
+          "registered_target": "selected_cps_proofs_admission"
+        },
+        {
+          "target": "Running tests/selected_nfa_span_admission.rs (target/debug/deps/selected_nfa_span_admission-9ef76fb7b04ece55)",
+          "failed_test_ids": [
+            "actual_public_span_binder_routes_find_is_match_captures_and_count"
+          ],
+          "results": [
+            "FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s"
+          ],
+          "counts": {
+            "passed": 6,
+            "failed": 1,
+            "ignored": 0,
+            "measured": 0,
+            "filtered_out": 0
+          },
+          "status": "failed_active",
+          "registered_target": "selected_nfa_span_admission"
+        },
+        {
+          "target": "Running tests/tagged_arena_routes.rs (target/debug/deps/tagged_arena_routes-be824efc62da3f72)",
+          "failed_test_ids": [
+            "unoptimized_baseline_cannot_be_silently_replaced_by_nfa"
+          ],
+          "results": [
+            "FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s"
+          ],
+          "counts": {
+            "passed": 3,
+            "failed": 1,
+            "ignored": 0,
+            "measured": 0,
+            "filtered_out": 0
+          },
+          "status": "failed_active",
+          "registered_target": "tagged_arena_routes"
+        },
+        {
+          "target": "Running tests/tangerine_acceleration_admission.rs (target/debug/deps/tangerine_acceleration_admission-f383865abaadb225)",
+          "failed_test_ids": [],
+          "results": [
+            "ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.94s"
+          ],
+          "counts": {
+            "passed": 8,
+            "failed": 0,
+            "ignored": 0,
+            "measured": 0,
+            "filtered_out": 0
+          },
+          "status": "passed",
+          "registered_target": "tangerine_acceleration_admission"
+        },
+        {
+          "target": "Running tests/tangerine_nullable_oracle.rs (target/debug/deps/tangerine_nullable_oracle-4348ac413bd0f25c)",
+          "failed_test_ids": [],
+          "results": [
+            "ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          ],
+          "counts": {
+            "passed": 1,
+            "failed": 0,
+            "ignored": 0,
+            "measured": 0,
+            "filtered_out": 0
+          },
+          "status": "passed",
+          "registered_target": "tangerine_nullable_oracle"
+        },
+        {
+          "target": "Running tests/tuning.rs (target/debug/deps/tuning-ebcef80c6d3af1dc)",
+          "failed_test_ids": [],
+          "results": [
+            "ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s"
+          ],
+          "counts": {
+            "passed": 4,
+            "failed": 0,
+            "ignored": 0,
+            "measured": 0,
+            "filtered_out": 0
+          },
+          "status": "passed",
+          "registered_target": "tuning"
+        },
+        {
+          "target": "Running tests/whole_ascii_count_guard.rs (target/debug/deps/whole_ascii_count_guard-114c9de5cdf23f97)",
+          "failed_test_ids": [],
+          "results": [
+            "ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.57s"
+          ],
+          "counts": {
+            "passed": 8,
+            "failed": 0,
+            "ignored": 0,
+            "measured": 0,
+            "filtered_out": 0
+          },
+          "status": "passed",
+          "registered_target": "whole_ascii_count_guard"
+        },
+        {
+          "target": "Running tests/whole_ci_nullable_admission_heldout.rs (target/debug/deps/whole_ci_nullable_admission_heldout-fa888d9091a27651)",
+          "failed_test_ids": [],
+          "results": [
+            "ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.45s"
+          ],
+          "counts": {
+            "passed": 3,
+            "failed": 0,
+            "ignored": 0,
+            "measured": 0,
+            "filtered_out": 0
+          },
+          "status": "passed",
+          "registered_target": "whole_ci_nullable_admission_heldout"
+        }
+      ],
+      "diagnostics": [
+        {
+          "message": "error: test failed, to rerun pass `-p regexity_macros_impl --test anchored_count_kernel_admission`",
+          "location": null,
+          "lint_context": null
+        },
+        {
+          "message": "error: test failed, to rerun pass `-p regexity_macros_impl --test batch`",
+          "location": null,
+          "lint_context": null
+        },
+        {
+          "message": "error: test failed, to rerun pass `-p regexity_macros_impl --test bounded_field_count_binding`",
+          "location": null,
+          "lint_context": null
+        },
+        {
+          "message": "error: test failed, to rerun pass `-p regexity_macros_impl --test ci_substring_admission_heldout`",
+          "location": null,
+          "lint_context": null
+        },
+        {
+          "message": "error: test failed, to rerun pass `-p regexity_macros_impl --test deterministic_count_admission_heldout`",
+          "location": null,
+          "lint_context": null
+        },
+        {
+          "message": "error: test failed, to rerun pass `-p regexity_macros_impl --test end_anchored_reverse_count_admission`",
+          "location": null,
+          "lint_context": null
+        },
+        {
+          "message": "error: test failed, to rerun pass `-p regexity_macros_impl --test execution_plan`",
+          "location": null,
+          "lint_context": null
+        },
+        {
+          "message": "error: test failed, to rerun pass `-p regexity_macros_impl --test frozen_runtime_count_binding`",
+          "location": null,
+          "lint_context": null
+        },
+        {
+          "message": "error: test failed, to rerun pass `-p regexity_macros_impl --test greedy_chain_count_admission`",
+          "location": null,
+          "lint_context": null
+        },
+        {
+          "message": "error: test failed, to rerun pass `-p regexity_macros_impl --test once_purity`",
+          "location": null,
+          "lint_context": null
+        },
+        {
+          "message": "error: test failed, to rerun pass `-p regexity_macros_impl --test onepass_span_count_admission`",
+          "location": null,
+          "lint_context": null
+        },
+        {
+          "message": "error: test failed, to rerun pass `-p regexity_macros_impl --test onepass_start_scan_plan`",
+          "location": null,
+          "lint_context": null
+        },
+        {
+          "message": "error: test failed, to rerun pass `-p regexity_macros_impl --test p20_yuzu_admission`",
+          "location": null,
+          "lint_context": null
+        },
+        {
+          "message": "error: test failed, to rerun pass `-p regexity_macros_impl --test public_surface`",
+          "location": null,
+          "lint_context": null
+        },
+        {
+          "message": "error: test failed, to rerun pass `-p regexity_macros_impl --test reverse_candidate_admission`",
+          "location": null,
+          "lint_context": null
+        },
+        {
+          "message": "error: test failed, to rerun pass `-p regexity_macros_impl --test root_search_admission`",
+          "location": null,
+          "lint_context": null
+        },
+        {
+          "message": "error: test failed, to rerun pass `-p regexity_macros_impl --test selected_nfa_span_admission`",
+          "location": null,
+          "lint_context": null
+        },
+        {
+          "message": "error: test failed, to rerun pass `-p regexity_macros_impl --test tagged_arena_routes`",
+          "location": null,
+          "lint_context": null
+        },
+        {
+          "message": "error: 18 targets failed:",
+          "location": null,
+          "lint_context": null
+        }
+      ],
+      "cargo_summaries": [
+        "    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 40s",
+        "error: test failed, to rerun pass `-p regexity_macros_impl --test anchored_count_kernel_admission`",
+        "error: test failed, to rerun pass `-p regexity_macros_impl --test batch`",
+        "error: test failed, to rerun pass `-p regexity_macros_impl --test bounded_field_count_binding`",
+        "error: test failed, to rerun pass `-p regexity_macros_impl --test ci_substring_admission_heldout`",
+        "error: test failed, to rerun pass `-p regexity_macros_impl --test deterministic_count_admission_heldout`",
+        "error: test failed, to rerun pass `-p regexity_macros_impl --test end_anchored_reverse_count_admission`",
+        "error: test failed, to rerun pass `-p regexity_macros_impl --test execution_plan`",
+        "error: test failed, to rerun pass `-p regexity_macros_impl --test frozen_runtime_count_binding`",
+        "error: test failed, to rerun pass `-p regexity_macros_impl --test greedy_chain_count_admission`",
+        "error: test failed, to rerun pass `-p regexity_macros_impl --test once_purity`",
+        "error: test failed, to rerun pass `-p regexity_macros_impl --test onepass_span_count_admission`",
+        "error: test failed, to rerun pass `-p regexity_macros_impl --test onepass_start_scan_plan`",
+        "error: test failed, to rerun pass `-p regexity_macros_impl --test p20_yuzu_admission`",
+        "error: test failed, to rerun pass `-p regexity_macros_impl --test public_surface`",
+        "error: test failed, to rerun pass `-p regexity_macros_impl --test reverse_candidate_admission`",
+        "error: test failed, to rerun pass `-p regexity_macros_impl --test root_search_admission`",
+        "error: test failed, to rerun pass `-p regexity_macros_impl --test selected_nfa_span_admission`",
+        "error: test failed, to rerun pass `-p regexity_macros_impl --test tagged_arena_routes`",
+        "error: 18 targets failed:"
+      ]
+    },
+    {
+      "command": "cargo test -p regexity_macros_impl --lib nfa_search::tests",
+      "started_at": "2026-10-16T13:49:48.743939+00:00",
+      "elapsed_seconds": 0.158,
+      "exit_code": 0,
+      "status": "passed",
+      "output_sha256": "1648f977da793357835d8c90e66cae17dc36df75c10b2c1771962d31b8ab0e88",
+      "targets": [
+        {
+          "target": "Running unittests src/lib.rs (target/debug/deps/regexity_macros_impl-41b91c60a9910672)",
+          "failed_test_ids": [],
+          "results": [
+            "ok. 20 passed; 0 failed; 0 ignored; 0 measured; 945 filtered out; finished in 0.01s"
+          ],
+          "counts": {
+            "passed": 20,
+            "failed": 0,
+            "ignored": 0,
+            "measured": 0,
+            "filtered_out": 945
+          },
+          "status": "passed"
+        }
+      ],
+      "diagnostics": [],
+      "cargo_summaries": [
+        "    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.13s"
+      ]
+    },
+    {
+      "command": "cargo build -p regexity_macros_impl -p regexity_tests",
+      "started_at": "2026-10-16T13:49:48.910694+00:00",
+      "elapsed_seconds": 418.535,
+      "exit_code": 0,
+      "status": "passed",
+      "output_sha256": "e998a9006c796963b1f15866b4ecaddac5a0f060827d10708a4ad72dde5ce84e",
+      "targets": [],
+      "diagnostics": [],
+      "cargo_summaries": [
+        "    Finished `dev` profile [unoptimized + debuginfo] target(s) in 6m 58s"
+      ]
+    },
+    {
+      "command": "cargo clippy -p regexity_macros_impl --lib -- -D warnings",
+      "started_at": "2026-10-16T13:56:47.462530+00:00",
+      "elapsed_seconds": 55.628,
+      "exit_code": 101,
+      "status": "failed_active",
+      "output_sha256": "5d50c361ce1ba99fa60bb76623ffc46517be2f2ae7c4627f39f2d8ec021a0cca",
+      "targets": [],
+      "cargo_summaries": [
+        "error: could not compile `regexity_macros_impl` (lib) due to 204 previous errors"
+      ],
+      "diagnostics_ref": "#/diagnostic_sets/6014f795c8fb41ac1a107fa9a0b052bd954fb3e23ff51258638f46b91f0d2c40",
+      "primary_diagnostic_count": 204,
+      "unlocated_cargo_errors": [
+        "error: could not compile `regexity_macros_impl` (lib) due to 204 previous errors"
+      ],
+      "lint_scope_outcome": "compiler_crate_failed"
+    },
+    {
+      "command": "cargo clippy -p regexity --lib -- -D warnings",
+      "started_at": "2026-10-16T13:57:43.100550+00:00",
+      "elapsed_seconds": 56.493,
+      "exit_code": 101,
+      "status": "failed_active",
+      "output_sha256": "3358b2ee031cf915f3b937cbd4b097d4a43fa4fee6b8bd8514029277695733a1",
+      "targets": [],
+      "cargo_summaries": [
+        "error: could not compile `regexity_macros_impl` (lib) due to 204 previous errors"
+      ],
+      "diagnostics_ref": "#/diagnostic_sets/6014f795c8fb41ac1a107fa9a0b052bd954fb3e23ff51258638f46b91f0d2c40",
+      "primary_diagnostic_count": 204,
+      "unlocated_cargo_errors": [
+        "error: could not compile `regexity_macros_impl` (lib) due to 204 previous errors"
+      ],
+      "lint_scope_outcome": "blocked_by_compiler_dependency_errors_downstream_lints_not_reached"
+    },
+    {
+      "command": "cargo clippy --workspace -- -D warnings",
+      "started_at": "2026-10-16T13:58:39.612701+00:00",
+      "elapsed_seconds": 49.282,
+      "exit_code": 101,
+      "status": "failed_active",
+      "output_sha256": "131c60b31685b05876fd67d93c88538f42371732ab1c71c6cf0ec5139ad080ad",
+      "targets": [],
+      "cargo_summaries": [
+        "error: could not compile `regexity_macros_impl` (lib) due to 204 previous errors"
+      ],
+      "diagnostics_ref": "#/diagnostic_sets/6014f795c8fb41ac1a107fa9a0b052bd954fb3e23ff51258638f46b91f0d2c40",
+      "primary_diagnostic_count": 204,
+      "unlocated_cargo_errors": [
+        "error: could not compile `regexity_macros_impl` (lib) due to 204 previous errors"
+      ],
+      "lint_scope_outcome": "blocked_by_compiler_dependency_errors_downstream_lints_not_reached"
+    }
+  ],
+  "acceptance": "No green claim. Every observed failure remains active; no performance acceptance.",
+  "execution_head": "afe4838ba327173aaf3fa4ac5f2c1bef70de1abc",
+  "started_at": "2026-10-16T13:35:11.734987+00:00",
+  "fingerprints": {
+    "production_tree_sha256": "c6d50d55ec64d81adeb140d98f483587933787b13414c900b4010399e0af42f1",
+    "source_trees": {
+      "crates/regexity/src": "9917b74eabd710ebfd987ee42a529358d9dac2f6",
+      "crates/regexity_macros/src": "73419edbae8172e43ec6e6ffb1a558b1b29b2478",
+      "crates/regexity_macros_impl/src": "a1fcbc04d539e07f5621a55f106b8f0b7a182744"
+    },
+    "tools": {
+      "rustc": "rustc 1.97.1 (f4154c5f17 2026-09-01) (1.97.1-ms-20260901.3+f4154c5f17)\nbinary: rustc\ncommit-hash: f4154c5f17429a9c48723f12ee941e42b410204d\ncommit-date: 2026-09-01\nhost: x86_64-unknown-linux-gnu\nrelease: 1.97.1\nmanifest-channel: prod\nLLVM version: 22.1.6",
+      "cargo": "cargo 1.97.1 (1.97.1-ms-20260901.3+f4154c5f17)",
+      "clippy": "clippy 0.1.97"
+    },
+    "input_files_sha256": {
+      "Cargo.toml": "5d4d3e9635ff0187293b4d9a02d3c8e6b5fde2e4d1b26774727e3d2c9affddee",
+      "Cargo.lock": "8afdae3ed378a32d05af0c137ac2b6b0b4af89a6d6f374453b8fec6b26909a2f",
+      ".cargo/config.toml": "7048f1578f901de0f1ba90e233df9a17327b87d19a7577db0ca6328f322896d9",
+      "crates/regexity_macros_impl/Cargo.toml": "b2e1a56b7907b0f313c88fb7fae75e0fd7a29c5bfdefee5ec2101c00e56dd8d8",
+      "benches/performance_runs/nfa_combined_gates.json": "ee42d82b9a4f0b86123ef19793bfe0cb9a67829c0f75012b0f70fab48d282661"
+    },
+    "test_and_build_input_tree_sha256": "530a90446a9fb0f38255adaaa5076a390f007fc978aba6f081de363bc00a735c",
+    "test_and_build_input_tree_paths": [
+      "crates/regexity_macros_impl/tests",
+      "crates/regexity_macros_impl/src",
+      "Cargo.toml",
+      "Cargo.lock",
+      ".cargo/config.toml"
+    ]
+  },
+  "registered_integration_targets": [
+    {
+      "name": "anchored_count_kernel_admission",
+      "src_path": "crates/regexity_macros_impl/tests/anchored_count_kernel_admission.rs"
+    },
+    {
+      "name": "batch",
+      "src_path": "crates/regexity_macros_impl/tests/batch.rs"
+    },
+    {
+      "name": "bounded_field_count_binding",
+      "src_path": "crates/regexity_macros_impl/tests/bounded_field_count_binding.rs"
+    },
+    {
+      "name": "ci_substring_admission_heldout",
+      "src_path": "crates/regexity_macros_impl/tests/ci_substring_admission_heldout.rs"
+    },
+    {
+      "name": "class_suffix_fixed_width_admission",
+      "src_path": "crates/regexity_macros_impl/tests/class_suffix_fixed_width_admission.rs"
+    },
+    {
+      "name": "common_prefix_capturefree_admission_heldout",
+      "src_path": "crates/regexity_macros_impl/tests/common_prefix_capturefree_admission_heldout.rs"
+    },
+    {
+      "name": "count_alternative_pruning_admission",
+      "src_path": "crates/regexity_macros_impl/tests/count_alternative_pruning_admission.rs"
+    },
+    {
+      "name": "deterministic_count_admission_heldout",
+      "src_path": "crates/regexity_macros_impl/tests/deterministic_count_admission_heldout.rs"
+    },
+    {
+      "name": "dfa_acceleration_admission",
+      "src_path": "crates/regexity_macros_impl/tests/dfa_acceleration_admission.rs"
+    },
+    {
+      "name": "dialects",
+      "src_path": "crates/regexity_macros_impl/tests/dialects.rs"
+    },
+    {
+      "name": "end_anchored_reverse_count_admission",
+      "src_path": "crates/regexity_macros_impl/tests/end_anchored_reverse_count_admission.rs"
+    },
+    {
+      "name": "execution_plan",
+      "src_path": "crates/regexity_macros_impl/tests/execution_plan.rs"
+    },
+    {
+      "name": "filtered_literal_ci_count_admission",
+      "src_path": "crates/regexity_macros_impl/tests/filtered_literal_ci_count_admission.rs"
+    },
+    {
+      "name": "fixed_capture_proof_admission_heldout",
+      "src_path": "crates/regexity_macros_impl/tests/fixed_capture_proof_admission_heldout.rs"
+    },
+    {
+      "name": "fixed_segments_admission",
+      "src_path": "crates/regexity_macros_impl/tests/fixed_segments_admission.rs"
+    },
+    {
+      "name": "folded_prefix_bounded_admission",
+      "src_path": "crates/regexity_macros_impl/tests/folded_prefix_bounded_admission.rs"
+    },
+    {
+      "name": "frozen_count_public_binding",
+      "src_path": "crates/regexity_macros_impl/tests/frozen_count_public_binding.rs"
+    },
+    {
+      "name": "frozen_runtime_count_binding",
+      "src_path": "crates/regexity_macros_impl/tests/frozen_runtime_count_binding.rs"
+    },
+    {
+      "name": "general_class_run_admission_heldout",
+      "src_path": "crates/regexity_macros_impl/tests/general_class_run_admission_heldout.rs"
+    },
+    {
+      "name": "greedy_chain_count_admission",
+      "src_path": "crates/regexity_macros_impl/tests/greedy_chain_count_admission.rs"
+    },
+    {
+      "name": "legion_v2_count_binding",
+      "src_path": "crates/regexity_macros_impl/tests/legion_v2_count_binding.rs"
+    },
+    {
+      "name": "nullable_soft_end_admission",
+      "src_path": "crates/regexity_macros_impl/tests/nullable_soft_end_admission.rs"
+    },
+    {
+      "name": "once_purity",
+      "src_path": "crates/regexity_macros_impl/tests/once_purity.rs"
+    },
+    {
+      "name": "onepass_span_count_admission",
+      "src_path": "crates/regexity_macros_impl/tests/onepass_span_count_admission.rs"
+    },
+    {
+      "name": "onepass_start_scan_plan",
+      "src_path": "crates/regexity_macros_impl/tests/onepass_start_scan_plan.rs"
+    },
+    {
+      "name": "p20_heldout_admission",
+      "src_path": "crates/regexity_macros_impl/tests/p20_heldout_admission.rs"
+    },
+    {
+      "name": "p20_yuzu_admission",
+      "src_path": "crates/regexity_macros_impl/tests/p20_yuzu_admission.rs"
+    },
+    {
+      "name": "parse_errors",
+      "src_path": "crates/regexity_macros_impl/tests/parse_errors.rs"
+    },
+    {
+      "name": "positional_class_marker_admission_heldout",
+      "src_path": "crates/regexity_macros_impl/tests/positional_class_marker_admission_heldout.rs"
+    },
+    {
+      "name": "public_surface",
+      "src_path": "crates/regexity_macros_impl/tests/public_surface.rs"
+    },
+    {
+      "name": "record_required_piece_binding",
+      "src_path": "crates/regexity_macros_impl/tests/record_required_piece_binding.rs"
+    },
+    {
+      "name": "reverse_candidate_admission",
+      "src_path": "crates/regexity_macros_impl/tests/reverse_candidate_admission.rs"
+    },
+    {
+      "name": "root_search_admission",
+      "src_path": "crates/regexity_macros_impl/tests/root_search_admission.rs"
+    },
+    {
+      "name": "selected_cps_proofs_admission",
+      "src_path": "crates/regexity_macros_impl/tests/selected_cps_proofs_admission.rs"
+    },
+    {
+      "name": "selected_nfa_span_admission",
+      "src_path": "crates/regexity_macros_impl/tests/selected_nfa_span_admission.rs"
+    },
+    {
+      "name": "tagged_arena_routes",
+      "src_path": "crates/regexity_macros_impl/tests/tagged_arena_routes.rs"
+    },
+    {
+      "name": "tangerine_acceleration_admission",
+      "src_path": "crates/regexity_macros_impl/tests/tangerine_acceleration_admission.rs"
+    },
+    {
+      "name": "tangerine_nullable_oracle",
+      "src_path": "crates/regexity_macros_impl/tests/tangerine_nullable_oracle.rs"
+    },
+    {
+      "name": "tuning",
+      "src_path": "crates/regexity_macros_impl/tests/tuning.rs"
+    },
+    {
+      "name": "whole_ascii_count_guard",
+      "src_path": "crates/regexity_macros_impl/tests/whole_ascii_count_guard.rs"
+    },
+    {
+      "name": "whole_ci_nullable_admission_heldout",
+      "src_path": "crates/regexity_macros_impl/tests/whole_ci_nullable_admission_heldout.rs"
+    }
+  ],
+  "locking": "Ordinary Cargo root target directory; Cargo package/build locks. Native collector shared locks not used because no native collection runs.",
+  "finished_at": "2026-10-16T13:59:28.906528+00:00",
+  "comparison_with_prior_evidence": {
+    "library_failed_id_delta": {
+      "added": [],
+      "resolved": []
+    },
+    "integration_target_and_failed_id_delta": {
+      "added": [],
+      "resolved": []
+    },
+    "interpretation": "Set comparison only. All current failures remain active; unchanged IDs are not an inherited-failure waiver."
+  },
+  "diagnostic_sets": {
+    "6014f795c8fb41ac1a107fa9a0b052bd954fb3e23ff51258638f46b91f0d2c40": [
+      {
+        "message": "error: #[allow] attribute found",
+        "location": "--> crates/regexity_macros_impl/src/lib.rs:73:3"
+      },
+      {
+        "message": "error: #[allow] attribute found",
+        "location": "--> crates/regexity_macros_impl/src/emit/plan/required.rs:200:31"
+      },
+      {
+        "message": "error: `allow` attribute without specifying a reason",
+        "location": "--> crates/regexity_macros_impl/src/emit/plan/required.rs:200:31"
+      },
+      {
+        "message": "error: unnested or-patterns",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:20143:17"
+      },
+      {
+        "message": "error: unnested or-patterns",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:34618:17"
+      },
+      {
+        "message": "error: more than 3 bools in a struct",
+        "location": "--> crates/regexity_macros_impl/src/backend_programs.rs:47:1"
+      },
+      {
+        "message": "error: more than 3 bools in function parameters",
+        "location": "--> crates/regexity_macros_impl/src/dfa/nfa.rs:225:1"
+      },
+      {
+        "message": "error: more than 3 bools in a struct",
+        "location": "--> crates/regexity_macros_impl/src/dfa/nfa.rs:306:1"
+      },
+      {
+        "message": "error: very complex type used. Consider factoring parts into `type` definitions",
+        "location": "--> crates/regexity_macros_impl/src/dfa/reverse.rs:140:23"
+      },
+      {
+        "message": "error: you have declared `#[inline(always)]` on `find_end`. This is usually a bad idea",
+        "location": "--> crates/regexity_macros_impl/src/../../regexity/src/helpers/dfa.rs:127:1"
+      },
+      {
+        "message": "error: you have declared `#[inline(always)]` on `is_match`. This is usually a bad idea",
+        "location": "--> crates/regexity_macros_impl/src/../../regexity/src/helpers/dfa.rs:278:1"
+      },
+      {
+        "message": "error: you have declared `#[inline(always)]` on `find_start`. This is usually a bad idea",
+        "location": "--> crates/regexity_macros_impl/src/../../regexity/src/helpers/dfa.rs:317:1"
+      },
+      {
+        "message": "error: you have declared `#[inline(always)]` on `find_any_start`. This is usually a bad idea",
+        "location": "--> crates/regexity_macros_impl/src/../../regexity/src/helpers/dfa.rs:334:1"
+      },
+      {
+        "message": "error: you have declared `#[inline(always)]` on `find_start_impl`. This is usually a bad idea",
+        "location": "--> crates/regexity_macros_impl/src/../../regexity/src/helpers/dfa.rs:345:1"
+      },
+      {
+        "message": "error: you have declared `#[inline(always)]` on `find_span`. This is usually a bad idea",
+        "location": "--> crates/regexity_macros_impl/src/../../regexity/src/helpers/dfa.rs:417:1"
+      },
+      {
+        "message": "error: you have declared `#[inline(always)]` on `try_find_span`. This is usually a bad idea",
+        "location": "--> crates/regexity_macros_impl/src/../../regexity/src/helpers/dfa.rs:443:1"
+      },
+      {
+        "message": "error: you have declared `#[inline(always)]` on `push_seed`. This is usually a bad idea",
+        "location": "--> crates/regexity_macros_impl/src/../../regexity/src/helpers/nfa.rs:910:5"
+      },
+      {
+        "message": "error: you have declared `#[inline(always)]` on `close_tagged`. This is usually a bad idea",
+        "location": "--> crates/regexity_macros_impl/src/../../regexity/src/helpers/nfa.rs:950:1"
+      },
+      {
+        "message": "error: you have declared `#[inline(always)]` on `close_tagged_static`. This is usually a bad idea",
+        "location": "--> crates/regexity_macros_impl/src/../../regexity/src/helpers/nfa.rs:1055:1"
+      },
+      {
+        "message": "error: this function has too many arguments (8/7)",
+        "location": "--> crates/regexity_macros_impl/src/../../regexity/src/helpers/nfa.rs:1056:1"
+      },
+      {
+        "message": "error: adding items after statements is confusing, since items exist from the start of the scope",
+        "location": "--> crates/regexity_macros_impl/src/../../regexity/src/helpers/unicode.rs:245:5"
+      },
+      {
+        "message": "error: adding items after statements is confusing, since items exist from the start of the scope",
+        "location": "--> crates/regexity_macros_impl/src/../../regexity/src/helpers/unicode.rs:246:9"
+      },
+      {
+        "message": "error: adding items after statements is confusing, since items exist from the start of the scope",
+        "location": "--> crates/regexity_macros_impl/src/../../regexity/src/helpers/unicode.rs:246:24"
+      },
+      {
+        "message": "error: adding items after statements is confusing, since items exist from the start of the scope",
+        "location": "--> crates/regexity_macros_impl/src/../../regexity/src/helpers/unicode.rs:246:41"
+      },
+      {
+        "message": "error: adding items after statements is confusing, since items exist from the start of the scope",
+        "location": "--> crates/regexity_macros_impl/src/../../regexity/src/helpers/unicode.rs:246:57"
+      },
+      {
+        "message": "error: adding items after statements is confusing, since items exist from the start of the scope",
+        "location": "--> crates/regexity_macros_impl/src/../../regexity/src/helpers/unicode.rs:246:70"
+      },
+      {
+        "message": "error: adding items after statements is confusing, since items exist from the start of the scope",
+        "location": "--> crates/regexity_macros_impl/src/../../regexity/src/helpers/unicode.rs:247:9"
+      },
+      {
+        "message": "error: `if _ { .. } else { .. }` is an expression",
+        "location": "--> crates/regexity_macros_impl/src/../../regexity/src/helpers/unicode.rs:447:13"
+      },
+      {
+        "message": "error: unnecessary boolean `not` operation",
+        "location": "--> crates/regexity_macros_impl/src/../../regexity/src/helpers/unicode.rs:452:17"
+      },
+      {
+        "message": "error: you have declared `#[inline(always)]` on `try_at`. This is usually a bad idea",
+        "location": "--> crates/regexity_macros_impl/src/../../regexity/src/helpers/onepass.rs:223:1"
+      },
+      {
+        "message": "error: you have declared `#[inline(always)]` on `try_at_is_match`. This is usually a bad idea",
+        "location": "--> crates/regexity_macros_impl/src/../../regexity/src/helpers/onepass.rs:314:1"
+      },
+      {
+        "message": "error: you have declared `#[inline(always)]` on `is_match`. This is usually a bad idea",
+        "location": "--> crates/regexity_macros_impl/src/../../regexity/src/helpers/onepass.rs:351:1"
+      },
+      {
+        "message": "error: you have declared `#[inline(always)]` on `is_match_unanchored`. This is usually a bad idea",
+        "location": "--> crates/regexity_macros_impl/src/../../regexity/src/helpers/onepass.rs:359:1"
+      },
+      {
+        "message": "error: you have declared `#[inline(always)]` on `find`. This is usually a bad idea",
+        "location": "--> crates/regexity_macros_impl/src/../../regexity/src/helpers/onepass.rs:385:1"
+      },
+      {
+        "message": "error: you have declared `#[inline(always)]` on `find_unanchored`. This is usually a bad idea",
+        "location": "--> crates/regexity_macros_impl/src/../../regexity/src/helpers/onepass.rs:411:1"
+      },
+      {
+        "message": "error: more than 3 bools in function parameters",
+        "location": "--> crates/regexity_macros_impl/src/../../regexity/src/helpers/lazydfa.rs:328:1"
+      },
+      {
+        "message": "error: this expression creates a reference which is immediately dereferenced by the compiler",
+        "location": "--> crates/regexity_macros_impl/src/emit/analysis.rs:732:60"
+      },
+      {
+        "message": "error: match expression looks like `matches!` macro",
+        "location": "--> crates/regexity_macros_impl/src/emit/analysis.rs:1036:35"
+      },
+      {
+        "message": "error: adding items after statements is confusing, since items exist from the start of the scope",
+        "location": "--> crates/regexity_macros_impl/src/emit/analysis.rs:1315:5"
+      },
+      {
+        "message": "error: this function has too many arguments (8/7)",
+        "location": "--> crates/regexity_macros_impl/src/emit/count.rs:239:5"
+      },
+      {
+        "message": "error: this method chain can be written more clearly with `if .. else ..`",
+        "location": "--> crates/regexity_macros_impl/src/emit/dfa.rs:361:20"
+      },
+      {
+        "message": "error: adding items after statements is confusing, since items exist from the start of the scope",
+        "location": "--> crates/regexity_macros_impl/src/emit/emitter/composites.rs:405:9"
+      },
+      {
+        "message": "error: this function has too many arguments (10/7)",
+        "location": "--> crates/regexity_macros_impl/src/emit/emitter/loops.rs:24:5"
+      },
+      {
+        "message": "error: this function has too many arguments (9/7)",
+        "location": "--> crates/regexity_macros_impl/src/emit/emitter/loops.rs:333:5"
+      },
+      {
+        "message": "error: this could be simplified with `bool::then`",
+        "location": "--> crates/regexity_macros_impl/src/emit/emitter/loops.rs:431:25"
+      },
+      {
+        "message": "error: more than 3 bools in a struct",
+        "location": "--> crates/regexity_macros_impl/src/emit/emitter/state.rs:16:1"
+      },
+      {
+        "message": "error: this argument (848 byte) is passed by value, but might be more efficient if passed by reference (limit: 256 byte)",
+        "location": "--> crates/regexity_macros_impl/src/emit/facts.rs:188:16"
+      },
+      {
+        "message": "error: called `map(<f>).unwrap_or(<a>)` on an `Option` value",
+        "location": "--> crates/regexity_macros_impl/src/emit/facts.rs:194:22"
+      },
+      {
+        "message": "error: this argument (680 byte) is passed by value, but might be more efficient if passed by reference (limit: 256 byte)",
+        "location": "--> crates/regexity_macros_impl/src/emit/facts.rs:334:12"
+      },
+      {
+        "message": "error: this argument (848 byte) is passed by value, but might be more efficient if passed by reference (limit: 256 byte)",
+        "location": "--> crates/regexity_macros_impl/src/emit/facts.rs:335:14"
+      },
+      {
+        "message": "error: this argument (1184 byte) is passed by value, but might be more efficient if passed by reference (limit: 256 byte)",
+        "location": "--> crates/regexity_macros_impl/src/emit/facts.rs:337:12"
+      },
+      {
+        "message": "error: very complex type used. Consider factoring parts into `type` definitions",
+        "location": "--> crates/regexity_macros_impl/src/emit/heuristics.rs:120:52"
+      },
+      {
+        "message": "error: very complex type used. Consider factoring parts into `type` definitions",
+        "location": "--> crates/regexity_macros_impl/src/emit/heuristics.rs:192:6"
+      },
+      {
+        "message": "error: very complex type used. Consider factoring parts into `type` definitions",
+        "location": "--> crates/regexity_macros_impl/src/emit/heuristics.rs:243:6"
+      },
+      {
+        "message": "error: this `if` has identical blocks",
+        "location": "--> crates/regexity_macros_impl/src/emit/nfa.rs:301:41"
+      },
+      {
+        "message": "error: unnecessary boolean `not` operation",
+        "location": "--> crates/regexity_macros_impl/src/emit/nfa.rs:1371:37"
+      },
+      {
+        "message": "error: function call inside of `unwrap_or`",
+        "location": "--> crates/regexity_macros_impl/src/emit/plan/candidate.rs:489:22"
+      },
+      {
+        "message": "error: this argument (8 byte) is passed by reference, but would be more efficient if passed by value (limit: 8 byte)",
+        "location": "--> crates/regexity_macros_impl/src/emit/plan/cps_bound.rs:151:30"
+      },
+      {
+        "message": "error: more than 3 bools in a struct",
+        "location": "--> crates/regexity_macros_impl/src/emit/plan/facts.rs:39:1"
+      },
+      {
+        "message": "error: more than 3 bools in a struct",
+        "location": "--> crates/regexity_macros_impl/src/emit/plan/ir.rs:345:1"
+      },
+      {
+        "message": "error: more than 3 bools in a struct",
+        "location": "--> crates/regexity_macros_impl/src/emit/plan/lower.rs:5:1"
+      },
+      {
+        "message": "error: this argument (848 byte) is passed by value, but might be more efficient if passed by reference (limit: 256 byte)",
+        "location": "--> crates/regexity_macros_impl/src/emit/plan/operation.rs:60:29"
+      },
+      {
+        "message": "error: more than 3 bools in a struct",
+        "location": "--> crates/regexity_macros_impl/src/emit/plan/operation.rs:390:1"
+      },
+      {
+        "message": "error: this argument (680 byte) is passed by value, but might be more efficient if passed by reference (limit: 256 byte)",
+        "location": "--> crates/regexity_macros_impl/src/emit/plan/operation.rs:658:16"
+      },
+      {
+        "message": "error: called `map(<f>).unwrap_or(<a>)` on an `Option` value",
+        "location": "--> crates/regexity_macros_impl/src/emit/plan/operation.rs:770:32"
+      },
+      {
+        "message": "error: called `map(<f>).unwrap_or_else(<g>)` on an `Option` value",
+        "location": "--> crates/regexity_macros_impl/src/emit/plan/operation.rs:818:13"
+      },
+      {
+        "message": "error: docs for function returning `Result` missing `# Errors` section",
+        "location": "--> crates/regexity_macros_impl/src/emit/plan/operation.rs:969:5"
+      },
+      {
+        "message": "error: this argument (1032 byte) is passed by value, but might be more efficient if passed by reference (limit: 256 byte)",
+        "location": "--> crates/regexity_macros_impl/src/emit/plan/operation.rs:1014:20"
+      },
+      {
+        "message": "error: this argument (848 byte) is passed by value, but might be more efficient if passed by reference (limit: 256 byte)",
+        "location": "--> crates/regexity_macros_impl/src/emit/plan/operation.rs:1159:13"
+      },
+      {
+        "message": "error: casts from `u32` to `u64` can be expressed infallibly using `From`",
+        "location": "--> crates/regexity_macros_impl/src/emit/plan/regime.rs:694:19"
+      },
+      {
+        "message": "error: boolean to int conversion using if",
+        "location": "--> crates/regexity_macros_impl/src/emit/plan/required.rs:705:9"
+      },
+      {
+        "message": "error: this expression creates a reference which is immediately dereferenced by the compiler",
+        "location": "--> crates/regexity_macros_impl/src/emit/prefilter.rs:1780:42"
+      },
+      {
+        "message": "error: redundant closure",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:654:19"
+      },
+      {
+        "message": "error: you seem to be trying to use `match` for destructuring a single pattern. Consider using `if let`",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:3990:46"
+      },
+      {
+        "message": "error: more than 3 bools in a struct",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:4842:1"
+      },
+      {
+        "message": "error: adding items after statements is confusing, since items exist from the start of the scope",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:5800:5"
+      },
+      {
+        "message": "error: adding items after statements is confusing, since items exist from the start of the scope",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:5808:5"
+      },
+      {
+        "message": "error: adding items after statements is confusing, since items exist from the start of the scope",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:5852:5"
+      },
+      {
+        "message": "error: use of `Option<Option<T>>`",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:5800:63"
+      },
+      {
+        "message": "error: more than 3 bools in a struct",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:7081:1"
+      },
+      {
+        "message": "error: called `map(<f>).unwrap_or_else(<g>)` on an `Option` value",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:9595:29"
+      },
+      {
+        "message": "error: called `map(<f>).unwrap_or_else(<g>)` on an `Option` value",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:9645:25"
+      },
+      {
+        "message": "error: called `map(<f>).unwrap_or_else(<g>)` on an `Option` value",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:9652:32"
+      },
+      {
+        "message": "error: unnecessary boolean `not` operation",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:9956:32"
+      },
+      {
+        "message": "error: this expression creates a reference which is immediately dereferenced by the compiler",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:11552:34"
+      },
+      {
+        "message": "error: this expression creates a reference which is immediately dereferenced by the compiler",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:11642:34"
+      },
+      {
+        "message": "error: this expression creates a reference which is immediately dereferenced by the compiler",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:11735:34"
+      },
+      {
+        "message": "error: this expression creates a reference which is immediately dereferenced by the compiler",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:12015:34"
+      },
+      {
+        "message": "error: this method chain can be written more clearly with `if .. else ..`",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:12430:37"
+      },
+      {
+        "message": "error: function call inside of `map_or`",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:13644:10"
+      },
+      {
+        "message": "error: this expression creates a reference which is immediately dereferenced by the compiler",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:14123:42"
+      },
+      {
+        "message": "error: called `map(<f>).unwrap_or_else(<g>)` on an `Option` value",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:14718:24"
+      },
+      {
+        "message": "error: called `map(<f>).unwrap_or_else(<g>)` on an `Option` value",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:15686:18"
+      },
+      {
+        "message": "error: called `map(<f>).unwrap_or_else(<g>)` on an `Option` value",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:15747:29"
+      },
+      {
+        "message": "error: called `map(<f>).unwrap_or_else(<g>)` on an `Option` value",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:15751:28"
+      },
+      {
+        "message": "error: called `map(<f>).unwrap_or_else(<g>)` on an `Option` value",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:15761:17"
+      },
+      {
+        "message": "error: redundant closure",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:16123:15"
+      },
+      {
+        "message": "error: you seem to be trying to use `match` for destructuring a single pattern. Consider using `if let`",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:17007:23"
+      },
+      {
+        "message": "error: you seem to be trying to use `match` for destructuring a single pattern. Consider using `if let`",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:17192:23"
+      },
+      {
+        "message": "error: called `map(<f>).unwrap_or_else(<g>)` on an `Option` value",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:18148:20"
+      },
+      {
+        "message": "error: more than 3 bools in a struct",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:21370:1"
+      },
+      {
+        "message": "error: using `clone` on type `AnchorKind` which implements the `Copy` trait",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:22114:25"
+      },
+      {
+        "message": "error: using `clone` on type `Option<AnchorKind>` which implements the `Copy` trait",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:22243:26"
+      },
+      {
+        "message": "error: unnecessary closure used with `bool::then`",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:22283:9"
+      },
+      {
+        "message": "error: redundant closure",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:22400:23"
+      },
+      {
+        "message": "error: redundant closure",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:22408:23"
+      },
+      {
+        "message": "error: redundant closure",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:22523:23"
+      },
+      {
+        "message": "error: redundant closure",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:22713:18"
+      },
+      {
+        "message": "error: this block may be rewritten with the `?` operator",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:23032:20"
+      },
+      {
+        "message": "error: you seem to be trying to use `match` for destructuring a single pattern. Consider using `if let`",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:23629:26"
+      },
+      {
+        "message": "error: redundant clone",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:24658:48"
+      },
+      {
+        "message": "error: using `clone` on type `AnchorKind` which implements the `Copy` trait",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:25672:21"
+      },
+      {
+        "message": "error: this `if` has identical blocks",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:25774:15"
+      },
+      {
+        "message": "error: redundant closure",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:25907:33"
+      },
+      {
+        "message": "error: this method chain can be written more clearly with `if .. else ..`",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:26085:33"
+      },
+      {
+        "message": "error: using `clone` on type `AnchorKind` which implements the `Copy` trait",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:26605:25"
+      },
+      {
+        "message": "error: using `clone` on type `AnchorKind` which implements the `Copy` trait",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:26751:29"
+      },
+      {
+        "message": "error: redundant closure",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:26763:54"
+      },
+      {
+        "message": "error: using `clone` on type `AnchorKind` which implements the `Copy` trait",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:26799:29"
+      },
+      {
+        "message": "error: this `if` statement can be collapsed",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:26937:5"
+      },
+      {
+        "message": "error: using `clone` on type `AnchorKind` which implements the `Copy` trait",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:26942:25"
+      },
+      {
+        "message": "error: using `clone` on type `AnchorKind` which implements the `Copy` trait",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:26953:17"
+      },
+      {
+        "message": "error: using `clone` on type `AnchorKind` which implements the `Copy` trait",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:27019:29"
+      },
+      {
+        "message": "error: adding items after statements is confusing, since items exist from the start of the scope",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:27236:5"
+      },
+      {
+        "message": "error: adding items after statements is confusing, since items exist from the start of the scope",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:27242:5"
+      },
+      {
+        "message": "error: adding items after statements is confusing, since items exist from the start of the scope",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:27249:5"
+      },
+      {
+        "message": "error: adding items after statements is confusing, since items exist from the start of the scope",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:27257:5"
+      },
+      {
+        "message": "error: adding items after statements is confusing, since items exist from the start of the scope",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:27267:5"
+      },
+      {
+        "message": "error: adding items after statements is confusing, since items exist from the start of the scope",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:27274:5"
+      },
+      {
+        "message": "error: adding items after statements is confusing, since items exist from the start of the scope",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:27281:5"
+      },
+      {
+        "message": "error: adding items after statements is confusing, since items exist from the start of the scope",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:27294:5"
+      },
+      {
+        "message": "error: adding items after statements is confusing, since items exist from the start of the scope",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:27309:5"
+      },
+      {
+        "message": "error: adding items after statements is confusing, since items exist from the start of the scope",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:27333:5"
+      },
+      {
+        "message": "error: using `clone` on type `AnchorKind` which implements the `Copy` trait",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:27593:25"
+      },
+      {
+        "message": "error: using `clone` on type `AnchorKind` which implements the `Copy` trait",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:27617:25"
+      },
+      {
+        "message": "error: redundant closure",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:27878:43"
+      },
+      {
+        "message": "error: using `clone` on type `AnchorKind` which implements the `Copy` trait",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:27925:17"
+      },
+      {
+        "message": "error: redundant closure",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:28013:50"
+      },
+      {
+        "message": "error: using `clone` on type `AnchorKind` which implements the `Copy` trait",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:28048:25"
+      },
+      {
+        "message": "error: using `clone` on type `AnchorKind` which implements the `Copy` trait",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:28068:25"
+      },
+      {
+        "message": "error: using `clone` on type `AnchorKind` which implements the `Copy` trait",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:28094:25"
+      },
+      {
+        "message": "error: this boolean expression can be simplified",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:28194:8"
+      },
+      {
+        "message": "error: using `clone` on type `AnchorKind` which implements the `Copy` trait",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:28257:17"
+      },
+      {
+        "message": "error: using `clone` on type `AnchorKind` which implements the `Copy` trait",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:28351:29"
+      },
+      {
+        "message": "error: using `clone` on type `AnchorKind` which implements the `Copy` trait",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:28469:23"
+      },
+      {
+        "message": "error: using `clone` on type `AnchorKind` which implements the `Copy` trait",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:28612:23"
+      },
+      {
+        "message": "error: this `let...else` may be rewritten with the `?` operator",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:28669:17"
+      },
+      {
+        "message": "error: this boolean expression can be simplified",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:29118:12"
+      },
+      {
+        "message": "error: this boolean expression can be simplified",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:29703:24"
+      },
+      {
+        "message": "error: consider adding a `;` to the last statement for consistent formatting",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:29804:41"
+      },
+      {
+        "message": "error: using `clone` on type `AnchorKind` which implements the `Copy` trait",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:30977:22"
+      },
+      {
+        "message": "error: redundant closure",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:30981:48"
+      },
+      {
+        "message": "error: this `let...else` may be rewritten with the `?` operator",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:31024:5"
+      },
+      {
+        "message": "error: implicitly cloning a `Vec` by calling `to_vec` on its dereferenced type",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:31303:26"
+      },
+      {
+        "message": "error: can be more succinctly written as a byte str",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:31381:30"
+      },
+      {
+        "message": "error: using `clone` on type `AnchorKind` which implements the `Copy` trait",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:31877:17"
+      },
+      {
+        "message": "error: using `clone` on type `AnchorKind` which implements the `Copy` trait",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:32041:17"
+      },
+      {
+        "message": "error: this `if` statement can be collapsed",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:32307:5"
+      },
+      {
+        "message": "error: `if _ { .. } else { .. }` is an expression",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:33752:17"
+      },
+      {
+        "message": "error: redundant pattern matching, consider using `is_some()`",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:34774:17"
+      },
+      {
+        "message": "error: non-NFC Unicode sequence detected",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:34992:35"
+      },
+      {
+        "message": "error: redundant closure",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:35764:33"
+      },
+      {
+        "message": "error: this `let...else` may be rewritten with the `?` operator",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:37769:5"
+      },
+      {
+        "message": "error: redundant closure",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:37889:33"
+      },
+      {
+        "message": "error: redundant closure",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:39013:47"
+      },
+      {
+        "message": "error: redundant closure",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:39097:63"
+      },
+      {
+        "message": "error: can be more succinctly written as a byte str",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:39141:21"
+      },
+      {
+        "message": "error: can be more succinctly written as a byte str",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:39249:30"
+      },
+      {
+        "message": "error: very complex type used. Consider factoring parts into `type` definitions",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:39427:6"
+      },
+      {
+        "message": "error: casting `isize` to `usize` may lose the sign of the value",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:39626:26"
+      },
+      {
+        "message": "error: casting `isize` to `usize` may lose the sign of the value",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:39627:27"
+      },
+      {
+        "message": "error: this method chain can be written more clearly with `if .. else ..`",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:39666:28"
+      },
+      {
+        "message": "error: manual implementation of `.is_multiple_of()`",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:39812:32"
+      },
+      {
+        "message": "error: usage of `bool::then` in `filter_map`",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:41044:10"
+      },
+      {
+        "message": "error: this expression creates a reference which is immediately dereferenced by the compiler",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:41307:45"
+      },
+      {
+        "message": "error: using `clone` on type `AnchorKind` which implements the `Copy` trait",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:41868:17"
+      },
+      {
+        "message": "error: this argument (1184 byte) is passed by value, but might be more efficient if passed by reference (limit: 256 byte)",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:42831:22"
+      },
+      {
+        "message": "error: called `map(<f>).unwrap_or(<a>)` on an `Option` value",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:44141:30"
+      },
+      {
+        "message": "error: this boolean expression can be simplified",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:46796:32"
+      },
+      {
+        "message": "error: this could be simplified with `bool::then`",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:46813:9"
+      },
+      {
+        "message": "error: this function has too many arguments (9/7)",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:46934:1"
+      },
+      {
+        "message": "error: this function may allocate 551239 bytes on the stack",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:46934:4"
+      },
+      {
+        "message": "error: this expression creates a reference which is immediately dereferenced by the compiler",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:47818:56"
+      },
+      {
+        "message": "error: this function has too many arguments (10/7)",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:48987:1"
+      },
+      {
+        "message": "error: this argument (1184 byte) is passed by value, but might be more efficient if passed by reference (limit: 256 byte)",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:48996:21"
+      },
+      {
+        "message": "error: this function has too many arguments (9/7)",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:49147:1"
+      },
+      {
+        "message": "error: called `map(<f>).unwrap_or_else(<g>)` on an `Option` value",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:49199:17"
+      },
+      {
+        "message": "error: `if _ { .. } else { .. }` is an expression",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:52753:5"
+      },
+      {
+        "message": "error: adding items after statements is confusing, since items exist from the start of the scope",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:50919:5"
+      },
+      {
+        "message": "error: this could be simplified with `bool::then`",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:50035:24"
+      },
+      {
+        "message": "error: useless conversion to the same type: `std::iter::Copied<std::collections::hash_set::Iter<'_, u8>>`",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:50622:9"
+      },
+      {
+        "message": "error: this method chain can be written more clearly with `if .. else ..`",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:50723:28"
+      },
+      {
+        "message": "error: this expression creates a reference which is immediately dereferenced by the compiler",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:50818:68"
+      },
+      {
+        "message": "error: this method chain can be written more clearly with `if .. else ..`",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:50854:34"
+      },
+      {
+        "message": "error: this `if` has identical blocks",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:50902:23"
+      },
+      {
+        "message": "error: function call inside of `map_or`",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:51120:39"
+      },
+      {
+        "message": "error: unnecessary closure used with `bool::then`",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:51612:9"
+      },
+      {
+        "message": "error: unnecessary closure used with `bool::then`",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:52004:29"
+      },
+      {
+        "message": "error: unnecessary closure used with `bool::then`",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:52307:29"
+      },
+      {
+        "message": "error: useless conversion to the same type: `std::iter::Copied<std::collections::hash_set::Iter<'_, u8>>`",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:52935:13"
+      },
+      {
+        "message": "error: very complex type used. Consider factoring parts into `type` definitions",
+        "location": "--> crates/regexity_macros_impl/src/emit/set.rs:80:25"
+      },
+      {
+        "message": "error: unnecessary closure used with `bool::then`",
+        "location": "--> crates/regexity_macros_impl/src/emit/set.rs:89:20"
+      },
+      {
+        "message": "error: calling `HashMap::default()` is more clear than this expression",
+        "location": "--> crates/regexity_macros_impl/src/regex_set_builder.rs:237:21"
+      },
+      {
+        "message": "error: this parameter is a mutable reference but is not used mutably",
+        "location": "--> crates/regexity_macros_impl/src/emit/regex.rs:4627:9"
+      }
+    ]
+  },
+  "summary": {
+    "compiler_library": {
+      "total": 965,
+      "passed": 897,
+      "failed": 68,
+      "ignored": 0,
+      "measured": 0,
+      "filtered_out": 0
+    },
+    "compiler_integrations": {
+      "registered_targets": 41,
+      "executed_targets": 41,
+      "clean_targets": 23,
+      "failed_targets": 18,
+      "passed": 374,
+      "failed": 31
+    },
+    "unique_library_and_integration_tests": {
+      "total": 1370,
+      "passed": 1271,
+      "failed_active": 99
+    },
+    "private_nfa_repeated_subset": {
+      "passed": 20,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered_out": 945
+    },
+    "build_exit_code": 0,
+    "strict_clippy": [
+      {
+        "command": "cargo clippy -p regexity_macros_impl --lib -- -D warnings",
+        "exit_code": 101,
+        "primary_diagnostics": 204
+      },
+      {
+        "command": "cargo clippy -p regexity --lib -- -D warnings",
+        "exit_code": 101,
+        "primary_diagnostics": 204
+      },
+      {
+        "command": "cargo clippy --workspace -- -D warnings",
+        "exit_code": 101,
+        "primary_diagnostics": 204
+      }
+    ],
+    "test_files_added_or_modified": 0,
+    "no_production_fixture_or_configuration_edits": true
+  },
+  "evidence_format": "Self-contained target summaries, every failed ID and deduplicated primary diagnostic messages/locations. Complete command-output hashes retained; large raw logs not persisted. All repeated strict-lint attempts independently executed."
+}

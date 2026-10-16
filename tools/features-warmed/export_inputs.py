@@ -8,10 +8,13 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 PACKAGE = Path(__file__).resolve().parent
 OUTPUT = ROOT / "benches/performance_runs/features_warmed"
+sys.path.insert(0, str(ROOT / "benches/performance_runs"))
+from native_region_artifact import build_lock
 
 
 def sha(data):
@@ -24,14 +27,17 @@ def main():
     output = parser.parse_args().output.resolve()
     assert output.is_relative_to(ROOT)
     env = os.environ.copy()
-    env.update(RUSTC_WRAPPER="", CARGO_BUILD_JOBS="1",
-               CARGO_TARGET_DIR=str(ROOT / "target/features-build"))
-    native = ROOT / "target/features-materialized"
-    subprocess.run(
-        ["cargo", "run", "--locked", "--release", "--manifest-path",
-         str(PACKAGE / "Cargo.toml"), "--bin", "export_inputs", "--", str(native)],
-        cwd=ROOT, env=env, check=True,
-    )
+    env.update(RUSTC_WRAPPER="", CARGO_BUILD_JOBS="1")
+    env.setdefault("CARGO_TARGET_DIR", str(ROOT / "target/features-build"))
+    target = Path(env["CARGO_TARGET_DIR"]).resolve()
+    assert target.is_relative_to(ROOT / "target")
+    native = output / "materialized-inputs"
+    with build_lock(target):
+        subprocess.run(
+            ["cargo", "run", "--locked", "--release", "--manifest-path",
+             str(PACKAGE / "Cargo.toml"), "--bin", "export_inputs", "--", str(native)],
+            cwd=ROOT, env=env, check=True,
+        )
     inventory = json.loads((output / "inventory.json").read_text())
     results = json.loads((output / "results.json").read_text())
     source = ROOT / "crates/regexity/benches/feature_cases.rs"
@@ -56,7 +62,9 @@ def main():
             "uncompressed_sha256": sha(data),
             "uncompressed_bytes": len(data),
         }
-    assert len(recipes) == 20
+    assert len(recipes) == len({cell["corpus"] for cell in inventory})
+    if len(inventory) == 157:
+        assert len(recipes) == 20
     for cells in (inventory, results):
         for cell in cells:
             recipe = recipes[cell["corpus"]]

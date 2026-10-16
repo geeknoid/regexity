@@ -14,11 +14,13 @@ import json
 import os
 from pathlib import Path
 import re
+import shlex
 import subprocess
 import sys
 import shutil
 
 from corpus_source_measure import HERE, PIN, ROOT, SHARD_OWNERS, invoke, load, materialize, save, sha
+from native_region_artifact import focused
 
 
 PACKAGE = ROOT / "tools/corpus-instructions"
@@ -30,13 +32,14 @@ def command(args):
 
 
 def fingerprints():
-    paths = [ROOT / "Cargo.toml", ROOT / "Cargo.lock", ROOT / ".cargo/config.toml",
+    paths = [ROOT / "Cargo.toml", ROOT / "Cargo.lock", ROOT / "build.rs", ROOT / ".cargo/config.toml",
              ROOT / "expressions.json", ROOT / "tools/expression-bench/loss_cases.tsv"]
     paths.extend(path for path in PACKAGE.rglob("*")
                  if "target" not in path.relative_to(PACKAGE).parts
                  and path.is_file() and path.suffix in (".rs", ".toml", ".lock"))
     for crate in ("regexity", "regexity_macros", "regexity_macros_impl"):
-        paths.extend(path for path in (ROOT / "crates" / crate / "src").rglob("*.rs"))
+        paths.extend(path for path in (ROOT / "crates" / crate / "src").rglob("*")
+                     if path.is_file())
         paths.append(ROOT / "crates" / crate / "Cargo.toml")
         build = ROOT / "crates" / crate / "build.rs"
         if build.exists():
@@ -50,7 +53,7 @@ def production_fingerprint(source_hashes):
     return sha(json.dumps(production, sort_keys=True, separators=(",", ":")).encode())
 
 
-def profiles(home):
+def profiles(home, binary=None):
     found = {}
     for path in home.rglob("*.out"):
         engine = next((engine for engine in ("regexity", "reference")
@@ -59,7 +62,13 @@ def profiles(home):
             continue
         events = summary = None
         data = path.read_bytes()
-        for line in data.decode().splitlines():
+        lines = data.decode().splitlines()
+        command_line = next((line for line in lines if line.startswith("cmd:")), None)
+        if binary is not None:
+            invocation = shlex.split(command_line.removeprefix("cmd:")) if command_line else []
+            if not invocation or invocation[0] != str(binary):
+                raise ValueError("profile command does not identify the private paired executable")
+        for line in lines:
             if line.startswith("events:"):
                 events = line.split()[1:]
             elif line.startswith("summary:"):
@@ -76,6 +85,8 @@ def profiles(home):
                 "Ir": int(summary[events.index("Ir")]),
                 "sha256": sha(data),
                 "header_sha256": sha(b"".join(header)),
+                "command": command_line,
+                "profile": str(path.relative_to(ROOT)),
             }
     if set(found) != {"regexity", "reference"}:
         raise ValueError(f"missing named-region profiles: {set(found)}")
@@ -136,7 +147,7 @@ def verify_retained_measurement(cell, stage):
     home = ROOT / cell["measured_profile_directory"]
     if not home.resolve().is_relative_to(ROOT):
         raise ValueError("resume profiles escape checkout")
-    retained = profiles(home)
+    retained = profiles(home, binary)
     recorded = cell[prefix + "raw_profiles"]
     outcome = cell.get("compile_outcome", {})
     if outcome.get("status") != "compiled":
@@ -230,7 +241,8 @@ def collect(args):
         ])
         if approved_combined_ref != production_ref:
             raise ValueError("final source differs from the explicitly approved combined source")
-    production_paths = []
+    production_paths = ["Cargo.toml", "Cargo.lock", "build.rs", ".cargo/config.toml",
+                        "rust-toolchain", "rust-toolchain.toml"]
     for crate in ("regexity", "regexity_macros", "regexity_macros_impl"):
         production_paths.extend(f"crates/{crate}/{part}" for part in ("src", "Cargo.toml", "build.rs"))
     subprocess.run(
@@ -238,11 +250,14 @@ def collect(args):
         cwd=ROOT, check=True, stdout=subprocess.DEVNULL,
     )
     for path, digest in source_hashes.items():
-        if path.startswith("crates/") and sha(subprocess.check_output(
+        if (path.startswith("crates/") or path in production_paths) and sha(subprocess.check_output(
                 ["git", "show", production_ref + ":" + path], cwd=ROOT)) != digest:
             raise ValueError(f"production source differs from the committed source pin: {path}")
-    drivers = (Path(__file__), HERE / "corpus_source_measure.py", HERE / "family_replay.py")
+    drivers = (Path(__file__), HERE / "corpus_source_measure.py", HERE / "family_replay.py",
+               HERE / "native_region_artifact.py", Path(focused.__file__),
+               Path(focused.__file__).parents[1] / "native_source.py", HERE / "pike_native.py")
     driver_sha256 = {path.name: sha(path.read_bytes()) for path in drivers}
+    tool_sha256 = focused.tool_fingerprint()
     if args.stage != "baseline":
         if args.expected_source_fingerprint != source_fingerprint:
             raise ValueError("expected production fingerprint differs before collection")
@@ -265,6 +280,8 @@ def collect(args):
             raise RuntimeError("benchmark or production sources changed during collection")
         if {path.name: sha(path.read_bytes()) for path in drivers} != driver_sha256:
             raise RuntimeError("native collector sources changed during collection")
+        if focused.tool_fingerprint() != tool_sha256:
+            raise RuntimeError("native measurement tools changed during collection")
         if args.stage != "baseline" and (
             production_fingerprint(current) != args.expected_source_fingerprint
         ):
@@ -279,14 +296,15 @@ def collect(args):
         raise ValueError("require pinned Valgrind 3.26.0 and Gungraun 0.19.4")
     report = {
         "schema": "regexity-cell-results-v1", "stage": args.stage, "baseline_ref": PIN,
-        "source_sha256": source_hashes, "tools": tools,
+        "source_sha256": source_hashes, "tools": tools, "tool_sha256": tool_sha256,
         "production_fingerprint": source_fingerprint,
         "expected_source_fingerprint": args.expected_source_fingerprint,
         "production_ref": production_ref,
         "approved_combined_source_ref": approved_combined_ref,
         "expression_index_filter": sorted(set(args.expression_index)),
         "driver_sha256": driver_sha256,
-        "matcher_commit": command(["git", "rev-parse", "HEAD"]),
+        "matcher_commit": production_ref,
+        "controller_commit": command(["git", "rev-parse", "HEAD"]),
         "manifest_sha256": sha(args.manifest.read_bytes()),
         "shard_index": args.shard_index, "shard_count": args.shard_count,
         "partition_index": args.partition_index, "partition_count": args.partition_count,
@@ -330,7 +348,7 @@ def collect(args):
                 raise ValueError(f"resume identity differs: {key}")
         if previous.get("stage", "baseline") != args.stage:
             raise ValueError("resume stage differs")
-        for key in ("expected_source_fingerprint", "driver_sha256", "production_ref",
+        for key in ("expected_source_fingerprint", "driver_sha256", "tool_sha256", "production_ref",
                     "approved_combined_source_ref", "environment", "collection_options"):
             if adopting and (key == "driver_sha256" or (
                     key == "collection_options" and key not in previous)):
@@ -470,6 +488,8 @@ def collect(args):
                     code = invoke(invocation, measurement, args.timeout_seconds, env)
                     cell["executable_attestation"]["after"] = attest_binary(binary, binary_hash)
                     assert_frozen()
+                    if haystack.read_bytes() != data:
+                        raise ValueError("native input changed during paired collection")
                     log = (measurement / "driver.log").read_text()
                     if code:
                         cell.update(
@@ -477,7 +497,7 @@ def collect(args):
                             reason=f"native runner exit {code}", diagnostic_tail=log[-3000:],
                         )
                         continue
-                    raw = profiles(measurement / "gungraun")
+                    raw = profiles(measurement / "gungraun", binary)
                     for profile in raw.values():
                         profile["executable_attestation"] = cell["executable_attestation"]
                     parity = list(dict.fromkeys(

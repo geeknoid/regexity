@@ -595,7 +595,8 @@ def normalize_report(report, approved_combined_source_ref=None):
                 cells=[row for row in rows if row.get("status") != "transferred_to_specialist"])
 
 
-def merge_results(cells, reports, approved_combined_source_ref=None, source_contexts=None):
+def merge_results(cells, reports, approved_combined_source_ref=None, source_contexts=None,
+                  selected_rows=None):
     by_id = {cell["id"]: cell for cell in cells}
     by_native = {cell["native_key"]: cell for cell in cells if cell.get("native_key")}
     sources = {}
@@ -612,6 +613,8 @@ def merge_results(cells, reports, approved_combined_source_ref=None, source_cont
         if source_contexts is not None and report.get("validated_source_identity") is not None:
             source_contexts[origin] = report["validated_source_identity"]
         for row in report["cells"]:
+            if selected_rows is not None and selected_rows.get(row["id"]) != origin:
+                continue
             targets = {}
             for candidate in (row["id"], "source/" + row["id"], "heldout/" + row["id"]):
                 if candidate in by_id:

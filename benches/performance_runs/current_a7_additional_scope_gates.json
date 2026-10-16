@@ -1,0 +1,64 @@
+{
+  "schema": "regexity-current-a7-additional-scope-gates-v1",
+  "production_ref": "a7f6c029b9ecd0fbd91a2a3084b9837a0275981d",
+  "production_fingerprint": "0166972f5427b280e2f8ab397b0fbf72f624d84da972fbcb629ceb5961611839",
+  "production_changed": false,
+  "tools": {
+    "rustc": "rustc 1.97.1 (f4154c5f17 2026-09-01) (1.97.1-ms-20260901.3+f4154c5f17)",
+    "rustc_commit": "f4154c5f17429a9c48723f12ee941e42b410204d",
+    "host": "x86_64-unknown-linux-gnu",
+    "llvm": "22.1.6",
+    "cargo": "cargo 1.97.1 (1.97.1-ms-20260901.3+f4154c5f17)"
+  },
+  "scope": {
+    "package": "regexity",
+    "features": ["std", "macros"],
+    "feature_selection": "package defaults; no explicit --features, --all-features or --no-default-features",
+    "working_directory": "repository root",
+    "environment_overrides": {
+      "RUSTC_WRAPPER": "",
+      "CARGO_BUILD_JOBS": "1",
+      "CARGO_TARGET_DIR": "$PWD/target/current_a7_count_8/validation"
+    },
+    "configuration": "Unmodified committed .cargo/config.toml; compiler invocation includes -C target-cpu=x86-64-v3."
+  },
+  "gates": [
+    {
+      "command": "RUSTC_WRAPPER= CARGO_BUILD_JOBS=1 CARGO_TARGET_DIR=\"$PWD/target/current_a7_count_8/validation\" cargo build -p regexity",
+      "status": "passed",
+      "exit_code": 0,
+      "profile": "dev",
+      "scope": "package default build"
+    },
+    {
+      "command": "RUSTC_WRAPPER= CARGO_BUILD_JOBS=1 CARGO_TARGET_DIR=\"$PWD/target/current_a7_count_8/validation\" cargo test -p regexity",
+      "status": "compile_error",
+      "exit_code": 101,
+      "profile": "test",
+      "scope": "package tests including the library cfg(test) target and development dependencies",
+      "tests_executed": false,
+      "failed_target": "regexity (lib test)",
+      "source": "crates/regexity/src/helpers/literal/literal_set.rs",
+      "source_sha256": "0f39a1e5c5cbf40df310fc654fed30a908b340fdfd3d34adc8d8bcebda5e30f3",
+      "diagnostics": [
+        {"line": 1675, "column": 13, "code": "E0164", "message": "expected tuple struct or tuple variant, found struct variant Matcher::Aho", "expression": "let Matcher::Aho(ac) = &ls.matcher else {"},
+        {"line": 1713, "column": 13, "code": "E0164", "message": "expected tuple struct or tuple variant, found struct variant Matcher::Aho", "expression": "let Matcher::Aho(ac) = &ls.matcher else {"}
+      ],
+      "ancillary_warning": "Development dependency regexity_bench_corpus disabled its optional RE2 comparison arm because system re2/re2.h is unavailable; this was not the terminal error."
+    },
+    {
+      "command": "RUSTC_WRAPPER= CARGO_BUILD_JOBS=1 CARGO_TARGET_DIR=\"$PWD/target/current_a7_count_8/validation\" cargo clippy -p regexity -- -D warnings",
+      "status": "lint_error",
+      "exit_code": 101,
+      "scope": "package default Clippy; independent invocation after failed test chain",
+      "failed_target": "regexity_macros_impl (lib)",
+      "reported_error_count": 204,
+      "diagnostic_examples": [
+        {"source": "crates/regexity_macros_impl/src/lib.rs", "line": 73, "lint": "clippy::allow_attributes"},
+        {"source": "crates/regexity_macros_impl/src/regex_set_builder.rs", "line": 237, "lint": "clippy::default_trait_access"},
+        {"source": "crates/regexity_macros_impl/src/emit/regex.rs", "line": 4627, "lint": "clippy::needless_pass_by_ref_mut"}
+      ]
+    }
+  ],
+  "interpretation": "These are additional exact-a7 regexity-package gates, not the separate regexity_tests target matrix. A passing narrower or differently configured target does not waive these failures. Production and configuration remain frozen; no repair was attempted."
+}

@@ -1,0 +1,50 @@
+{
+  "schema": "regexity-native-lifecycle-recovery-v1",
+  "production_ref": "a7f6c029b9ecd0fbd91a2a3084b9837a0275981d",
+  "production_fingerprint": "87761946655ea494ba687543ca49309f8658c32bb23960bd49feaebfb2410e1f",
+  "branch": "sswork",
+  "recovery_worker": "01a14536-c240-77a8-8965-21d87ebfec90",
+  "prior_owner_stop": {
+    "classification": "reported_platform_lifecycle_termination",
+    "reported_sequence": ["Soft-sleep", "reason5", "exit1"],
+    "benchmark_timeout": false,
+    "benchmark_failure": false,
+    "source": "recovery assignment and Inspector Artichoke swarm lifecycle report",
+    "interpretation": "No benchmark result is inferred from an interrupted owner."
+  },
+  "initial_recovered_totals": {
+    "canonical_cells": 7455,
+    "statuses": {
+      "measured": 246,
+      "unmeasured": 6971,
+      "not_applicable_matching_ir": 226,
+      "unsupported_reference": 9,
+      "unsupported_operation": 2,
+      "blocked_source_exclusion_not_approved": 1
+    },
+    "comparisons": {"win": 234, "loss": 12}
+  },
+  "prior_owners": [
+    {"partition": 0, "owner": "01a144e9-eb49-73bc-ad6a-7dcf62294095", "tip": "cc60cb98120a7ab42d267fb4646da5a1009e790f", "artifact": "current_a7_tooling_native_shard00.json.gz", "canonical_cells": 932, "retained_pairs": 210},
+    {"partition": 1, "owner": "01a1451d-6a78-7682-a92e-a00ea709b972", "tip": "ea4f07818e0fd7fcf1d2b3b1e61a128a2a592c35", "artifact": "current_a7_native_parallel_shard01.json.gz", "canonical_cells": 950, "retained_pairs": 10},
+    {"partition": 2, "owner": "01a1451d-d95c-7367-90fe-6902c4159065", "tip": "05118882d5f86e08e1a4d1a15e9927a842f8e146", "artifact": "current_a7_native_parallel_shard02.json.gz", "canonical_cells": 934, "retained_pairs": 16},
+    {"partition": 3, "owner": "01a1451e-a9fb-7149-aef8-6a40b28d7380", "tip": "4c0e37dbe3b76cbc99870306a25da7097d635044", "artifact": "current_a7_native_parallel_shard03.json.gz", "canonical_cells": 934, "retained_pairs": 0},
+    {"partition": 4, "owner": "01a1451f-2839-7653-b934-c547d2fbde56", "tip": "05046c8c1af56a2d0f73bed6ef2f5ec6e065d882", "artifact": "current_a7_native_parallel_shard04.json.gz", "canonical_cells": 947, "retained_pairs": 10},
+    {"partition": 5, "owner": "01a1451f-971e-77ec-b691-7264a8d3addd", "tip": "6fa49a90dda7435464f6d23072f0267728202af4", "artifact": "current_a7_native_parallel_shard05.json.gz", "canonical_cells": 932, "retained_pairs": 0},
+    {"partition": 6, "owner": "01a14520-0194-7393-a2e3-7a28953dcf7e", "tip": "830946fad265cee8f049f6a60e34002ce3d946fa", "artifact": "current_a7_native_parallel_shard06.json.gz", "canonical_cells": 951, "retained_pairs": 0},
+    {"partition": 7, "owner": "01a14520-80f0-7592-8889-0c6bc6521664", "tip": "3519f8c284e60390ecfb2924b1fc472eebe0127f", "artifact": "current_a7_native_parallel_shard07.json.gz", "canonical_cells": 875, "retained_pairs": 0}
+  ],
+  "recovery_policy": {
+    "pending_status": "unmeasured",
+    "retain_other_statuses": true,
+    "retain_original_elf_and_tool_identities": true,
+    "source_contract_substitutions": false,
+    "controller_partition_queues": [[0, 3, 6], [1, 4, 7], [2, 5]],
+    "checkpoint_interval_seconds": 60,
+    "overall_run_cap": null,
+    "checkpoint_artifact_pattern": "current_a7_native_recovery_checkpoint_shard0N.json.gz",
+    "final_snapshot_owner": "Inspector Artichoke"
+  },
+  "remaining_deficits_at_recovery": "6971 cells have no accepted paired measurement; retained unsupported and blocked statuses remain explicit. No missing measurement implies a win.",
+  "replacement_environment": "No target directory or warm tools survived into this worker; pinned local tools are installed anew. Old compact accepted proofs are preserved, not replayed or relabeled as new executables."
+}

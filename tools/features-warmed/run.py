@@ -11,7 +11,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 PACKAGE = Path(__file__).resolve().parent
-BASELINE = "1f46101"
+BASELINE = "1f46101dcaaa9fbea8a93d346768ffc6838b0c8c"
 sys.path.insert(0, str(ROOT / "benches/performance_runs"))
 from native_region_artifact import build_lock, collect, focused, profile_header_sha256, snapshot
 sys.path.insert(0, str(ROOT / "tools"))
@@ -47,7 +47,13 @@ def main():
                         default=ROOT / "benches/performance_runs/features_warmed")
     add_stage_arguments(parser)
     parser.add_argument("--profiles", type=Path, default=ROOT / "target/features-profiles")
+    parser.add_argument("--target-dir", type=Path, default=ROOT / "target/features-build")
+    parser.add_argument("--case-index", type=int, action="append",
+                        help="Select an original zero-based source case; repeat for a subset")
     args = parser.parse_args()
+    indices = sorted(set(args.case_index)) if args.case_index else list(range(157))
+    if any(index < 0 or index >= 157 for index in indices):
+        parser.error("--case-index must be in 0..156")
     reference = configure_stage(parser, args)
     if reference is None:
         return
@@ -58,10 +64,12 @@ def main():
     profile_root = args.profiles.resolve()
     assert profile_root.is_relative_to(ROOT / "target")
     assert not profile_root.exists(), "use a fresh profile directory for each collection"
+    target = args.target_dir.resolve()
+    assert target.is_relative_to(ROOT / "target")
     output.mkdir(parents=True, exist_ok=True)
     env = os.environ.copy()
     env.update(RUSTC_WRAPPER="", CARGO_BUILD_JOBS="1",
-               CARGO_TARGET_DIR=str(ROOT / "target/features-build"))
+               CARGO_TARGET_DIR=str(target))
     env["PATH"] = str(ROOT / "target/tools/installed/bin") + os.pathsep + env["PATH"]
     guard = FrozenSource(args, reference, PACKAGE, env, extra=(
         Path(__file__), ROOT / "benches/performance_runs/native_region_artifact.py",
@@ -72,12 +80,18 @@ def main():
     ))
     manifest = str(PACKAGE / "Cargo.toml")
     build = ["cargo", "run", "--locked", "--release", "--manifest-path", manifest,
-             "--bin", "inventory"]
-    inventory = json.loads(subprocess.check_output(build, cwd=ROOT, env=env))
+             "--bin", "inventory", "--", *(str(index) for index in indices)]
+    with build_lock(target):
+        guard.assert_frozen()
+        inventory = json.loads(subprocess.check_output(build, cwd=ROOT, env=env))
+        guard.assert_frozen()
     canonical = json.loads((ROOT / "crates/regexity/benches/instruction_baseline.json").read_text())
     keys = {key for key in canonical["counts"] if key.startswith("features/")}
-    assert len(inventory) == 157
-    assert {cell["canonical_id"] for cell in inventory} == keys
+    assert len(inventory) == len(indices)
+    assert {cell["index"] for cell in inventory} == set(indices)
+    assert {cell["canonical_id"] for cell in inventory}.issubset(keys)
+    if args.case_index is None:
+        assert {cell["canonical_id"] for cell in inventory} == keys
     for cell in inventory:
         recipe = {
             "corpus": cell["corpus"], "operation": cell["operation"],
@@ -103,8 +117,11 @@ def main():
         "production_ref": reference,
         "native_source_identity": guard.identity,
         "final_combined": None,
-        "baseline_production_commit": command(["git", "rev-parse", BASELINE]),
-        "measured_commit": command(["git", "rev-parse", "HEAD"]),
+        "baseline_production_commit": BASELINE,
+        "measured_commit": reference,
+        "controller_commit": command(["git", "rev-parse", "HEAD"]),
+        "selected_case_indices": indices,
+        "selection_complete": len(indices) == 157,
         "named_ref": command(["git", "symbolic-ref", "--short", "HEAD"]),
         "git_status": command(["git", "status", "--porcelain"]),
         "source_sha256": before,
@@ -236,13 +253,15 @@ def main():
     assert metadata["source_unchanged"], "source changed during collection"
     assert metadata["tools_unchanged"], "tools changed during collection"
     assert metadata["totals"][
-        "baseline_regions" if args.stage == "baseline" else f"{args.stage}_regions"] == 157
+        "baseline_regions" if args.stage == "baseline" else f"{args.stage}_regions"] == len(indices)
+    guard.assert_frozen()
     assert metadata["totals"]["reference_regions"] == sum(
         c["reference_status"] in ("parity", "semantic-mismatch") for c in cells)
     subprocess.run(
         [sys.executable, str(PACKAGE / "export_inputs.py"), "--output", str(output)],
         cwd=ROOT, env=env, check=True,
     )
+    guard.assert_frozen()
     exported = json.loads((output / "results.json").read_text())
     compact_cells = []
     prefix = ("baseline" if args.stage == "baseline" else

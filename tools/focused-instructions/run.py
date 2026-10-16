@@ -17,6 +17,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -24,6 +25,9 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
 PACKAGE = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT / "tools"))
+from native_source import require_committed_source
+from pike_native import production_fingerprint
 
 
 def command(args, **kwargs):
@@ -74,7 +78,8 @@ def tool_fingerprint():
 
 def source_fingerprint():
     paths = [ROOT / "Cargo.toml", ROOT / "Cargo.lock", ROOT / "build.rs",
-             ROOT / ".cargo/config.toml"]
+             ROOT / ".cargo/config.toml", ROOT / "tools/native_source.py",
+             ROOT / "benches/performance_runs/pike_native.py"]
     for crate in ("regexity", "regexity_macros", "regexity_macros_impl"):
         paths.extend(path for path in (ROOT / "crates" / crate).rglob("*")
                      if path.is_file() and "target" not in path.parts)
@@ -92,15 +97,24 @@ def raw_instructions(home):
             continue
         events = None
         summary = None
-        for line in path.read_text().splitlines():
+        data = path.read_bytes()
+        lines = data.decode().splitlines()
+        for line in lines:
             if line.startswith("events:"):
                 events = line.split()[1:]
             elif line.startswith("summary:"):
                 summary = line.split()[1:]
         if events and summary and "Ir" in events:
             commands = [line.removeprefix("cmd:").strip()
-                        for line in path.read_text().splitlines() if line.startswith("cmd:")]
+                        for line in lines if line.startswith("cmd:")]
+            header = []
+            for line in data.splitlines(keepends=True):
+                if line.startswith((b"ob=", b"fl=", b"fn=")):
+                    break
+                header.append(line)
             records.append({"profile": str(path.relative_to(home)), "commands": commands,
+                            "sha256": digest(data),
+                            "header_sha256": digest(b"".join(header)),
                             "Ir": int(summary[events.index("Ir")])})
     return records
 
@@ -110,6 +124,8 @@ def prepare_artifact(args, metadata, env, target, output):
              "--bench", "focused", "--no-run", "--message-format=json"]
     runtime_keys = {"FOCUSED_HAYSTACK", "FOCUSED_ITERATIONS", "GUNGRAUN_HOME"}
     identity = {
+        "production_ref": metadata["production_ref"],
+        "production_fingerprint": metadata["production_fingerprint"],
         "source_sha256": metadata["source_sha256"],
         "tools": tool_fingerprint(),
         "versions": {key: metadata[key] for key in
@@ -128,13 +144,17 @@ def prepare_artifact(args, metadata, env, target, output):
             raise RuntimeError("source changed before build; results invalid")
         if args.compiled_artifact:
             artifact = json.loads(args.compiled_artifact.read_text())
-            if (artifact.get("schema") != "focused-private-elf-v1"
+            if (artifact.get("schema") != "focused-private-elf-v2"
                     or artifact.get("build_identity") != identity
                     or artifact.get("build_identity_sha256") != identity_digest(identity)):
                 raise RuntimeError("compiled artifact source/tool/environment/recipe identity differs")
             executable = (ROOT / artifact["path"]).resolve()
             if not executable.is_relative_to(target / ".focused-artifacts"):
                 raise ValueError("compiled artifact is not a private executable for this target")
+            if (executable.is_symlink() or not stat.S_ISREG(executable.lstat().st_mode)
+                    or stat.S_IMODE(executable.stat().st_mode) != 0o555
+                    or stat.S_IMODE(executable.parent.stat().st_mode) != 0o700):
+                raise ValueError("compiled artifact requires a private 0700 directory and 0555 ELF")
             if digest(executable.read_bytes()) != artifact["sha256"]:
                 raise RuntimeError("compiled artifact executable hash differs")
             stored = json.loads((executable.parent / "artifact.json").read_text())
@@ -171,7 +191,7 @@ def prepare_artifact(args, metadata, env, target, output):
             temporary.chmod(0o555)
             temporary.replace(executable)
             artifact = {
-                "schema": "focused-private-elf-v1",
+                "schema": "focused-private-elf-v2",
                 "path": str(executable.relative_to(ROOT)), "sha256": executable_hash,
                 "pattern": args.pattern, "compile_options": metadata["compile_options"],
                 "source_sha256": metadata["source_sha256"],
@@ -181,7 +201,7 @@ def prepare_artifact(args, metadata, env, target, output):
             }
             atomic_json(directory / "artifact.json", artifact)
             (directory / "artifact.json").chmod(0o444)
-            directory.chmod(0o555)
+            directory.chmod(0o700)
         if (source_fingerprint() != identity["source_sha256"]
                 or tool_fingerprint() != identity["tools"]):
             raise RuntimeError("source or tools changed during build/snapshot; results invalid")
@@ -204,12 +224,31 @@ def main():
                         default=["is-match", "find", "captures", "count"])
     parser.add_argument("--target-dir", type=Path, default=PACKAGE / "target")
     parser.add_argument("--baseline-ref", default="1f46101dcaaa9fbea8a93d346768ffc6838b0c8c")
+    parser.add_argument("--production-ref",
+                        help="full committed production pin; permits byte-identical tool/data commits")
+    parser.add_argument("--expected-source-fingerprint",
+                        help="pike_native.production_fingerprint-v1 for the production pin")
     parser.add_argument("--compiled-artifact", type=Path,
                         help="reuse a verified artifact.json from this pattern's first input")
     parser.add_argument("--force-backend")
     parser.add_argument("--force-operation")
     parser.add_argument("--source-contract", choices=("cps-bound",), default="")
     args = parser.parse_args()
+    if args.production_ref and not re.fullmatch(r"[0-9a-f]{40}", args.production_ref):
+        parser.error("--production-ref must be a full committed source pin")
+    production_ref = command(["git", "rev-parse", "--verify", "--end-of-options",
+                              (args.production_ref or "HEAD") + "^{commit}"])
+    require_committed_source(production_ref)
+    production_sha = production_fingerprint()
+    if args.production_ref and not args.expected_source_fingerprint:
+        parser.error("--production-ref requires --expected-source-fingerprint")
+    if args.expected_source_fingerprint and args.expected_source_fingerprint != production_sha:
+        parser.error("expected production fingerprint differs")
+    sources = source_fingerprint()
+    if command(["git", "diff", "HEAD", "--", *sources]):
+        parser.error("source and tooling must be committed before collection")
+    if set(command(["git", "ls-files", "--", *sources]).splitlines()) != set(sources):
+        parser.error("source and tooling must be tracked before collection")
     if args.iterations < 1:
         parser.error("--iterations must be positive")
     for name in (args.force_backend, args.force_operation):
@@ -244,8 +283,12 @@ def main():
         "compile_options": compile_options,
         "iterations": args.iterations, "input_bytes": len(data),
         "input_sha256": digest(data), "original_input": str(args.haystack.resolve()),
-        "matcher_commit": command(["git", "rev-parse", "HEAD"]),
-        "baseline_matcher_commit": command(["git", "rev-parse", args.baseline_ref]),
+        "matcher_commit": production_ref,
+        "controller_commit": command(["git", "rev-parse", "HEAD"]),
+        "production_ref": production_ref,
+        "production_fingerprint": production_sha,
+        "fingerprint_algorithm": "pike_native.production_fingerprint-v1",
+        "expected_source_fingerprint": args.expected_source_fingerprint,
         "git_status": command(["git", "status", "--porcelain"]),
         "tracked_diff_sha256": digest(subprocess.check_output(["git", "diff", "HEAD"], cwd=ROOT)),
         "rustc": command(["rustc", "-vV"]), "cargo": command(["cargo", "-V"]),
@@ -266,19 +309,29 @@ def main():
                                          f"crates/{crate}"])
                            for crate in ("regexity", "regexity_macros", "regexity_macros_impl")},
     }
+    baseline = subprocess.run(
+        ["git", "rev-parse", "--verify", "--end-of-options", args.baseline_ref + "^{commit}"],
+        cwd=ROOT, text=True, capture_output=True, check=False,
+    )
+    if baseline.returncode and not re.fullmatch(r"[0-9a-f]{40}", args.baseline_ref):
+        raise subprocess.CalledProcessError(baseline.returncode, baseline.args, stderr=baseline.stderr)
+    metadata["baseline_matcher_commit"] = baseline.stdout.strip() if not baseline.returncode else args.baseline_ref
+    metadata["baseline_comparison_available"] = baseline.returncode == 0
     production_paths = ["Cargo.toml", "Cargo.lock"]
     for crate in ("regexity", "regexity_macros", "regexity_macros_impl"):
         production_paths.extend((f"crates/{crate}/src", f"crates/{crate}/Cargo.toml"))
-    comparison = subprocess.run(
-        ["git", "diff", "--quiet", metadata["baseline_matcher_commit"], "--", *production_paths],
-        cwd=ROOT, check=False,
-    )
-    if comparison.returncode not in (0, 1):
-        raise subprocess.CalledProcessError(comparison.returncode, comparison.args)
-    untracked = command(["git", "ls-files", "--others", "--exclude-standard", "--",
-                         *production_paths])
-    metadata["baseline_production_identical_to_pin"] = (
-        comparison.returncode == 0 and not untracked)
+    metadata["baseline_production_identical_to_pin"] = None
+    if metadata["baseline_comparison_available"]:
+        comparison = subprocess.run(
+            ["git", "diff", "--quiet", metadata["baseline_matcher_commit"], "--", *production_paths],
+            cwd=ROOT, check=False,
+        )
+        if comparison.returncode not in (0, 1):
+            raise subprocess.CalledProcessError(comparison.returncode, comparison.args)
+        untracked = command(["git", "ls-files", "--others", "--exclude-standard", "--",
+                             *production_paths])
+        metadata["baseline_production_identical_to_pin"] = (
+            comparison.returncode == 0 and not untracked)
     metadata_path = output / "provenance.json"
     metadata_path.write_text(json.dumps(metadata, indent=2) + "\n")
     operations = list(dict.fromkeys(op.replace("-", "_") for op in args.operations))
@@ -298,8 +351,11 @@ def main():
 
     def measured(invocation, log):
         def guard():
+            require_committed_source(production_ref)
             actual = digest(executable.read_bytes())
             valid = (actual == artifact["sha256"]
+                     and stat.S_IMODE(executable.stat().st_mode) == 0o555
+                     and stat.S_IMODE(executable.parent.stat().st_mode) == 0o700
                      and source_fingerprint() == metadata["source_sha256"]
                      and tool_fingerprint() == artifact["build_identity"]["tools"]
                      and digest(haystack.read_bytes()) == metadata["input_sha256"])

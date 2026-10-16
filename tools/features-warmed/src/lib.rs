@@ -185,8 +185,14 @@ fn reference_pattern(index: usize) -> String {
 
 /// Inventory including exact corpus hashes and explicit unsupported oracle cells.
 pub fn inventory() -> Vec<serde_json::Value> {
+    inventory_for_indices(0..METADATA.len())
+}
+
+/// Prepare only selected original cases, leaving unrelated workloads unexecuted.
+pub fn inventory_for_indices(indices: impl IntoIterator<Item = usize>) -> Vec<serde_json::Value> {
     use sha2::{Digest, Sha256};
-    (0..METADATA.len()).map(|index| {
+    indices.into_iter().map(|index| {
+        assert!(index < METADATA.len(), "feature case index out of range: {index}");
         let input = Input::setup(index);
         let (name, corpus, expected, pattern, reps, kind) = if index < FEATURES.len() {
             let case = &FEATURES[index];

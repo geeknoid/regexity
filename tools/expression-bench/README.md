@@ -4,6 +4,40 @@ This standalone tool compiles and times the real-world patterns in
 `../../expressions.json`. It is intentionally outside the root Cargo workspace
 and writes only under `tools/expression-bench/results/`.
 
+## Current snapshot storage
+
+`expressions.json` remains a JSON array with all original expression metadata,
+historical benchmarks, and snapshot history. Each `benchmark.current_snapshot`
+uses `regexity-expression-current-snapshot-ref-v1`: it retains the source,
+pattern identity, and status summary, and replaces the expanded operations with
+`snapshot_evidence`, `snapshot_sha256` (SHA-256 of the committed file bytes), and
+`expression_index`. The complete original payload is the corresponding entry in
+`benches/performance_runs/current_snapshot.json.gz` under `expressions`, minus
+its `index` field. The compressed snapshot also retains every canonical cell.
+
+Python readers needing the expanded legacy snapshot view can import `load` from
+`benches/performance_runs/expression_snapshot_refs.py` (with that directory on
+`sys.path`). It accepts both legacy inline snapshots and compact references and
+checks the file hash, source, index, pattern, and summary before resolving.
+Ordinary JSON readers of expression/compiler/runtime metadata need no changes.
+The current-snapshot updater uses this reader and writes references, retaining
+prior expanded payloads in history if their semantic contents change.
+
+To compact an already-published snapshot without importing any measurements:
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 python benches/performance_runs/expression_snapshot_refs.py
+```
+
+Packaging requires exact equality with every existing current expression payload.
+It does not regenerate or certify the snapshot. The published aggregate remains
+the last partial checkpoint (41,154 cells, 16,728 expression memberships, 21,967
+paired measurements); newer owner reports are not aggregated. The known raw
+profile-alias admission guard defect remains unresolved. Do not perform a full
+results import through that guard or treat packaging as fresh certification.
+
+## Running the benchmark
+
 Run a smoke sample:
 
 ```bash
