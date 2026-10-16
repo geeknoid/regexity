@@ -735,7 +735,11 @@ fn emit_onepass_direct_walk(
             },
         )
     } else {
-        (quote! { walk_span }, quote! { (usize, usize) }, TokenStream::new())
+        (
+            quote! { walk_span },
+            quote! { (usize, usize) },
+            TokenStream::new(),
+        )
     };
 
     quote! {

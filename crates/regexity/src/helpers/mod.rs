@@ -137,9 +137,9 @@ pub use nfa::{
 };
 pub use onepass::{
     ONEPASS_ABSENT, OnePassTables, decode_u32s as onepass_decode_u32s, find as onepass_find,
-    find_span as onepass_find_span,
-    find_unanchored as onepass_find_unanchored, is_match as onepass_is_match,
-    is_match_unanchored as onepass_is_match_unanchored, next_start as onepass_next_start,
+    find_span as onepass_find_span, find_unanchored as onepass_find_unanchored,
+    is_match as onepass_is_match, is_match_unanchored as onepass_is_match_unanchored,
+    next_start as onepass_next_start,
 };
 pub use pattern_bits::{INLINE_PATTERNS, PatternBits};
 pub use rollback::Rollback;
