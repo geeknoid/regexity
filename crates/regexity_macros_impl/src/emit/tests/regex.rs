@@ -6793,6 +6793,7 @@ fn reverse_end_finite_shapes_emit_direct_validation() {
         let (_, out) = emitted_count_proof(&builder, name);
         if name == "OptionalPlural" {
             let facts = builder.codegen_facts().unwrap();
+            assert!(crate::reduce::min_length(&builder.analyze().unwrap().root) > 0);
             assert_eq!(facts.operations.count().plan.backend, PlanBackend::Cps);
             assert_eq!(facts.operations.count().plan.lowering, LoweringMode::Generated);
             assert_eq!(
@@ -6815,6 +6816,7 @@ fn reverse_end_finite_shapes_emit_direct_validation() {
             assert!(out.find("contains_byte (bytes").unwrap()
                 < out.find(":: regexity :: count_spans").unwrap(), "{out}");
             assert!(!out.contains("count_f_find_end"), "{out}");
+            assert_eq!(out.matches(":: regexity :: run_forward").count(), 1, "{out}");
             continue;
         }
         assert!(
@@ -7032,6 +7034,9 @@ fn fixed_opener_field_sequences_emit_compact_parser() {
             assert!(out.find("contains_byte (bytes , 0 , 58)").unwrap()
                 < out.find("count_f_find_end").unwrap(), "{out}");
             assert!(out.contains("find_byte_set (bytes , from , & [42u8 , 58u8])"), "{out}");
+            assert!(out.contains(
+                "return SURVIVING_LITERALS . get_or_init (|| :: regexity :: LiteralSet :: new (& [\"*\"] , false)) . count (bytes)"
+            ), "{out}");
             continue;
         }
         if name == "Jwt" {
