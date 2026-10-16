@@ -10530,10 +10530,17 @@ fn optional_count_prefixes_keep_consumed_and_skipped_paths() {
         assert_eq!(prefixes, expected, "{pattern}");
         let (out, count) = emitted_count_proof(&builder, "OptionalPrefix");
         if matches!(pattern, r"^a?ab([0-9]+)$" | r"^a??ab([0-9]+)$") {
-            assert!(
-                crate::emit::regex::optional_literal_count_prefixes(&analyzed.root).is_none(),
-                "merged bounded run is not an optional-prefix syntax node"
-            );
+            if pattern == r"^a?ab([0-9]+)$" {
+                assert!(
+                    crate::emit::regex::optional_literal_count_prefixes(&analyzed.root).is_none(),
+                    "merged bounded run is not an optional-prefix syntax node"
+                );
+            } else {
+                let mut reduced_prefixes =
+                    crate::emit::regex::optional_literal_count_prefixes(&analyzed.root).unwrap();
+                reduced_prefixes.sort();
+                assert_eq!(reduced_prefixes, expected);
+            }
             assert!(count.contains("single_count_f_is_match (bytes , 0"), "{count}");
             let boolean = public_module_function_body(&out, "OptionalPrefix", "single_count_f_is_match");
             assert!(boolean.contains("single_count_f_find_any_end"), "{boolean}");
@@ -10545,6 +10552,32 @@ fn optional_count_prefixes_keep_consumed_and_skipped_paths() {
             let tables = public_module_function_body(&out, "OptionalPrefix", "single_count_f_tables");
             assert!(tables.contains("trans : & SINGLE_COUNT_F_TRANS"), "{tables}");
             assert!(tables.contains("quit_non_ascii : false"), "{tables}");
+            let dfa = analyzed.ctx.dfa.as_deref()
+                .or_else(|| analyzed.ctx.operation_dfa())
+                .expect("the emitted Boolean Count uses the compiled forward program");
+            let forward = &dfa.forward;
+            let tables = crate::dfa_search::DfaTables {
+                byte_classes: &forward.byte_classes,
+                class_count: forward.class_count,
+                trans: &forward.trans,
+                eoi_match: &forward.eoi_match,
+                starts: &forward.starts,
+                quit_non_ascii: dfa.quit_non_ascii,
+            };
+            for (haystack, accepted) in [
+                ("ab7", true), ("aab7", true), ("ab123", true), ("aab123", true),
+                ("", false), ("b7", false), ("a7", false), ("aaab7", false),
+                ("ab", false), ("abx", false), ("ab7\n", false), ("zaab7", false),
+            ] {
+                assert_eq!(
+                    matches!(
+                        crate::dfa_search::find_any_end(&tables, haystack.as_bytes(), 0, dfa.terminator),
+                        crate::dfa_search::DfaOutcome::Found(_)
+                    ),
+                    accepted,
+                    "{pattern}: {haystack:?}"
+                );
+            }
         } else {
             assert!(
                 expected.iter().all(|prefix| count.contains(&format!("b\"{prefix}"))),
@@ -10878,37 +10911,30 @@ fn a_pike_floor_count_keeps_its_mandatory_content_guard() {
                     .find_map(|byte| count.find(&format!("contains_byte (bytes , 0 , {byte}u8)")))
             })
             .expect("the count lowering checks the mandatory END suffix");
-        let span_name = format!("__regexity_{}spanonly", name.to_lowercase());
         let pike = count
-            .find(&format!("{span_name} :: count (bytes)"))
-            .unwrap_or_else(|| panic!("count delegates to the bound erased span companion: {name}: {count}"));
+            .find("count_span_from (bytes)")
+            .expect("count delegates to the bound erased span iterator");
         assert!(
             guard < pike,
             "the mandatory-content rejection must precede the Pike walk: {count}"
         );
         assert_eq!(facts.plans.count.captures, CapturePlan::Erased);
         assert_eq!(facts.operations.count().plan, facts.plans.count);
-        let parent = public_module_source(&out, name);
-        let companion = direct_item_body(&parent, "mod", &span_name);
-        let delegated = direct_item_body(&companion, "fn", "count");
+        let delegated = public_module_function_body(&out, name, "count_span_from");
         assert!(
-            delegated.contains(&format!(
-                "count_spans (bytes , true , {span_name} :: MIN_LEN , run_from"
-            )),
+            delegated.contains("compact_count_spans (bytes , MIN_LEN"),
             "{delegated}"
         );
-        let wrapper = direct_item_body(&companion, "fn", "run_from");
-        assert!(wrapper.contains(&format!("{span_name} :: run_from (bytes , from)")), "{wrapper}");
-        assert!(wrapper.contains(". map (| (start , end , _) | (start , end))"), "{wrapper}");
-        let erased = direct_item_body(&companion, "mod", &span_name);
-        assert!(erased.contains("NCAPS : usize = 1 as usize"), "{erased}");
-        let run = direct_item_body(&erased, "fn", "run_from");
-        assert!(run.contains("compact_find_span (bytes , from)"), "{run}");
-        let span = direct_item_body(&erased, "fn", "compact_find_span");
+        let iterator = public_module_function_body(&out, name, "compact_count_spans");
+        assert!(iterator.contains(":: count_spans (bytes , UTF8 , min_len"), "{iterator}");
+        assert!(iterator.contains("prepare (bytes , from) ?"), "{iterator}");
+        assert!(iterator.contains("compact_find_span (bytes , from)"), "{iterator}");
+        let span = public_module_function_body(&out, name, "compact_find_span");
         assert!(span.contains("pike_find_span"), "{span}");
-        for body in [&count, &delegated, &span] {
+        for body in [&count, &delegated, &iterator, &span] {
             assert!(!body.contains("pike_find_span_captures"), "{body}");
             assert!(!body.contains("let mut caps"), "{body}");
+            assert!(!body.contains("run_from"), "{body}");
         }
         assert!(
             out.contains(&format!(
