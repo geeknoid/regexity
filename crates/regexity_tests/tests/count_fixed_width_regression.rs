@@ -266,13 +266,7 @@ fixed_fields!(
     ":",
     1
 );
-fixed_fields!(
-    upper_width_one_repeat_one,
-    r"[A-Z]:[A-Z]",
-    "A",
-    ":",
-    1
-);
+fixed_fields!(upper_width_one_repeat_one, r"[A-Z]:[A-Z]", "A", ":", 1);
 fixed_fields!(
     upper_width_one_repeat_two,
     r"(?:[A-Z]:){2}[A-Z]",
