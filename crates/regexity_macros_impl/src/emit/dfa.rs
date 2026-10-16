@@ -413,16 +413,29 @@ pub(super) fn emit_table(
                         != state_id
                 })
                 .collect();
-            (!exits.is_empty() && exits.len() <= 4).then_some((state_id, exits))
+            let ascii_count = exits.iter().take_while(|&&byte| byte < 128).count();
+            let high_count = exits.len() - ascii_count;
+            let include_high = high_count == 128;
+            ((high_count == 0 || include_high) && (1..=4).contains(&ascii_count))
+                .then(|| (state_id, exits[..ascii_count].to_vec(), include_high))
         })
-        .min_by_key(|(state, exits)| (exits.len(), !d.starts.contains(state)));
-    let walk = if let Some((state, exits)) = acceleration {
+        .min_by_key(|(state, exits, high)| (exits.len(), *high, !d.starts.contains(state)));
+    let walk = if let Some((state, exits, include_high)) = acceleration {
         let state = Literal::u16_suffixed(state);
         let members: Vec<_> = exits
             .iter()
             .map(|&byte| Literal::u8_suffixed(byte))
             .collect();
-        let scan = if exits.len() <= 3 {
+        let scan = if include_high {
+            quote! {
+                {
+                    static SCANNER: #rt::OnceLock<#rt::RangeScanner> = #rt::OnceLock::new();
+                    SCANNER.get_or_init(|| {
+                        #rt::RangeScanner::new(&[#((#members, #members)),*], true)
+                    }).find(bytes, from)
+                }
+            }
+        } else if exits.len() <= 3 {
             quote!(#rt::find_byte_set(bytes, from, &[#(#members),*]))
         } else {
             quote!(#rt::FixedByteSetScanner::new([#(#members),*]).find(bytes, from))
@@ -431,7 +444,8 @@ pub(super) fn emit_table(
             #rt::helpers::find_end_accelerated::<EARLY>(
                 &#tables(), bytes, from, terminator, #state,
                 |bytes, from| {
-                    if matches!(bytes[from], #(#members)|*) {
+                    if (#include_high && bytes[from] >= 128)
+                        || matches!(bytes[from], #(#members)|*) {
                         ::core::option::Option::Some(from)
                     } else {
                         #scan

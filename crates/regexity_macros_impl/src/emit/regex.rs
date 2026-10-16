@@ -10030,7 +10030,9 @@ fn guarded_dfa_count_plan(
     cps_bound: CpsWorkBound,
 ) -> (CountPlanSpec, ComplexityBound, Option<CpsWorkBound>) {
     let max_bytes = bounded_match_bytes(root);
-    if guarded_dfa_count_uses_table(max_bytes, hybrid_quits, required) {
+    if !hybrid_quits && crate::reduce::min_length(root) > 0
+        || guarded_dfa_count_uses_table(max_bytes, hybrid_quits, required)
+    {
         let spec = CountPlanSpec::dfa();
         return (spec, spec.complexity_bound(max_bytes), None);
     }
@@ -10066,6 +10068,34 @@ fn lower_guarded_dfa(required: Option<u8>, cx: &mut RegexCountContext<'_>) -> To
     });
     if !guarded_dfa_count_uses_table(max_bytes, cx.hybrid_quits, required) {
         let required_count_guard = cx.required_count_guard;
+        if !cx.hybrid_quits && crate::reduce::min_length(cx.reverse_count_root) > 0 {
+            cx.uses_dfa_count_tables = true;
+            return quote! {
+                #[inline]
+                pub fn count(bytes: &[u8]) -> usize {
+                    #guard
+                    #required_count_guard
+                    let mut count = 0usize;
+                    let mut from = 0usize;
+                    while bytes.len() - from >= MIN_LEN {
+                        // Nonempty matches need only their preferred end; start
+                        // recovery and capture replay cannot change the next search.
+                        match count_f_find_end(bytes, from, COUNT_TERMINATOR) {
+                            #rt::DfaOutcome::Found(end) => {
+                                debug_assert!(end > from);
+                                count += 1;
+                                from = end;
+                            }
+                            #rt::DfaOutcome::NoMatch => break,
+                            #rt::DfaOutcome::Quit => {
+                                unreachable!("nonquitting DFA returned Quit");
+                            }
+                        }
+                    }
+                    count
+                }
+            };
+        }
         return quote! {
             #[inline]
             pub fn count(bytes: &[u8]) -> usize {
