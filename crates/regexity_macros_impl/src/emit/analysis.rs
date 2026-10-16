@@ -982,15 +982,13 @@ fn leading_unbounded_unit_with_assertions(
                 kind,
                 ..
             } if has_continuation && (skip_assertions || *kind != LoopKind::Atomic) => Some(unit),
-            Node::Capture { child, .. } => {
-                visit(child, has_continuation, skip_assertions)
-            }
+            Node::Capture { child, .. } => visit(child, has_continuation, skip_assertions),
             Node::Atomic(child) if skip_assertions => {
                 visit(child, has_continuation, skip_assertions)
             }
-            Node::Loop { child, min, kind, .. }
-                if *min > 0 && (skip_assertions || *kind != LoopKind::Atomic) =>
-            {
+            Node::Loop {
+                child, min, kind, ..
+            } if *min > 0 && (skip_assertions || *kind != LoopKind::Atomic) => {
                 visit(child, has_continuation, skip_assertions)
             }
             Node::Concatenate(children) => {

@@ -50139,7 +50139,33 @@ fn emit_regex_selected(
             TokenStream::new()
         };
     let base_required_count_guard = if let Some(literals) = count_required_literal_alternation {
-        emit_required_literal_guard_with(&literals, rt, &quote! { 0 }, &quote! { return 0; })
+        let mut independent_bytes = count_required_bytes
+            .iter()
+            .chain(&opts.required_facts.ascii_bytes)
+            .copied()
+            .filter(|byte| {
+                !literals
+                    .iter()
+                    .all(|literal| literal.as_bytes().contains(byte))
+            })
+            .collect::<Vec<_>>();
+        independent_bytes.sort_unstable();
+        independent_bytes.dedup();
+        independent_bytes.sort_unstable_by_key(|&byte| byte_rank(byte));
+        independent_bytes.truncate(2);
+        let independent_bytes = independent_bytes
+            .iter()
+            .map(|byte| Literal::u8_suffixed(*byte));
+        let literal_guard =
+            emit_required_literal_guard_with(&literals, rt, &quote! { 0 }, &quote! { return 0; });
+        quote! {
+            #(
+                if !#rt::contains_byte(bytes, 0, #independent_bytes) {
+                    return 0;
+                }
+            )*
+            #literal_guard
+        }
     } else if !count_required_bytes.is_empty() {
         let bytes = count_required_bytes
             .iter()
