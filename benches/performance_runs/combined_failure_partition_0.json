@@ -1,0 +1,492 @@
+{
+  "schema": 1,
+  "partition": 0,
+  "partition_count": 4,
+  "current_pin": "7056001bb12ed618dfe0c4a2f6b43b645f6ae0fc",
+  "input": "benches/performance_runs/nfa_combined_gates.json",
+  "execution_provenance": {
+    "library": "a5db9d455ad2d7671e68476521f92a3346a9ecee",
+    "integration": "f9efb202de30fd2fe41a1ff5ec22eaf46ce19c1f",
+    "warning": "Library outcomes are the recorded intermediate run, not a fresh final-production run. Source evidence below is from current_pin. No new cargo gate was run in this finite classification round."
+  },
+  "canonical_order": {
+    "library": "Enumerate intermediate_compiler_lib.failures[i]; id=test; pointer=/intermediate_compiler_lib/failures/i. Cargo target is the constant unittests src/lib.rs, not the individual assertion location.",
+    "integration": "Enumerate post_compiler_integration.targets[i].failures[j]; id=target+'::'+test; pointer=/post_compiler_integration/targets/i/failures/j.",
+    "sort": "Sort each category lexicographically by [id,pointer], concatenate library then integration, assign zero-based ordinal; own ordinal % 4 == 0.",
+    "fingerprint_format": "All 99 sorted records: ordinal<TAB>id<TAB>pointer<LF>, UTF-8, no header.",
+    "all_99_sha256": "af1a4d74cf20b739f3e3b8038331d957d5c2061f6fa21457fd43b6492562841d",
+    "library_failures": 68,
+    "integration_failures": 31,
+    "assigned": 25
+  },
+  "classification_legend": {
+    "a": "Proven actual public semantic/configuration/binding defect.",
+    "b": "Superseded structural expectation with current general lowering/body proof.",
+    "c": "Unchanged baseline failure demonstrated against bounded old-source evidence.",
+    "d": "Explicitly unresolved under those proof requirements; concrete cause or candidate cause and exact missing evidence retained."
+  },
+  "summary": {
+    "a": 0,
+    "b": 3,
+    "c": 0,
+    "d": 22,
+    "baseline_claim": "None. No old-source comparison sufficient for category c was performed.",
+    "acceptance": false,
+    "production_or_test_edits": false
+  },
+  "evidence_commands": [
+    "git rev-parse HEAD",
+    "git status --porcelain",
+    "jq '.intermediate_compiler_lib | {compiled_production_source,result,failures}' benches/performance_runs/nfa_combined_gates.json",
+    "jq '.post_compiler_integration | {compiled_production_source,targets}' benches/performance_runs/nfa_combined_gates.json"
+  ],
+  "records": [
+    {
+      "ordinal": 0,
+      "original_compiled_source": "a5db9d455ad2d7671e68476521f92a3346a9ecee",
+      "id": "dfa::pike::tests::an_empty_final_iteration_updates_its_capture",
+      "pointer": "/intermediate_compiler_lib/failures/0",
+      "original_target": "unittests src/lib.rs",
+      "original_test": "dfa::pike::tests::an_empty_final_iteration_updates_its_capture",
+      "original_source": "crates/regexity_macros_impl/src/dfa/pike.rs:789:9:",
+      "original_status": "FAILED",
+      "classification": "d",
+      "observed": "For (a|b|)+ on ab, group 1 is (1,2); assertion expects (2,2).",
+      "cause": "Proven private fixture dialect/helper mismatch: compiled_tagged uses compile_tagged, which passes Rust empty-loop priority=true. compile_tagged_in selects false for non-Rust dialects, including Pcre. The empty final capture expectation is not evidence of a public Rust capture defect.",
+      "evidence_commands": [
+        "sed -n '188,207p;674,679p;786,792p' crates/regexity_macros_impl/src/dfa/pike.rs"
+      ],
+      "required_owner_action": "Bind the semantic assertion explicitly to Pcre via compile_tagged_in, with owner authorization; retain a separate Rust oracle case expecting the participating b capture. Demonstrate the public dialect-specific capture bindings before assigning a public-defect or fully-superseded classification. Do not change global empty-loop semantics."
+    },
+    {
+      "ordinal": 4,
+      "original_compiled_source": "a5db9d455ad2d7671e68476521f92a3346a9ecee",
+      "id": "emit::tests::regex::a_pike_floor_count_keeps_its_mandatory_content_guard",
+      "pointer": "/intermediate_compiler_lib/failures/4",
+      "original_target": "unittests src/lib.rs",
+      "original_test": "emit::tests::regex::a_pike_floor_count_keeps_its_mandatory_content_guard",
+      "original_source": "crates/regexity_macros_impl/src/emit/tests/regex.rs:9492:14:",
+      "original_status": "FAILED",
+      "classification": "d",
+      "observed": "Mandatory END guard lookup succeeds; subsequent count_spans lookup fails.",
+      "cause": "The test splits at the last pub fn count and requires the iteration driver inline there. Guard presence is established, but absent count_spans alone cannot distinguish forwarding to an erased span helper from a lost public Count driver.",
+      "evidence_commands": [
+        "sed -n '9460,9506p' crates/regexity_macros_impl/src/emit/tests/regex.rs",
+        "sed -n '10105,10117p' crates/regexity_macros_impl/src/emit/regex.rs"
+      ],
+      "required_owner_action": "Resolve actual public Count -> guarded count -> span helper for both captured assignment and separator patterns, proving END rejection precedes iteration and run_span_from erases captures in every dispatch arm. Retain unfavorable long inputs; do not simply replace count_spans with another token."
+    },
+    {
+      "ordinal": 8,
+      "original_compiled_source": "a5db9d455ad2d7671e68476521f92a3346a9ecee",
+      "id": "emit::tests::regex::anchored_count_checks_the_first_character_before_scanning_required_bytes",
+      "pointer": "/intermediate_compiler_lib/failures/8",
+      "original_target": "unittests src/lib.rs",
+      "original_test": "emit::tests::regex::anchored_count_checks_the_first_character_before_scanning_required_bytes",
+      "original_source": "crates/regexity_macros_impl/src/emit/tests/regex.rs:4064:44:",
+      "original_status": "FAILED",
+      "classification": "d",
+      "observed": "^((?:a|aa)+)x emits decode_char but no contains_byte in the last Count suffix.",
+      "cause": "Current lower_anchored_with_entry intentionally omits required_count_guard for fixed-prefix single-result DFA bodies. This plausibly supersedes the global scan expectation, but the recorded failure does not expose the complete actual public bound body.",
+      "evidence_commands": [
+        "sed -n '4056,4066p' crates/regexity_macros_impl/src/emit/tests/regex.rs",
+        "sed -n '9854,9899p' crates/regexity_macros_impl/src/emit/regex.rs"
+      ],
+      "required_owner_action": "Prove this pattern selects single_count_f_is_match and that the actual bound table enforces both anchor and mandatory x after the prefix guard. If so, replace the scan-order expectation with that body contract; otherwise repair the missing guard. Preserve anchored-prefix misses."
+    },
+    {
+      "ordinal": 12,
+      "original_compiled_source": "a5db9d455ad2d7671e68476521f92a3346a9ecee",
+      "id": "emit::tests::regex::anchored_literal_count_rejects_prefix_misses_before_global_literal_scans",
+      "pointer": "/intermediate_compiler_lib/failures/12",
+      "original_target": "unittests src/lib.rs",
+      "original_test": "emit::tests::regex::anchored_literal_count_rejects_prefix_misses_before_global_literal_scans",
+      "original_source": "crates/regexity_macros_impl/src/emit/tests/regex.rs:9092:10:",
+      "original_status": "FAILED",
+      "classification": "d",
+      "observed": "Anchored Count plan, first-character check and starts_with automatic-prefix check succeed; REQUIRED_LITERAL_FIRST_BYTES lookup fails.",
+      "cause": "Same current fixed-prefix single-result-DFA guard-elision rule can remove a redundant whole-haystack literal scan. Neither a public semantic regression nor a fully proven replacement is established by the failed token search.",
+      "evidence_commands": [
+        "sed -n '9074,9116p' crates/regexity_macros_impl/src/emit/tests/regex.rs",
+        "sed -n '9854,9899p' crates/regexity_macros_impl/src/emit/regex.rs"
+      ],
+      "required_owner_action": "Trace actual anchored automatic/vacuum/analyze Count binding to the Boolean table, retain prefix ordering and full-language validation, and separately retain heuristics(false) and case-insensitive exclusions. Only then authorize removal of the mandatory-global-scan expectation."
+    },
+    {
+      "ordinal": 16,
+      "original_compiled_source": "a5db9d455ad2d7671e68476521f92a3346a9ecee",
+      "id": "emit::tests::regex::boundary_identifier_runs_select_the_linear_class_kernel",
+      "pointer": "/intermediate_compiler_lib/failures/16",
+      "original_target": "unittests src/lib.rs",
+      "original_test": "emit::tests::regex::boundary_identifier_runs_select_the_linear_class_kernel",
+      "original_source": "crates/regexity_macros_impl/src/emit/tests/regex.rs:9539:5:",
+      "original_status": "FAILED",
+      "classification": "d",
+      "observed": "Boundary identifier output contains count_boundary_class_runs, but also count_spans somewhere in the complete generated output.",
+      "cause": "The negative assertion scans all generated modules, including alternate operation/dispatch bodies. Presence of the desired helper is not proof that public Count selects it; presence of an unrelated count_spans is not proof it does not.",
+      "evidence_commands": [
+        "sed -n '9530,9540p' crates/regexity_macros_impl/src/emit/tests/regex.rs",
+        "sed -n '5353,5418p' crates/regexity_macros_impl/src/emit/regex.rs"
+      ],
+      "required_owner_action": "Follow the public Count binding and every reachable dispatch arm for boundary identifier runs; prove linear helper selection and Unicode word-boundary behavior. Classify structural only with that proof; retain the hyphenated-word exclusion."
+    },
+    {
+      "ordinal": 20,
+      "original_compiled_source": "a5db9d455ad2d7671e68476521f92a3346a9ecee",
+      "id": "emit::tests::regex::capture_free_count_rejects_when_a_required_inner_byte_is_absent",
+      "pointer": "/intermediate_compiler_lib/failures/20",
+      "original_target": "unittests src/lib.rs",
+      "original_test": "emit::tests::regex::capture_free_count_rejects_when_a_required_inner_byte_is_absent",
+      "original_source": "crates/regexity_macros_impl/src/emit/tests/regex.rs:4714:5:",
+      "original_status": "FAILED",
+      "classification": "d",
+      "observed": "Direct AST fixture with captured [a-z]+, dot and [a-z]+ lacks exact contains_byte(bytes,0,46u8) token.",
+      "cause": "This is a manually assembled emit_rooted context with sixteen declared captures, not a normal RegexBuilder analysis path. A literal-specific scanner or a different lowering may replace the guard, but no bound-body proof establishes that here.",
+      "evidence_commands": [
+        "sed -n '4694,4716p' crates/regexity_macros_impl/src/emit/tests/regex.rs"
+      ],
+      "required_owner_action": "Inspect the exact direct-AST Count entry and context-derived required proofs; demonstrate early rejection of dot-absent inputs and public binding. Preserve the manual-context case rather than assuming builder-path proofs apply."
+    },
+    {
+      "ordinal": 24,
+      "original_compiled_source": "a5db9d455ad2d7671e68476521f92a3346a9ecee",
+      "id": "emit::tests::regex::deterministic_record_residuals_emit_specialized_counts",
+      "pointer": "/intermediate_compiler_lib/failures/24",
+      "original_target": "unittests src/lib.rs",
+      "original_test": "emit::tests::regex::deterministic_record_residuals_emit_specialized_counts",
+      "original_source": "crates/regexity_macros_impl/src/emit/tests/regex.rs:5448:9:",
+      "original_status": "FAILED",
+      "classification": "d",
+      "observed": "Bibliography emits count_fixed_whitespace_literal but also count_spans elsewhere in output.",
+      "cause": "Whole-output negative assertion includes generated modules other than the selected Count body. It does not establish whether the specialized Count helper is actually reachable from public Count.",
+      "evidence_commands": [
+        "sed -n '5420,5449p' crates/regexity_macros_impl/src/emit/tests/regex.rs"
+      ],
+      "required_owner_action": "Prove public Count dispatch for Bibliography, TaskHeading, ExecuteMetadata and HexagonBuiltin, including later loop cases not reached after the first failure. Retain whitespace/folding/excluded-field semantics; do not blanket-remove count_spans assertions."
+    },
+    {
+      "ordinal": 28,
+      "original_compiled_source": "a5db9d455ad2d7671e68476521f92a3346a9ecee",
+      "id": "emit::tests::regex::end_z_and_end_z_any_tail_anchors_get_a_reverse_candidate",
+      "pointer": "/intermediate_compiler_lib/failures/28",
+      "original_target": "unittests src/lib.rs",
+      "original_test": "emit::tests::regex::end_z_and_end_z_any_tail_anchors_get_a_reverse_candidate",
+      "original_source": "crates/regexity_macros_impl/src/emit/tests/regex.rs:8470:9:",
+      "original_status": "FAILED",
+      "classification": "d",
+      "observed": "DotNet [a-z]*\\Z has the expected EndZ AST anchor but analyzed.ctx.reverse() is None.",
+      "cause": "Actual reverse-candidate admission changed or rejects this nullable EndZ shape; the failure is before public code generation. Correct anchor parsing is proven, but reverse omission is not automatically legitimate.",
+      "evidence_commands": [
+        "sed -n '8419,8475p' crates/regexity_macros_impl/src/emit/tests/regex.rs"
+      ],
+      "required_owner_action": "Identify the reverse admission rejection and current replacement public Find/Count/Captures bodies for DotNet/Pcre EndZ and Java EndZAny. Preserve final-terminator and empty-match behavior. Decide whether candidate availability remains a required optimization contract."
+    },
+    {
+      "ordinal": 32,
+      "original_compiled_source": "a5db9d455ad2d7671e68476521f92a3346a9ecee",
+      "id": "emit::tests::regex::fixed_byte_run_final_class_ast_and_codegen_are_deterministic",
+      "pointer": "/intermediate_compiler_lib/failures/32",
+      "original_target": "unittests src/lib.rs",
+      "original_test": "emit::tests::regex::fixed_byte_run_final_class_ast_and_codegen_are_deterministic",
+      "original_source": "crates/regexity_macros_impl/src/emit/tests/regex.rs:5374:5:",
+      "original_status": "FAILED",
+      "classification": "d",
+      "observed": "AST shape, count_fixed_byte_run_class and FIXED_BYTE_RUN_CLASS_FINDER assertions pass; whole output still contains count_spans.",
+      "cause": "A broad all-operation token exclusion follows positive specialized-helper checks. The failed assertion does not identify a public Count path or establish loss of the specialized route.",
+      "evidence_commands": [
+        "sed -n '5320,5375p' crates/regexity_macros_impl/src/emit/tests/regex.rs"
+      ],
+      "required_owner_action": "Prove selected public Count reaches the fixed-byte-run/class finder and verify the backslash-run boundary and final $, #, @ class semantics. Retain AST determinism assertions and all unrelated operation bodies."
+    },
+    {
+      "ordinal": 36,
+      "original_compiled_source": "a5db9d455ad2d7671e68476521f92a3346a9ecee",
+      "id": "emit::tests::regex::guarded_count_reports_its_callback_and_whole_iteration_bound",
+      "pointer": "/intermediate_compiler_lib/failures/36",
+      "original_target": "unittests src/lib.rs",
+      "original_test": "emit::tests::regex::guarded_count_reports_its_callback_and_whole_iteration_bound",
+      "original_source": "crates/regexity_macros_impl/src/emit/tests/regex.rs:2084:17:",
+      "original_status": "FAILED",
+      "classification": "d",
+      "observed": "(.*Z|a) reports fallback None where the fixture requires CpsValidator.",
+      "cause": "Actual public plan metadata differs, not merely helper spelling. A no-quit generated end-only DFA can remove a validator, but the exact forced/automatic iteration and complexity combination responsible is not captured in the truncated observation.",
+      "evidence_commands": [
+        "sed -n '2044,2110p' crates/regexity_macros_impl/src/emit/tests/regex.rs",
+        "sed -n '10346,10390p' crates/regexity_macros_impl/src/emit/regex.rs"
+      ],
+      "required_owner_action": "Identify the failing forced setting and trace actual Count callback, Quit handling, nullable progress and whole-iteration bound. Explicit Count=Cps must remain enforced by the repaired source; do not infer this old library result supersedes that contract."
+    },
+    {
+      "ordinal": 40,
+      "original_compiled_source": "a5db9d455ad2d7671e68476521f92a3346a9ecee",
+      "id": "emit::tests::regex::markup_residuals_emit_deterministic_count_routes",
+      "pointer": "/intermediate_compiler_lib/failures/47",
+      "original_target": "unittests src/lib.rs",
+      "original_test": "emit::tests::regex::markup_residuals_emit_deterministic_count_routes",
+      "original_source": "crates/regexity_macros_impl/src/emit/tests/regex.rs:5415:9:",
+      "original_status": "FAILED",
+      "classification": "d",
+      "observed": "MainStereoscopicPicture contains count_paired_tags but complete output also contains count_spans.",
+      "cause": "The failing check is whole-output exclusion, not inspection of the actual selected Count entry. Generated alternate operation bodies can contain generic span iteration.",
+      "evidence_commands": [
+        "sed -n '5377,5417p' crates/regexity_macros_impl/src/emit/tests/regex.rs"
+      ],
+      "required_owner_action": "Prove selected Count bindings for all five markup families, including loop cases hidden by the first panic. Retain paired-tag priority, lazy body, excluded-field and nonempty-delimiter semantics."
+    },
+    {
+      "ordinal": 44,
+      "original_compiled_source": "a5db9d455ad2d7671e68476521f92a3346a9ecee",
+      "id": "emit::tests::regex::nonabsolute_reverse_primary_preserves_count_iteration",
+      "pointer": "/intermediate_compiler_lib/failures/42",
+      "original_target": "unittests src/lib.rs",
+      "original_test": "emit::tests::regex::nonabsolute_reverse_primary_preserves_count_iteration",
+      "original_source": "crates/regexity_macros_impl/src/emit/tests/regex.rs:9204:5:",
+      "original_status": "FAILED",
+      "classification": "d",
+      "observed": "DotNet assignment pattern selects primary Cps instead of Reverse.",
+      "cause": "Automatic primary selection changed before the Count binding assertions execute. Neither semantic failure nor acceptable route replacement follows from the backend-name difference alone.",
+      "evidence_commands": [
+        "sed -n '9195,9208p' crates/regexity_macros_impl/src/emit/tests/regex.rs"
+      ],
+      "required_owner_action": "Explain reverse admission/cost decision and inspect actual Cps public Count iteration over nonabsolute end anchors. Preserve multiple matches around final terminators; require routing/performance evidence before relaxing Reverse expectation."
+    },
+    {
+      "ordinal": 48,
+      "original_compiled_source": "a5db9d455ad2d7671e68476521f92a3346a9ecee",
+      "id": "emit::tests::regex::optional_separator_pairs_require_safe_merged_runs",
+      "pointer": "/intermediate_compiler_lib/failures/46",
+      "original_target": "unittests src/lib.rs",
+      "original_test": "emit::tests::regex::optional_separator_pairs_require_safe_merged_runs",
+      "original_source": "crates/regexity_macros_impl/src/emit/tests/regex.rs:1501:9:",
+      "original_status": "FAILED",
+      "classification": "d",
+      "observed": "optional_separator_pair_match exists; selected complexity is LinearWithRestart with unknown validation/candidate bounds, not LinearBytes.",
+      "cause": "Current lowering can select optional_separator_pair_hybrid, which delegates short or non-ASCII-ending haystacks to a reverse automaton. Presence of the linear local matcher does not prove the actual selected hybrid's whole-operation bound.",
+      "evidence_commands": [
+        "sed -n '1480,1505p' crates/regexity_macros_impl/src/emit/tests/regex.rs",
+        "sed -n '11093,11148p' crates/regexity_macros_impl/src/emit/regex.rs"
+      ],
+      "required_owner_action": "Prove the complexity and semantics of every selected hybrid arm, including merged-run minimum two scalars, lazy/possessive exclusions, short inputs and non-ASCII tails. Correct public complexity reporting if the body is linear; otherwise retain the conservative bound and document route regression."
+    },
+    {
+      "ordinal": 52,
+      "original_compiled_source": "a5db9d455ad2d7671e68476521f92a3346a9ecee",
+      "id": "emit::tests::regex::residual47_fixed_record_families_emit_compact_counts",
+      "pointer": "/intermediate_compiler_lib/failures/54",
+      "original_target": "unittests src/lib.rs",
+      "original_test": "emit::tests::regex::residual47_fixed_record_families_emit_compact_counts",
+      "original_source": "crates/regexity_macros_impl/src/emit/tests/regex.rs:5167:13:",
+      "original_status": "FAILED",
+      "classification": "d",
+      "observed": "AccessTier emits count_fixed_label_field, but complete generated output contains count_spans.",
+      "cause": "Whole-output exclusion does not establish whether specialized public Count was selected. The first panic also leaves the later wrapped numeric and folded numeric fixture assertions unexecuted in this test.",
+      "evidence_commands": [
+        "sed -n '5128,5169p' crates/regexity_macros_impl/src/emit/tests/regex.rs"
+      ],
+      "required_owner_action": "Trace actual Count binding for AccessTier and the remaining four cases; preserve Python/Rust/Go dialect semantics and Count advancement. Permit a scoped structural rewrite only after public specialized-helper reachability is demonstrated."
+    },
+    {
+      "ordinal": 56,
+      "original_compiled_source": "a5db9d455ad2d7671e68476521f92a3346a9ecee",
+      "id": "emit::tests::regex::segmented_suffixes_require_disjoint_unbounded_segments",
+      "pointer": "/intermediate_compiler_lib/failures/57",
+      "original_target": "unittests src/lib.rs",
+      "original_test": "emit::tests::regex::segmented_suffixes_require_disjoint_unbounded_segments",
+      "original_source": "crates/regexity_macros_impl/src/emit/tests/regex.rs:1417:9:",
+      "original_status": "FAILED",
+      "classification": "d",
+      "observed": "segmented_suffix_match exists; chosen Count complexity is LinearWithRestart with no bounds instead of LinearBytes.",
+      "cause": "Current generated segmented_suffix_hybrid uses reverse validation except for a long repeated-ASCII-tail regime. Proving the local reverse loops linear is insufficient to prove the hybrid selection and metadata correct.",
+      "evidence_commands": [
+        "sed -n '1395,1421p' crates/regexity_macros_impl/src/emit/tests/regex.rs",
+        "sed -n '11008,11091p' crates/regexity_macros_impl/src/emit/regex.rs"
+      ],
+      "required_owner_action": "Prove actual hybrid body and reported whole-operation complexity for short, non-ASCII-tail, mixed-tail and long repeated-tail inputs. Preserve disjointness, unbounded-segment, atomic, forcing and heuristics exclusions."
+    },
+    {
+      "ordinal": 60,
+      "original_compiled_source": "a5db9d455ad2d7671e68476521f92a3346a9ecee",
+      "id": "emit::tests::regex::small_ascii_class_runs_select_the_cheapest_count_route",
+      "pointer": "/intermediate_compiler_lib/failures/60",
+      "original_target": "unittests src/lib.rs",
+      "original_test": "emit::tests::regex::small_ascii_class_runs_select_the_cheapest_count_route",
+      "original_source": "crates/regexity_macros_impl/src/emit/tests/regex.rs:7394:9:",
+      "original_status": "FAILED",
+      "classification": "d",
+      "observed": "[ab]+ reduces to an atomic SingleLoop but output lacks maximal_class_run_scanner.",
+      "cause": "Actual helper selection differs for SingleMinimum after the earlier whitespace case. The reduced AST still denotes a maximal class run; absence of the named helper does not establish the replacement route or its cost.",
+      "evidence_commands": [
+        "sed -n '7375,7399p' crates/regexity_macros_impl/src/emit/tests/regex.rs"
+      ],
+      "required_owner_action": "Identify the selected public Count route for [ab]+ and compare its general run/advance semantics and measured cost with the expected scanner. Preserve both whitespace cases and captured-run semantics; do not equate a different helper name with a proven cheapest route."
+    },
+    {
+      "ordinal": 64,
+      "original_compiled_source": "a5db9d455ad2d7671e68476521f92a3346a9ecee",
+      "id": "emit::tests::regex::unconditional_nfa_anchored_count_keeps_guards_without_capture_confirmation",
+      "pointer": "/intermediate_compiler_lib/failures/64",
+      "original_target": "unittests src/lib.rs",
+      "original_test": "emit::tests::regex::unconditional_nfa_anchored_count_keeps_guards_without_capture_confirmation",
+      "original_source": "crates/regexity_macros_impl/src/emit/tests/regex.rs:3734:9:",
+      "original_status": "FAILED",
+      "classification": "b",
+      "observed": "Anchored erased Count plan and maximum-length guard pass; Count body lacks literal dfa_is_match spelling.",
+      "cause": "The Boolean DFA entry is now generated as single_count_f_is_match rather than calling the generic dfa_is_match helper. The adjacent single_count_f_tables-in-Count-body assertion is likewise a stale inlining expectation.",
+      "public_body_proof": "lower_anchored_with_entry emits length/prefix/end/required/terminal guards then usize::from(matched). single_result_count_dfa constructs SINGLE_COUNT_F from the actual forward DFA with quit_non_ascii=false and matched=single_count_f_is_match(bytes,0,terminator). emit_table names that function from the prefix and returns matches!(single_count_f_find_any_end(...),DfaOutcome::Found(_)); its walk performs the generated table transitions and EOI acceptance. Thus the existing single-result Count remains Boolean and capture-erased, without span replay or capture confirmation; table ownership is outside the body, not absent.",
+      "evidence_commands": [
+        "sed -n '3715,3743p' crates/regexity_macros_impl/src/emit/tests/regex.rs",
+        "sed -n '9809,9899p' crates/regexity_macros_impl/src/emit/regex.rs",
+        "sed -n '560,599p;694,751p' crates/regexity_macros_impl/src/emit/dfa.rs"
+      ],
+      "required_owner_action": "Authorize scoped structural assertions following single_count_f_is_match through its actual table walk. Retain both maximum bounds, erased-capture/no-replay requirements, and separately confirm the library fixture on final production because its recorded execution was intermediate."
+    },
+    {
+      "ordinal": 68,
+      "original_compiled_source": "f9efb202de30fd2fe41a1ff5ec22eaf46ce19c1f",
+      "id": "tests/anchored_count_kernel_admission.rs::automatic_anchored_count_selects_an_erased_single_result_boolean_body",
+      "pointer": "/post_compiler_integration/targets/0/failures/0",
+      "original_target": "tests/anchored_count_kernel_admission.rs",
+      "original_test": "automatic_anchored_count_selects_an_erased_single_result_boolean_body",
+      "original_source": "crates/regexity_macros_impl/tests/anchored_count_kernel_admission.rs:66:9:",
+      "original_status": "FAILED",
+      "classification": "b",
+      "observed": "For anchored captured ivy/elm grammar, selected Count descriptor is Anchored, SingleResult and Erased; body fails only its dfa_is_match substring check.",
+      "cause": "Generated Boolean table-walk helper replaces the generic dfa_is_match call. The helper and table are outside the Count body, so checking for their old inline spellings rejects the correct erased single-result lowering.",
+      "public_body_proof": "The actual extracted pub fn count is produced by lower_anchored_with_entry: all admissible rejection guards precede usize::from(single_count_f_is_match(bytes,0,terminator)). single_result_count_dfa declines byte-quitting forward programs; emit_table derives the is_match name from SINGLE_COUNT_F and implements it as Found(_) from EARLY=true generated-table walking. This computes existence for an absolute-start language, hence at most one nonoverlapping match; no extent or capture history is reconstructed. Runtime/public Count forwarding is defined in impl_regex macros; this integration test already extracts the generated Count entry and validates its operation descriptor before failing the spelling check.",
+      "evidence_commands": [
+        "sed -n '8,71p' crates/regexity_macros_impl/tests/anchored_count_kernel_admission.rs",
+        "sed -n '9809,9899p' crates/regexity_macros_impl/src/emit/regex.rs",
+        "sed -n '560,599p;694,751p' crates/regexity_macros_impl/src/emit/dfa.rs",
+        "sed -n '133,141p' crates/regexity/src/impl_regex.rs"
+      ],
+      "required_owner_action": "Authorize structural fixture maintenance to follow the generated Boolean helper/table instead of insisting on a generic runtime call in the body. Preserve all three anchored fixtures, all descriptor assertions and no capture/span replay conditions."
+    },
+    {
+      "ordinal": 72,
+      "original_compiled_source": "f9efb202de30fd2fe41a1ff5ec22eaf46ce19c1f",
+      "id": "tests/batch.rs::an_immutable_table_found_in_the_tokens_is_emitted_once",
+      "pointer": "/post_compiler_integration/targets/1/failures/2",
+      "original_target": "tests/batch.rs",
+      "original_test": "an_immutable_table_found_in_the_tokens_is_emitted_once",
+      "original_source": "crates/regexity_macros_impl/tests/batch.rs:452:9:",
+      "original_status": "FAILED",
+      "classification": "d",
+      "observed": "Batch member Left shared_data is [] instead of [(0,\"MEMBER\")] for [0-9]{4}bar / [0-9]{4}qux.",
+      "cause": "The fixture assumes both independently lowered members emit the same static MEMBER membership table. Current operation-specific table lowering may no longer emit that artifact, or token relocation may fail; the public batch sharing facts genuinely differ.",
+      "evidence_commands": [
+        "sed -n '409,465p' crates/regexity_macros_impl/tests/batch.rs"
+      ],
+      "required_owner_action": "Inspect both actual member modules before/after batch relocation. If MEMBER disappeared, prove the current public member bodies correct and choose an actual duplicate immutable artifact to exercise sharing. If an identical table still exists twice, repair relocation/facts. Do not accept invented sharing savings."
+    },
+    {
+      "ordinal": 76,
+      "original_compiled_source": "f9efb202de30fd2fe41a1ff5ec22eaf46ce19c1f",
+      "id": "tests/ci_substring_admission_heldout.rs::exact_folded_literals_are_proven_onepass_not_advisory_fallbacks",
+      "pointer": "/post_compiler_integration/targets/3/failures/0",
+      "original_target": "tests/ci_substring_admission_heldout.rs",
+      "original_test": "exact_folded_literals_are_proven_onepass_not_advisory_fallbacks",
+      "original_source": "crates/regexity_macros_impl/tests/ci_substring_admission_heldout.rs:61:13:",
+      "original_status": "FAILED",
+      "classification": "d",
+      "observed": "Forced OnePass captures descriptor succeeds for (?i)(q), but complete generated output contains CiSubstring although the fixture expects none.",
+      "cause": "The negative helper assertion covers all generated operation bodies, not only the forced public captures route. A separate Count/Find helper may account for CiSubstring; this is not proof that the requested OnePass binding was ignored.",
+      "evidence_commands": [
+        "sed -n '44,65p' crates/regexity_macros_impl/tests/ci_substring_admission_heldout.rs",
+        "sed -n '390,430p' crates/regexity_macros_impl/src/emit/onepass.rs"
+      ],
+      "required_owner_action": "Trace actual forced public Captures and independent Count/Find entries for q, qv, k and s; establish which operation owns CiSubstring. Preserve Unicode Kelvin/long-s orbits and exact OnePass capture proof before narrowing any token assertion."
+    },
+    {
+      "ordinal": 80,
+      "original_compiled_source": "f9efb202de30fd2fe41a1ff5ec22eaf46ce19c1f",
+      "id": "tests/execution_plan.rs::dfa_count_plan_and_lowering_agree",
+      "pointer": "/post_compiler_integration/targets/11/failures/0",
+      "original_target": "tests/execution_plan.rs",
+      "original_test": "dfa_count_plan_and_lowering_agree",
+      "original_source": "crates/regexity_macros_impl/tests/execution_plan.rs:417:5:",
+      "original_status": "FAILED",
+      "classification": "d",
+      "observed": ".*?needle reports Dfa Count and SharedGenerated lowering but output lacks dfa_find_span.",
+      "cause": "Current generated DFA can count via a forward match-end walk rather than materializing spans. That makes the old helper spelling suspect, but the actual selected body for this pattern has not been resolved to demonstrate plan/body agreement.",
+      "evidence_commands": [
+        "sed -n '412,418p' crates/regexity_macros_impl/tests/execution_plan.rs",
+        "sed -n '10346,10390p' crates/regexity_macros_impl/src/emit/regex.rs"
+      ],
+      "required_owner_action": "Follow public Count for the lazy-prefix needle pattern through its selected generated DFA helper and prove nonoverlapping advancement and newline behavior. Then assert actual plan/body consistency, retaining the Dfa descriptor requirement unless independently justified."
+    },
+    {
+      "ordinal": 84,
+      "original_compiled_source": "f9efb202de30fd2fe41a1ff5ec22eaf46ce19c1f",
+      "id": "tests/execution_plan.rs::single_count_families_are_reported_as_sole_eligible",
+      "pointer": "/post_compiler_integration/targets/11/failures/4",
+      "original_target": "tests/execution_plan.rs",
+      "original_test": "single_count_families_are_reported_as_sole_eligible",
+      "original_source": "crates/regexity_macros_impl/tests/execution_plan.rs:1883:9:",
+      "original_status": "FAILED",
+      "classification": "d",
+      "observed": "(.*a.*b) CountDeterministic reports CountKernel(Deterministic) rather than Dfa.",
+      "cause": "The public operation report now identifies a specialized deterministic Count family, but this alone does not prove its bound body, SingleEligible selection or SoleEligible calibration. The first backend assertion stops later cases.",
+      "evidence_commands": [
+        "sed -n '1830,1897p' crates/regexity_macros_impl/tests/execution_plan.rs",
+        "sed -n '10346,10390p' crates/regexity_macros_impl/src/emit/regex.rs"
+      ],
+      "required_owner_action": "Prove the actual CountDeterministic public body and reconcile all eligible portfolio candidates/calibration with truthful reporting; inspect remaining five cases. Do not update only the expected enum or assert sole eligibility without portfolio evidence."
+    },
+    {
+      "ordinal": 88,
+      "original_compiled_source": "f9efb202de30fd2fe41a1ff5ec22eaf46ce19c1f",
+      "id": "tests/once_purity.rs::every_emitted_initializer_is_a_single_constructor_call",
+      "pointer": "/post_compiler_integration/targets/22/failures/0",
+      "original_target": "tests/once_purity.rs",
+      "original_test": "every_emitted_initializer_is_a_single_constructor_call",
+      "original_source": "crates/regexity_macros_impl/tests/once_purity.rs:201:13:",
+      "original_status": "FAILED",
+      "classification": "b",
+      "observed": "Source scanner rejects get_or_init(|| #initializer) because #initializer is not a direct #rt:: constructor spelling and is not in the two-entry INDIRECT allowlist.",
+      "cause": "lower_captured_exact_literal_set now builds a constructor TokenStream in a local variable before interpolating it. The source scanner does not follow that variable; the generated initializer is still a single constructor expression.",
+      "public_body_proof": "All three exhaustive initializer branches are direct calls over emitted literal arrays: AhoLiteralSet::new_bytes, MergedLiteralSet::new, or LiteralSet::new. No branch inserts statements, writes shared state or performs matching. The emitted pub fn count initializes COUNT_LITERALS with exactly that expression then calls .count(bytes) outside the initializer. Repeated no_std race-loser initialization therefore retains the same constructor-only shape; this is not permission for an arbitrary indirect initializer.",
+      "evidence_commands": [
+        "sed -n '29,40p;171,220p' crates/regexity_macros_impl/tests/once_purity.rs",
+        "sed -n '10134,10175p' crates/regexity_macros_impl/src/emit/regex.rs"
+      ],
+      "required_owner_action": "Authorize a narrowly scoped indirect-constructor recognition with generated-code coverage exercising all three constructor branches. Preserve purity checks, no_std concurrent-initialization rationale, statement/mutation exclusions and call-site coverage floor; do not add a blanket exemption."
+    },
+    {
+      "ordinal": 92,
+      "original_compiled_source": "f9efb202de30fd2fe41a1ff5ec22eaf46ce19c1f",
+      "id": "tests/onepass_start_scan_plan.rs::runtime_matrix_has_sixteen_proven_onepass_and_eight_fallback_patterns",
+      "pointer": "/post_compiler_integration/targets/24/failures/0",
+      "original_target": "tests/onepass_start_scan_plan.rs",
+      "original_test": "runtime_matrix_has_sixteen_proven_onepass_and_eight_fallback_patterns",
+      "original_source": "crates/regexity_macros_impl/tests/onepass_start_scan_plan.rs:48:13:",
+      "original_status": "FAILED",
+      "classification": "d",
+      "observed": "Forced OnePass accepts (a(b){1,3}c?z), which the fallback fixture expects to select Dfa.",
+      "cause": "The fixture's fallback matrix no longer matches current bounded-repeat admission. A newly admitted program can be correct, but route acceptance alone does not prove capture priority or repeated-capture semantics.",
+      "evidence_commands": [
+        "sed -n '5,53p' crates/regexity_macros_impl/tests/onepass_start_scan_plan.rs"
+      ],
+      "required_owner_action": "Prove bounded-repeat OnePass construction and the actual public Find/Captures bindings for this case; retain runtime oracle parity on each repetition bound, optional c and capture-2 last iteration. Reclassify matrix membership only after that proof and inspect the other seven fallback patterns."
+    },
+    {
+      "ordinal": 96,
+      "original_compiled_source": "f9efb202de30fd2fe41a1ff5ec22eaf46ce19c1f",
+      "id": "tests/root_search_admission.rs::leading_position_assertions_never_skip_a_failed_entire_run",
+      "pointer": "/post_compiler_integration/targets/32/failures/0",
+      "original_target": "tests/root_search_admission.rs",
+      "original_test": "leading_position_assertions_never_skip_a_failed_entire_run",
+      "original_source": "crates/regexity_macros_impl/tests/root_search_admission.rs:106:14:",
+      "original_status": "FAILED",
+      "classification": "d",
+      "observed": "Test Count-driver extractor panics on unrecognized public directive ltr_span_operations before checking run_forward_skip_run reachability.",
+      "cause": "Proven test binding-extractor defect, not a demonstrated runtime defect: count_driver accepts ltr_span_operations_count but omits the existing ltr_span_operations variant. The real macro forwards public Count to module::count, not implicit run_from iteration.",
+      "public_binding_evidence": "emit_regex_impl emits ltr_span_operations for ForwardSpanOperations. The runtime macro at impl_regex.rs:133-141 forwards Count to module::count(Haystack::as_bytes(haystack)), while Captures and Find use their distinct runners. This forwarding proof must be retained when fixing the extractor; it is not proof that the bound module's Count driver respects all six leading assertion cases.",
+      "evidence_commands": [
+        "sed -n '95,145p;171,191p' crates/regexity_macros_impl/tests/root_search_admission.rs",
+        "sed -n '5403,5411p;51257,51292p' crates/regexity_macros_impl/src/emit/regex.rs",
+        "sed -n '133,141p' crates/regexity/src/impl_regex.rs"
+      ],
+      "required_owner_action": "Authorize extractor support for ltr_span_operations as explicit module::count, then inspect actual reachable Count bodies for all six assertions. Prove absence of failed-run skipping under positional assertions; retain the positive unconditional-Cps skip case. Do not classify runtime semantics as correct merely because the extractor is stale."
+    }
+  ]
+}
