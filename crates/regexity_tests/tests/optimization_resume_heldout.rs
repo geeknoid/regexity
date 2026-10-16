@@ -442,3 +442,39 @@ fn byte_anchored_envelope_count_retains_fallback_behavior() {
         check_bytes(&Bytes, text);
     }
 }
+
+#[test]
+fn indexed_resume_assertion_tails_keep_rust_anchor_context() {
+    regex!(Dollar, r"(?:\w~\w$|\w)+", dialect = Rust, force_backend = Nfa);
+    regex!(End, r"(?:\w~\w\z|\w)+", dialect = Rust, force_backend = Nfa);
+    regex!(Start, r"(?:\w~\A\w|\w)+", dialect = Rust, force_backend = Nfa);
+    regex!(Line, r"(?m:(?:\w~\w$|\w)+)", dialect = Rust, force_backend = Nfa);
+    for text in ["a~b", "a~b\n", "a~b\r\n", "!ab~c", "a~b\nc~d\n", "\u{e9}a~b\n"] {
+        check_text(&Dollar, text);
+        check_text(&End, text);
+        check_text(&Start, text);
+        check_text(&Line, text);
+    }
+    assert_eq!(
+        Dollar.find_iter("a~b\n").map(|m| m.range()).collect::<Vec<_>>(),
+        vec![0..1, 2..3]
+    );
+}
+
+#[test]
+fn alternating_haystacks_do_not_reuse_cached_fold_or_frontier_state() {
+    std::thread::scope(|scope| {
+        for _ in 0..4 {
+            scope.spawn(|| {
+                for text in ["seam12", "\u{17f}eam12", "", "seam123", "SEAM34"] {
+                    check_text(&FoldS, text);
+                    check_text(&FoldAuto, text);
+                }
+                for &text in marker_samples() {
+                    check_text(&BareFirstNfa, text);
+                    check_text(&BareLast, text);
+                }
+            });
+        }
+    });
+}

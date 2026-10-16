@@ -906,6 +906,32 @@ fn indexed_count_shortcuts_require_a_shared_first_nonclass_marker() {
 }
 
 #[test]
+fn indexed_prefix_count_is_emitted_for_heldout_nondeterministic_tails() {
+    for pattern in [
+        r"(?:\w|\w~\w\b)+",
+        r"(?:\w~'[^']*'|\w|\w~\w\b)+",
+        r"(?:\w~\w\b|\w)+",
+        r"(?:[a-h]:[0-9]+\b|[a-h])+",
+    ] {
+        let builder = crate::RegexBuilder::new("Heldout", pattern)
+            .dialect(crate::dialect::Dialect::Rust)
+            .force_backend(PlanBackend::Nfa);
+        let (output, _) = emitted_count_proof(&builder, "Heldout");
+        let iterator = public_module_function_body(&output, "Heldout", "compact_count_spans");
+        assert!(
+            iterator.contains("pike_count_spans_indexed_prefix_shortcut"),
+            "{pattern}: {iterator}"
+        );
+        let analyzed = builder.analyze().unwrap();
+        let shortcut = crate::emit::regex::nfa_class_run_span_shortcut(&analyzed.root, &analyzed.ctx)
+            .expect("shared excluded marker")
+            .to_string();
+        assert!(shortcut.contains("IndexedSpanShortcut :: Prefix"), "{shortcut}");
+        assert!(shortcut.contains("prev_char_boundary"), "{shortcut}");
+    }
+}
+
+#[test]
 fn eager_dfa_rejects_terminal_ascii_class_before_span_search() {
     let pattern = r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/part\.[0-9]+$";
     for forced in [false, true] {

@@ -785,15 +785,22 @@ fn case_pair_scanner_preserves_multichar_folded_substring_guards() {
             "{defs}"
         );
         let body = scan.body.to_string().replace(' ', "");
+        let prep = scan.prep.to_string().replace(' ', "");
         assert!(
-            body.contains("contains_folded_ascii_lead(bytes.get(start..)?,"),
-            "{body}"
+            prep.contains("contains_folded_ascii_lead(bytes,"),
+            "{prep}"
         );
         let mask = literal
             .bytes()
             .fold(0u128, |mask, byte| mask | (1u128 << byte));
-        assert!(body.contains(&format!("{mask}u128")), "{body}");
-        assert!(body.contains("FoldedPrefilter::new"), "{body}");
+        assert!(prep.contains(&format!("{mask}u128")), "{prep}");
+        assert!(prep.contains("FoldedPrefilter::new"), "{prep}");
+        assert!(prep.contains("OnceCell::new"), "{prep}");
+        assert!(prep.contains("selected.get_or_init"), "{prep}");
+        for forbidden in ["contains_folded_ascii_lead", "get_or_init", "OnceLock", "OnceCell"] {
+            assert!(!body.contains(forbidden), "{body}");
+        }
+        assert!(body.contains("(bytes)"), "{body}");
         assert!(body.contains(".find(bytes,start)"), "{body}");
         assert!(scan.prep.to_string().contains(literal));
     }
