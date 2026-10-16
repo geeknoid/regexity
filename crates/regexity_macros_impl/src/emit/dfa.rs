@@ -108,7 +108,7 @@ pub(super) fn emit_dfa(
         .then(|| {
             quote! {
                 pub fn run_is_match(bytes: &[u8], from: usize) -> bool {
-                    #rt::dfa_is_match(&f_tables(), bytes, from, TERMINATOR)
+                    f_is_match(bytes, from, TERMINATOR)
                 }
             }
         })
@@ -147,8 +147,17 @@ pub(super) fn emit_dfa(
 
                 #suffix_guard
                 #required_guard
-                #rt::dfa_find_span(&f_tables(), &r_tables(), bytes, from, TERMINATOR)
-                    .map(|(s, e)| (s, e, [::core::option::Option::None; NCAPS]))
+                let #rt::DfaOutcome::Found(end) = f_find_end(bytes, from, TERMINATOR) else {
+                    return ::core::option::Option::None;
+                };
+                let #rt::DfaOutcome::Found(start) =
+                    #rt::helpers::find_start(&r_tables(), bytes, end, from, TERMINATOR)
+                else {
+                    return ::core::option::Option::None;
+                };
+                ::core::option::Option::Some(
+                    (start, end, [::core::option::Option::None; NCAPS])
+                )
             }
 
             pub fn run_find_from(
@@ -187,7 +196,7 @@ pub(super) fn emit_dfa_tables(
             // than re-exporting keeps the matcher module's own surface exactly
             // what it was, so the walk sites read identically either way.
             quote! {
-                use super::#module::{TERMINATOR, f_tables, r_tables};
+                use super::#module::{TERMINATOR, f_tables, r_tables, f_find_end, f_is_match};
             }
         }
     }
@@ -262,6 +271,44 @@ pub(super) fn emit_table(
     let eoi_len = Literal::usize_unsuffixed(d.eoi_match.len());
     let class_count = Literal::usize_unsuffixed(d.class_count);
     let starts_lits = d.starts.iter().map(|&s| Literal::u16_suffixed(s));
+    let find_end = Ident::new(&format!("{}_find_end", prefix.to_lowercase()), Span::call_site());
+    let is_match = Ident::new(&format!("{}_is_match", prefix.to_lowercase()), Span::call_site());
+    let acceleration = (1..d.eoi_match.len())
+        .filter_map(|state| {
+            let state_id = u16::try_from(state).ok()?;
+            let exits: Vec<u8> = (u8::MIN..=u8::MAX)
+                .filter(|&byte| {
+                    d.trans[state * d.class_count + usize::from(d.byte_classes[usize::from(byte)])]
+                        != state_id
+                })
+                .collect();
+            (!exits.is_empty() && exits.len() <= 4).then_some((state_id, exits))
+        })
+        .min_by_key(|(state, exits)| (exits.len(), !d.starts.contains(state)));
+    let walk = if let Some((state, exits)) = acceleration {
+        let state = Literal::u16_suffixed(state);
+        let exits = exits.iter().map(|&byte| Literal::u8_suffixed(byte));
+        quote! {
+            let scanner = #rt::FixedByteSetScanner::new([#(#exits),*]);
+            #rt::helpers::find_end_accelerated::<EARLY>(
+                &#tables(), bytes, from, terminator, #state,
+                |bytes, from| scanner.find(bytes, from),
+            )
+        }
+    } else {
+        quote! {
+            if EARLY {
+                if #rt::dfa_is_match(&#tables(), bytes, from, terminator) {
+                    #rt::DfaOutcome::Found(from)
+                } else {
+                    #rt::DfaOutcome::NoMatch
+                }
+            } else {
+                #rt::helpers::find_end(&#tables(), bytes, from, terminator)
+            }
+        }
+    };
+    let walk_ident = Ident::new(&format!("{}_walk", prefix.to_lowercase()), Span::call_site());
     quote! {
         static #classes: [u8; 256] = #rt::decode_classes(#class_bytes);
         #[allow(long_running_const_eval)]
@@ -279,6 +326,21 @@ pub(super) fn emit_table(
                 starts: &#starts,
                 quit_non_ascii: #quit_non_ascii,
             }
+        }
+
+        #[inline]
+        fn #walk_ident<const EARLY: bool>(bytes: &[u8], from: usize, terminator: u8) -> #rt::DfaOutcome {
+            #walk
+        }
+
+        #[inline]
+        #vis fn #find_end(bytes: &[u8], from: usize, terminator: u8) -> #rt::DfaOutcome {
+            #walk_ident::<false>(bytes, from, terminator)
+        }
+
+        #[inline]
+        #vis fn #is_match(bytes: &[u8], from: usize, terminator: u8) -> bool {
+            matches!(#walk_ident::<true>(bytes, from, terminator), #rt::DfaOutcome::Found(_))
         }
     }
 }

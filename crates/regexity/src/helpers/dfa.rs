@@ -126,6 +126,37 @@ fn prev_index(b: u8, terminator: u8) -> usize {
 #[must_use]
 #[inline(always)]
 pub fn find_end(t: &DfaTables<'_>, haystack: &[u8], at: usize, terminator: u8) -> DfaOutcome {
+    find_end_impl::<false, false>(t, haystack, at, terminator, DFA_DEAD, |_, _| None)
+}
+
+/// Walk a table while skipping unflagged self transitions of `accelerated_state`.
+///
+/// `next_exit` must return the first byte at or after its offset whose transition
+/// is not an unflagged self transition, or `None` if every remaining byte loops.
+/// The compiler proves this contract from the emitted transition row.
+#[doc(hidden)]
+#[must_use]
+#[inline(always)]
+pub fn find_end_accelerated<const EARLY: bool>(
+    t: &DfaTables<'_>,
+    haystack: &[u8],
+    at: usize,
+    terminator: u8,
+    accelerated_state: u16,
+    next_exit: impl FnMut(&[u8], usize) -> Option<usize>,
+) -> DfaOutcome {
+    find_end_impl::<EARLY, true>(t, haystack, at, terminator, accelerated_state, next_exit)
+}
+
+#[inline(always)]
+fn find_end_impl<const EARLY: bool, const ACCELERATE: bool>(
+    t: &DfaTables<'_>,
+    haystack: &[u8],
+    at: usize,
+    terminator: u8,
+    accelerated_state: u16,
+    mut next_exit: impl FnMut(&[u8], usize) -> Option<usize>,
+) -> DfaOutcome {
     // `find_at` is public and its `start` is the caller's, so a start past the
     // end is a question to answer rather than a contract to assume.
     if at > haystack.len() {
@@ -143,9 +174,18 @@ pub fn find_end(t: &DfaTables<'_>, haystack: &[u8], at: usize, terminator: u8) -
     let mut last = DfaOutcome::NoMatch;
     let mut i = at;
     while i < haystack.len() {
+        if ACCELERATE && state == accelerated_state {
+            let Some(exit) = next_exit(haystack, i) else {
+                break;
+            };
+            i = exit;
+        }
         let class = usize::from(t.byte_classes[usize::from(haystack[i])]);
         let entry = t.trans[state as usize * t.class_count + class];
         if entry & DFA_MATCH_FLAG != 0 {
+            if EARLY {
+                return DfaOutcome::Found(i);
+            }
             last = DfaOutcome::Found(i);
         }
         state = entry & !DFA_MATCH_FLAG;
