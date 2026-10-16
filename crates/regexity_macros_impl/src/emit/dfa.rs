@@ -29,7 +29,7 @@ use quote::quote;
 
 use super::analysis::{anchored_to_start, first_chars, fixed_byte_width, node_nullable};
 use super::generated_attr::{default_derives, default_doc, describe_pattern, generated_code_attr};
-use super::heuristics::single_class_ascii_bytes;
+use super::heuristics::{firstset_utf8_needles, single_class_ascii_bytes};
 use super::regex::{
     EmitContext, RegexImplShape, capture_names_array, emit_push_type, emit_regex_impl,
 };
@@ -49,19 +49,31 @@ pub(super) fn emit_start_search(
     let Some(classes) = first_chars(root) else {
         return search;
     };
+    let utf8_needles = if opts.bytes {
+        None
+    } else {
+        firstset_utf8_needles(&classes)
+    };
     let mut bytes = Vec::new();
-    for class in classes {
-        let Some(mut members) = single_class_ascii_bytes(&Node::Set(class), 3) else {
-            return search;
-        };
-        bytes.append(&mut members);
-        bytes.sort_unstable();
-        bytes.dedup();
-        if bytes.len() > 3 {
-            return search;
+    if let Some(needles) = utf8_needles {
+        // A UTF-8 lead byte is a character boundary; the DFA verifies the rest.
+        bytes.extend(needles.iter().map(|needle| needle.as_bytes()[0]));
+    } else {
+        for class in classes {
+            let Some(mut members) = single_class_ascii_bytes(&Node::Set(class), 3) else {
+                return search;
+            };
+            bytes.append(&mut members);
+            bytes.sort_unstable();
+            bytes.dedup();
+            if bytes.len() > 3 {
+                return search;
+            }
         }
     }
-    if bytes.is_empty() {
+    bytes.sort_unstable();
+    bytes.dedup();
+    if bytes.is_empty() || bytes.len() > 3 {
         return search;
     }
     let members: Vec<_> = bytes.into_iter().map(Literal::u8_suffixed).collect();
