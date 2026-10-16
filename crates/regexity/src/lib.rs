@@ -1088,6 +1088,11 @@ mod split;
 mod sub_capture_matches;
 mod window;
 
+#[cfg(all(test, feature = "macros"))]
+extern crate self as regexity;
+#[cfg(all(test, feature = "macros"))]
+mod route_regressions;
+
 pub mod bytes;
 
 #[doc(inline)]
