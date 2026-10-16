@@ -91,6 +91,7 @@ struct WordSet {
     matcher: aho_corasick::dfa::DFA,
     scanner: RangeScanner,
     min_len: usize,
+    suffix: Option<memchr::memmem::Finder<'static>>,
 }
 
 #[derive(Debug)]
@@ -964,13 +965,36 @@ impl WordSet {
         if min_len < MIN_WORD_LEN {
             return None;
         }
-        let match_kind = if patterns.iter().all(|pattern| pattern.len() == min_len) {
+        let equal_width = patterns.iter().all(|pattern| pattern.len() == min_len);
+        let match_kind = if equal_width {
             aho_corasick::MatchKind::Standard
         } else {
             aho_corasick::MatchKind::LeftmostFirst
         };
+        let suffix = if equal_width {
+            let first = patterns[0].as_bytes();
+            let suffix_len = patterns.iter().skip(1).fold(min_len, |common, pattern| {
+                first
+                    .iter()
+                    .rev()
+                    .zip(pattern.as_bytes().iter().rev())
+                    .take(common)
+                    .take_while(|(left, right)| left == right)
+                    .count()
+            });
+            (suffix_len > min_len / 2).then(|| {
+                memchr::memmem::Finder::new(&first[min_len - suffix_len..]).into_owned()
+            })
+        } else {
+            None
+        };
         let matcher = aho_corasick::dfa::DFA::builder()
             .match_kind(match_kind)
+            .start_kind(if suffix.is_some() {
+                aho_corasick::StartKind::Both
+            } else {
+                aho_corasick::StartKind::Unanchored
+            })
             .build(patterns)
             .unwrap_or_else(|error| {
                 panic!(
@@ -982,10 +1006,14 @@ impl WordSet {
             matcher,
             scanner: RangeScanner::new(&[(b'\'', b'\''), (b'A', b'Z'), (b'a', b'z')], false),
             min_len,
+            suffix,
         })
     }
 
     fn find(&self, bytes: &[u8], from: usize) -> Option<(usize, usize, usize)> {
+        if let Some(suffix) = &self.suffix {
+            return self.find_suffix(bytes, from, suffix);
+        }
         let mut at = from;
         loop {
             let run_start = self.scanner.find_run(bytes, at, self.min_len)?;
@@ -1008,9 +1036,43 @@ impl WordSet {
         }
     }
 
+    fn find_suffix(
+        &self,
+        bytes: &[u8],
+        from: usize,
+        suffix: &memchr::memmem::Finder<'_>,
+    ) -> Option<(usize, usize, usize)> {
+        let mut at = from.checked_add(self.min_len - suffix.needle().len())?;
+        loop {
+            let suffix_start = at + suffix.find(bytes.get(at..)?)?;
+            let end = suffix_start + suffix.needle().len();
+            let start = end - self.min_len;
+            // Equal widths make suffix order identical to leftmost-start order.
+            let input = aho_corasick::Input::new(&bytes[start..end])
+                .anchored(aho_corasick::Anchored::Yes);
+            if let Some(matched) = self
+                .matcher
+                .try_find(&input)
+                .expect("anchored word-literal verification")
+            {
+                return Some((start, end, matched.pattern().as_usize()));
+            }
+            at = suffix_start + 1;
+        }
+    }
+
     fn count(&self, bytes: &[u8]) -> usize {
         if bytes.len() < self.min_len {
             return 0;
+        }
+        if let Some(suffix) = &self.suffix {
+            let mut count = 0;
+            let mut from = 0;
+            while let Some((_, end, _)) = self.find_suffix(bytes, from, suffix) {
+                count += 1;
+                from = end;
+            }
+            return count;
         }
         if bytes.len() - self.min_len < self.min_len {
             return usize::from(
