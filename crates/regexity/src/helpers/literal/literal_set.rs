@@ -964,8 +964,13 @@ impl WordSet {
         if min_len < MIN_WORD_LEN {
             return None;
         }
+        let match_kind = if patterns.iter().all(|pattern| pattern.len() == min_len) {
+            aho_corasick::MatchKind::Standard
+        } else {
+            aho_corasick::MatchKind::LeftmostFirst
+        };
         let matcher = aho_corasick::AhoCorasick::builder()
-            .match_kind(aho_corasick::MatchKind::LeftmostFirst)
+            .match_kind(match_kind)
             .kind(Some(AhoCorasickKind::DFA))
             .build(patterns)
             .unwrap_or_else(|error| {
@@ -1009,7 +1014,12 @@ impl WordSet {
                 .find_complement(bytes, run_start + self.min_len)
                 .unwrap_or(bytes.len());
             // Word literals cannot cross a separator, so exhaust this run once.
-            count += self.matcher.find_iter(&bytes[run_start..run_end]).count();
+            let run = &bytes[run_start..run_end];
+            count += if run.len() - self.min_len < self.min_len {
+                usize::from(self.matcher.is_match(run))
+            } else {
+                self.matcher.find_iter(run).count()
+            };
             at = run_end.saturating_add(1);
         }
         count
