@@ -504,9 +504,8 @@ fn emit_transition_dispatch(d: &Dfa) -> Option<TokenStream> {
     for state in 1..d.eoi_match.len() {
         let mut groups = std::collections::BTreeMap::<u16, Vec<(u8, u8)>>::new();
         for byte in u8::MIN..=u8::MAX {
-            let entry = d.trans[
-                state * d.class_count + usize::from(d.byte_classes[usize::from(byte)])
-            ];
+            let entry =
+                d.trans[state * d.class_count + usize::from(d.byte_classes[usize::from(byte)])];
             let ranges = groups.entry(entry).or_default();
             if let Some((_, end)) = ranges.last_mut()
                 && end.checked_add(1) == Some(byte)
