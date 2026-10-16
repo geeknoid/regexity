@@ -132,6 +132,28 @@ pub(super) fn emit_nfa(
     let rt = &opts.runtime_path;
     let positional_defs = super::prefilter::positional_class_span(root, opts);
     let positional_span = positional_defs.is_some();
+    let delimited_span = (opts.heuristics
+        && opts.forced_backend.is_none()
+        && opts.capture_count == 0
+        && !opts.right_to_left)
+        .then(|| super::analysis::simple_delimited_bytes(root))
+        .flatten()
+        .map(|(openings, closings)| {
+            quote! {
+                #[inline]
+                fn delimited_find_span(
+                    bytes: &[u8],
+                    from: usize,
+                ) -> ::core::option::Option<(usize, usize)> {
+                    let start = #rt::scan_to(bytes, from, &[#(#openings),*]);
+                    if start == bytes.len() {
+                        return ::core::option::Option::None;
+                    }
+                    let closing = #rt::scan_to(bytes, start + 1, &[#(#closings),*]);
+                    (closing < bytes.len()).then_some((start, closing + 1))
+                }
+            }
+        });
 
     let direct_looks = program.insts.iter().all(|inst| {
         !matches!(
@@ -369,7 +391,12 @@ pub(super) fn emit_nfa(
     let run_from_body = if positional_span {
         quote! { positional_find_captures(bytes, from) }
     } else if opts.capture_count == 0 {
-        if class_entry_points.is_some() {
+        if delimited_span.is_some() {
+            quote! {
+                delimited_find_span(bytes, from)
+                    .map(|(s, e)| (s, e, [::core::option::Option::None; NCAPS]))
+            }
+        } else if class_entry_points.is_some() {
             quote! {
                 class_find_span(bytes, from)
                     .map(|(s, e)| (s, e, [::core::option::Option::None; NCAPS]))
@@ -425,6 +452,8 @@ pub(super) fn emit_nfa(
     };
     let find_span = if positional_span {
         quote! { positional_find_span(bytes, from) }
+    } else if delimited_span.is_some() {
+        quote! { delimited_find_span(bytes, from) }
     } else if class_entry_points.is_some() {
         quote! { class_find_span(bytes, from) }
     } else if direct_erased || direct_tagged {
@@ -518,6 +547,7 @@ pub(super) fn emit_nfa(
             #name_index_fn
 
             #program_defs
+            #delimited_span
             #class_entry_points
             #operation_entries
 
