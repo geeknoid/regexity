@@ -1507,11 +1507,17 @@ mod tests {
 
     #[test]
     fn two_byte_sets_scan_only_possible_first_bytes() {
-        let ls = LiteralSet::new(&["{{", "{%", "{#", "%}", "#}", "}}"], false);
-        assert!(matches!(ls.matcher, Matcher::FixedByteSet(_)));
-        assert_eq!(ls.find_pattern(b"xx{#yy", 0), Some((2, 4, 2)));
-        assert_eq!(ls.count(b"{{x{%x{#x%}x#}x}}"), 6);
-        assert_eq!(ls.count(b"{x{x{x"), 0);
+        let patterns = ["{{", "{%", "{#", "%}", "#}", "}}"];
+        // Exercise the fixed-byte kernel independently of automatic dispatch.
+        let fixed = LiteralSet {
+            matcher: Matcher::FixedByteSet(super::FixedByteSet::new(&patterns).unwrap()),
+        };
+        assert!(matches!(fixed.matcher, Matcher::FixedByteSet(_)));
+        for ls in [fixed, LiteralSet::new(&patterns, false)] {
+            assert_eq!(ls.find_pattern(b"xx{#yy", 0), Some((2, 4, 2)));
+            assert_eq!(ls.count(b"{{x{%x{#x%}x#}x}}"), 6);
+            assert_eq!(ls.count(b"{x{x{x"), 0);
+        }
     }
 
     #[test]
