@@ -29,7 +29,7 @@ use quote::quote;
 
 use super::analysis::{anchored_to_start, first_chars, fixed_byte_width, node_nullable};
 use super::generated_attr::{default_derives, default_doc, describe_pattern, generated_code_attr};
-use super::heuristics::{firstset_utf8_needles, single_class_ascii_bytes};
+use super::heuristics::{ascii_member_ranges, firstset_utf8_needles, single_class_ascii_bytes};
 use super::regex::{
     EmitContext, RegexImplShape, capture_names_array, emit_push_type, emit_regex_impl,
 };
@@ -453,11 +453,9 @@ pub(super) fn emit_table(
         })
         .min_by_key(|(state, exits, high)| (exits.len(), *high, !d.starts.contains(state)))
         .or_else(|| {
-            d.starts
-                .iter()
-                .copied()
-                .filter(|&state| state != 0)
+            (1..d.eoi_match.len())
                 .filter_map(|state| {
+                    let state = u16::try_from(state).ok()?;
                     let exits: Vec<u8> = (u8::MIN..=u8::MAX)
                         .filter(|&byte| {
                             d.trans[usize::from(state) * d.class_count
@@ -466,17 +464,23 @@ pub(super) fn emit_table(
                         })
                         .collect();
                     let ascii_count = exits.iter().take_while(|&&byte| byte < 128).count();
+                    let ranges =
+                        ascii_member_ranges(|byte| exits[..ascii_count].binary_search(&byte).is_ok());
                     // Stop at every high byte even when some would also loop.
                     // Only the proven ASCII self transitions are skipped.
-                    (1..=16).contains(&ascii_count).then(|| {
+                    ((1..128).contains(&ascii_count) && ranges.len() <= 4).then(|| {
                         (
                             state,
                             exits[..ascii_count].to_vec(),
                             exits.len() > ascii_count,
+                            ranges.len(),
                         )
                     })
                 })
-                .min_by_key(|(_, exits, high)| (exits.len(), *high))
+                .min_by_key(|(state, exits, high, ranges)| {
+                    (*ranges, exits.len(), *high, !d.starts.contains(state))
+                })
+                .map(|(state, exits, high, _)| (state, exits, high))
         });
     let walk = if let Some((state, exits, include_high)) = acceleration {
         let state = Literal::u16_suffixed(state);
@@ -484,12 +488,19 @@ pub(super) fn emit_table(
             .iter()
             .map(|&byte| Literal::u8_suffixed(byte))
             .collect();
+        let ranges = if exits.len() > 4 {
+            ascii_member_ranges(|byte| exits.binary_search(&byte).is_ok())
+        } else {
+            exits.iter().map(|&byte| (byte, byte)).collect()
+        };
+        let lower: Vec<_> = ranges.iter().map(|&(lo, _)| Literal::u8_suffixed(lo)).collect();
+        let upper: Vec<_> = ranges.iter().map(|&(_, hi)| Literal::u8_suffixed(hi)).collect();
         let scan = if include_high || exits.len() > 4 {
             quote! {
                 {
                     static SCANNER: #rt::OnceLock<#rt::RangeScanner> = #rt::OnceLock::new();
                     SCANNER.get_or_init(|| {
-                        #rt::RangeScanner::new(&[#((#members, #members)),*], #include_high)
+                        #rt::RangeScanner::new(&[#((#lower, #upper)),*], #include_high)
                     }).find(bytes, from)
                 }
             }
@@ -503,7 +514,7 @@ pub(super) fn emit_table(
                 &#tables(), bytes, from, terminator, #state,
                 |bytes, from| {
                     if (#include_high && bytes[from] >= 128)
-                        || matches!(bytes[from], #(#members)|*) {
+                        || matches!(bytes[from], #(#lower..=#upper)|*) {
                         ::core::option::Option::Some(from)
                     } else {
                         #scan
