@@ -5661,9 +5661,7 @@ pub(super) fn as_pure_literal_set(root: &Node) -> Option<RequiredLiteralSet> {
             if min > max
                 || max > limit
                 || base.is_empty()
-                || (min != max
-                    && max > 1
-                    && base.iter().any(|(literal, _)| literal.is_empty()))
+                || (min != max && max > 1 && base.iter().any(|(literal, _)| literal.is_empty()))
             {
                 return None;
             }
