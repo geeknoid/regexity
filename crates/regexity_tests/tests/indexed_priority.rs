@@ -84,7 +84,9 @@ fn indexed_buckets_preserve_different_length_priority_with_shared_duplicate_targ
             {
                 assert_eq!(
                     pike_find_span_indexed(&program, input.as_bytes(), start),
-                    reference.find_at(input, start).map(|m| (m.start(), m.end())),
+                    reference
+                        .find_at(input, start)
+                        .map(|m| (m.start(), m.end())),
                     "pattern {pattern:?} on {input:?} from {start}"
                 );
             }
