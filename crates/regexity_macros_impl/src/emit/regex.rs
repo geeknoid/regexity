@@ -51246,7 +51246,9 @@ fn emit_regex_selected(
         .map(RegexCountBody::SingleClass);
     let (structural_continuation_count_spec, structural_continuation_count) =
         structural_continuation_count(root, opts)
-            .map_or((CountPlanSpec::span(), None), |(spec, body)| (spec, Some(body)));
+            .map_or((CountPlanSpec::span(), None), |(spec, body)| {
+                (spec, Some(body))
+            });
     let line_start_class_count = (opts.heuristics && !opts.right_to_left && !k_reset)
         .then(|| line_start_single_class(root, opts.line_terminator))
         .flatten()
