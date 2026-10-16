@@ -1,4 +1,4 @@
-//! Compiler attribution for the independent onepass_start_scan runtime matrix.
+//! Compiler attribution for the independent `onepass_start_scan` runtime matrix.
 
 use regexity_macros_impl::{PlanBackend, RegexBuilder};
 

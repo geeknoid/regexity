@@ -1,6 +1,6 @@
 //! Differential contract for candidate-start scans, including ineligible starts.
 //!
-//! Forcing requests OnePass but may fall back for an ineligible pattern. Backend
+//! Forcing requests `OnePass` but may fall back for an ineligible pattern. Backend
 //! attribution must therefore accompany this suite with compiler-plan evidence.
 
 #![allow(
@@ -291,16 +291,17 @@ fn partial_utf8_offsets_panic_but_out_of_bounds_offsets_do_not() {
     let text = "\u{e9}\u{1f980}a\u{e9}z";
     for at in [1, 3, 4, 5, 8] {
         assert!(!text.is_char_boundary(at));
-        assert!(catch_unwind(|| MultibyteContinuation.find_at(text, at)).is_err());
-        assert!(catch_unwind(|| MultibyteContinuation.captures_at(text, at)).is_err());
-        assert!(catch_unwind(|| MultibyteContinuation.is_match_at(text, at)).is_err());
-        assert!(
-            catch_unwind(|| {
-                let mut locations = MultibyteContinuation.capture_locations();
-                MultibyteContinuation.captures_read_at(&mut locations, text, at)
-            })
-            .is_err()
-        );
+        catch_unwind(|| MultibyteContinuation.find_at(text, at))
+            .expect_err("find_at must reject a partial UTF-8 offset");
+        catch_unwind(|| MultibyteContinuation.captures_at(text, at))
+            .expect_err("captures_at must reject a partial UTF-8 offset");
+        catch_unwind(|| MultibyteContinuation.is_match_at(text, at))
+            .expect_err("is_match_at must reject a partial UTF-8 offset");
+        catch_unwind(|| {
+            let mut locations = MultibyteContinuation.capture_locations();
+            MultibyteContinuation.captures_read_at(&mut locations, text, at)
+        })
+        .expect_err("captures_read_at must reject a partial UTF-8 offset");
     }
     let mut locations = MultibyteContinuation.capture_locations();
     for at in [text.len() + 1, usize::MAX] {
