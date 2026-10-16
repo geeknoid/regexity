@@ -91,7 +91,14 @@ fn wildcard_chain_and_nonchain_preserve_capture_endpoints() {
 #[test]
 fn bounded_onepass_repetitions_preserve_last_capture() {
     let haystacks = [
-        "", "az", "abz", "abbz", "abbbcz", "abbbbz", "abczabbbz", "\u{e9}abbcz",
+        "",
+        "az",
+        "abz",
+        "abbz",
+        "abbbcz",
+        "abbbbz",
+        "abczabbbz",
+        "\u{e9}abbcz",
     ];
     assert_oracle(&BoundedRepeat, r"(a(b){1,3}c?z)", &haystacks);
     assert_oracle(&BoundedOnePass, r"(a(b){1,3}c?z)", &haystacks);
@@ -107,12 +114,18 @@ fn soft_end_preserves_forward_spans_and_captures() {
         ("abb\r\n", None),
     ] {
         assert_eq!(
-            SoftEnd.find(haystack).map(|matched| (matched.start(), matched.end())),
+            SoftEnd
+                .find(haystack)
+                .map(|matched| (matched.start(), matched.end())),
             end.map(|end| (0, end)),
             "{haystack:?}"
         );
         assert_eq!(SoftEnd.is_match(haystack), end.is_some(), "{haystack:?}");
-        assert_eq!(SoftEnd.count(haystack), usize::from(end.is_some()), "{haystack:?}");
+        assert_eq!(
+            SoftEnd.count(haystack),
+            usize::from(end.is_some()),
+            "{haystack:?}"
+        );
         assert_eq!(
             SoftEnd.captures(haystack).map(|captures| {
                 captures
