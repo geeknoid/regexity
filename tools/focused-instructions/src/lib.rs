@@ -45,13 +45,16 @@ impl Input {
         let text = self.haystack.as_str();
         match self.operation {
             Operation::IsMatch => {
-                assert_eq!(Focused.is_match(text), self.reference.is_match(text));
+                let actual = Focused.is_match(text);
+                let expected = self.reference.is_match(text);
+                eprintln!("FOCUSED_PARITY IsMatch regexity={actual:?} reference={expected:?}");
+                assert_eq!(actual, expected);
             }
             Operation::Find => {
-                assert_eq!(
-                    Focused.find(text).map(|m| (m.start(), m.end())),
-                    self.reference.find(text).map(|m| (m.start(), m.end()))
-                );
+                let actual = Focused.find(text).map(|m| (m.start(), m.end()));
+                let expected = self.reference.find(text).map(|m| (m.start(), m.end()));
+                eprintln!("FOCUSED_PARITY Find regexity={actual:?} reference={expected:?}");
+                assert_eq!(actual, expected);
             }
             Operation::Captures => {
                 let actual = Focused.captures(text).map(|captures| {
@@ -66,12 +69,28 @@ impl Input {
                         .map(|m| m.map(|m| (m.start(), m.end())))
                         .collect::<Vec<_>>()
                 });
+                eprintln!("FOCUSED_PARITY Captures regexity={actual:?} reference={expected:?}");
                 assert_eq!(actual, expected);
             }
             Operation::Count => {
-                assert_eq!(Focused.count(text), self.reference.find_iter(text).count());
+                let actual = Focused.count(text);
+                let expected = self.reference.find_iter(text).count();
+                eprintln!("FOCUSED_PARITY Count regexity={actual} reference={expected}");
+                assert_eq!(actual, expected);
             }
         }
+        // Ordered spans independently catch iterator progress and priority defects.
+        let actual = Focused
+            .find_iter(text)
+            .map(|m| (m.start(), m.end()))
+            .collect::<Vec<_>>();
+        let expected = self
+            .reference
+            .find_iter(text)
+            .map(|m| (m.start(), m.end()))
+            .collect::<Vec<_>>();
+        eprintln!("FOCUSED_SPANS regexity={actual:?} reference={expected:?}");
+        assert_eq!(actual, expected);
     }
 
     #[inline(never)]

@@ -32,6 +32,6 @@ library_benchmark_group!(
 
 main!(
     config = LibraryBenchmarkConfig::default()
-        .tool(Callgrind::default()),
+        .tool(gungraun::Callgrind::default()),
     library_benchmark_groups = focused
 );
