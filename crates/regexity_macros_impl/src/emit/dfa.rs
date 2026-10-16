@@ -583,7 +583,7 @@ pub(super) fn emit_table(
                     })
                 })
                 .min_by_key(|(state, exits, high, ranges)| {
-                    (*ranges, exits.len(), *high, !d.starts.contains(state))
+                    (exits.len(), *ranges, *high, !d.starts.contains(state))
                 })
                 .map(|(state, exits, high, _)| (state, exits, high))
         });
