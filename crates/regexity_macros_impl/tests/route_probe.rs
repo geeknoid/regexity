@@ -1,5 +1,5 @@
 use proc_macro2::{Delimiter, TokenStream, TokenTree};
-use regexity_macros_impl::{RegexBuilder, dialect::Dialect};
+use regexity_macros_impl::{PlanBackend, RegexBuilder, RegexOperation, dialect::Dialect};
 
 fn bodies(tokens: TokenStream, name: &str) -> Vec<String> {
     let trees = tokens.into_iter().collect::<Vec<_>>();
@@ -13,6 +13,28 @@ fn bodies(tokens: TokenStream, name: &str) -> Vec<String> {
                     Some(body.stream().to_string()),
                 _ => None,
             }).unwrap());
+        }
+
+        #[test]
+        fn inspect_independent_count_and_forced_dfa() {
+            for pattern in [
+                r"; {0,2}(?:Ideos |IDEOS )([^;/]{1,50}\s{0,5}|\s{0,5})Build",
+                r"(foo|bar)[a-z]+",
+            ] {
+                let (tokens, facts) = RegexBuilder::new("Probe", pattern).bytes(true).unicode(false)
+                    .build_reporting().unwrap();
+                println!("INDEPENDENT {pattern} count={:?} selection={:?} calibration={:?}",
+                    facts.plans.count.backend, facts.operations.count().selection,
+                    facts.operations.count().work.calibration);
+                println!("ATTEMPTS {:?}", facts.operations.count().backends.iter().collect::<Vec<_>>());
+                println!("COUNT {:?}", bodies(tokens, "count"));
+            }
+            let (tokens, _) = RegexBuilder::new("Probe", r"(a(b)*c?z)")
+                .force_operation_backend(RegexOperation::Count, PlanBackend::Dfa)
+                .build_reporting().unwrap();
+            for name in ["count", "count_run_span_from", "count_f_find_end", "run_from"] {
+                println!("FORCED {name} {:?}", bodies(tokens.clone(), name));
+            }
         }
         if let TokenTree::Group(group) = tree {
             result.extend(bodies(group.stream(), name));

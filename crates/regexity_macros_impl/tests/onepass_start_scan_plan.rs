@@ -50,21 +50,22 @@ fn runtime_matrix_has_seventeen_proven_onepass_and_seven_fallback_patterns() {
             assert_eq!(facts.plans.captures.backend, backend, "{pattern}");
         }
 
-        #[test]
-        fn bounded_repeat_onepass_admission_keeps_the_capture_walk_and_candidate_scan() {
-            let (tokens, facts) = RegexBuilder::new("BoundedRepeatOnepass", r"(a(b){1,3}c?z)")
-                .force_backend(PlanBackend::OnePass)
-                .build_reporting()
-                .expect("bounded repeat compiles");
-            assert_eq!(facts.plans.captures.backend, PlanBackend::OnePass);
-            let source = tokens.to_string();
-            assert!(source.contains("find_byte_set (bytes , start"), "{source}");
-            assert!(source.contains("walk (bytes , at)"), "{source}");
-            assert!(source.contains("let mut caps : Caps"), "{source}");
-            assert!(source.contains("Some ((start , end , caps))"), "{source}");
-            assert!(source.contains("impl_regex ! (@ ltr_operations_count"), "{source}");
-        }
     }
+}
+
+#[test]
+fn bounded_repeat_onepass_admission_keeps_the_capture_walk_and_candidate_scan() {
+    let (tokens, facts) = RegexBuilder::new("BoundedRepeatOnepass", r"(a(b){1,3}c?z)")
+        .force_backend(PlanBackend::OnePass)
+        .build_reporting()
+        .expect("bounded repeat compiles");
+    assert_eq!(facts.plans.captures.backend, PlanBackend::OnePass);
+    let source = tokens.to_string();
+    assert!(source.contains("find_byte_set (bytes , start"), "{source}");
+    assert!(source.contains("walk (bytes , at)"), "{source}");
+    assert!(source.contains("let mut caps : Caps"), "{source}");
+    assert!(source.contains("Some ((start , end , caps))"), "{source}");
+    assert!(source.contains("impl_regex ! (@ ltr_operations_count"), "{source}");
 }
 
 #[test]
