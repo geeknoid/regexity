@@ -6115,17 +6115,21 @@ fn reverse_end_anchored_class_fields_emit_validation() {
             let module = public_module_source(&source, name);
             let reverse = direct_item_body(&module, "mod", "reverse_count");
             let entry = direct_item_body(&reverse, "fn", "is_match");
-            assert!(entry.contains("find_start (bytes , len , from)"), "{entry}");
-            assert!(entry.contains("let from = 0"), "{entry}");
-            assert!(entry.contains("let len = bytes . len ()"), "{entry}");
-            let find = direct_item_body(&reverse, "fn", "find_start");
-            assert!(find.contains("dfa_find_any_start (& r_tables ()"), "{find}");
-            let tables = direct_item_body(&reverse, "fn", "r_tables");
-            assert!(tables.contains("quit_non_ascii : false"), "{tables}");
-            for body in [&out, &entry, &find] {
+            assert!(reverse.contains("const NCAPS : usize = 1"), "{reverse}");
+            assert!(entry.contains("anchor_3 (bytes , & mut scratch , bytes . len ()) . is_some ()"), "{entry}");
+            let anchor = direct_item_body(&reverse, "fn", "anchor_3");
+            assert!(anchor.contains("pos == bytes . len ()"), "{anchor}");
+            assert!(anchor.contains("sloop_2 (bytes , caps , pos)"), "{anchor}");
+            let whitespace = direct_item_body(&reverse, "fn", "sloop_2");
+            assert!(whitespace.contains("prev_char_boundary"), "{whitespace}");
+            assert!(whitespace.contains("is_space"), "{whitespace}");
+            assert!(whitespace.contains("set_1"), "{whitespace}");
+            let punctuation = direct_item_body(&reverse, "fn", "set_1");
+            assert!(punctuation.contains("accept_0"), "{punctuation}");
+            assert!(punctuation.contains("prev_char_boundary"), "{punctuation}");
+            for body in [&out, &entry, &anchor, &whitespace, &punctuation] {
                 assert!(!body.contains("count_spans"), "{body}");
                 assert!(!body.contains("run_from"), "{body}");
-                assert!(!body.contains("caps"), "{body}");
             }
         } else {
             assert!(
