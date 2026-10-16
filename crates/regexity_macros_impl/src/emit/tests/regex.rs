@@ -1689,13 +1689,11 @@ fn segmented_suffixes_require_disjoint_unbounded_segments() {
         }
         assert!(release.contains("segmented_suffix_base (bytes , pos - 1)"), "{release}");
         assert!(!count.contains("count_spans"), "{count}");
+        // The portfolio's conservative family bound is separate from the
+        // fixed-end/constant-branch linear walk proved above.
         assert_eq!(
             chosen_complexity(&facts.operations.count().backends),
-            if hybrid {
-                ComplexityBound::LinearWithRestart { max_validation_bytes: None, max_candidates: None }
-            } else {
-                ComplexityBound::LinearBytes
-            }
+            ComplexityBound::LinearWithRestart { max_validation_bytes: None, max_candidates: None }
         );
     }
 
