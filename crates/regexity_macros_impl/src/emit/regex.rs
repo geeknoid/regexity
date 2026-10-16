@@ -9974,20 +9974,37 @@ fn lower_shared_span(span_module: &Ident, cx: &RegexCountContext<'_>) -> TokenSt
     }
 }
 
+fn merged_unicode_literal_set(literals: &[String], ci: bool, bytes: bool) -> bool {
+    !bytes
+        && (2..=8).contains(&literals.len())
+        && literals.iter().all(|literal| !literal.is_empty())
+        && literals.iter().any(|literal| !literal.is_ascii())
+        && literals.iter().flat_map(|literal| literal.chars()).all(|character| {
+            (character.is_ascii() || character.len_utf8() == 2)
+                && (!ci || !character.is_ascii_alphabetic())
+        })
+}
+
 fn lower_captured_exact_literal_set(
     literals: &[String],
     case_insensitive: bool,
     cx: &RegexCountContext<'_>,
 ) -> TokenStream {
     let rt = &cx.opts.runtime_path;
+    let (set_type, constructor) =
+        if merged_unicode_literal_set(literals, case_insensitive, cx.opts.bytes) {
+            (quote! { #rt::MergedLiteralSet }, quote! {})
+        } else {
+            (quote! { #rt::LiteralSet }, quote! { , #case_insensitive })
+        };
     let literals = literals.iter().map(|literal| Literal::string(literal));
     quote! {
-        static COUNT_LITERALS: #rt::OnceLock<#rt::LiteralSet> = #rt::OnceLock::new();
+        static COUNT_LITERALS: #rt::OnceLock<#set_type> = #rt::OnceLock::new();
 
         #[inline]
         pub fn count(bytes: &[u8]) -> usize {
             COUNT_LITERALS
-                .get_or_init(|| #rt::LiteralSet::new(&[#(#literals),*], #case_insensitive))
+                .get_or_init(|| #set_type::new(&[#(#literals),*] #constructor))
                 .count(bytes)
         }
     }
@@ -13693,6 +13710,32 @@ fn lower_maximal_class_run(
     {
         let classify = utf8_class_unit(class, opts);
         if matches!(plan, MaximalClassRunCount::Pure { min: 1, .. }) {
+            if (0u8..=127).any(|byte| class.contains(char::from(byte))) {
+                let first = emit_class_start(class, opts);
+                return quote! {
+                    #[inline]
+                    pub fn count(bytes: &[u8]) -> usize {
+                        let first = #first;
+                        let classify = #classify;
+                        let mut count = 0usize;
+                        let mut from = 0usize;
+                        while let ::core::option::Option::Some(start) = first(bytes, from) {
+                            count += 1;
+                            let (_, width) = #rt::decode_char(bytes, start);
+                            let mut end = start + width;
+                            while end < bytes.len() {
+                                let (member, width) = classify(bytes, end);
+                                if !member {
+                                    break;
+                                }
+                                end += width;
+                            }
+                            from = end;
+                        }
+                        count
+                    }
+                };
+            }
             return quote! {
                 #[inline]
                 pub fn count(bytes: &[u8]) -> usize {
@@ -38629,15 +38672,8 @@ fn emit_literal_set_planned(literals: &[String], ci: bool, opts: &EmitContext) -
             .then(|| (first.as_bytes().to_vec(), second.as_bytes().to_vec()))
         })
         .flatten();
-    let merged_unicode_literals = (!opts.bytes
-        && (2..=8).contains(&literals.len())
-        && literals.iter().all(|literal| !literal.is_empty())
-        && literals.iter().any(|literal| !literal.is_ascii())
-        && literals
-            .iter()
-            .flat_map(|literal| literal.chars())
-            .all(|character| character.is_ascii() || character.len_utf8() == 2))
-    .then_some(literals);
+    let merged_unicode_literals =
+        merged_unicode_literal_set(literals, ci, opts.bytes).then_some(literals);
     let compact_literals = (ci && !opts.bytes)
         .then(|| compact_folded_literals(literals))
         .unwrap_or_default();
