@@ -126,6 +126,16 @@ differential!(wildcard_delimiters_lazy, r"a.*?b");
 differential!(scoped_flags, r"(?i:a)(?-i:b)|(?s:a.b)");
 differential!(unicode_class_run, r"[\p{L}\p{N}_]+");
 differential!(
+    overlapping_unicode_alternatives,
+    r"(?<first>[\p{L}_]+)a|(?<second>[\p{L}\p{N}]+)b"
+);
+differential!(
+    reversed_unicode_alternatives,
+    r"(?<second>[\p{L}\p{N}]+)b|(?<first>[\p{L}_]+)a"
+);
+differential!(nullable_priority_cutoff, r"(?:[ab]+|)[bc]");
+differential!(empty_priority_cutoff, r"(?:|[ab]+)[bc]");
+differential!(
     quoted_or_bare_assignment,
     r#"[^\s"'=<>`]+(?:=(?:"[^"]*"|'[^']*'|[^\s"'=<>`]+))?"#
 );
@@ -227,6 +237,13 @@ fn wide_class_marker_fallbacks_preserve_match_priority_and_count() {
             "\u{e9}=\u{4e2d} \u{1f980}=\"a b\"".to_owned(),
         ],
     );
+    for fragment in [
+        "a b=bare c=\"quoted value\" d='value' ",
+        "\u{e9}=bare a=\"unterminated b=next ",
+        "a= b='' c=\"\" <bad> d=tail ",
+    ] {
+        compare_search(&Matcher, &reference, &fragment.repeat(1024));
+    }
 }
 
 #[test]
