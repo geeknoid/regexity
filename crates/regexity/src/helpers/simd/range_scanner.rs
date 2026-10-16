@@ -812,6 +812,18 @@ impl RangeScanner {
         let mut count = 0usize;
         let mut run = 0usize;
         let mut at = 0usize;
+        if min == 1 {
+            while haystack.len() - at >= 64 {
+                // SAFETY: both full vectors fit within the checked 64-byte block.
+                let first = unsafe { _mm256_loadu_si256(haystack.as_ptr().add(at).cast()) };
+                let second = unsafe { _mm256_loadu_si256(haystack.as_ptr().add(at + 32).cast()) };
+                let members = u64::from(self.member_mask_avx2(first, self.nibble))
+                    | (u64::from(self.member_mask_avx2(second, self.nibble)) << 32);
+                count += (members & !((members << 1) | run as u64)).count_ones() as usize;
+                run = (members >> 63) as usize;
+                at += 64;
+            }
+        }
         while haystack.len() - at >= 32 {
             // SAFETY: the loop condition proves that a full vector remains.
             let value = unsafe { _mm256_loadu_si256(haystack.as_ptr().add(at).cast()) };
