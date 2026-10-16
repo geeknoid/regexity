@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "status": "actual_source_351_and_canonical_54_passed_build_lint_pending",
+  "status": "actual_source_351_canonical_54_and_build_passed_lint_pending",
   "finite_test_integration_ref": "b0c063f5e387d3fa39b8d9e77831a7c48c32c0e3",
   "finite_guard_source_ref": "3b537454c05d8749a79b3a188f7e6fc8f757f433",
   "finite_guard_review": "Chef Cortana independently APPROVED production3b53745/tests b0c063f at ledger-only2ef9ab1, zero findings; reviewed all21 finite controls and actual19/40/351 outcomes.",
@@ -170,7 +170,7 @@
   },
   "build_validation": {
     "command": "RUSTC_WRAPPER= CARGO_BUILD_JOBS=1 REGEXITY_MUTANTS=1 cargo build --locked -p regexity --lib --features unicode-properties",
-    "result": null
+    "result": {"source_ref": "5a71186", "exit_code": 0, "status": "passed", "log": "target/runtime-library-validation/build.log"}
   },
   "lint_validation": {
     "command": "RUSTC_WRAPPER= CARGO_BUILD_JOBS=1 REGEXITY_MUTANTS=1 cargo clippy --locked -p regexity --lib --features unicode-properties -- -D warnings",
