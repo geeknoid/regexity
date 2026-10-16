@@ -16,7 +16,7 @@ use crate::dfa::{
 };
 use crate::dialect::UnsetBackref;
 
-use super::dfa::emit_table;
+use super::dfa::{emit_span_search, emit_table};
 use super::nfa::NfaCount;
 use super::plan::{
     RequiredLiteralSet, chosen_complexity, core_work, literal_set_work_equation, rarest_byte_rank,
@@ -46718,6 +46718,7 @@ fn lower_primary_family(
             (
                 emit_dfa(
                     dfa,
+                    root,
                     opts,
                     required_byte,
                     suffix_guard,
@@ -47087,7 +47088,7 @@ fn emit_forced_backend(
                 && !dfa.quit_non_ascii
             {
                 let suffix_guard = dfa_end_guard(root, opts);
-                let tokens = emit_dfa(dfa, opts, None, suffix_guard, tables, None);
+                let tokens = emit_dfa(dfa, root, opts, None, suffix_guard, tables, None);
                 let candidate = dfa_plan_candidate();
                 let count_spec = CountPlanSpec::dfa();
                 let count = early_count_plan(opts, count_spec);
@@ -47405,6 +47406,7 @@ struct CountDfaSupport {
 impl CountDfaSupport {
     fn new(
         dfa: &CompiledDfa,
+        root: &Node,
         opts: &EmitContext,
         tables: &DfaTableSource<'_>,
         length_gate: &TokenStream,
@@ -47412,6 +47414,10 @@ impl CountDfaSupport {
         anchored_prefix_guard: &TokenStream,
     ) -> Self {
         let rt = &opts.runtime_path;
+        let span_search = emit_span_search(
+            root, opts, quote!(count_f_tables()), quote!(count_r_tables()),
+            quote!(COUNT_TERMINATOR),
+        );
         let dedicated_tables = match tables {
             DfaTableSource::Inline => {
                 let fwd = emit_table(&dfa.forward, "COUNT_F", dfa.quit_non_ascii, rt, &quote! {});
@@ -47443,9 +47449,7 @@ impl CountDfaSupport {
                 #length_gate
                 #end_suffix_guard
                 #anchored_prefix_guard
-                match #rt::dfa_try_find_span(
-                    &count_f_tables(), &count_r_tables(), bytes, from, COUNT_TERMINATOR,
-                ) {
+                match #span_search {
                     #rt::DfaSpanOutcome::Found(start, end) => {
                         ::core::option::Option::Some((start, end))
                     }
@@ -50127,6 +50131,9 @@ fn emit_regex_selected(
         .map(|dfa| emit_dfa_tables(dfa, rt, tables))
         .unwrap_or_default();
     let hybrid_quits = hybrid_dfa.is_some_and(|dfa| dfa.quit_non_ascii);
+    let dfa_span_search = emit_span_search(
+        root, opts, quote!(f_tables()), quote!(r_tables()), quote!(TERMINATOR),
+    );
     let run_from = if opts.right_to_left {
         let run_backward = quote! {
             #rt::run_backward_from::<NCAPS, _>(
@@ -50164,13 +50171,7 @@ fn emit_regex_selected(
                 #end_suffix_guard
                 #anchored_prefix_guard
                 #required_guard
-                match #rt::dfa_try_find_span(
-                    &f_tables(),
-                    &r_tables(),
-                    bytes,
-                    from,
-                    TERMINATOR,
-                ) {
+                match #dfa_span_search {
                     #rt::DfaSpanOutcome::Found(start, end) => {
                         ::core::option::Option::Some((start, end))
                     }
@@ -50203,13 +50204,7 @@ fn emit_regex_selected(
                 #end_suffix_guard
                 #anchored_prefix_guard
                 #required_guard
-                match #rt::dfa_try_find_span(
-                    &f_tables(),
-                    &r_tables(),
-                    bytes,
-                    from,
-                    TERMINATOR,
-                ) {
+                match #dfa_span_search {
                     #rt::DfaSpanOutcome::Found(start, end) => {
                         ::core::option::Option::Some((start, end))
                     }
@@ -50227,13 +50222,7 @@ fn emit_regex_selected(
                 #anchored_prefix_guard
                 #required_guard
                 #search_state_decl
-                let (start, expected_end) = match #rt::dfa_try_find_span(
-                    &f_tables(),
-                    &r_tables(),
-                    bytes,
-                    from,
-                    TERMINATOR,
-                ) {
+                let (start, expected_end) = match #dfa_span_search {
                     #rt::DfaSpanOutcome::Found(start, end) => (start, end),
                     #rt::DfaSpanOutcome::NoMatch => return ::core::option::Option::None,
                     #rt::DfaSpanOutcome::Quit => {
@@ -51620,6 +51609,7 @@ fn emit_regex_selected(
     let dfa_count_support = uses_dfa_count_tables.then(|| {
         CountDfaSupport::new(
             hybrid_dfa.expect("the selected DFA count retains its compiled tables"),
+            root,
             opts,
             tables,
             &length_gate,

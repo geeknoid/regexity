@@ -27,11 +27,44 @@ use core::cell::Cell;
 use proc_macro2::{Ident, Literal, Span, TokenStream};
 use quote::quote;
 
+use super::analysis::fixed_byte_width;
 use super::generated_attr::{default_derives, default_doc, describe_pattern, generated_code_attr};
 use super::regex::{
     EmitContext, RegexImplShape, capture_names_array, emit_push_type, emit_regex_impl,
 };
 use crate::dfa::{CompiledDfa, Dfa};
+use crate::ast::Node;
+
+/// Recover an exact-width span without walking the reverse automaton.
+pub(super) fn emit_span_search(
+    root: &Node,
+    opts: &EmitContext,
+    forward: TokenStream,
+    reverse: TokenStream,
+    terminator: TokenStream,
+) -> TokenStream {
+    let rt = &opts.runtime_path;
+    let Some(width) = fixed_byte_width(root, opts.bytes) else {
+        return quote! {
+            #rt::dfa_try_find_span(
+                &#forward, &#reverse, bytes, from, #terminator,
+            )
+        };
+    };
+    let width = Literal::usize_unsuffixed(width as usize);
+    quote! {
+        match #rt::helpers::find_end(&#forward, bytes, from, #terminator) {
+            #rt::DfaOutcome::Found(end) => {
+                // Exact encoded width makes the start unique even when the
+                // forward automaton merged several alternative paths.
+                debug_assert!(end.saturating_sub(from) >= #width);
+                #rt::DfaSpanOutcome::Found(end - #width, end)
+            }
+            #rt::DfaOutcome::NoMatch => #rt::DfaSpanOutcome::NoMatch,
+            #rt::DfaOutcome::Quit => #rt::DfaSpanOutcome::Quit,
+        }
+    }
+}
 
 /// Where a matcher's DFA tables come from.
 ///
@@ -61,6 +94,7 @@ pub(crate) enum DfaTableSource<'a> {
 /// Emit a matcher whose search is a table walk.
 pub(super) fn emit_dfa(
     dfa: &CompiledDfa,
+    root: &Node,
     opts: &EmitContext,
     required_byte: Option<u8>,
     suffix_guard: TokenStream,
@@ -75,6 +109,9 @@ pub(super) fn emit_dfa(
     let vis = &opts.visibility;
     let attrs = &opts.attributes;
     let rt = &opts.runtime_path;
+    let span_search = emit_span_search(
+        root, opts, quote!(f_tables()), quote!(r_tables()), quote!(TERMINATOR),
+    );
 
     let tables = emit_dfa_tables(dfa, rt, tables);
 
@@ -147,8 +184,14 @@ pub(super) fn emit_dfa(
 
                 #suffix_guard
                 #required_guard
-                #rt::dfa_find_span(&f_tables(), &r_tables(), bytes, from, TERMINATOR)
-                    .map(|(s, e)| (s, e, [::core::option::Option::None; NCAPS]))
+                match #span_search {
+                    #rt::DfaSpanOutcome::Found(s, e) =>
+                        ::core::option::Option::Some((
+                            s, e, [::core::option::Option::None; NCAPS],
+                        )),
+                    #rt::DfaSpanOutcome::NoMatch | #rt::DfaSpanOutcome::Quit =>
+                        ::core::option::Option::None,
+                }
             }
 
             pub fn run_find_from(

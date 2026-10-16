@@ -2700,7 +2700,7 @@ pub(super) fn fixed_byte_width(node: &Node, bytes_mode: bool) -> Option<u32> {
         }
         Node::Concatenate(v) => v
             .iter()
-            .try_fold(0u32, |acc, n| Some(acc + fixed_byte_width(n, bytes_mode)?)),
+            .try_fold(0u32, |acc, n| acc.checked_add(fixed_byte_width(n, bytes_mode)?)),
         Node::Alternate(v) => {
             let mut it = v.iter().map(|n| fixed_byte_width(n, bytes_mode));
             let first = it.next()??;
