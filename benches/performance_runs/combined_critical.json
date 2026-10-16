@@ -1,0 +1,627 @@
+{
+  "source_pin": "9f558066152f81929e7afebd120091dd76cde956",
+  "measurement": "Actual warmed Gungraun function Ir; setup excluded; no subtraction.",
+  "recipe_fingerprints": {
+    "fixed_segments.py": "283c10f8aa84d36509287dc747c2ca5b9fa206d7177f2c9eb8063c9e75676e2d",
+    "literal_search_count_cases.json": "21686a076fb5c92c920c2094035cc80915b61a02cb6530cc28a5fcbd5dcf0071",
+    "unicode_count.json": "e08c66818ccbc71911173951299c4dffc624032eac548a6c33a60433afb0d89f",
+    "literal_search_recipe.py": "819883309c02b8f76bf9ae5cb9eb1f61c01e9a5503c54d4cdd30be86372a8b1b",
+    "fixed_segments.json": "a6c1bf5b55d328b7b0c040d1b3c1693673942ff94f4ac539c96a2bef1990b071",
+    "literal_search.json": "1275d679f7ca109de1323a9e63cb0d7a535f61220abf056c8a2eb75f5e7c60f5",
+    "unicode_count_recipe.py": "543c9966bb58391b20109eb5a7bf8bdf2934b00d3a6d93b53eaa8c268ea21d16"
+  },
+  "cases": [
+    {
+      "operation": "count",
+      "input_bytes": 31,
+      "input_sha256": "24e92f4f8c4ab7f92ec0fb68fddf64031582e08c08fc7cb00bef9292a1ee88a7",
+      "pattern": "(?:\\w+:\\w+|\\w)+",
+      "regexity_Ir": 47717,
+      "reference_Ir": 1037,
+      "baseline_valid": true,
+      "baseline_Ir": 83776,
+      "candidate_over_baseline": 0.5695783995416348,
+      "candidate_over_reference": 46.01446480231437,
+      "parity": [
+        "FOCUSED_PARITY Count regexity=1 reference=1"
+      ],
+      "ordered_spans_equal": true,
+      "source_unchanged": true,
+      "source_map_sha256": "48e7f30a324caea0fbf4ea6a39435998db90309494ce0224342f5b3d21a7c64f",
+      "executable_sha256": {
+        "focused-f6d8b9bb0affc82d": "9cffe5260f053e656e6c3733e39aa57b732dc0b48d7f133f5f682662216b613b"
+      },
+      "raw_profiles": {
+        "reference": {
+          "path": "target/combined-critical/unicode/ascii_sparse_31/measurement/gungraun/regexity-focused-instructions/focused/focused/reference.count/callgrind.reference.count.out",
+          "sha256": "4421330ed9f013610eb94a04b2f75aae736640c38c816b235273b72b6e85b5ea"
+        },
+        "regexity": {
+          "path": "target/combined-critical/unicode/ascii_sparse_31/measurement/gungraun/regexity-focused-instructions/focused/focused/regexity.count/callgrind.regexity.count.out",
+          "sha256": "5bd865f4f5058f401b70bb1c1eca7ab977b69b9956e7d1c871fc3d42321facd9"
+        }
+      },
+      "provenance_path": "target/combined-critical/unicode/ascii_sparse_31/measurement/provenance.json",
+      "provenance_sha256": "9795ed25459c47f068beab87ddeeb575c3e356c3991904d0a6e4651327ca1e2e",
+      "family": "unicode",
+      "case": "ascii_sparse_31",
+      "baseline_reference_Ir": 1037,
+      "recipe": {
+        "token_hex": "61623a636420",
+        "token_repetitions": 1,
+        "leading_ascii_spaces": 25
+      },
+      "reference_drift_Ir": 0
+    },
+    {
+      "operation": "count",
+      "input_bytes": 65536,
+      "input_sha256": "e2c3c1e7986041911993ab19acfa7deec7d33a3de828372ef3dee792e21bf764",
+      "pattern": "(?:\\w+:\\w+|\\w)+",
+      "regexity_Ir": 18365489,
+      "reference_Ir": 508698,
+      "baseline_valid": true,
+      "baseline_Ir": 21184087,
+      "candidate_over_baseline": 0.8669473931069108,
+      "candidate_over_reference": 36.10293140527386,
+      "parity": [
+        "FOCUSED_PARITY Count regexity=1 reference=1"
+      ],
+      "ordered_spans_equal": true,
+      "source_unchanged": true,
+      "source_map_sha256": "48e7f30a324caea0fbf4ea6a39435998db90309494ce0224342f5b3d21a7c64f",
+      "executable_sha256": {
+        "focused-f6d8b9bb0affc82d": "9cffe5260f053e656e6c3733e39aa57b732dc0b48d7f133f5f682662216b613b"
+      },
+      "raw_profiles": {
+        "reference": {
+          "path": "target/combined-critical/unicode/ascii_sparse_65536/measurement/gungraun/regexity-focused-instructions/focused/focused/reference.count/callgrind.reference.count.out",
+          "sha256": "9d7cfe09f2dfd53fc3f1274962d39b8079f414097f7d2181e8fa6a436ca473cf"
+        },
+        "regexity": {
+          "path": "target/combined-critical/unicode/ascii_sparse_65536/measurement/gungraun/regexity-focused-instructions/focused/focused/regexity.count/callgrind.regexity.count.out",
+          "sha256": "6c374c709acdfd0deae13067cea6fa67e85e23c7c3574248ac051e91dae6f036"
+        }
+      },
+      "provenance_path": "target/combined-critical/unicode/ascii_sparse_65536/measurement/provenance.json",
+      "provenance_sha256": "83f345e026dceb0c782b6aee4fbdf35b255aec2c1c43b30434d86656877228c5",
+      "family": "unicode",
+      "case": "ascii_sparse_65536",
+      "baseline_reference_Ir": 508698,
+      "recipe": {
+        "token_hex": "61623a636420",
+        "token_repetitions": 1,
+        "leading_ascii_spaces": 65530
+      },
+      "reference_drift_Ir": 0
+    },
+    {
+      "operation": "count",
+      "input_bytes": 31,
+      "input_sha256": "09b703bec6c8a4981136b5bec33ca40b675d2cbfae7594a6d12bf3030d076f8e",
+      "pattern": "(?:\\w+:\\w+|\\w)+",
+      "regexity_Ir": 54019,
+      "reference_Ir": 2739,
+      "baseline_valid": true,
+      "baseline_Ir": 92230,
+      "candidate_over_baseline": 0.5856987964870433,
+      "candidate_over_reference": 19.722161372763782,
+      "parity": [
+        "FOCUSED_PARITY Count regexity=5 reference=5"
+      ],
+      "ordered_spans_equal": true,
+      "source_unchanged": true,
+      "source_map_sha256": "48e7f30a324caea0fbf4ea6a39435998db90309494ce0224342f5b3d21a7c64f",
+      "executable_sha256": {
+        "focused-f6d8b9bb0affc82d": "9cffe5260f053e656e6c3733e39aa57b732dc0b48d7f133f5f682662216b613b"
+      },
+      "raw_profiles": {
+        "reference": {
+          "path": "target/combined-critical/unicode/ascii_dense_31/measurement/gungraun/regexity-focused-instructions/focused/focused/reference.count/callgrind.reference.count.out",
+          "sha256": "a3e25ada4a961d9d6e9aa3f4c9b1ce61e442572deb8d34bf562f54aa1f05928f"
+        },
+        "regexity": {
+          "path": "target/combined-critical/unicode/ascii_dense_31/measurement/gungraun/regexity-focused-instructions/focused/focused/regexity.count/callgrind.regexity.count.out",
+          "sha256": "b5bef4a14b19dace5c45b557af6617fb7857b7e0e402f7d964baba00965e8fa8"
+        }
+      },
+      "provenance_path": "target/combined-critical/unicode/ascii_dense_31/measurement/provenance.json",
+      "provenance_sha256": "4ff9b188cbac823fafa09130a6809715fe894947d4c3b3c838c639414a69b14d",
+      "family": "unicode",
+      "case": "ascii_dense_31",
+      "baseline_reference_Ir": 2739,
+      "recipe": {
+        "token_hex": "61623a636420",
+        "token_repetitions": 5,
+        "leading_ascii_spaces": 1
+      },
+      "reference_drift_Ir": 0
+    },
+    {
+      "operation": "count",
+      "input_bytes": 65536,
+      "input_sha256": "b64efcb42ba2007831d403d4b010920b09974309510245d4992c566747476271",
+      "pattern": "(?:\\w+:\\w+|\\w)+",
+      "regexity_Ir": 35591121,
+      "reference_Ir": 5155589,
+      "baseline_valid": true,
+      "baseline_Ir": 44285210,
+      "candidate_over_baseline": 0.8036796257712225,
+      "candidate_over_reference": 6.903405411098518,
+      "parity": [
+        "FOCUSED_PARITY Count regexity=10922 reference=10922"
+      ],
+      "ordered_spans_equal": true,
+      "source_unchanged": true,
+      "source_map_sha256": "48e7f30a324caea0fbf4ea6a39435998db90309494ce0224342f5b3d21a7c64f",
+      "executable_sha256": {
+        "focused-f6d8b9bb0affc82d": "9cffe5260f053e656e6c3733e39aa57b732dc0b48d7f133f5f682662216b613b"
+      },
+      "raw_profiles": {
+        "reference": {
+          "path": "target/combined-critical/unicode/ascii_dense_65536/measurement/gungraun/regexity-focused-instructions/focused/focused/reference.count/callgrind.reference.count.out",
+          "sha256": "e6b54cd7a98857f71aac55b0da0ed99eeafcc71ad38842596a1a69c1f1628c04"
+        },
+        "regexity": {
+          "path": "target/combined-critical/unicode/ascii_dense_65536/measurement/gungraun/regexity-focused-instructions/focused/focused/regexity.count/callgrind.regexity.count.out",
+          "sha256": "3e4f6a56320f2aa06d87017e2699efc86d676c589d72b796cc09078ce251a06f"
+        }
+      },
+      "provenance_path": "target/combined-critical/unicode/ascii_dense_65536/measurement/provenance.json",
+      "provenance_sha256": "9fee191d23f417e998cedf89de277e631a5b5a50d81c5f197a5144366f3c3b27",
+      "family": "unicode",
+      "case": "ascii_dense_65536",
+      "baseline_reference_Ir": 5155589,
+      "recipe": {
+        "token_hex": "61623a636420",
+        "token_repetitions": 10922,
+        "leading_ascii_spaces": 4
+      },
+      "reference_drift_Ir": 0
+    },
+    {
+      "operation": "count",
+      "input_bytes": 32,
+      "input_sha256": "db156dcdb056320498a366a685a74762398ece01002b7773216c0a28425b8c7f",
+      "pattern": "UVWXYZ|bc|def",
+      "regexity_Ir": 2704,
+      "reference_Ir": 3105,
+      "baseline_valid": true,
+      "baseline_Ir": 3534,
+      "candidate_over_baseline": 0.7651386530843237,
+      "candidate_over_reference": 0.87085346215781,
+      "parity": [
+        "FOCUSED_PARITY Count regexity=11 reference=11"
+      ],
+      "ordered_spans_equal": true,
+      "source_unchanged": true,
+      "source_map_sha256": "48e7f30a324caea0fbf4ea6a39435998db90309494ce0224342f5b3d21a7c64f",
+      "executable_sha256": {
+        "focused-f6d8b9bb0affc82d": "a1ea9ce764cb283087e0228e899cab0a4579c47ca4587b812ccdd4501b7fcc56"
+      },
+      "raw_profiles": {
+        "reference": {
+          "path": "target/combined-critical/few_literals/few3_tiny_dense/measurement/gungraun/regexity-focused-instructions/focused/focused/reference.count/callgrind.reference.count.out",
+          "sha256": "a530ee9746ae5d713cfb71966a3e883d349d60c6b4e5c6417ab9587cff36d5a4"
+        },
+        "regexity": {
+          "path": "target/combined-critical/few_literals/few3_tiny_dense/measurement/gungraun/regexity-focused-instructions/focused/focused/regexity.count/callgrind.regexity.count.out",
+          "sha256": "8d3fff1845be47a6053ef043ca69a8f6c81f320be378b0026bc72b575557832b"
+        }
+      },
+      "provenance_path": "target/combined-critical/few_literals/few3_tiny_dense/measurement/provenance.json",
+      "provenance_sha256": "0925724feed18950d2a2b29fbdcff492766c286ef26c64bbf86605551281f54f",
+      "family": "few_literals",
+      "case": "few3_tiny_dense",
+      "baseline_reference_Ir": 3105,
+      "recipe": {
+        "bytes": 32,
+        "seed": "bc ",
+        "suffix": ""
+      },
+      "reference_drift_Ir": 0
+    },
+    {
+      "operation": "count",
+      "input_bytes": 65536,
+      "input_sha256": "533477f07bb2a158ba0999ed869f8bd2550d6e69850b6e994517abce23c3e0ae",
+      "pattern": "UVWXYZ|bc|def",
+      "regexity_Ir": 4316284,
+      "reference_Ir": 5592736,
+      "baseline_valid": true,
+      "baseline_Ir": 318720730,
+      "candidate_over_baseline": 0.013542526712962787,
+      "candidate_over_reference": 0.7717660908721599,
+      "parity": [
+        "FOCUSED_PARITY Count regexity=21845 reference=21845"
+      ],
+      "ordered_spans_equal": true,
+      "source_unchanged": true,
+      "source_map_sha256": "48e7f30a324caea0fbf4ea6a39435998db90309494ce0224342f5b3d21a7c64f",
+      "executable_sha256": {
+        "focused-f6d8b9bb0affc82d": "a1ea9ce764cb283087e0228e899cab0a4579c47ca4587b812ccdd4501b7fcc56"
+      },
+      "raw_profiles": {
+        "reference": {
+          "path": "target/combined-critical/few_literals/few3_long_dense/measurement/gungraun/regexity-focused-instructions/focused/focused/reference.count/callgrind.reference.count.out",
+          "sha256": "d081da85a55677fee25118acf252e2c7e700389439a4a57a3f3c7c64b322e255"
+        },
+        "regexity": {
+          "path": "target/combined-critical/few_literals/few3_long_dense/measurement/gungraun/regexity-focused-instructions/focused/focused/regexity.count/callgrind.regexity.count.out",
+          "sha256": "1acd50592a4e0dd8801a15aa52aac0270958b776afb97b94f1170f5ab1c393c1"
+        }
+      },
+      "provenance_path": "target/combined-critical/few_literals/few3_long_dense/measurement/provenance.json",
+      "provenance_sha256": "f90d650dcf8a979704079f2282439d79774053bb867fe46c3197e82820ba201e",
+      "family": "few_literals",
+      "case": "few3_long_dense",
+      "baseline_reference_Ir": 5592736,
+      "recipe": {
+        "bytes": 65536,
+        "seed": "bc ",
+        "suffix": ""
+      },
+      "reference_drift_Ir": 0
+    },
+    {
+      "operation": "count",
+      "input_bytes": 65536,
+      "input_sha256": "1f8745f0d2d1387ec1af2211a3cf417b2e9e885e853472649c1d979d0e9370e3",
+      "pattern": "UVWXYZ|bc|def",
+      "regexity_Ir": 67888,
+      "reference_Ir": 41273,
+      "baseline_valid": true,
+      "baseline_Ir": 67893,
+      "candidate_over_baseline": 0.9999263547051979,
+      "candidate_over_reference": 1.6448525670535217,
+      "parity": [
+        "FOCUSED_PARITY Count regexity=0 reference=0"
+      ],
+      "ordered_spans_equal": true,
+      "source_unchanged": true,
+      "source_map_sha256": "48e7f30a324caea0fbf4ea6a39435998db90309494ce0224342f5b3d21a7c64f",
+      "executable_sha256": {
+        "focused-f6d8b9bb0affc82d": "a1ea9ce764cb283087e0228e899cab0a4579c47ca4587b812ccdd4501b7fcc56"
+      },
+      "raw_profiles": {
+        "reference": {
+          "path": "target/combined-critical/few_literals/few3_long_miss/measurement/gungraun/regexity-focused-instructions/focused/focused/reference.count/callgrind.reference.count.out",
+          "sha256": "f83296605bc4b0eb17926b2cd33e288494b491f9fc1e21dca0ce3ae6eca00107"
+        },
+        "regexity": {
+          "path": "target/combined-critical/few_literals/few3_long_miss/measurement/gungraun/regexity-focused-instructions/focused/focused/regexity.count/callgrind.regexity.count.out",
+          "sha256": "c0c450e66737699a17fbe550c445ee15ebc33302e766f51cee4e418db3ba5238"
+        }
+      },
+      "provenance_path": "target/combined-critical/few_literals/few3_long_miss/measurement/provenance.json",
+      "provenance_sha256": "50ba7a4d4f135ba32dd32e3388d74225b02b34e119800a7e7d9ca16d42386af7",
+      "family": "few_literals",
+      "case": "few3_long_miss",
+      "baseline_reference_Ir": 41273,
+      "recipe": {
+        "bytes": 65536,
+        "seed": "x",
+        "suffix": ""
+      },
+      "reference_drift_Ir": 0
+    },
+    {
+      "operation": "count",
+      "input_bytes": 65536,
+      "input_sha256": "8423f74364e43065dad4024634623ee115bff62287d1df4ee37663e5b801eb81",
+      "pattern": "UVWXYZ|bc|def",
+      "regexity_Ir": 67932,
+      "reference_Ir": 41406,
+      "baseline_valid": true,
+      "baseline_Ir": 67987,
+      "candidate_over_baseline": 0.9991910218129937,
+      "candidate_over_reference": 1.6406317924938414,
+      "parity": [
+        "FOCUSED_PARITY Count regexity=1 reference=1"
+      ],
+      "ordered_spans_equal": true,
+      "source_unchanged": true,
+      "source_map_sha256": "48e7f30a324caea0fbf4ea6a39435998db90309494ce0224342f5b3d21a7c64f",
+      "executable_sha256": {
+        "focused-f6d8b9bb0affc82d": "a1ea9ce764cb283087e0228e899cab0a4579c47ca4587b812ccdd4501b7fcc56"
+      },
+      "raw_profiles": {
+        "reference": {
+          "path": "target/combined-critical/few_literals/few3_long_late/measurement/gungraun/regexity-focused-instructions/focused/focused/reference.count/callgrind.reference.count.out",
+          "sha256": "3a71fe398bbe3234ed36dad336aeeb1f84f66cad6d5ae2448da1aa220cf9c6a2"
+        },
+        "regexity": {
+          "path": "target/combined-critical/few_literals/few3_long_late/measurement/gungraun/regexity-focused-instructions/focused/focused/regexity.count/callgrind.regexity.count.out",
+          "sha256": "0526b9cccf6a70e40a9ee73e33b3081cf80b14a4ecf463b0c74407d77a68b40c"
+        }
+      },
+      "provenance_path": "target/combined-critical/few_literals/few3_long_late/measurement/provenance.json",
+      "provenance_sha256": "3be36bcb36fd65c33bd01b68dee2f5b6197a0f0c580e716632357a8befd8b5de",
+      "family": "few_literals",
+      "case": "few3_long_late",
+      "baseline_reference_Ir": 41406,
+      "recipe": {
+        "bytes": 65536,
+        "seed": "x",
+        "suffix": "bc"
+      },
+      "reference_drift_Ir": 0
+    },
+    {
+      "operation": "is_match",
+      "input_bytes": 5,
+      "input_sha256": "3e040e37ba83543e2be32d9babcd30e1b5e0e34a66e61789427899976c56a0e9",
+      "pattern": "(?:[A-F0-9]{1}/){1}[A-F0-9]{1}",
+      "regexity_Ir": 134,
+      "reference_Ir": 716,
+      "baseline_valid": true,
+      "baseline_Ir": 213,
+      "candidate_over_baseline": 0.6291079812206573,
+      "candidate_over_reference": 0.1871508379888268,
+      "parity": [
+        "FOCUSED_PARITY IsMatch regexity=true reference=true"
+      ],
+      "ordered_spans_equal": true,
+      "source_unchanged": true,
+      "source_map_sha256": "48e7f30a324caea0fbf4ea6a39435998db90309494ce0224342f5b3d21a7c64f",
+      "executable_sha256": {
+        "focused-f6d8b9bb0affc82d": "3f6ca09df4f8d8c829705f8370c73660110c50f134e2b233c4e5c2b7e43a6616"
+      },
+      "raw_profiles": {
+        "reference": {
+          "path": "target/combined-critical/fixed_segments/slash_k1_m1/tiny_valid/measurement/gungraun/regexity-focused-instructions/focused/focused/reference.is_match/callgrind.reference.is_match.out",
+          "sha256": "d10b259b38460f5c6e284e09a53b585a1f01e78e8a0bb8c7238476533b2e7804"
+        },
+        "regexity": {
+          "path": "target/combined-critical/fixed_segments/slash_k1_m1/tiny_valid/measurement/gungraun/regexity-focused-instructions/focused/focused/regexity.is_match/callgrind.regexity.is_match.out",
+          "sha256": "207cb8822ebbe70b20d5a208ab0f6935f64eda64ea7a348af3134e4c2f8027cb"
+        }
+      },
+      "provenance_path": "target/combined-critical/fixed_segments/slash_k1_m1/tiny_valid/measurement/provenance.json",
+      "provenance_sha256": "ebc776457e71dfd6585fff2a53ead4fe1284461916da9269723c9ad5a3174d53",
+      "family": "fixed_segments",
+      "case": "slash_k1_m1/tiny_valid",
+      "baseline_reference_Ir": 716,
+      "recipe": {
+        "width": 1,
+        "repeats": 1,
+        "separator": "/",
+        "regime": "tiny_valid",
+        "field_generator": "A09FC3E6[(field_index + position) % 8]",
+        "prefix_token": "qz!~",
+        "prefix_repetitions": 0
+      },
+      "reference_drift_Ir": 0
+    },
+    {
+      "operation": "find",
+      "input_bytes": 5,
+      "input_sha256": "3e040e37ba83543e2be32d9babcd30e1b5e0e34a66e61789427899976c56a0e9",
+      "pattern": "(?:[A-F0-9]{1}/){1}[A-F0-9]{1}",
+      "regexity_Ir": 144,
+      "reference_Ir": 1101,
+      "baseline_valid": true,
+      "baseline_Ir": 241,
+      "candidate_over_baseline": 0.5975103734439834,
+      "candidate_over_reference": 0.1307901907356948,
+      "parity": [
+        "FOCUSED_PARITY Find regexity=Some((1, 4)) reference=Some((1, 4))"
+      ],
+      "ordered_spans_equal": true,
+      "source_unchanged": true,
+      "source_map_sha256": "48e7f30a324caea0fbf4ea6a39435998db90309494ce0224342f5b3d21a7c64f",
+      "executable_sha256": {
+        "focused-f6d8b9bb0affc82d": "3f6ca09df4f8d8c829705f8370c73660110c50f134e2b233c4e5c2b7e43a6616"
+      },
+      "raw_profiles": {
+        "reference": {
+          "path": "target/combined-critical/fixed_segments/slash_k1_m1/tiny_valid/measurement/gungraun/regexity-focused-instructions/focused/focused/reference.find/callgrind.reference.find.out",
+          "sha256": "612068c576d71f474b1700fb27b521b46524403f0c44855b9e220ffb4d8e2f4d"
+        },
+        "regexity": {
+          "path": "target/combined-critical/fixed_segments/slash_k1_m1/tiny_valid/measurement/gungraun/regexity-focused-instructions/focused/focused/regexity.find/callgrind.regexity.find.out",
+          "sha256": "cc020212a2ce67c70eb8e87248db687b379c2b69b00fa76feee171fae4d2543f"
+        }
+      },
+      "provenance_path": "target/combined-critical/fixed_segments/slash_k1_m1/tiny_valid/measurement/provenance.json",
+      "provenance_sha256": "ebc776457e71dfd6585fff2a53ead4fe1284461916da9269723c9ad5a3174d53",
+      "family": "fixed_segments",
+      "case": "slash_k1_m1/tiny_valid",
+      "baseline_reference_Ir": 1101,
+      "recipe": {
+        "width": 1,
+        "repeats": 1,
+        "separator": "/",
+        "regime": "tiny_valid",
+        "field_generator": "A09FC3E6[(field_index + position) % 8]",
+        "prefix_token": "qz!~",
+        "prefix_repetitions": 0
+      },
+      "reference_drift_Ir": 0
+    },
+    {
+      "operation": "count",
+      "input_bytes": 5,
+      "input_sha256": "3e040e37ba83543e2be32d9babcd30e1b5e0e34a66e61789427899976c56a0e9",
+      "pattern": "(?:[A-F0-9]{1}/){1}[A-F0-9]{1}",
+      "regexity_Ir": 164,
+      "reference_Ir": 817,
+      "baseline_valid": true,
+      "baseline_Ir": 438,
+      "candidate_over_baseline": 0.3744292237442922,
+      "candidate_over_reference": 0.200734394124847,
+      "parity": [
+        "FOCUSED_PARITY Count regexity=1 reference=1"
+      ],
+      "ordered_spans_equal": true,
+      "source_unchanged": true,
+      "source_map_sha256": "48e7f30a324caea0fbf4ea6a39435998db90309494ce0224342f5b3d21a7c64f",
+      "executable_sha256": {
+        "focused-f6d8b9bb0affc82d": "3f6ca09df4f8d8c829705f8370c73660110c50f134e2b233c4e5c2b7e43a6616"
+      },
+      "raw_profiles": {
+        "reference": {
+          "path": "target/combined-critical/fixed_segments/slash_k1_m1/tiny_valid/measurement/gungraun/regexity-focused-instructions/focused/focused/reference.count/callgrind.reference.count.out",
+          "sha256": "dd55c7ad084241cfbc90404204a70c7093be3e94aaf4ad2cc8fbaf007bede02a"
+        },
+        "regexity": {
+          "path": "target/combined-critical/fixed_segments/slash_k1_m1/tiny_valid/measurement/gungraun/regexity-focused-instructions/focused/focused/regexity.count/callgrind.regexity.count.out",
+          "sha256": "f3523f722626fdc7381be9d4b19e6c8db82aedf2d5bc01bd81cd1e7a252173eb"
+        }
+      },
+      "provenance_path": "target/combined-critical/fixed_segments/slash_k1_m1/tiny_valid/measurement/provenance.json",
+      "provenance_sha256": "ebc776457e71dfd6585fff2a53ead4fe1284461916da9269723c9ad5a3174d53",
+      "family": "fixed_segments",
+      "case": "slash_k1_m1/tiny_valid",
+      "baseline_reference_Ir": 817,
+      "recipe": {
+        "width": 1,
+        "repeats": 1,
+        "separator": "/",
+        "regime": "tiny_valid",
+        "field_generator": "A09FC3E6[(field_index + position) % 8]",
+        "prefix_token": "qz!~",
+        "prefix_repetitions": 0
+      },
+      "reference_drift_Ir": 0
+    },
+    {
+      "operation": "is_match",
+      "input_bytes": 32789,
+      "input_sha256": "01bee027226398746c3fbf6d62e622a044f2fbfe939d52da0656a930d006cb53",
+      "pattern": "(?:[A-F0-9]{4}:){3}[A-F0-9]{4}",
+      "regexity_Ir": 4149,
+      "reference_Ir": 254447,
+      "baseline_valid": true,
+      "baseline_Ir": 2228886,
+      "candidate_over_baseline": 0.001861468015860838,
+      "candidate_over_reference": 0.01630594976557004,
+      "parity": [
+        "FOCUSED_PARITY IsMatch regexity=true reference=true"
+      ],
+      "ordered_spans_equal": true,
+      "source_unchanged": true,
+      "source_map_sha256": "48e7f30a324caea0fbf4ea6a39435998db90309494ce0224342f5b3d21a7c64f",
+      "executable_sha256": {
+        "focused-f6d8b9bb0affc82d": "3e5f84aa44cd958de0b176ca3377a1eecb9aa3c62f16770822db02d035bd6b41"
+      },
+      "raw_profiles": {
+        "reference": {
+          "path": "target/combined-critical/fixed_segments/colon_k4_m3/sparse_late/measurement/gungraun/regexity-focused-instructions/focused/focused/reference.is_match/callgrind.reference.is_match.out",
+          "sha256": "095e9ad426fe706f1c48a81bbb7ff1ec09189788ab34f9846d3e7c1d51f4ac32"
+        },
+        "regexity": {
+          "path": "target/combined-critical/fixed_segments/colon_k4_m3/sparse_late/measurement/gungraun/regexity-focused-instructions/focused/focused/regexity.is_match/callgrind.regexity.is_match.out",
+          "sha256": "f03065feb13c3f7c0c350cfb801093ddafdefc331821d02daa43d430bb0dbc1e"
+        }
+      },
+      "provenance_path": "target/combined-critical/fixed_segments/colon_k4_m3/sparse_late/measurement/provenance.json",
+      "provenance_sha256": "69d6eecb2f35568afa9514d064feb3426b39a3bd91244db3c6fa63578391df8a",
+      "family": "fixed_segments",
+      "case": "colon_k4_m3/sparse_late",
+      "baseline_reference_Ir": 254447,
+      "recipe": {
+        "width": 4,
+        "repeats": 3,
+        "separator": ":",
+        "regime": "sparse_late",
+        "field_generator": "A09FC3E6[(field_index + position) % 8]",
+        "prefix_token": "qz!~",
+        "prefix_repetitions": 8192
+      },
+      "reference_drift_Ir": 0
+    },
+    {
+      "operation": "find",
+      "input_bytes": 32789,
+      "input_sha256": "01bee027226398746c3fbf6d62e622a044f2fbfe939d52da0656a930d006cb53",
+      "pattern": "(?:[A-F0-9]{4}:){3}[A-F0-9]{4}",
+      "regexity_Ir": 4160,
+      "reference_Ir": 254931,
+      "baseline_valid": true,
+      "baseline_Ir": 2130597,
+      "candidate_over_baseline": 0.001952504391961502,
+      "candidate_over_reference": 0.016318140987169077,
+      "parity": [
+        "FOCUSED_PARITY Find regexity=Some((32769, 32788)) reference=Some((32769, 32788))"
+      ],
+      "ordered_spans_equal": true,
+      "source_unchanged": true,
+      "source_map_sha256": "48e7f30a324caea0fbf4ea6a39435998db90309494ce0224342f5b3d21a7c64f",
+      "executable_sha256": {
+        "focused-f6d8b9bb0affc82d": "3e5f84aa44cd958de0b176ca3377a1eecb9aa3c62f16770822db02d035bd6b41"
+      },
+      "raw_profiles": {
+        "reference": {
+          "path": "target/combined-critical/fixed_segments/colon_k4_m3/sparse_late/measurement/gungraun/regexity-focused-instructions/focused/focused/reference.find/callgrind.reference.find.out",
+          "sha256": "c4888bac99e69c2929c5212df9fc6bd950f52c1dc6fae5c00c93df070b3a7294"
+        },
+        "regexity": {
+          "path": "target/combined-critical/fixed_segments/colon_k4_m3/sparse_late/measurement/gungraun/regexity-focused-instructions/focused/focused/regexity.find/callgrind.regexity.find.out",
+          "sha256": "b43773ed4ef52995e1e77fe96acb7324f8cc1a60b5d6d85c9141c78f761cf044"
+        }
+      },
+      "provenance_path": "target/combined-critical/fixed_segments/colon_k4_m3/sparse_late/measurement/provenance.json",
+      "provenance_sha256": "69d6eecb2f35568afa9514d064feb3426b39a3bd91244db3c6fa63578391df8a",
+      "family": "fixed_segments",
+      "case": "colon_k4_m3/sparse_late",
+      "baseline_reference_Ir": 254931,
+      "recipe": {
+        "width": 4,
+        "repeats": 3,
+        "separator": ":",
+        "regime": "sparse_late",
+        "field_generator": "A09FC3E6[(field_index + position) % 8]",
+        "prefix_token": "qz!~",
+        "prefix_repetitions": 8192
+      },
+      "reference_drift_Ir": 0
+    },
+    {
+      "operation": "count",
+      "input_bytes": 32789,
+      "input_sha256": "01bee027226398746c3fbf6d62e622a044f2fbfe939d52da0656a930d006cb53",
+      "pattern": "(?:[A-F0-9]{4}:){3}[A-F0-9]{4}",
+      "regexity_Ir": 4209,
+      "reference_Ir": 254548,
+      "baseline_valid": false,
+      "baseline_Ir": null,
+      "candidate_over_baseline": null,
+      "candidate_over_reference": 0.016535191790939232,
+      "parity": [
+        "FOCUSED_PARITY Count regexity=1 reference=1"
+      ],
+      "ordered_spans_equal": true,
+      "source_unchanged": true,
+      "source_map_sha256": "48e7f30a324caea0fbf4ea6a39435998db90309494ce0224342f5b3d21a7c64f",
+      "executable_sha256": {
+        "focused-f6d8b9bb0affc82d": "3e5f84aa44cd958de0b176ca3377a1eecb9aa3c62f16770822db02d035bd6b41"
+      },
+      "raw_profiles": {
+        "reference": {
+          "path": "target/combined-critical/fixed_segments/colon_k4_m3/sparse_late/measurement/gungraun/regexity-focused-instructions/focused/focused/reference.count/callgrind.reference.count.out",
+          "sha256": "1b416b39ff5eac9b166e7ff4063fbfb5534b487410aab3912576a392d099b1fa"
+        },
+        "regexity": {
+          "path": "target/combined-critical/fixed_segments/colon_k4_m3/sparse_late/measurement/gungraun/regexity-focused-instructions/focused/focused/regexity.count/callgrind.regexity.count.out",
+          "sha256": "c4cee476db64f7dbb6d0df3ae6ab91c5ead0a37242c56f363f5ea7271bd9ad5e"
+        }
+      },
+      "provenance_path": "target/combined-critical/fixed_segments/colon_k4_m3/sparse_late/measurement/provenance.json",
+      "provenance_sha256": "69d6eecb2f35568afa9514d064feb3426b39a3bd91244db3c6fa63578391df8a",
+      "family": "fixed_segments",
+      "case": "colon_k4_m3/sparse_late",
+      "baseline_reference_Ir": null,
+      "recipe": {
+        "width": 4,
+        "repeats": 3,
+        "separator": ":",
+        "regime": "sparse_late",
+        "field_generator": "A09FC3E6[(field_index + position) % 8]",
+        "prefix_token": "qz!~",
+        "prefix_repetitions": 8192
+      },
+      "reference_drift_Ir": null
+    }
+  ]
+}
