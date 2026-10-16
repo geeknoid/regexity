@@ -2553,6 +2553,9 @@ fn portable_nfa_span_count_prices_replay_after_guards_pass() {
             };
             let (tokens, facts) = builder.build_reporting().unwrap();
             assert_eq!(facts.backends.chosen, PlanBackend::Nfa, "{pattern}");
+            assert_eq!(facts.operations.count().plan, facts.plans.count);
+            assert_eq!(facts.plans.count.captures, CapturePlan::Erased);
+            assert_eq!(facts.plans.count.advance, AdvancePlan::NonOverlappingForward);
             let specialized =
                 matches!(pattern, r"[^é]*Z|a" | r"\b.*Z|") && backend == PlanBackend::NotGenerated;
             assert_eq!(
@@ -2577,17 +2580,39 @@ fn portable_nfa_span_count_prices_replay_after_guards_pass() {
                 assert_eq!(facts.operations.count().work.worst_case_per_byte, None);
             }
             let source = tokens.to_string();
-            let body = source.rsplit_once("pub fn count").unwrap().1;
+            let body = public_count_body(&source, "PortableNfaSpan");
             if specialized {
                 let marker = if pattern == r"\b.*Z|" {
                     "word_nullable_tail_chars"
                 } else {
                     "UNICODE_UNIT_SUFFIX_SEGMENTS"
                 };
-                assert!(source.contains(marker), "{pattern}");
+                assert!(body.contains(marker), "{pattern}: {body}");
             } else {
                 assert!(body.contains("count_spans"), "{pattern}");
-                assert!(body.contains("compact_find_span"), "{pattern}");
+                assert!(
+                    body.contains("compact_count_spans (bytes , MIN_LEN"),
+                    "{pattern}: {body}"
+                );
+                let iterator =
+                    public_module_function_body(&source, "PortableNfaSpan", "compact_count_spans");
+                assert!(
+                    iterator.contains(":: count_spans (bytes , UTF8 , min_len"),
+                    "{pattern}: {iterator}"
+                );
+                assert!(iterator.contains("prepare (bytes , from) ?"), "{iterator}");
+                assert!(iterator.contains("compact_find_span (bytes , from)"), "{iterator}");
+                let span =
+                    public_module_function_body(&source, "PortableNfaSpan", "compact_find_span");
+                assert!(span.contains("pike_find_span"), "{pattern}: {span}");
+                assert!(span.contains("& program ()"), "{pattern}: {span}");
+                for reachable in [&body, &iterator, &span] {
+                    for forbidden in ["run_from", "captures", "slots"] {
+                        assert!(!reachable.contains(forbidden), "{pattern}: {reachable}");
+                    }
+                }
+                assert!(source.contains("const UTF8 : bool = true"), "{source}");
+                assert_eq!(facts.plans.count.fallback, FallbackPlan::None);
             }
         }
     }
