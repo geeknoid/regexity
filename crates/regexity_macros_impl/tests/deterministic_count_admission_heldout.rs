@@ -47,8 +47,56 @@ fn compiled_nonempty_deterministic_count_uses_forward_end_and_keeps_quit_replay(
     assert!(body.contains("count_f_tables"), "{body}");
     assert!(body.contains("DfaOutcome :: Quit"), "{body}");
     assert!(body.contains("run_from (bytes , from)"), "{body}");
+    assert!(
+        body.contains(
+            "DfaOutcome :: Quit => { let :: core :: option :: Option :: Some ((_ , end , _)) = run_from (bytes , from)"
+        ),
+        "{body}"
+    );
+    assert!(!body.contains("unreachable !"), "{body}");
     assert!(!body.contains("find_start"), "{body}");
     assert!(!body.contains("count_matches"), "{body}");
+}
+
+#[test]
+fn nonquitting_dfa_count_retains_the_exact_restart_bound() {
+    let (tokens, facts) = RegexBuilder::new("HeldoutNonquitting", r"(.*[ab].*c)")
+        .dialect(Dialect::Rust)
+        .force_backend(PlanBackend::Dfa)
+        .force_operation_backend(
+            RegexOperation::Count,
+            PlanBackend::CountKernel(CountKernel::Deterministic),
+        )
+        .build_reporting()
+        .expect("nonquitting DFA fixture");
+    assert_eq!(facts.backends.chosen, PlanBackend::Dfa);
+    assert_eq!(facts.operations.count().backends.chosen, PlanBackend::Dfa);
+    assert_eq!(facts.plans.count.backend, PlanBackend::Dfa);
+    assert_eq!(facts.plans.count.lowering, LoweringMode::SharedGenerated);
+    assert_eq!(
+        facts
+            .operations
+            .count()
+            .backends
+            .iter()
+            .find(|attempt| attempt.backend == PlanBackend::Dfa)
+            .expect("selected DFA attempt")
+            .complexity,
+        ComplexityBound::LinearWithRestart {
+            max_validation_bytes: None,
+            max_candidates: None,
+        }
+    );
+    assert_eq!(facts.operations.count().work.worst_case_per_byte, None);
+    let body = selected_count::body(tokens, "HeldoutNonquitting");
+    assert!(body.contains("count_f_find_end (bytes , from"), "{body}");
+    assert!(
+        body.contains(r#"unreachable ! ("nonquitting DFA returned Quit")"#),
+        "{body}"
+    );
+    for forbidden in ["run_from", "find_start", "count_matches"] {
+        assert!(!body.contains(forbidden), "{body}");
+    }
 }
 
 #[test]
