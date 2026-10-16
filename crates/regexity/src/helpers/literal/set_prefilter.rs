@@ -126,8 +126,9 @@ impl SetPrefilter {
     /// in tens of nanoseconds. That is the same reasoning, and now the same type,
     /// as the result the call returns.
     ///
-    /// Small case-sensitive sets query reusable SIMD finders independently,
-    /// skipping needles belonging to patterns already present. Larger sets use
+    /// Small case-sensitive sets first seek a shared SIMD hit, then query reusable
+    /// finders for the remaining patterns. A shared miss avoids scanning once per
+    /// needle. Larger sets use
     /// one SIMD-accelerated leftmost `find_iter` pass. Because
     /// non-overlapping iteration can skip a literal that *straddles* (starts inside)
     /// a reported match, each reported match's span is additionally checked locally
@@ -188,7 +189,10 @@ impl SetPrefilter {
             self.npatterns
         );
         if let Some(finders) = &self.small_presence {
-            let mut out = 0u128;
+            let Some(first) = self.ac.find(bytes) else {
+                return 0;
+            };
+            let mut out = 1u128 << self.needle_pattern[first.pattern().as_usize()];
             for (index, finder) in finders.iter().enumerate() {
                 let bit = 1u128 << self.needle_pattern[index];
                 if out & bit == 0 && finder.find(bytes).is_some() {
