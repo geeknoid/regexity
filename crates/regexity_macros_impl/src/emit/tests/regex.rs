@@ -270,6 +270,94 @@ fn terminal_proof_body(tokens: proc_macro2::TokenStream, name: &str) -> String {
     find(tokens, name).unwrap_or_else(|| panic!("missing generated function {name}"))
 }
 
+fn public_count_body(source: &str) -> String {
+    use proc_macro2::{Delimiter, TokenStream, TokenTree};
+
+    fn ident(token: &TokenTree, name: &str) -> bool {
+        matches!(token, TokenTree::Ident(value) if value == name)
+    }
+
+    fn item_body(tokens: &[TokenTree], kind: &str, name: &str) -> TokenStream {
+        let start = tokens
+            .windows(2)
+            .position(|pair| ident(&pair[0], kind) && ident(&pair[1], name))
+            .unwrap_or_else(|| panic!("missing bound {kind} {name}"));
+        tokens[start + 2..]
+            .iter()
+            .find_map(|token| match token {
+                TokenTree::Group(group) if group.delimiter() == Delimiter::Brace => {
+                    Some(group.stream())
+                }
+                _ => None,
+            })
+            .expect("bound item has a body")
+    }
+
+    let tokens: Vec<_> = source
+        .parse::<TokenStream>()
+        .expect("emitted matcher tokenizes")
+        .into_iter()
+        .collect();
+    let invocation = tokens
+        .windows(3)
+        .filter_map(|window| match window {
+            [name, TokenTree::Punct(mark), TokenTree::Group(group)]
+                if ident(name, "impl_regex") && mark.as_char() == '!' =>
+            {
+                Some(group.stream())
+            }
+            _ => None,
+        })
+        .last()
+        .expect("public matcher binds a Regex implementation");
+    let args: Vec<_> = invocation.into_iter().collect();
+    assert!(
+        [
+            "ltr_count",
+            "ltr_memo",
+            "ltr_span_memo",
+            "ltr_operations_count",
+            "ltr_span_operations",
+            "ltr_prefilter_count",
+        ]
+        .iter()
+        .any(|arm| ident(&args[1], arm)),
+        "public implementation must call module::count: {invocation}",
+        invocation = args.iter().cloned().collect::<TokenStream>()
+    );
+    let TokenTree::Ident(module) = &args[4] else {
+        panic!("public implementation names its module")
+    };
+    let module: Vec<_> = item_body(&tokens, "mod", &module.to_string())
+        .into_iter()
+        .collect();
+    item_body(&module, "fn", "count").to_string()
+}
+
+#[test]
+fn count_body_proof_follows_the_public_module_not_nested_or_unbound_helpers() {
+    let source = r"
+        mod unused { pub fn count(bytes: &[u8]) -> usize { unused_count(bytes) } }
+        mod bound {
+            mod long { pub fn count(bytes: &[u8]) -> usize { nested_count(bytes) } }
+            pub fn count(bytes: &[u8]) -> usize { selected_count(bytes) }
+        }
+        ::regexity::impl_regex!(@ltr_memo Probe, bound, str, true);
+    ";
+    assert_eq!(public_count_body(source), "selected_count (bytes)");
+}
+
+#[test]
+#[should_panic(expected = "public implementation must call module::count")]
+fn count_body_proof_rejects_an_unbound_count_function() {
+    public_count_body(
+        r"
+            mod bound { pub fn count(bytes: &[u8]) -> usize { unused_count(bytes) } }
+            ::regexity::impl_regex!(@ltr Probe, bound, str, true);
+        ",
+    );
+}
+
 #[test]
 fn terminal_proof_public_count_admits_disjoint_captured_nullable_prefixes() {
     let mut missing_scanners = Vec::new();
@@ -7463,9 +7551,10 @@ fn deterministic_numeric_sequences_emit_compact_runtime_counts() {
         let builder = crate::RegexBuilder::new(name, pattern).dialect(dialect);
         let reduced = builder.zz_reduced();
         let out = builder.build().unwrap().to_string();
-        assert!(out.contains(helper), "{reduced:#?}\n{out}");
+        let count = public_count_body(&out);
+        assert!(count.contains(helper), "{reduced:#?}\n{count}");
         assert!(!out.contains("ReverseInner"), "{out}");
-        assert!(!out.contains("count_spans"), "{out}");
+        assert!(!count.contains("count_spans"), "{count}");
     }
 }
 
@@ -8112,8 +8201,11 @@ fn anchored_patterns_reuse_complete_boolean_count_dfa_without_span_tables() {
     assert!(out.contains("SINGLE_COUNT_F_TRANS"), "{out}");
     assert!(!out.contains("static F_TRANS"), "{out}");
     let count = out.rsplit_once("pub fn count").unwrap().1;
-    assert!(count.contains("dfa_is_match"), "{count}");
-    assert!(count.contains("single_count_f_tables"), "{count}");
+    assert!(count.contains("single_count_f_is_match"), "{count}");
+    let tokens = out.parse().expect("emitted matcher tokenizes");
+    let boolean = terminal_proof_body(tokens, "single_count_f_is_match");
+    assert!(boolean.contains("single_count_f_find_any_end"), "{boolean}");
+    assert!(boolean.contains("DfaOutcome :: Found"), "{boolean}");
     assert!(!count.contains("run_from"), "{count}");
 }
 
@@ -9557,8 +9649,9 @@ fn boundary_identifier_runs_select_the_linear_class_kernel() {
         .expect("pattern compiles")
         .to_string();
 
-    assert!(tokens.contains("count_boundary_class_runs"), "{tokens}");
-    assert!(!tokens.contains("count_spans"), "{tokens}");
+    let count = public_count_body(&tokens);
+    assert!(count.contains("count_boundary_class_runs"), "{count}");
+    assert!(!count.contains("count_spans"), "{count}");
 }
 
 #[test]
