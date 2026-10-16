@@ -227,6 +227,7 @@
       "                let strategy = format!(\"{:?}\", facts.strategy);",
       "                source.push_str(&format!(\"\\nconst {}_FACTS: (&str, &str, bool) = ({backend:?}, {strategy:?}, {declined});\\n\", name.to_uppercase()));",
       "                println!(\"cargo:warning={name}: backend={:?}, strategy={:?}, cps_unbounded_declined={declined}, work={:?}\", facts.backends.chosen, facts.strategy, facts.work);",
+      "                println!(\"cargo:warning={name}: portfolio={:?}\", facts.backends);",
       "            }",
       "        }",
       "    }",
