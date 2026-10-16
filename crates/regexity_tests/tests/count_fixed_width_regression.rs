@@ -350,27 +350,34 @@ fixed_fields!(
 
 fixed_fields!(
     segment_width_one_repeat_one_slash,
-    r"(?:[A-Z0-9]{1}/){1}[A-Z0-9]{1}",
+    r"(?:[A-F0-9]{1}/){1}[A-F0-9]{1}",
     "A",
     "/",
     1
 );
 fixed_fields!(
     segment_width_four_repeat_three_colon,
-    r"(?:[A-Z0-9]{4}:){3}[A-Z0-9]{4}",
-    "A09Z",
+    r"(?:[A-F0-9]{4}:){3}[A-F0-9]{4}",
+    "A09F",
     ":",
     3
 );
 fixed_fields!(
     segment_width_six_repeat_four_underscore,
-    r"(?:[A-Z0-9]{6}_){4}[A-Z0-9]{6}",
-    "A09Z18",
+    r"(?:[A-F0-9]{6}_){4}[A-F0-9]{6}",
+    "A09F18",
     "_",
     4
 );
 fixed_fields!(
     segment_width_eight_repeat_nine_hyphen,
+    r"(?:[A-F0-9]{8}-){9}[A-F0-9]{8}",
+    "A09F18BC",
+    "-",
+    9
+);
+fixed_fields!(
+    wider_class_fallback_control,
     r"(?:[A-Z0-9]{8}-){9}[A-Z0-9]{8}",
     "A09Z18BY",
     "-",
