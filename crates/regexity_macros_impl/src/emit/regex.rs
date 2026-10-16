@@ -46178,6 +46178,7 @@ pub(crate) fn emit_regex_reporting_with(
 ) -> (TokenStream, CodegenFacts) {
     if opts.forced_backend.is_none()
         && opts.forced_operation.is_none()
+        && !has_match_start_reset(root)
         && let Some((class, marker)) = class_run_alternative(root, opts)
     {
         let inner_opts = opts.nested(format!("{}ClassRunFallback", opts.type_name), None);
