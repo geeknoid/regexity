@@ -764,8 +764,9 @@ fn find_span_walk<const STATIC_CLOSURE: bool, const ANCHORED: bool, const INDEXE
 }
 
 pub(super) struct SpanWorkspace {
-    visited: Vec<u32>,
-    epoch: u32,
+    // Stamps identify closure generations, not states; program width is unrestricted.
+    visited: Vec<u16>,
+    epoch: u16,
     seeds: Vec<(u32, usize)>,
     next_seeds: Vec<(u32, usize)>,
     stack: Vec<(u32, usize)>,
@@ -810,7 +811,7 @@ impl SpanWorkspace {
             next_seeds,
             stack,
             {
-                if epoch == u32::MAX {
+                if epoch == u16::MAX {
                     visited.fill(0);
                     epoch = 1;
                 } else {
@@ -1512,7 +1513,7 @@ mod tests {
             );
         }
         workspace.visited.fill(1);
-        workspace.epoch = u32::MAX;
+        workspace.epoch = u16::MAX;
         assert_eq!(workspace.find::<false>(&prog, b"a", 0), Some((0, 1)));
         assert_eq!(workspace.epoch, 2);
         assert_eq!(workspace.find::<false>(&prog, b"xx", 0), None);
