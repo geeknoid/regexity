@@ -133,7 +133,38 @@ pub(super) fn build_next_start_selected(
             )
         }
         StartOpt::Literals { literals, ci } => {
-            if literals.len() == 1 && ci && literals[0].is_ascii() {
+            if literals.len() == 1 && ci && literals[0].len() == 1 {
+                let mut variants = crate::char_class::case_variants(char::from(literals[0].as_bytes()[0]));
+                if em.bytes {
+                    variants.retain(char::is_ascii);
+                }
+                let mut leads: Vec<u8> = variants
+                    .iter()
+                    .map(|character| character.encode_utf8(&mut [0; 4]).as_bytes()[0])
+                    .collect();
+                leads.sort_unstable();
+                leads.dedup();
+                let leads = leads.iter().map(|&byte| Literal::u8_unsuffixed(byte));
+                if variants.iter().all(char::is_ascii) {
+                    NextStart::plain(quote! {
+                        #rt::find_byte_set(bytes, start, &[#(#leads),*])
+                    })
+                } else {
+                    let read = em.read_char(&quote!(p));
+                    let members = variants.iter().map(|&character| Literal::character(character));
+                    NextStart::plain(quote! {
+                        let mut probe = start;
+                        loop {
+                            let p = #rt::find_byte_set(bytes, probe, &[#(#leads),*])?;
+                            #read
+                            if matches!(ch, #(#members)|*) {
+                                return ::core::option::Option::Some(p);
+                            }
+                            probe = p + clen;
+                        }
+                    })
+                }
+            } else if literals.len() == 1 && ci && literals[0].is_ascii() {
                 // Single case-insensitive literal: two-probe SIMD scan on rare needle
                 // positions, followed by ASCII case-insensitive verification. `k`
                 // and `s` also fold to non-ASCII scalars, so switch to the complete

@@ -95,7 +95,7 @@ impl CiSubstring {
     /// The byte offset of the next case-insensitive occurrence at or after `from`.
     #[inline]
     #[must_use]
-    pub fn find(&self, hay: &[u8], from: usize) -> Option<usize> {
+    pub fn find(&self, hay: &[u8], mut from: usize) -> Option<usize> {
         let nl = self.needle.len();
         if nl == 0 {
             return (from <= hay.len()).then_some(from);
@@ -110,6 +110,23 @@ impl CiSubstring {
                 &hay[from..],
             )
             .map(|offset| from + offset);
+        }
+        if nl == 2 {
+            let end = hay.len() - nl + self.off1 + 1;
+            let offset = memchr::memchr2(
+                self.p1_raw.to_ascii_lowercase(),
+                self.p1_raw.to_ascii_uppercase(),
+                &hay[from + self.off1..end],
+            )?;
+            let candidate = from + offset;
+            if self.matches_at(hay, candidate) {
+                return Some(candidate);
+            }
+            // A rejected single-byte probe can be dense; resume with both probes.
+            from = candidate + 1;
+            if from > hay.len() - nl {
+                return None;
+            }
         }
         if self.matches_at(hay, from) {
             return Some(from);
