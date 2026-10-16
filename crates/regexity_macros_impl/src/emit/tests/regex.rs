@@ -3985,11 +3985,7 @@ fn assert_banded_span_count(source: &str, public_type: &str, literal: &str) {
         "direct_find_span"
     };
     let walk = direct_item_body(&long, "fn", runner);
-    if runner == "compact_find_span" {
-        assert!(walk.contains(":: pike_find_span (& program () , bytes , from)"), "{walk}");
-    } else {
-        assert_eq!(walk, ":: regexity :: helpers :: pike_find_span_indexed (& program () , bytes , from)");
-    }
+    assert_eq!(walk, ":: regexity :: helpers :: pike_find_span_indexed (& program () , bytes , from)");
     let program = direct_item_body(&long, "fn", "program");
     assert!(program.contains("utf8 : UTF8"), "{program}");
     assert!(long.contains("const UTF8 : bool = true"), "{long}");
@@ -4044,7 +4040,13 @@ fn nonempty_hybrid_dfa_count_uses_forward_ends_without_capture_confirmation() {
     let out = tokens.to_string();
     let count = public_count_body(&out, "QuittingHybridSpanCount");
     assert!(count.contains("count_spans"), "{count}");
-    assert!(count.contains("run_from (bytes , from) . map (| (start , end , _) | (start , end))"), "{count}");
+    assert!(count.contains(":: regexity :: run_forward :: < NCAPS"), "{count}");
+    assert!(count.contains(". map (| (start , end , _) | (start , end))"), "{count}");
+    assert!(count.find("Substring :: new (b\"HP \")").unwrap()
+        < count.find(":: regexity :: count_spans").unwrap(), "{count}");
+    assert!(count.contains("boundary_11"), "{count}");
+    let boundary = public_module_function_body(&out, "QuittingHybridSpanCount", "boundary_11");
+    assert!(boundary.contains("is_word_boundary"), "{boundary}");
     let run = public_module_function_body(&out, "QuittingHybridSpanCount", "run_from");
     assert!(run.contains("DfaSpanOutcome :: Quit"), "{run}");
     assert!(run.contains(":: regexity :: run_forward"), "{run}");
@@ -6795,7 +6797,7 @@ fn reverse_end_finite_shapes_emit_direct_validation() {
             assert_eq!(
                 chosen_complexity(&facts.operations.count().backends),
                 ComplexityBound::LinearWithRestart {
-                    max_validation_bytes: Some(11),
+                    max_validation_bytes: Some(36),
                     max_candidates: None,
                 }
             );
@@ -7029,6 +7031,17 @@ fn fixed_opener_field_sequences_emit_compact_parser() {
             assert!(out.find("contains_byte (bytes , 0 , 58)").unwrap()
                 < out.find("count_f_find_end").unwrap(), "{out}");
             assert!(out.contains("find_byte_set (bytes , from , & [42u8 , 58u8])"), "{out}");
+            continue;
+        }
+        if name == "Jwt" {
+            let facts = builder.codegen_facts().unwrap();
+            let run = public_module_function_body(&source, name, "run_from");
+            eprintln!("JWT Count facts: {:#?}\nJWT run: {run}", facts.operations.count());
+            assert!(out.contains(":: count_spans (bytes , true , MIN_LEN"), "{out}");
+            assert!(out.contains("run_from (bytes , from) . map (| (start , end , _) | (start , end))"), "{out}");
+            assert!(out.find("Substring :: new (b\"eyJ\")").unwrap()
+                < out.find(":: count_spans").unwrap(), "{out}");
+            assert!(run.contains(":: regexity :: run_forward"), "{run}");
             continue;
         }
         assert!(
