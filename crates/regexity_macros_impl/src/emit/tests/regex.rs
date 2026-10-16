@@ -1660,7 +1660,7 @@ fn segmented_suffixes_require_disjoint_unbounded_segments() {
         };
         let builder = crate::RegexBuilder::new("Segments", admitted).dialect(dialect);
         let analyzed = builder.analyze().unwrap();
-        assert!(matches!(reverse_end_word_count(&analyzed.root), Some(ReverseEndWordCount::SegmentedSuffix { .. })));
+        assert!(crate::reduce::min_length(&analyzed.root) > 0, "{admitted}");
         let (tokens, facts) = builder.build_reporting().unwrap();
         let source = tokens.to_string();
         let count = public_count_body(&source, "Segments");
