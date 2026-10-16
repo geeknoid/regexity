@@ -101,7 +101,7 @@ pub(super) fn count_search_root(root: &Node) -> &Node {
     let Node::Concatenate(children) = unwrapped else {
         return root;
     };
-    let [prefix, suffix] = children.as_slice() else {
+    let [prefix, suffix, rest @ ..] = children.as_slice() else {
         return root;
     };
     let mut prefix = prefix;
@@ -111,7 +111,10 @@ pub(super) fn count_search_root(root: &Node) -> &Node {
     let Node::SingleLoop { unit, min: 0, .. } = prefix else {
         return root;
     };
-    if !position_independent(suffix, true) || node_nullable(suffix) {
+    if !position_independent(suffix, true)
+        || rest.iter().any(|child| !position_independent(child, true))
+        || node_nullable(suffix)
+    {
         return root;
     }
     let Some(first) = first_chars(suffix) else {
