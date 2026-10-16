@@ -230,6 +230,142 @@ fn fixed_offset_scan(em: &mut Emitter, node: &Node, rt: &TokenStream) -> Option<
     )
 }
 
+/// A mandatory unbounded run followed by a literal that cannot occur in the run.
+/// Captures remain in the verifier; peeling them only establishes required input.
+pub(super) fn positional_class_literal(root: &Node) -> Option<(&SingleUnit, u32, String)> {
+    fn parts<'a>(node: &'a Node, output: &mut Vec<&'a Node>) {
+        match node {
+            Node::Capture { child, .. } | Node::Atomic(child) => parts(child, output),
+            Node::Concatenate(children) => {
+                for child in children {
+                    parts(child, output);
+                }
+            }
+            _ => output.push(node),
+        }
+    }
+    let mut nodes = Vec::new();
+    parts(root, &mut nodes);
+    let [Node::SingleLoop {
+        unit,
+        min,
+        max: crate::ast::INFINITE,
+        kind: crate::ast::LoopKind::Greedy | crate::ast::LoopKind::Atomic,
+    }, rest @ ..] = nodes.as_slice()
+    else {
+        return None;
+    };
+    if *min == 0 {
+        return None;
+    }
+    let mut literal = String::new();
+    for node in rest {
+        match node {
+            Node::One(character) if character.is_ascii() => literal.push(*character),
+            Node::Multi(text) if text.is_ascii() => literal.push_str(text),
+            _ => break,
+        }
+    }
+    let first = literal.chars().next()?;
+    let class = crate::reduce::unit_to_class(unit);
+    if !class_ascii_membership_exact(&class) || class.contains(first) {
+        return None;
+    }
+    Some((unit, *min, literal))
+}
+
+fn positional_class_literal_scan(
+    em: &mut Emitter,
+    root: &Node,
+    rt: &TokenStream,
+) -> Option<NextStart> {
+    let (unit, min, literal) = positional_class_literal(root)?;
+    let cell = em.fresh("positional_literal");
+    let finder = em.fresh("positional_finder");
+    let stops = em.fresh("positional_stops");
+    let scanner = em.fresh("positional_scanner");
+    let bytes_len = literal.len() as u32;
+    let density = best_literal_plan(std::slice::from_ref(&literal), false).density;
+    let (mut defs, mut prep, find) = if let [byte] = literal.as_bytes() {
+        let byte = Literal::u8_unsuffixed(*byte);
+        (quote! {}, quote! {}, quote! { #rt::find_byte_set(bytes, at, &[#byte])? })
+    } else {
+        let needle = Literal::byte_string(literal.as_bytes());
+        (
+            quote! { static #cell: #rt::OnceLock<#rt::Substring> = #rt::OnceLock::new(); },
+            quote! { let #finder = #cell.get_or_init(|| #rt::Substring::new(#needle)); },
+            quote! { #finder.find(bytes, at)? },
+        )
+    };
+    let class = crate::reduce::unit_to_class(unit);
+    let reconstruct = if let Some((_, include_high)) = class_run_ranges(&class) {
+        let ranges = ascii_member_ranges(|byte| !class.contains(byte as char));
+        let ranges = ranges.iter().map(|&(lo, hi)| {
+            let lo = Literal::u8_unsuffixed(lo);
+            let hi = Literal::u8_unsuffixed(hi);
+            quote! { (#lo, #hi) }
+        });
+        let stop_high = !include_high;
+        defs.extend(quote! {
+            static #stops: #rt::OnceLock<#rt::RangeScanner> = #rt::OnceLock::new();
+        });
+        prep.extend(quote! {
+            let #scanner = #stops.get_or_init(|| #rt::RangeScanner::new(
+                &[#(#ranges),*], #stop_high
+            ));
+        });
+        // With high-byte members this length is only an upper bound on scalar
+        // count. The original matcher still verifies the minimum and captures.
+        quote! {
+            let pos = #scanner.rfind(bytes, start, literal_at).map_or(start, |stop| stop + 1);
+            let enough = literal_at - pos >= #min as usize;
+        }
+    } else {
+        let previous = em.prev_start_of(&quote! { pos }, true);
+        let read = em.read_char(&quote! { previous });
+        let test = em.unit_test(unit, &quote! { ch });
+        quote! {
+            let mut pos = literal_at;
+            let mut count = 0usize;
+            while pos > start {
+                let previous = #previous;
+                #read
+                if !(#test) {
+                    break;
+                }
+                pos = previous;
+                count += 1;
+            }
+            let enough = count >= #min as usize;
+        }
+    };
+    Some(NextStart::new_hoisted(
+        defs,
+        prep,
+        quote! {
+            let mut at = start;
+            loop {
+                let literal_at = #find;
+                #reconstruct
+                if enough {
+                    return ::core::option::Option::Some(pos);
+                }
+                at = literal_at + 1;
+            }
+        },
+    ).via(
+        SearchStrategy::ReverseInner { precheck: false },
+        RequiredFact {
+            position: RequiredPosition::VariableOffset,
+            content: RequiredContent::Literal { bytes: bytes_len },
+            exactness: RequiredExactness::Superset,
+            estimated_density: density,
+            verification_cost: bytes_len,
+            ..RequiredFact::UNFILTERED
+        },
+    ))
+}
+
 fn partitioned_short_fixed_scan(
     rt: &TokenStream,
     short: &[Node],
@@ -989,6 +1125,9 @@ pub(super) fn emit_next_start(
     }
     if let Some(plan) = branch_candidates {
         return alternation_candidate_scan(em, plan, rt);
+    }
+    if let Some(scan) = positional_class_literal_scan(em, root, rt) {
+        return scan;
     }
     if let Node::Alternate(branches) = root
         && branches.len() >= 16
