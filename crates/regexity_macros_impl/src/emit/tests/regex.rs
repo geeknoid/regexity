@@ -9854,9 +9854,9 @@ fn unicode_only_class_runs_scan_non_ascii_candidates() {
             else {
                 panic!("expected a resolved script class: {root:?}");
             };
-            let emitter = Emitter::new(quote! { ::regexity }, Dir::Forward, 1);
+            let emitter = Emitter::new(quote::quote! { ::regexity }, Dir::Forward, 1);
             let predicate = emitter
-                .class_test(&class, &quote! { character })
+                .class_test(&class, &quote::quote! { character })
                 .to_string();
             assert!(count.contains("count_class_runs"), "{count}");
             assert!(count.contains("bytes , 0u128 , 0u128"), "{count}");
@@ -9886,8 +9886,8 @@ fn unicode_only_class_runs_keep_the_forced_cps_scalar_loop() {
             .build_reporting()
             .expect("pattern compiles");
         assert_eq!(facts.backends.chosen, PlanBackend::Cps);
+        let scalar_loop = terminal_proof_body(tokens.clone(), "sloop_1");
         let tokens = tokens.to_string();
-        let scalar_loop = terminal_proof_body(&tokens, "sloop_1");
         assert!(scalar_loop.contains("decode_char (bytes , end)"), "{tokens}");
         assert!(scalar_loop.contains(&format!("count < {min}")), "{tokens}");
         assert!(scalar_loop.contains("end += clen"), "{tokens}");
