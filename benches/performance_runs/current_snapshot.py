@@ -127,11 +127,16 @@ def current_source_hashes(report, originals, context):
     contexts = report.get("evidence_contexts", {})
 
     def resolve(key, label, complete=True):
-        require_hash(key, f"{label} reference")
+        if complete:
+            require_hash(key, f"{label} reference")
+        elif not isinstance(key, str) or not key:
+            raise ValueError(f"missing or invalid {label} reference")
         if not isinstance(contexts, dict) or key not in contexts:
             raise ValueError(f"missing current source context: {label}")
         value = contexts[key]
-        if sha(json.dumps(value, sort_keys=True).encode()) != key:
+        # Legacy collector references are opaque names, not production proofs.
+        # Content-addressed references must still bind the exact stored context.
+        if HASH.fullmatch(key) and sha(json.dumps(value, sort_keys=True).encode()) != key:
             raise ValueError(f"mismatched current source context digest: {label}")
         if complete:
             identity(value, label)
@@ -254,6 +259,11 @@ def validate_profile_aliases(row, original, source_identity_hash=None):
                     raise ValueError(f"conflicting {engine} profile hash: {row['id']}")
             header = profile.get("header_sha256")
             require_hash(header, f"{engine} profile header: {row['id']}")
+            if "source_identity_sha256" in profile:
+                value = profile["source_identity_sha256"]
+                require_hash(value, f"{engine} profile source identity: {row['id']}")
+                if value != source_identity_hash:
+                    raise ValueError(f"mismatched {engine} profile source identity: {row['id']}")
             for key in ("executable_sha256", "identity_sha256"):
                 if key not in profile:
                     continue
