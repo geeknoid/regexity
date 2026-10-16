@@ -213,6 +213,9 @@ impl CiTeddy {
         from: usize,
         saw_non_ascii: &mut bool,
     ) -> Option<(usize, usize, usize)> {
+        if from > hay.len() {
+            return None;
+        }
         match self.backend {
             #[cfg(target_arch = "x86_64")]
             // SAFETY: `Backend::Avx2` is only ever reachable when AVX2 was confirmed

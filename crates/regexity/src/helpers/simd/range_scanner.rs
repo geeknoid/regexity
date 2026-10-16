@@ -966,6 +966,13 @@ impl RangeScanner {
         while chunk < chunks.len() {
             let v = load256(&chunks[chunk]);
             let members = self.member_mask_avx2(v, nibble);
+            if members == 0 {
+                // An empty chunk severs any run carried from the previous one.
+                carry = 0;
+                at += LANES;
+                chunk += 1;
+                continue;
+            }
             if carry + members.trailing_ones() as usize >= min {
                 return Some(at - carry);
             }
