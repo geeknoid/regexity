@@ -262,8 +262,14 @@ pub(super) fn emit_table(
     let eoi_len = Literal::usize_unsuffixed(d.eoi_match.len());
     let class_count = Literal::usize_unsuffixed(d.class_count);
     let starts_lits = d.starts.iter().map(|&s| Literal::u16_suffixed(s));
-    let find_end = Ident::new(&format!("{}_find_end", prefix.to_lowercase()), Span::call_site());
-    let is_match = Ident::new(&format!("{}_is_match", prefix.to_lowercase()), Span::call_site());
+    let find_end = Ident::new(
+        &format!("{}_find_end", prefix.to_lowercase()),
+        Span::call_site(),
+    );
+    let is_match = Ident::new(
+        &format!("{}_is_match", prefix.to_lowercase()),
+        Span::call_site(),
+    );
     let acceleration = (1..d.eoi_match.len())
         .filter_map(|state| {
             let state_id = u16::try_from(state).ok()?;
@@ -278,7 +284,10 @@ pub(super) fn emit_table(
         .min_by_key(|(state, exits)| (exits.len(), !d.starts.contains(state)));
     let walk = if let Some((state, exits)) = acceleration {
         let state = Literal::u16_suffixed(state);
-        let members: Vec<_> = exits.iter().map(|&byte| Literal::u8_suffixed(byte)).collect();
+        let members: Vec<_> = exits
+            .iter()
+            .map(|&byte| Literal::u8_suffixed(byte))
+            .collect();
         let scan = if exits.len() <= 3 {
             quote!(#rt::find_byte_set(bytes, from, &[#(#members),*]))
         } else {
@@ -309,7 +318,10 @@ pub(super) fn emit_table(
             }
         }
     };
-    let walk_ident = Ident::new(&format!("{}_walk", prefix.to_lowercase()), Span::call_site());
+    let walk_ident = Ident::new(
+        &format!("{}_walk", prefix.to_lowercase()),
+        Span::call_site(),
+    );
     quote! {
         static #classes: [u8; 256] = #rt::decode_classes(#class_bytes);
         #[allow(long_running_const_eval)]
