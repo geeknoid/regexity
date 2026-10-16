@@ -445,22 +445,32 @@ impl MergedLiteralSet {
                 cursor
             })
             .collect::<Vec<_>>();
-        let mut count = 0usize;
-        loop {
-            let Some((pattern, start)) = cursors
-                .iter()
-                .enumerate()
-                .filter_map(|(pattern, cursor)| cursor.next.map(|start| (pattern, start)))
-                .min_by_key(|&(pattern, start)| (start, pattern))
-            else {
-                return count;
-            };
-            let end = start + self.finders[pattern].needle().len();
-            count += 1;
-            for (finder, cursor) in self.finders.iter().zip(&mut cursors) {
-                if cursor.next.is_some_and(|candidate| candidate < end) {
-                    cursor.next = cursor.find(finder, bytes, end);
-                }
+        count_literal_streams(&self.finders, bytes, &mut cursors)
+    }
+}
+
+#[inline]
+fn count_literal_streams(
+    finders: &[memchr::memmem::Finder<'static>],
+    bytes: &[u8],
+    cursors: &mut [LiteralCursor],
+) -> usize {
+    let mut count = 0usize;
+    loop {
+        let Some((pattern, start)) = cursors
+            .iter()
+            .enumerate()
+            .filter_map(|(pattern, cursor)| cursor.next.map(|start| (pattern, start)))
+            .min_by_key(|&(pattern, start)| (start, pattern))
+        else {
+            return count;
+        };
+        let end = start + finders[pattern].needle().len();
+        count += 1;
+        for (finder, cursor) in finders.iter().zip(cursors.iter_mut()) {
+            // Later candidates remain valid, and an exhausted stream stays exhausted.
+            if cursor.next.is_some_and(|candidate| candidate < end) {
+                cursor.next = cursor.find(finder, bytes, end);
             }
         }
     }
@@ -679,11 +689,16 @@ impl FewLiterals {
 
     #[inline]
     fn count(&self, bytes: &[u8]) -> usize {
-        let mut state = super::super::count_kernel::ForwardCount::new();
-        while let Some((start, end, _)) = self.find(bytes, state.from()) {
-            state.accept_nonempty(start, end);
-        }
-        state.finish()
+        let mut cursors: [_; 4] = core::array::from_fn(|pattern| LiteralCursor {
+            next: self
+                .finders
+                .get(pattern)
+                .and_then(|finder| finder.find(bytes)),
+            probe: None,
+            candidates: 0,
+            previous: None,
+        });
+        count_literal_streams(&self.finders, bytes, &mut cursors[..self.finders.len()])
     }
 }
 
