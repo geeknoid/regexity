@@ -1518,6 +1518,50 @@ mod tests {
     }
 
     #[test]
+    fn wide_state_ids_survive_repeated_workspace_stamp_wraps() {
+        let n = 65_537;
+        let start = u32::try_from(n - 1).unwrap();
+        let mut tags = vec![PIKE_MATCH; n];
+        let mut arg_a = vec![0; n];
+        let mut arg_b = vec![0; n];
+        let arg_c = vec![0; n];
+        tags[n - 1] = PIKE_BYTE;
+        arg_a[n - 1] = u32::from(b'a');
+        arg_b[n - 1] = u32::from(b'a');
+        let prog = PikeTables {
+            tags: &tags,
+            arg_a: &arg_a,
+            arg_b: &arg_b,
+            arg_c: &arg_c,
+            splits: &[],
+            start,
+            terminator: b'\n',
+            utf8: true,
+        };
+        let mut workspace = super::SpanWorkspace::new(n);
+        let epoch_max = workspace.epoch.wrapping_sub(1);
+        for _ in 0..2 {
+            workspace.visited.fill(1);
+            workspace.epoch = epoch_max;
+            workspace.seeds.push((start, usize::MAX));
+            workspace.next_seeds.push((start, usize::MAX));
+            workspace.stack.push((0, usize::MAX));
+            assert_eq!(workspace.find::<false>(&prog, b"a", 0), Some((0, 1)));
+            assert_eq!(workspace.epoch, 2);
+            assert_eq!(workspace.visited[n - 1], 1);
+            assert_eq!(workspace.visited[0], 2);
+            assert_eq!(workspace.visited[n / 2], 0);
+            assert_eq!(workspace.find::<false>(&prog, b"x", 0), None);
+            assert_eq!(workspace.find::<false>(&prog, b"xa", 0), Some((1, 2)));
+        }
+        workspace.visited.fill(1);
+        workspace.epoch = epoch_max - 1;
+        assert_eq!(workspace.find::<false>(&prog, b"xa", 0), Some((1, 2)));
+        assert_eq!(workspace.epoch, 2);
+        assert_eq!(workspace.visited[n / 2], 0);
+    }
+
+    #[test]
     fn one_or_more_matches_the_longest_run_from_the_leftmost_start() {
         let (tags, arg_a, arg_b, arg_c, splits) = a_plus();
         let prog = PikeTables {
