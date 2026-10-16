@@ -48163,10 +48163,14 @@ fn lower_primary_family(
                 facts.plans,
                 backends,
                 facts.score,
-                Some(selected_count.map_or_else(
-                    || nfa_span_count_metadata(root, opts, program),
-                    |count| (count.backends, count.dispatch, count.work),
-                )),
+                Some(
+                    selected_count
+                        .filter(|count| count.span_guard.is_none())
+                        .map_or_else(
+                            || nfa_span_count_metadata(root, opts, program),
+                            |count| (count.backends, count.dispatch, count.work),
+                        ),
+                ),
                 None,
             );
             let count_guard = nfa_absent_alternative_count_guard(root, opts);
@@ -48933,7 +48937,9 @@ fn bounded_floor(
             .map(|count| &count.tokens)
             .or(Some(&generic_count))
     };
-    let count_metadata = if let Some(count) = selected_count {
+    let count_metadata = if let Some(count) =
+        selected_count.filter(|count| count.span_guard.is_none())
+    {
         if count.plan.backend == PlanBackend::CountKernel(CountKernel::EndAnchored) {
             let mut backends = count.backends;
             backends.set_chosen_complexity(nfa_candidate.complexity);
