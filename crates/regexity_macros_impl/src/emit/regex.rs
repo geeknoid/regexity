@@ -33732,7 +33732,7 @@ fn finite_keyword_phrase_count(root: &Node) -> Option<FiniteKeywordPhraseCount> 
 fn branch_keyword_phrase_count(root: &Node) -> Option<BranchKeywordPhraseCount> {
     fn peel(node: &Node) -> &Node {
         match node {
-            Node::Capture { child, .. } | Node::Atomic(child) => peel(child),
+            Node::Capture { child, .. } => peel(child),
             _ => node,
         }
     }
