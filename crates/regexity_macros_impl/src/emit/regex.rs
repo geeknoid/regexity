@@ -26786,11 +26786,8 @@ fn reverse_end_finite_count(root: &Node) -> Option<ReverseEndFiniteCount> {
     let Node::Anchor(anchor) = peel(last) else {
         return None;
     };
-    if !matches!(
-        anchor,
-        AnchorKind::End | AnchorKind::EndZ | AnchorKind::EndZAny(_)
-    ) || body.is_empty()
-    {
+    // Returning one Boolean result is sound only when every match shares one end.
+    if *anchor != AnchorKind::End || body.is_empty() {
         return None;
     }
     let body = if let [body] = body {

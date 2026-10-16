@@ -251,12 +251,12 @@ impl BackendPrograms {
             }) else {
                 return (None, None);
             };
-            // A nullable match at EOF can hide an earlier start before the final terminator.
-            if anchor != AnchorKind::End && crate::reduce::min_length(&inputs.root) == 0 {
+            // EOF-first search cannot preserve ordering across final-terminator alternatives.
+            if anchor != AnchorKind::End {
                 return (
                     None,
                     Some(BackendDecline::Other(
-                        "nullable final-terminator anchors require forward-ordered search",
+                        "final-terminator anchors require forward-ordered search",
                     )),
                 );
             }
