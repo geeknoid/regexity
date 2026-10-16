@@ -33135,8 +33135,36 @@ fn branch_keyword_phrase_count(root: &Node) -> Option<BranchKeywordPhraseCount> 
         Some(merged)
     }
 
+    fn unicode_folding_is_exact(node: &Node) -> bool {
+        fn class_is_closed(class: &CharClass) -> bool {
+            let Some(character) = set_as_case_fold(class) else {
+                return true;
+            };
+            case_variants(character).iter().all(|variant| {
+                class.items.iter().any(|item| {
+                    matches!(item, ClassItem::Range(lo, hi) if lo <= variant && variant <= hi)
+                })
+            })
+        }
+        match node {
+            Node::Set(class)
+            | Node::SingleLoop {
+                unit: SingleUnit::Set(class),
+                ..
+            } => class_is_closed(class),
+            Node::Capture { child, .. } | Node::Atomic(child) | Node::Loop { child, .. } => {
+                unicode_folding_is_exact(child)
+            }
+            Node::Concatenate(children) | Node::Alternate(children) => {
+                children.iter().all(unicode_folding_is_exact)
+            }
+            _ => true,
+        }
+    }
+
     fn phrase_literals(node: &Node) -> Option<(Vec<String>, bool)> {
         if let Some((literals, ci)) = as_pure_literal_set(node).map(RequiredLiteralSet::into_parts)
+            && (!ci || unicode_folding_is_exact(node))
         {
             return Some((
                 if ci {
@@ -33148,6 +33176,20 @@ fn branch_keyword_phrase_count(root: &Node) -> Option<BranchKeywordPhraseCount> 
             ));
         }
         match node {
+            Node::Capture { child, .. } => phrase_literals(child),
+            // An ASCII pair such as [Ss] is not the whole Unicode fold orbit.
+            // Keep its exact spellings instead of widening the phrase scanner.
+            Node::Set(class) if set_as_case_pair(class).is_some() => Some((
+                class
+                    .items
+                    .iter()
+                    .map(|item| match item {
+                        ClassItem::Range(character, _) => character.to_string(),
+                        _ => unreachable!("a case pair consists of singleton ranges"),
+                    })
+                    .collect(),
+                false,
+            )),
             Node::Alternate(branches) => {
                 let mut literals = Vec::new();
                 let mut sensitivity = None;
