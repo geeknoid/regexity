@@ -9883,10 +9883,12 @@ fn lower_guarded_dfa(required: Option<u8>, cx: &mut RegexCountContext<'_>) -> To
         }
     });
     if !guarded_dfa_count_uses_table(max_bytes, cx.hybrid_quits, required) {
+        let required_count_guard = cx.required_count_guard;
         return quote! {
             #[inline]
             pub fn count(bytes: &[u8]) -> usize {
                 #guard
+                #required_count_guard
                 #rt::count_spans(bytes, #utf8, MIN_LEN, |bytes, from| {
                     run_from(bytes, from).map(|(start, end, _)| (start, end))
                 })
@@ -49225,9 +49227,7 @@ fn emit_regex_selected(
             }
         }
     };
-    let count_required_literal_alternation = (opts.heuristics
-        && (anchored || span_matcher.is_some() || opts.capture_count > 0)
-        && !bounded_end)
+    let count_required_literal_alternation = (opts.heuristics && !bounded_end)
         .then(|| best_mandatory_literal_alternation(root))
         .flatten();
     fn assertion_wrapped_alternation(node: &Node) -> Option<&[Node]> {
