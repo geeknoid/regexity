@@ -494,11 +494,7 @@ pub(super) fn dfa_table_bytes(dfa: &CompiledDfa) -> usize {
     one(&dfa.forward) + one(&dfa.reverse) + size_of::<u8>()
 }
 
-/// Emit one direction's tables plus the borrow that ties them together.
-///
-/// `prefix` is `F` or `R`; the statics are named from it so the two directions
-/// can sit in one module without a nested one, which would cost another item in
-/// every expansion.
+/// Bound code growth while replacing class lookup with exact transition predicates.
 fn emit_transition_dispatch(d: &Dfa) -> Option<TokenStream> {
     if d.eoi_match.len() > 16 {
         return None;
@@ -557,6 +553,11 @@ fn emit_transition_dispatch(d: &Dfa) -> Option<TokenStream> {
     })
 }
 
+/// Emit one direction's tables plus the borrow that ties them together.
+///
+/// `prefix` is `F` or `R`; the statics are named from it so the two directions
+/// can sit in one module without a nested one, which would cost another item in
+/// every expansion.
 pub(super) fn emit_table(
     d: &Dfa,
     prefix: &str,
@@ -653,12 +654,6 @@ pub(super) fn emit_table(
             .collect();
         let ranges = if exits.len() > 4 {
             ascii_member_ranges(|byte| exits.binary_search(&byte).is_ok())
-        } else if let Some(transition) = emit_transition_dispatch(d) {
-            quote! {
-                #rt::helpers::find_end_dispatched::<EARLY>(
-                    &#tables(), bytes, from, terminator, #transition,
-                )
-            }
         } else {
             exits.iter().map(|&byte| (byte, byte)).collect()
         };
@@ -695,6 +690,12 @@ pub(super) fn emit_table(
                         #scan
                     }
                 },
+            )
+        }
+    } else if let Some(transition) = emit_transition_dispatch(d) {
+        quote! {
+            #rt::helpers::find_end_dispatched::<EARLY>(
+                &#tables(), bytes, from, terminator, #transition,
             )
         }
     } else {
