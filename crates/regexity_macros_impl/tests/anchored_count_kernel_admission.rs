@@ -5,6 +5,9 @@ use regexity_macros_impl::{
     AdvancePlan, CapturePlan, CountKernel, FallbackPlan, PlanBackend, RegexBuilder, RegexOperation,
 };
 
+#[path = "support/selected_count.rs"]
+mod selected_count;
+
 fn count_body(source: &str) -> &str {
     let declaration = source
         .rsplit_once("pub fn count")
@@ -62,9 +65,13 @@ fn automatic_anchored_count_selects_an_erased_single_result_boolean_body() {
             "{pattern}"
         );
         let source = tokens.to_string();
-        let body = count_body(&source);
-        assert!(body.contains("dfa_is_match"), "{pattern}: {body}");
-        assert!(body.contains("single_count_f_tables"), "{pattern}: {body}");
+        let body = selected_count::body(tokens, "HeldoutAnchored");
+        assert!(body.contains("single_count_f_is_match (bytes , 0"), "{pattern}: {body}");
+        assert_eq!(source.matches("fn single_count_f_is_match").count(), 1);
+        assert!(source.contains("single_count_f_find_any_end (bytes , from , terminator)"));
+        assert!(source.contains("single_count_f_walk :: < true >"));
+        assert!(source.contains("& SINGLE_COUNT_F_CLASSES"));
+        assert!(source.contains("& SINGLE_COUNT_F_TRANS"));
         for forbidden in ["run_from", "find_span", "captures", "entry ("] {
             assert!(!body.contains(forbidden), "{pattern}: {body}");
         }
@@ -90,11 +97,13 @@ fn selected_generic_end_count_uses_boolean_existence_not_span_replay() {
         );
         assert_eq!(selected.plan.advance, AdvancePlan::SingleResult);
         assert_eq!(selected.plan.captures, CapturePlan::Erased);
-        let source = tokens.to_string();
-        let body = count_body(&source);
-        assert!(body.contains("dfa_is_match"), "{pattern}: {body}");
-        assert!(body.contains("single_count_f_tables"), "{pattern}: {body}");
-        assert!(!body.contains("run_from"), "{pattern}: {body}");
+        let body = selected_count::body(tokens, "HeldoutEnd");
+        assert!(body.contains("dfa_find_any_start"), "{pattern}: {body}");
+        assert!(body.contains("single_count_r_tables"), "{pattern}: {body}");
+        assert!(body.contains("DfaOutcome :: Found (_) => true"), "{pattern}: {body}");
+        assert!(body.contains("DfaOutcome :: NoMatch => false"), "{pattern}: {body}");
+        assert!(body.contains("DfaOutcome :: Quit => run_from (bytes , 0) . is_some"), "{pattern}: {body}");
+        assert_eq!(body.matches("run_from").count(), 1, "{pattern}: {body}");
         assert!(!body.contains("find_span"), "{pattern}: {body}");
     }
 }

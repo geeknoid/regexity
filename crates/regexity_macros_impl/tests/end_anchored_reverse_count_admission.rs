@@ -131,8 +131,6 @@ fn nullable_end_declines_single_result_reverse_proof() {
 #[test]
 fn unsupported_and_disabled_routes_retain_original_recognizer() {
     for builder in [
-        rust(r"(\b[a-z]+)\z"),
-        rust(r"(\w+)\b\z"),
         rust(r"\A\b\w+![a-z]+\z"),
         rust(r"((?:a|ab)+)!(b|bc)\z").heuristics(false),
         rust(r"\Aproto://host/[^#]*/item/[^#]*").heuristics(false),
@@ -142,6 +140,21 @@ fn unsupported_and_disabled_routes_retain_original_recognizer() {
             !body.contains("dfa_find_any_start") && !body.contains("single_count_f_is_match"),
             "{body}"
         );
+    }
+}
+
+#[test]
+fn supported_unicode_boundaries_keep_the_reverse_quit_recognizer() {
+    for pattern in [r"(\b[a-z]+)\z", r"(\w+)\b\z"] {
+        let (_, body, facts) = emitted(rust(pattern));
+        assert_eq!(
+            facts.plans.count.backend,
+            PlanBackend::CountKernel(CountKernel::EndAnchored),
+            "{pattern}"
+        );
+        assert!(body.contains("dfa_find_any_start"), "{pattern}: {body}");
+        assert!(body.contains("DfaOutcome :: Quit => run_from (bytes , 0) . is_some"), "{pattern}: {body}");
+        assert_eq!(body.matches("run_from").count(), 1, "{pattern}: {body}");
     }
 }
 
