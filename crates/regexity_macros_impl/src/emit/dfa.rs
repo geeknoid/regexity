@@ -36,19 +36,11 @@ use super::regex::{
 use crate::ast::Node;
 use crate::dfa::{CompiledDfa, Dfa};
 
-/// Skip impossible initial positions without changing the automaton's walk.
-pub(super) fn emit_start_search(
-    root: &Node,
-    opts: &EmitContext,
-    search: TokenStream,
-    absent: TokenStream,
-) -> TokenStream {
+pub(super) fn finite_start_bytes(root: &Node, opts: &EmitContext) -> Option<Vec<u8>> {
     if node_nullable(root) {
-        return search;
+        return None;
     }
-    let Some(classes) = first_chars(root) else {
-        return search;
-    };
+    let classes = first_chars(root)?;
     let utf8_needles = if opts.bytes {
         None
     } else {
@@ -60,22 +52,33 @@ pub(super) fn emit_start_search(
         bytes.extend(needles.iter().map(|needle| needle.as_bytes()[0]));
     } else {
         for class in classes {
-            let Some(mut members) = single_class_ascii_bytes(&Node::Set(class), 4) else {
-                return search;
-            };
+            let mut members = single_class_ascii_bytes(&Node::Set(class), 4)?;
             bytes.append(&mut members);
             bytes.sort_unstable();
             bytes.dedup();
             if bytes.len() > 4 {
-                return search;
+                return None;
             }
         }
     }
     bytes.sort_unstable();
     bytes.dedup();
     if bytes.is_empty() || bytes.len() > 4 {
-        return search;
+        return None;
     }
+    Some(bytes)
+}
+
+/// Skip impossible initial positions without changing the automaton's walk.
+pub(super) fn emit_start_search(
+    root: &Node,
+    opts: &EmitContext,
+    search: TokenStream,
+    absent: TokenStream,
+) -> TokenStream {
+    let Some(bytes) = finite_start_bytes(root, opts) else {
+        return search;
+    };
     let members: Vec<_> = bytes.into_iter().map(Literal::u8_suffixed).collect();
     let rt = &opts.runtime_path;
     if anchored_to_start(root) {
