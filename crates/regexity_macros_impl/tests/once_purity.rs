@@ -24,7 +24,7 @@ use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use regexity_macros_impl::RegexBuilder;
+use regexity_macros_impl::{CountKernel, PlanBackend, RegexBuilder, RegexOperation};
 
 #[path = "support/selected_count.rs"]
 mod selected_count;
@@ -330,6 +330,10 @@ fn every_generated_initializer_is_a_single_constructor_call() {
         ] {
             let generated = RegexBuilder::new("PureCaptured", pattern)
                 .bytes(bytes)
+                .force_operation_backend(
+                    RegexOperation::Count,
+                    PlanBackend::CountKernel(CountKernel::LiteralSet),
+                )
                 .build()
                 .expect("captured constructor fixture compiles");
         let generated = selected_count::body(generated, "PureCaptured");
