@@ -258,6 +258,89 @@
     "canonical_runtime_library_pass_claimed": false,
     "performance_measurements_executed": 0
   },
+  "finite_repair_closure": {
+    "validated_source_head": "b1222b3cb416c2895b19ee26ee584ecc3ccec2c5",
+    "inherited_head": "6610d6c",
+    "original_full_matrix_source_head": "6d85914688ad0057714cb3f9300353975c3bfdc6",
+    "initial_integrated_final_validation_preserved": true,
+    "status": "three_affected_targets_passed_other_38_results_reused",
+    "environment": {
+      "RUSTC_WRAPPER": "",
+      "CARGO_BUILD_JOBS": "1",
+      "REGEXITY_MUTANTS": "1",
+      "rustc": "rustc 1.97.1 (f4154c5f17 2026-09-01) (1.97.1-ms-20260901.3+f4154c5f17)"
+    },
+    "command": "env RUSTC_WRAPPER= CARGO_BUILD_JOBS=1 REGEXITY_MUTANTS=1 cargo test --locked -p regexity_macros_impl --test deterministic_count_admission_heldout --test root_search_admission --test once_purity --no-fail-fast",
+    "exit_code": 0,
+    "compiled": true,
+    "target_results": [
+      {"target": "deterministic_count_admission_heldout", "total": 5, "passed": 5, "failed": 0, "ignored": 0, "filtered_out": 0},
+      {"target": "once_purity", "total": 8, "passed": 8, "failed": 0, "ignored": 0, "filtered_out": 0},
+      {"target": "root_search_admission", "total": 4, "passed": 4, "failed": 0, "ignored": 0, "filtered_out": 0}
+    ],
+    "affected_totals": {"targets": 3, "total": 17, "passed": 17, "failed": 0},
+    "new_test_counts_since_original_full_matrix": {
+      "once_purity": 3,
+      "deterministic_count_admission_heldout": 1,
+      "root_search_admission": 0,
+      "total": 4,
+      "inherited_scanner_tests": 2,
+      "successor_tests": 2
+    },
+    "scanner_controls": {
+      "qualified_call_cases": 8,
+      "qualified_callee_spellings": 4,
+      "closure_shapes_per_qualified_callee": 2,
+      "valid_method_receiver_cases": 3,
+      "unsupported_qualified_arguments": "Retained in full and rejected by the existing closure-only purity guard, including otherwise pure UFCS initializers",
+      "quote_recursion_and_opaque_comments_literals_preserved": true
+    },
+    "deterministic_controls": {
+      "replay_pattern": "(xy.*[ab].*c)",
+      "primary_backend": "Cps",
+      "count_backend": "Dfa",
+      "count_lowering": "SharedGenerated",
+      "replay_complexity": {"PolynomialBytes": {"degree": 2}},
+      "replay_proof": "Actual public Count contains contiguous DfaOutcome::Quit => let Some((_, end, _)) = run_from(bytes, from); no unreachable, reverse search, or count_matches",
+      "nonquitting_pattern": "(.*[ab].*c)",
+      "nonquitting_complexity": {"LinearWithRestart": {"max_validation_bytes": null, "max_candidates": null}},
+      "nonquitting_proof": "Original forced-Dfa fixture retained separately: actual count_f_find_end call, explicit nonquitting Quit invariant, no replay",
+      "runtime_quit_execution_claimed": false,
+      "unicode_boundary_span_fallback_quartic_bound_preserved": true
+    },
+    "successor_attempt_history": [
+      {"source_head": "757998d", "exit_code": 101, "passed": 15, "failed": 1, "diagnostic": "Unicode-boundary candidate Count was Span, not Dfa"},
+      {"source_head": "6e5e9fe", "exit_code": 101, "passed": 15, "failed": 1, "diagnostic": "Automatic original fixture primary was Dfa, not Cps"},
+      {"source_head": "6141208", "exit_code": 101, "passed": 15, "failed": 1, "diagnostic": "Forced Cps fixture Count was NotGenerated, not Dfa"},
+      {"source_head": "35243e6", "exit_code": 101, "passed": 15, "failed": 1, "diagnostic": "Memoized prefix fixture Count bound was PolynomialBytes degree 2, not LinearWithRestart"},
+      {"source_head": "fc513ad", "exit_code": 0, "passed": 16, "failed": 0, "diagnostic": "Three affected targets passed before adding separate original nonquitting-bound control"},
+      {"source_head": "b1222b3cb416c2895b19ee26ee584ecc3ccec2c5", "exit_code": 0, "passed": 17, "failed": 0}
+    ],
+    "unchanged_evidence_reuse": {
+      "integration_targets": 38,
+      "total": 403,
+      "passed": 403,
+      "failed": 0,
+      "source": "integrated_final_validation.integration.target_results",
+      "scope_command": "git diff --name-only 6d859146 HEAD -- crates/regexity_macros_impl/tests",
+      "only_changed_integration_files": [
+        "crates/regexity_macros_impl/tests/deterministic_count_admission_heldout.rs",
+        "crates/regexity_macros_impl/tests/once_purity.rs",
+        "crates/regexity_macros_impl/tests/root_search_admission.rs"
+      ],
+      "unchanged_inputs_command": "git diff --exit-code 6d859146 HEAD -- crates/regexity_macros_impl/src crates/regexity_macros_impl/Cargo.toml Cargo.lock",
+      "unchanged_inputs_exit_code": 0,
+      "full_41_target_rerun_claimed": false,
+      "library_rerun_claimed": false,
+      "original_library_result": {"total": 984, "passed": 983, "failed": 1, "classification": "known_unchanged_size_acceptance_failure"}
+    },
+    "assembled_integration_evidence": {"targets": 41, "total": 420, "passed": 420, "failed": 0, "single_run": false},
+    "build": {"status": "three_test_targets_compiled_successfully", "separate_cargo_build_run": false},
+    "lint": {"status": "not_rerun_finite_three_target_scope", "preexisting_blocker": "clippy records 204 library diagnostics above; no lint success claimed"},
+    "production_changes": false,
+    "performance_measurements_executed": 0,
+    "independent_review": {"reviewer": "Colonel Damson", "worker": "01a14666-e47a-7737-97cc-bca95c23ecc6", "status": "requested_on_exact_validated_source"}
+  },
   "remaining_owned_integration_failures": 0,
   "remaining_scope_notes": [
     "Other 68 archived library failures are separately owned; no all-99 closure claim",
