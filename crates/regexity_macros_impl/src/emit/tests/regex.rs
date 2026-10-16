@@ -1791,16 +1791,32 @@ fn optional_separator_pairs_require_safe_merged_runs() {
         } else {
             crate::dialect::Dialect::Rust
         };
-        let (tokens, facts) = crate::RegexBuilder::new("Pair", pattern)
-            .dialect(dialect)
-            .build_reporting()
-            .unwrap();
+        let builder = crate::RegexBuilder::new("Pair", pattern).dialect(dialect);
+        assert!(crate::reduce::min_length(&builder.analyze().unwrap().root) >= 3);
+        let (tokens, facts) = builder.build_reporting().unwrap();
         let source = tokens.to_string();
         let count = public_count_body(&source, "Pair");
-        assert!(count.contains("optional_separator_pair_match"), "{pattern}: {count}");
+        if count.contains("optional_separator_pair_hybrid (bytes)") {
+            assert_fixed_end_reverse_module(&source, "Pair", "optional_separator_pair_hybrid", "__optional_separator_reverse");
+            let entry = public_module_function_body(&source, "Pair", "optional_separator_pair_hybrid");
+            assert!(entry.contains("bytes . len () < 1024"), "{entry}");
+            assert!(entry.contains("bytes [bytes . len () - 1] >= 0x80"), "{entry}");
+            assert!(entry.contains("optional_separator_pair_match (bytes)"), "{entry}");
+        } else {
+            assert!(count.contains("usize :: from (optional_separator_pair_match (bytes))"), "{count}");
+        }
+        let fast = public_module_function_body(&source, "Pair", "optional_separator_pair_match");
+        assert!(fast.contains("let mut pos = bytes . len ()"), "{fast}");
+        assert!(fast.contains("while pos > 0"), "{fast}");
+        assert!(fast.contains("pos -= 1"), "{fast}");
+        assert!(fast.contains("pos = previous"), "{fast}");
+        assert!(fast.contains("prev_char_boundary (bytes , bytes . len ())"), "{fast}");
+        assert!(fast.contains("if first == pos"), "{fast}");
+        assert!(!fast.contains("run_from"), "{fast}");
+        assert!(!count.contains("count_spans"), "{count}");
         assert_eq!(
             chosen_complexity(&facts.operations.count().backends),
-            ComplexityBound::LinearBytes
+            ComplexityBound::LinearWithRestart { max_validation_bytes: None, max_candidates: None }
         );
     }
     for pattern in [
@@ -1859,16 +1875,34 @@ fn reverse_field_chains_preserve_ambiguous_field_prefixes() {
         r"(?:![;:]\s*?tag=[^\s]+?\s*?|@[;:]\s*?label=[^\s]+?\s*?)$",
     ];
     for pattern in admitted {
-        let (tokens, facts) = crate::RegexBuilder::new("Chains", pattern)
-            .dialect(crate::dialect::Dialect::Rust)
-            .build_reporting()
-            .unwrap();
+        let builder = crate::RegexBuilder::new("Chains", pattern).dialect(crate::dialect::Dialect::Rust);
+        assert!(crate::reduce::min_length(&builder.analyze().unwrap().root) > 0);
+        let (tokens, facts) = builder.build_reporting().unwrap();
         let source = tokens.to_string();
         let count = public_count_body(&source, "Chains");
-        assert!(count.contains("reverse_field_chains_match"), "{pattern}: {count}");
+        assert!(count.contains("usize :: from (reverse_field_chains_match (bytes))"), "{pattern}: {count}");
+        assert_fixed_end_reverse_module(&source, "Chains", "reverse_field_chains_match", "__field_chain_reverse");
+        let entry = public_module_function_body(&source, "Chains", "reverse_field_chains_match");
+        assert!(entry.contains("bytes . len () < 1024"), "{entry}");
+        for index in 0..2 {
+            let branch_name = format!("reverse_field_chain_{index}");
+            assert!(entry.contains(&format!("{branch_name} (bytes)")), "{entry}");
+            let branch = public_module_function_body(&source, "Chains", &branch_name);
+            assert!(branch.contains("let field_end = pos"), "{branch}");
+            assert!(branch.contains("let floor = pos . saturating_sub (1)"), "{branch}");
+            assert!(branch.contains("last_byte_from (& bytes [.. search_end] , floor"), "{branch}");
+            assert!(branch.contains("search_end = at"), "{branch}");
+            assert!(branch.contains(&format!("{branch_name}_prefix (bytes , literal_end -")), "{branch}");
+            let prefix = public_module_function_body(&source, "Chains", &format!("{branch_name}_prefix"));
+            assert!(prefix.contains("pos -= 1"), "{prefix}");
+            for body in [&branch, &prefix] {
+                assert!(!body.contains("run_from"), "{body}");
+                assert!(!body.contains("count_spans"), "{body}");
+            }
+        }
         assert_eq!(
             chosen_complexity(&facts.operations.count().backends),
-            ComplexityBound::LinearBytes
+            ComplexityBound::LinearWithRestart { max_validation_bytes: None, max_candidates: None }
         );
     }
     for pattern in [
@@ -1932,16 +1966,31 @@ fn repeated_suffix_count_requires_a_single_disjoint_terminal_group() {
         } else {
             crate::dialect::Dialect::Rust
         };
-        let (tokens, facts) = crate::RegexBuilder::new("Suffix", pattern)
-            .dialect(dialect)
-            .build_reporting()
-            .unwrap();
+        let builder = crate::RegexBuilder::new("Suffix", pattern).dialect(dialect);
+        assert!(crate::reduce::min_length(&builder.analyze().unwrap().root) > 0);
+        let (tokens, facts) = builder.build_reporting().unwrap();
         let source = tokens.to_string();
         let count = public_count_body(&source, "Suffix");
-        assert!(count.contains("repeated_suffix_matches"), "{pattern}: {count}");
+        if count.contains("repeated_suffix_is_match (bytes)") {
+            assert_fixed_end_reverse_module(&source, "Suffix", "repeated_suffix_is_match", "__repeated_suffix_reverse");
+            let entry = public_module_function_body(&source, "Suffix", "repeated_suffix_is_match");
+            assert!(entry.contains("bytes . len () < 1024"), "{entry}");
+            assert!(entry.contains("repeated_suffix_matches (bytes)"), "{entry}");
+        } else {
+            assert!(count.contains("usize :: from (repeated_suffix_matches (bytes))"), "{count}");
+        }
+        let fast = public_module_function_body(&source, "Suffix", "repeated_suffix_matches");
+        assert!(fast.contains("last_byte_from (bytes , 0"), "{fast}");
+        assert!(fast.contains("let mut at = last + 1"), "{fast}");
+        assert!(fast.contains("while at < bytes . len ()"), "{fast}");
+        assert!(fast.contains("find_complement (bytes , at)"), "{fast}");
+        assert!(fast.contains("at += 1"), "{fast}");
+        assert!(fast.contains("at += width"), "{fast}");
+        assert!(!fast.contains("run_from"), "{fast}");
+        assert!(!count.contains("count_spans"), "{count}");
         assert_eq!(
             chosen_complexity(&facts.operations.count().backends),
-            ComplexityBound::LinearBytes
+            ComplexityBound::LinearWithRestart { max_validation_bytes: None, max_candidates: None }
         );
     }
     for pattern in [
@@ -2006,16 +2055,31 @@ fn numeric_keyword_suffixes_require_deterministic_reverse_boundaries() {
         } else {
             crate::dialect::Dialect::Rust
         };
-        let (tokens, facts) = crate::RegexBuilder::new("Suffix", pattern)
-            .dialect(dialect)
-            .build_reporting()
-            .unwrap();
+        let builder = crate::RegexBuilder::new("Suffix", pattern).dialect(dialect);
+        assert!(crate::reduce::min_length(&builder.analyze().unwrap().root) > 0);
+        let (tokens, facts) = builder.build_reporting().unwrap();
         let source = tokens.to_string();
         let count = public_count_body(&source, "Suffix");
-        assert!(count.contains("reverse_numeric_suffix_matches"), "{pattern}: {count}");
+        if count.contains("numeric_suffix_is_match (bytes)") {
+            assert_fixed_end_reverse_module(&source, "Suffix", "numeric_suffix_is_match", "__numeric_suffix_reverse");
+            let entry = public_module_function_body(&source, "Suffix", "numeric_suffix_is_match");
+            assert!(entry.contains("bytes . len () < 1024"), "{entry}");
+            assert!(entry.contains("numeric . last () . is_some_and"), "{entry}");
+            assert!(entry.contains("reverse_numeric_suffix_matches (bytes)"), "{entry}");
+        } else {
+            assert!(count.contains("usize :: from (reverse_numeric_suffix_matches (bytes))"), "{count}");
+        }
+        let fast = public_module_function_body(&source, "Suffix", "reverse_numeric_suffix_matches");
+        assert!(fast.contains("let mut pos = bytes . len ()"), "{fast}");
+        assert!(fast.contains("while pos > 0"), "{fast}");
+        assert!(fast.contains("pos -= 1"), "{fast}");
+        assert!(fast.contains("pos = previous"), "{fast}");
+        assert!(fast.contains("let start = pos -"), "{fast}");
+        assert!(!fast.contains("run_from"), "{fast}");
+        assert!(!count.contains("count_spans"), "{count}");
         assert_eq!(
             chosen_complexity(&facts.operations.count().backends),
-            ComplexityBound::LinearBytes
+            ComplexityBound::LinearWithRestart { max_validation_bytes: None, max_candidates: None }
         );
     }
     for pattern in [
