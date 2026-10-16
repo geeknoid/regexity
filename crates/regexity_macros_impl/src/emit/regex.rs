@@ -147,6 +147,7 @@ struct TemplatePlaceholder {
 struct ClassRunSuffix {
     class: CharClass,
     suffix: String,
+    bounds: Option<(u32, u32)>,
 }
 
 struct DelimitedPunctuation {
@@ -1308,7 +1309,44 @@ fn emit_class_run_suffix(plan: &ClassRunSuffix, opts: &EmitContext) -> TokenStre
     }));
     let suffix = Literal::byte_string(plan.suffix.as_bytes());
     let suffix_len = Literal::usize_unsuffixed(plan.suffix.len());
-    let min_len = Literal::usize_unsuffixed(plan.suffix.len() + 1);
+    let min_len = Literal::usize_unsuffixed(
+        plan.suffix.len() + plan.bounds.map_or(1, |(min, _)| min as usize),
+    );
+    let span = if let Some((min, max)) = plan.bounds {
+        let min = Literal::usize_unsuffixed(min as usize);
+        let max = Literal::usize_unsuffixed(max as usize);
+        quote! {
+            let suffix = SUFFIX.get_or_init(|| #rt::Substring::new(#suffix));
+            let mut search = from.checked_add(#min)?;
+            while let ::core::option::Option::Some(candidate) = suffix.find(bytes, search) {
+                let limit = candidate.saturating_sub(#max).max(from);
+                let mut start = candidate;
+                while start > limit {
+                    let byte = bytes[start - 1];
+                    if !byte.is_ascii() || (#class_mask >> byte) & 1 == 0 {
+                        break;
+                    }
+                    start -= 1;
+                }
+                if candidate - start >= #min {
+                    return ::core::option::Option::Some((start, candidate + #suffix_len));
+                }
+                search = candidate + 1;
+            }
+            ::core::option::Option::None
+        }
+    } else {
+        quote! {
+            #rt::find_class_run_suffix(
+                bytes,
+                from,
+                SUFFIX.get_or_init(|| #rt::Substring::new(#suffix)),
+                #suffix_len,
+                #class_mask,
+                (|character| #class) as fn(char) -> bool,
+            )
+        }
+    };
     let pattern = &opts.pattern;
     let gen_attr = generated_code_attr();
     let derives = default_derives(attrs);
@@ -1337,14 +1375,7 @@ fn emit_class_run_suffix(plan: &ClassRunSuffix, opts: &EmitContext) -> TokenStre
                 bytes: &[u8],
                 from: usize,
             ) -> ::core::option::Option<(usize, usize)> {
-                #rt::find_class_run_suffix(
-                    bytes,
-                    from,
-                    SUFFIX.get_or_init(|| #rt::Substring::new(#suffix)),
-                    #suffix_len,
-                    #class_mask,
-                    (|character| #class) as fn(char) -> bool,
-                )
+                #span
             }
 
             #[inline]
@@ -34942,10 +34973,10 @@ fn class_run_suffix(root: &Node) -> Option<ClassRunSuffix> {
     };
     let [
         Node::SingleLoop {
-            unit: SingleUnit::Set(class),
-            min: 1,
-            max: INFINITE,
-            kind: LoopKind::Greedy,
+            unit,
+            min,
+            max,
+            kind,
         },
         suffix,
     ] = nodes.as_slice()
@@ -34955,7 +34986,29 @@ fn class_run_suffix(root: &Node) -> Option<ClassRunSuffix> {
     let (suffix, false) = pure_literal(suffix)? else {
         return None;
     };
-    if class.negated
+    let class = crate::reduce::unit_to_class(unit);
+    if min <= max
+        && *max != INFINITE
+        && class_matches_no_non_ascii(&class)
+        && suffix.is_ascii()
+        && suffix
+            .chars()
+            .next()
+            .is_some_and(|character| !class.contains(character))
+    {
+        // An excluded leading suffix byte separates candidate runs. Earlier
+        // suffixes therefore have strictly earlier starts, even with lazy or
+        // atomic bounds; no alternative continuation can cross that byte.
+        return Some(ClassRunSuffix {
+            class,
+            suffix,
+            bounds: Some((*min, *max)),
+        });
+    }
+    if *min != 1
+        || *max != INFINITE
+        || *kind != LoopKind::Greedy
+        || class.negated
         || class.has_ops()
         || !suffix.is_ascii()
         || suffix.len() < 2
@@ -34964,8 +35017,9 @@ fn class_run_suffix(root: &Node) -> Option<ClassRunSuffix> {
         return None;
     }
     Some(ClassRunSuffix {
-        class: class.clone(),
+        class,
         suffix,
+        bounds: None,
     })
 }
 
