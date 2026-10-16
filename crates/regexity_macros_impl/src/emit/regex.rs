@@ -32527,6 +32527,7 @@ fn fixed_opener_field_count(root: &Node) -> Option<FixedOpenerFieldCount> {
             FixedFieldPiecePlan::Run { ascii_mask, .. } => (ascii_mask >> byte) & 1 != 0,
             FixedFieldPiecePlan::Literal(_) => false,
         }
+    }
 
         fn bounded_suffix_fields(root: &Node) -> Option<FixedOpenerFieldCount> {
             fn captures(node: &Node) -> &Node {
@@ -32618,7 +32619,6 @@ fn fixed_opener_field_count(root: &Node) -> Option<FixedOpenerFieldCount> {
         if let Some(plan) = bounded_suffix_fields(root) {
             return Some(plan);
         }
-    }
 
     fn expand_branches(node: &Node, branches: &mut Vec<Vec<Node>>) -> Option<()> {
         fn expand_sequence(
