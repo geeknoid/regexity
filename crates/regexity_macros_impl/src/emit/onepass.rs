@@ -127,16 +127,17 @@ pub(super) fn uses_candidate_start(root: &Node, opts: &EmitContext) -> bool {
         CandidateStream::Forward(StartOpt::Literals { literals, ci: true })
             if literals.len() == 1 && !literals[0].is_empty()
     );
-    let selective = short_folded || match opts.required_facts.selected.fact().content {
-        super::RequiredContent::Literal { bytes } => bytes >= 3,
-        super::RequiredContent::LiteralSet { min_bytes, .. } => min_bytes >= 3,
-        super::RequiredContent::BranchCandidates { min_bytes, .. } => min_bytes >= 3,
-        super::RequiredContent::Class { run, .. } => run >= 2,
-        super::RequiredContent::ClassPair { .. } | super::RequiredContent::ShiftAnd => true,
-        super::RequiredContent::None
-        | super::RequiredContent::Automaton
-        | super::RequiredContent::Supplied => false,
-    };
+    let selective = short_folded
+        || match opts.required_facts.selected.fact().content {
+            super::RequiredContent::Literal { bytes } => bytes >= 3,
+            super::RequiredContent::LiteralSet { min_bytes, .. } => min_bytes >= 3,
+            super::RequiredContent::BranchCandidates { min_bytes, .. } => min_bytes >= 3,
+            super::RequiredContent::Class { run, .. } => run >= 2,
+            super::RequiredContent::ClassPair { .. } | super::RequiredContent::ShiftAnd => true,
+            super::RequiredContent::None
+            | super::RequiredContent::Automaton
+            | super::RequiredContent::Supplied => false,
+        };
     selective
         && !matches!(
             opts.required_facts.selected.stream(),

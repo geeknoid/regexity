@@ -89,9 +89,7 @@ impl CiSubstring {
     #[inline]
     fn matches_at(&self, hay: &[u8], s: usize) -> bool {
         let nl = self.needle.len();
-        nl <= hay.len()
-            && s <= hay.len() - nl
-            && hay[s..s + nl].eq_ignore_ascii_case(&self.needle)
+        nl <= hay.len() && s <= hay.len() - nl && hay[s..s + nl].eq_ignore_ascii_case(&self.needle)
     }
 
     /// The byte offset of the next case-insensitive occurrence at or after `from`.
