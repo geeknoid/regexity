@@ -711,7 +711,7 @@ fn lower_class_run(plan: ClassRunCount, cx: &mut RegexCountContext<'_>) -> Token
             #[inline]
             pub fn count(bytes: &[u8]) -> usize {
                 let first = #first;
-                let tail = #tail;
+                let tail = (#tail).0;
                 let mut count = 0usize;
                 let mut from = 0usize;
                 while let ::core::option::Option::Some(start) = first(bytes, from) {
@@ -13692,13 +13692,25 @@ fn utf8_class_unit(class: &CharClass, opts: &EmitContext) -> TokenStream {
     }
     let prefixes = Literal::byte_string(&prefixes);
     let members = members.map(Literal::u64_suffixed);
+    let ranges = ascii_member_ranges(|byte| class.contains(char::from(byte)))
+        .into_iter()
+        .map(|(lo, hi)| quote! { (#lo, #hi) });
+    let probes = (0usize..8).map(|offset| {
+        let next = offset + 1;
+        quote! {
+            let prefix = usize::from(u16::from_le_bytes([window[#offset], window[#next]]));
+            if PREFIXES[prefix] & 1 != 0 {
+                return ::core::option::Option::Some(at + #offset);
+            }
+        }
+    });
     quote! {
         {
+        const ASCII: [bool; 128] = [#(#ascii),*];
+        const PREFIXES: &[u8; 65536] = #prefixes;
+        const MEMBERS: [u64; 1024] = [#(#members),*];
         #[inline(always)]
         fn classify(bytes: &[u8], at: usize) -> (bool, usize) {
-            const ASCII: [bool; 128] = [#(#ascii),*];
-            const PREFIXES: &[u8; 65536] = #prefixes;
-            const MEMBERS: [u64; 1024] = [#(#members),*];
             if bytes.len() - at < 2 {
                 (ASCII[usize::from(bytes[at])], 1usize)
             } else {
@@ -13719,7 +13731,32 @@ fn utf8_class_unit(class: &CharClass, opts: &EmitContext) -> TokenStream {
                 }
             }
         }
-        classify
+        #[inline(always)]
+        fn first(bytes: &[u8], mut at: usize) -> ::core::option::Option<usize> {
+            while let ::core::option::Option::Some(window) =
+                bytes.get(at..).and_then(|tail| tail.get(..9))
+            {
+                #(#probes)*
+                at += 8;
+                if window[..8].is_ascii() {
+                    static SCANNER: #rt::OnceLock<#rt::RangeScanner> =
+                        #rt::OnceLock::new();
+                    at = SCANNER.get_or_init(|| {
+                        #rt::RangeScanner::new(&[#(#ranges),*], true)
+                    }).find(bytes, at)?;
+                }
+            }
+            while bytes.len().saturating_sub(at) >= 2 {
+                let prefix = usize::from(u16::from_le_bytes([bytes[at], bytes[at + 1]]));
+                if PREFIXES[prefix] & 1 != 0 {
+                    return ::core::option::Option::Some(at);
+                }
+                at += 1;
+            }
+            bytes.get(at).filter(|byte| byte.is_ascii() && ASCII[usize::from(**byte)])
+                .map(|_| at)
+        }
+        (classify, first)
         }
     }
 }
@@ -13743,28 +13780,17 @@ fn lower_maximal_class_run(
     {
         let classify = utf8_class_unit(class, opts);
         if matches!(plan, MaximalClassRunCount::Pure { min: 1, .. }) {
-            let ranges = ascii_member_ranges(|byte| class.contains(char::from(byte)))
-                .into_iter().map(|(lo, hi)| quote! { (#lo, #hi) });
             return quote! {
                 #[inline]
                 pub fn count(bytes: &[u8]) -> usize {
-                    let classify = #classify;
+                    let (classify, first) = #classify;
                     let mut count = 0usize;
                     let mut pos = 0usize;
-                    while pos < bytes.len() {
+                    while let ::core::option::Option::Some(start) = first(bytes, pos) {
+                        pos = start;
                         let (member, width) = classify(bytes, pos);
                         pos += width;
                         if !member {
-                            if width == 1 && pos & 15 == 0
-                                && bytes.get(pos..pos.saturating_add(16))
-                                    .is_some_and(|gap| gap.is_ascii())
-                            {
-                                static FIRST: #rt::OnceLock<#rt::RangeScanner> =
-                                    #rt::OnceLock::new();
-                                pos = FIRST.get_or_init(|| {
-                                    #rt::RangeScanner::new(&[#(#ranges),*], true)
-                                }).find(bytes, pos).unwrap_or(bytes.len());
-                            }
                             continue;
                         }
                         count += 1;
@@ -13792,7 +13818,7 @@ fn lower_maximal_class_run(
         return quote! {
             #[inline]
             pub fn count(bytes: &[u8]) -> usize {
-                let classify = #classify;
+                let classify = (#classify).0;
                 let mut count = 0usize;
                 let mut run = 0usize;
                 let mut pos = 0usize;
