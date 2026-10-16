@@ -675,13 +675,7 @@ impl FewLiterals {
         if let Some(packed) = &self.packed {
             return packed
                 .find_in(bytes, aho_corasick::Span::from(from..bytes.len()))
-                .map(|matched| {
-                    (
-                        matched.start(),
-                        matched.end(),
-                        matched.pattern().as_usize(),
-                    )
-                });
+                .map(|matched| (matched.start(), matched.end(), matched.pattern().as_usize()));
         }
         let mut best: Option<(usize, usize, usize)> = None;
         for (pattern, finder) in self.finders.iter().enumerate() {
