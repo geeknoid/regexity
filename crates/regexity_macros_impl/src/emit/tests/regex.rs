@@ -1662,10 +1662,9 @@ fn segmented_suffixes_require_disjoint_unbounded_segments() {
             .dialect(dialect)
             .build_reporting()
             .unwrap();
-        assert!(
-            tokens.to_string().contains("segmented_suffix_match"),
-            "{admitted}"
-        );
+        let source = tokens.to_string();
+        let count = public_count_body(&source, "Segments");
+        assert!(count.contains("segmented_suffix_match"), "{admitted}: {count}");
         assert_eq!(
             chosen_complexity(&facts.operations.count().backends),
             ComplexityBound::LinearBytes
@@ -1746,10 +1745,9 @@ fn optional_separator_pairs_require_safe_merged_runs() {
             .dialect(dialect)
             .build_reporting()
             .unwrap();
-        assert!(
-            tokens.to_string().contains("optional_separator_pair_match"),
-            "{pattern}"
-        );
+        let source = tokens.to_string();
+        let count = public_count_body(&source, "Pair");
+        assert!(count.contains("optional_separator_pair_match"), "{pattern}: {count}");
         assert_eq!(
             chosen_complexity(&facts.operations.count().backends),
             ComplexityBound::LinearBytes
@@ -1815,10 +1813,9 @@ fn reverse_field_chains_preserve_ambiguous_field_prefixes() {
             .dialect(crate::dialect::Dialect::Rust)
             .build_reporting()
             .unwrap();
-        assert!(
-            tokens.to_string().contains("reverse_field_chains_match"),
-            "{pattern}"
-        );
+        let source = tokens.to_string();
+        let count = public_count_body(&source, "Chains");
+        assert!(count.contains("reverse_field_chains_match"), "{pattern}: {count}");
         assert_eq!(
             chosen_complexity(&facts.operations.count().backends),
             ComplexityBound::LinearBytes
@@ -1889,10 +1886,9 @@ fn repeated_suffix_count_requires_a_single_disjoint_terminal_group() {
             .dialect(dialect)
             .build_reporting()
             .unwrap();
-        assert!(
-            tokens.to_string().contains("repeated_suffix_matches"),
-            "{pattern}"
-        );
+        let source = tokens.to_string();
+        let count = public_count_body(&source, "Suffix");
+        assert!(count.contains("repeated_suffix_matches"), "{pattern}: {count}");
         assert_eq!(
             chosen_complexity(&facts.operations.count().backends),
             ComplexityBound::LinearBytes
@@ -1964,12 +1960,9 @@ fn numeric_keyword_suffixes_require_deterministic_reverse_boundaries() {
             .dialect(dialect)
             .build_reporting()
             .unwrap();
-        assert!(
-            tokens
-                .to_string()
-                .contains("reverse_numeric_suffix_matches"),
-            "{pattern}"
-        );
+        let source = tokens.to_string();
+        let count = public_count_body(&source, "Suffix");
+        assert!(count.contains("reverse_numeric_suffix_matches"), "{pattern}: {count}");
         assert_eq!(
             chosen_complexity(&facts.operations.count().backends),
             ComplexityBound::LinearBytes
@@ -3431,11 +3424,9 @@ fn shared_opener_record_count_reports_necessary_prefix_and_field_validation() {
         let (tokens, facts) = crate::RegexBuilder::new("RecordPrefix", &pattern)
             .build_reporting()
             .unwrap();
-        assert!(
-            tokens
-                .to_string()
-                .contains("count_fixed_opener_field_sequences")
-        );
+        let source = tokens.to_string();
+        let count = public_count_body(&source, "RecordPrefix");
+        assert!(count.contains("count_fixed_opener_field_sequences"), "{pattern}: {count}");
         let plan = facts.plans.count;
         assert_eq!(plan.backend, PlanBackend::CountKernel(CountKernel::Record));
         assert_eq!(plan.candidate, CandidateSource::Literal);
