@@ -453,6 +453,9 @@ fn is_end_z_any_mask(bytes: &[u8], pos: usize, mask: u8) -> bool {
     if pos == bytes.len() {
         return true;
     }
+    if terminator_mask_contains(mask, '\r') && in_crlf_pair(bytes, pos) {
+        return false;
+    }
     let Some(c) = next_char(bytes, pos) else {
         return false;
     };

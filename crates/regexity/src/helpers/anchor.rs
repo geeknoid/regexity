@@ -100,6 +100,9 @@ pub fn is_end_z_any(bytes: &[u8], pos: usize, terminators: &[char]) -> bool {
     if pos == bytes.len() {
         return true;
     }
+    if is_terminator(terminators, '\r') && in_crlf_pair(bytes, pos) {
+        return false;
+    }
     let Some(c) = next_char(bytes, pos) else {
         return false;
     };
