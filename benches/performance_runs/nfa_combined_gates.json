@@ -291,7 +291,7 @@
       },
       {
         "target": "tests/selected_cps_proofs_heldout.rs",
-        "result": "ok. 1 passed; 0 failed; 0 ignored; 0 measured; 64 filtered out; finished in 0.00s",
+        "result": "ok. 65 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.38s",
         "failures": []
       },
       {
@@ -336,7 +336,7 @@
     }
   },
   "post_change": {
-    "status": "runtime_running",
+    "status": "completed_one_self_caused_fixture_failure",
     "source_head_at_runtime_start": "c31e6d0",
     "production_source": "f9efb202de30fd2fe41a1ff5ec22eaf46ce19c1f",
     "command": "cargo test -p regexity_tests --no-fail-fast",
@@ -560,14 +560,73 @@
         "target": "tests/record_required_piece.rs",
         "result": "ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.60s",
         "failures": []
+      },
+      {
+        "target": "tests/reverse_candidate_proofs.rs",
+        "result": "ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 192.59s",
+        "failures": []
+      },
+      {
+        "target": "tests/root_search_priority.rs",
+        "result": "FAILED. 35 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s",
+        "failures": [
+          "zero_copies"
+        ],
+        "failure_details": [
+          {
+            "test": "zero_copies",
+            "observation": "thread 'zero_copies' (5357) panicked at crates/regexity_tests/tests/root_search_priority.rs:39:13: assertion `left == right` failed left: 3 right: 2 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace"
+          }
+        ]
+      },
+      {
+        "target": "tests/selected_cps_proofs_heldout.rs",
+        "result": "ok. 65 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.57s",
+        "failures": []
+      },
+      {
+        "target": "tests/selected_nfa_spans.rs",
+        "result": "ok. 35 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.30s",
+        "failures": []
+      },
+      {
+        "target": "tests/snap_contract_drift.rs",
+        "result": "ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "failures": []
+      },
+      {
+        "target": "tests/tagged_arena_lifecycle.rs",
+        "result": "ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 56.48s",
+        "failures": []
+      },
+      {
+        "target": "tests/tangerine_acceleration_semantics.rs",
+        "result": "ok. 49 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 22.98s",
+        "failures": []
+      },
+      {
+        "target": "tests/tangerine_scanner_boundaries.rs",
+        "result": "ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.92s",
+        "failures": []
+      },
+      {
+        "target": "tests/whole_ascii_count_guard.rs",
+        "result": "ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.66s",
+        "failures": []
+      },
+      {
+        "target": "tests/whole_ci_nullable_heldout.rs",
+        "result": "ok. 80 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.34s",
+        "failures": []
       }
     ],
-    "active_target": {
-      "target": "tests/reverse_candidate_proofs.rs",
-      "passed_so_far": 22,
-      "status": "running_no_outcome_yet"
-    },
-    "checkpoint": "2026-10-16T12:40Z"
+    "active_target": null,
+    "checkpoint": "2026-10-16T12:48Z",
+    "exit_code": 101,
+    "doc_tests": {
+      "passed": 0,
+      "failed": 0
+    }
   },
   "causal_reviews": {
     "atomic_alternation_count": {
@@ -1459,5 +1518,25 @@
         "failures": []
       }
     ]
+  },
+  "post_runtime_fixture_correction": {
+    "source_head": "752a9b4",
+    "production_source": "f9efb202de30fd2fe41a1ff5ec22eaf46ce19c1f",
+    "command": "cargo test -p regexity_tests --test root_search_priority --no-fail-fast",
+    "exit_code": 0,
+    "result": "ok. 36 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s",
+    "cause": "Own d6dea39 fixture incorrectly applied reference-only slot normalization to regexity captures_iter, and omitted it for reference captures_at",
+    "repair": "752a9b4 applies the single unreachable declared slot only to both reference capture paths; explicit names and absent-slot assertions unchanged",
+    "status": "sole_full_runtime_failure_resolved_by_focused_rerun_no_production_change"
+  },
+  "final_production_fingerprint": {
+    "production_commit": "f9efb202de30fd2fe41a1ff5ec22eaf46ce19c1f",
+    "git_ls_tree_sha256": "c6d50d55ec64d81adeb140d98f483587933787b13414c900b4010399e0af42f1",
+    "paths": [
+      "crates/regexity/src",
+      "crates/regexity_macros/src",
+      "crates/regexity_macros_impl/src"
+    ],
+    "method": "sha256 of git ls-tree -r HEAD -- listed paths; includes blob ids and paths"
   }
 }
