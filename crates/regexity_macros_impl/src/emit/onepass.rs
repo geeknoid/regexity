@@ -37,7 +37,7 @@ use super::dfa::{DfaTableSource, emit_dfa_tables, emit_span_search};
 use super::generated_attr::{default_derives, default_doc, describe_pattern, generated_code_attr};
 use super::regex::{
     EmitContext, RegexImplShape, capture_names_array, emit_name_index, emit_push_type,
-    emit_regex_impl,
+    emit_regex_impl, erase_captures, pure_literal,
 };
 use super::{CandidateStream, Emitter, StartOpt, emit_next_start};
 use crate::ast::Node;
@@ -300,29 +300,32 @@ pub(super) fn emit_onepass(
         .expect("every published capture layout contains the whole match");
     let mut fixed_captures = Vec::new();
     let fixed_width = fixed_capture_offsets(root, opts.bytes, 0, &mut fixed_captures);
+    let assignments = fixed_captures.iter().map(|&(group, start, end)| {
+        let slot = capture_layout
+            .user_slot(group)
+            .expect("one-pass groups belong to the published capture layout");
+        let start = Literal::u32_unsuffixed(start);
+        let end = Literal::u32_unsuffixed(end);
+        quote! {
+            caps[#slot] = ::core::option::Option::Some((
+                start + #start as usize, start + #end as usize,
+            ));
+        }
+    });
+    let fixed_assemble = quote! {
+        let mut caps: Caps = [::core::option::Option::None; NCAPS];
+        caps[#whole_slot] = ::core::option::Option::Some((start, end));
+        #(#assignments)*
+        ::core::option::Option::Some((start, end, caps))
+    };
     let captures_body = if dfa_captures && let Some(width) = fixed_width {
         let width = Literal::u32_unsuffixed(width);
-        let assignments = fixed_captures.iter().map(|&(group, start, end)| {
-            let slot = capture_layout
-                .user_slot(group)
-                .expect("one-pass groups belong to the published capture layout");
-            let start = Literal::u32_unsuffixed(start);
-            let end = Literal::u32_unsuffixed(end);
-            quote! {
-                caps[#slot] = ::core::option::Option::Some((
-                    start + #start as usize, start + #end as usize,
-                ));
-            }
-        });
         quote! {
             let (start, end, _) = run_dfa_find_from(bytes, from)?;
             if end - start != #width as usize {
                 return run_from(bytes, start).filter(|&(_, actual_end, _)| actual_end == end);
             }
-            let mut caps: Caps = [::core::option::Option::None; NCAPS];
-            caps[#whole_slot] = ::core::option::Option::Some((start, end));
-            #(#assignments)*
-            ::core::option::Option::Some((start, end, caps))
+            #fixed_assemble
         }
     } else if dfa_captures {
         quote! {
@@ -366,6 +369,14 @@ pub(super) fn emit_onepass(
             .and_then(|program| super::nfa::anchor_start_candidate(program, rt, &quote! { start }))
     })
     .flatten();
+    // A required prefix alone is not a match. Re-extract the complete literal
+    // and require invariant captures before allowing the scanner to publish it.
+    // `pure_literal` rejects non-ASCII fold orbits and mixed sensitivity.
+    let exact_ci_literal = (uses_required_candidate && fixed_width.is_some())
+        .then(|| pure_literal(&erase_captures(root)))
+        .flatten()
+        .filter(|(literal, ci)| *ci && literal.is_ascii());
+    let min_len = exact_ci_literal.as_ref().map_or(0, |(literal, _)| literal.len());
     let leading_byte = if opts.heuristics && !anchored && !uses_required_candidate {
         mandatory_leading_byte(program, opts.bytes)
     } else {
@@ -385,6 +396,23 @@ pub(super) fn emit_onepass(
                     } else {
                         #rt::find_byte_set(bytes, start, &[#byte])
                     }
+                }
+            },
+            Vec::new(),
+            TokenStream::new(),
+            quote! { next_candidate(bytes, search)? },
+        )
+    } else if let Some((literal, _)) = &exact_ci_literal {
+        let literal = Literal::string(literal);
+        (
+            quote! {
+                #[inline]
+                fn next_candidate(bytes: &[u8], start: usize) -> ::core::option::Option<usize> {
+                    if bytes.len().saturating_sub(start) < MIN_LEN {
+                        return ::core::option::Option::None;
+                    }
+                    static FINDER: #rt::OnceLock<#rt::CiSubstring> = #rt::OnceLock::new();
+                    FINDER.get_or_init(|| #rt::CiSubstring::new(#literal)).find(bytes, start)
                 }
             },
             Vec::new(),
@@ -461,6 +489,8 @@ pub(super) fn emit_onepass(
     };
     let is_match_body = if dfa_is_match {
         quote! { run_dfa_is_match(bytes, from) }
+    } else if exact_ci_literal.is_some() {
+        quote! { next_candidate(bytes, from).is_some() }
     } else if anchored {
         quote! { walk_is_match(bytes, from) }
     } else if uses_candidate_start {
@@ -495,7 +525,13 @@ pub(super) fn emit_onepass(
             }
         }
     };
-    let run_from_body = if anchored {
+    let run_from_body = if exact_ci_literal.is_some() {
+        quote! {
+            let start = next_candidate(bytes, from)?;
+            let end = start + MIN_LEN;
+            #fixed_assemble
+        }
+    } else if anchored {
         quote! {
             let (start, end, slots) = walk(bytes, from)?;
             #assemble
@@ -673,7 +709,7 @@ pub(super) fn emit_onepass(
         mod #module {
             pub const NCAPS: usize = #ncaps as usize;
             pub const NGROUPS: usize = #ncaps as usize;
-            pub const MIN_LEN: usize = 0;
+            pub const MIN_LEN: usize = #min_len;
             pub const STATIC_NGROUPS: ::core::option::Option<usize> = #static_ngroups;
             pub const PATTERN: &str = #pattern_lit;
             pub type Caps = [::core::option::Option<(usize, usize)>; NCAPS];

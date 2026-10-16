@@ -41246,7 +41246,7 @@ fn final_atom_is_single_character(node: &Node) -> bool {
     }
 }
 
-fn erase_captures(node: &Node) -> Node {
+pub(super) fn erase_captures(node: &Node) -> Node {
     match node {
         Node::Capture { child, .. } => erase_captures(child),
         Node::Concatenate(children) => {
