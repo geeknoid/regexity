@@ -124,6 +124,11 @@ differential!(assignment_markers, r"(?<key>[A-Za-z_][A-Za-z0-9_]*)=");
 differential!(wildcard_delimiters_greedy, r"a.*b");
 differential!(wildcard_delimiters_lazy, r"a.*?b");
 differential!(scoped_flags, r"(?i:a)(?-i:b)|(?s:a.b)");
+differential!(unicode_class_run, r"[\p{L}\p{N}_]+");
+differential!(
+    quoted_or_bare_assignment,
+    r#"[^\s"'=<>`]+(?:=(?:"[^"]*"|'[^']*'|[^\s"'=<>`]+))?"#
+);
 
 fn compare_search<R: Regex>(matcher: &R, reference: &regex::Regex, input: &str) {
     let actual = matcher
@@ -145,7 +150,7 @@ fn compare_search<R: Regex>(matcher: &R, reference: &regex::Regex, input: &str) 
     assert_eq!(matcher.count(input), expected.len());
     assert_eq!(
         matcher.count_span_bytes(input),
-        expected.iter().map(|(start, end)| end - start).sum()
+        expected.iter().map(|(start, end)| end - start).sum::<usize>()
     );
     for start in [0, input.len() / 2, input.len()] {
         if input.is_char_boundary(start) {
@@ -184,6 +189,41 @@ fn repeated_prefixes_and_utf8_across_search_regime_boundaries() {
             compare_search(&Unicode, &unicode, &input);
         }
     }
+}
+
+#[test]
+fn wide_class_marker_fallbacks_preserve_match_priority_and_count() {
+    regex!(
+        Matcher,
+        r#"[^\s"'=<>`]+(?:=(?:"[^"]*"|'[^']*'|[^\s"'=<>`]+))?"#,
+        dialect = Rust
+    );
+    let reference = regex::Regex::new(Matcher.as_str()).expect("wide class oracle");
+    for length in [31, 32, 4095, 4096, 4097, 65_535, 65_536, 65_537] {
+        let prefix = format!("{}{}", "ab".repeat(length / 2), "x".repeat(length % 2));
+        for suffix in [
+            "",
+            "=",
+            "=\"closed value\" tail",
+            "='closed value' tail",
+            "=\"unclosed value",
+            "='unclosed value",
+            "=bare tail",
+            "\u{e9}=\"\u{1f980}\" tail",
+            " <bad> good=value",
+        ] {
+            compare_search(&Matcher, &reference, &format!("{prefix}{suffix}"));
+        }
+    }
+    compare(
+        &Matcher,
+        &[
+            "a=\"\" b='c' tail".to_owned(),
+            "a=\"unclosed b=value".to_owned(),
+            "a=bare b=\"ok\" c='bad".to_owned(),
+            "\u{e9}=\u{4e2d} \u{1f980}=\"a b\"".to_owned(),
+        ],
+    );
 }
 
 #[test]
