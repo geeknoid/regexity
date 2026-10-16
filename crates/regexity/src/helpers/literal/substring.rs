@@ -3333,10 +3333,14 @@ pub fn count_fixed_ascii_field_sequences(
     let Some(mut start) = find_fixed_prefix(bytes, 0, prefix, finder) else {
         return 0;
     };
-    if let Some(required) = pieces.iter().rev().find_map(|piece| match piece {
-        FixedAsciiFieldPiece::Literal(literal) => Some(*literal),
-        FixedAsciiFieldPiece::Run { .. } => None,
-    }) && !fixed_literal_present(bytes, start + prefix.len(), required)
+    if let Some(required) = pieces
+        .iter()
+        .filter_map(|piece| match piece {
+            FixedAsciiFieldPiece::Literal(literal) => Some(*literal),
+            FixedAsciiFieldPiece::Run { .. } => None,
+        })
+        .max_by_key(|literal| literal.len())
+        && !fixed_literal_present(bytes, start + prefix.len(), required)
     {
         return 0;
     }
@@ -3523,10 +3527,14 @@ pub fn count_fixed_field_sequence(
     let Some(mut start) = find_fixed_prefix(bytes, 0, prefix, finder) else {
         return 0;
     };
-    if let Some(required) = pieces.iter().rev().find_map(|piece| match piece {
-        FixedFieldPiece::Literal(literal) => Some(*literal),
-        FixedFieldPiece::Run { .. } => None,
-    }) && !fixed_literal_present(bytes, start + prefix.len(), required)
+    if let Some(required) = pieces
+        .iter()
+        .filter_map(|piece| match piece {
+            FixedFieldPiece::Literal(literal) => Some(*literal),
+            FixedFieldPiece::Run { .. } => None,
+        })
+        .max_by_key(|literal| literal.len())
+        && !fixed_literal_present(bytes, start + prefix.len(), required)
     {
         return 0;
     }
@@ -7256,22 +7264,17 @@ pub fn count_suffix_class_fields<FIELD>(
 where
     FIELD: Fn(char) -> bool,
 {
-    let Some(&suffix_last) = suffix.last() else {
+    if suffix.is_empty() {
         return 0;
-    };
+    }
+    let finder = memchr::memmem::Finder::new(suffix);
     let mut count = 0;
     let mut from = 0;
-    while let Some(suffix_end) =
-        memchr::memchr(suffix_last, &bytes[from..]).map(|relative| from + relative)
+    while let Some(suffix_start) = finder
+        .find(&bytes[from..])
+        .map(|relative| from + relative)
     {
-        let Some(suffix_start) = (suffix_end + 1).checked_sub(suffix.len()) else {
-            from = suffix_end + 1;
-            continue;
-        };
-        if bytes.get(suffix_start..=suffix_end) != Some(suffix) {
-            from = suffix_end + 1;
-            continue;
-        }
+        let suffix_end = suffix_start + suffix.len();
         let mut field_start = suffix_start;
         while field_start > 0 {
             let byte = bytes[field_start - 1];
@@ -7296,10 +7299,8 @@ where
                 .is_some_and(|candidate| candidate == prefix);
         if matched {
             count += 1;
-            from = suffix_end + 1;
-        } else {
-            from = suffix_end + 1;
         }
+        from = suffix_end;
     }
     count
 }
