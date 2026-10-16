@@ -42842,7 +42842,9 @@ fn early_codegen_facts_with_required(
     };
     let mut backends = BackendPortfolio::unconditional(count.backend, score);
     backends.set_chosen_complexity(complexity);
-    if let Some(forced) = opts.forced_backend
+    if let Some(forced) = opts
+        .forced_for(RegexOperation::Count)
+        .or(opts.forced_backend)
         && forced != count.backend
     {
         backends.push(BackendAttempt {
