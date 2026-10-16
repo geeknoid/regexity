@@ -32,6 +32,7 @@ library_benchmark_group!(
 
 main!(
     config = LibraryBenchmarkConfig::default()
+        .pass_through_envs(["FOCUSED_HAYSTACK", "FOCUSED_ITERATIONS"])
         .tool(gungraun::Callgrind::default()),
     library_benchmark_groups = focused
 );

@@ -31,6 +31,36 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def source_fingerprint():
+    paths = [ROOT / "Cargo.toml", ROOT / "Cargo.lock", ROOT / ".cargo/config.toml"]
+    for crate in ("regexity", "regexity_macros", "regexity_macros_impl"):
+        paths.extend(path for path in (ROOT / "crates" / crate).rglob("*")
+                     if path.is_file() and "target" not in path.parts)
+    paths.extend(path for path in PACKAGE.rglob("*")
+                 if path.is_file() and path.suffix in (".rs", ".py", ".toml", ".lock")
+                 and not any(part in ("target", "results", "__pycache__") for part in path.parts))
+    return {str(path.relative_to(ROOT)): digest(path.read_bytes())
+            for path in sorted(set(paths))}
+
+
+def raw_instructions(home):
+    records = []
+    for path in sorted(home.rglob("*")):
+        if not path.is_file() or ".out" not in path.name:
+            continue
+        events = None
+        summary = None
+        for line in path.read_text().splitlines():
+            if line.startswith("events:"):
+                events = line.split()[1:]
+            elif line.startswith("summary:"):
+                summary = line.split()[1:]
+        if events and summary and "Ir" in events:
+            records.append({"profile": str(path.relative_to(home)),
+                            "Ir": int(summary[events.index("Ir")])})
+    return records
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--pattern", required=True)
@@ -38,12 +68,19 @@ def main():
     parser.add_argument("--regime", required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--iterations", type=int, default=1)
+    parser.add_argument("--operations", nargs="+",
+                        choices=("is-match", "is_match", "find", "captures", "count"),
+                        default=["is-match", "find", "captures", "count"])
+    parser.add_argument("--target-dir", type=Path, default=PACKAGE / "target")
     args = parser.parse_args()
     if args.iterations < 1:
         parser.error("--iterations must be positive")
     output = args.output.resolve()
     if not output.is_relative_to(ROOT):
         parser.error("--output must be inside the repository")
+    target = args.target_dir.resolve()
+    if not target.is_relative_to(ROOT):
+        parser.error("--target-dir must be inside the repository")
     output.mkdir(parents=True, exist_ok=False)
     data = args.haystack.read_bytes()
     data.decode("utf-8")
@@ -52,9 +89,10 @@ def main():
     env = os.environ.copy()
     env.update(FOCUSED_PATTERN=args.pattern, FOCUSED_HAYSTACK=str(haystack),
                FOCUSED_ITERATIONS=str(args.iterations))
-    # A unique target directory prevents stale raw profiles from earlier cases.
-    target = output / "target"
+    # Share compilation, but never share raw profiles across independent cells.
     env["CARGO_TARGET_DIR"] = str(target)
+    home = output / "gungraun"
+    env["GUNGRAUN_HOME"] = str(home)
     manifest = PACKAGE / "Cargo.toml"
     metadata = {
         "pattern": args.pattern, "dialect": "Rust", "regime": args.regime,
@@ -72,28 +110,52 @@ def main():
         "environment": {key: value for key, value in env.items()
                         if key.startswith(("CARGO_", "RUST", "FOCUSED_", "GUNGRAUN_", "VALGRIND_"))},
         "measurement": "Gungraun library function Ir; warm setup excluded; no subtraction",
-        "harness_sha256": {str(path.relative_to(ROOT)): digest(path.read_bytes())
-                           for path in sorted(PACKAGE.rglob("*"))
-                           if path.is_file() and path.suffix in (".rs", ".py", ".toml")
-                           and "target" not in path.parts},
+        "source_sha256": source_fingerprint(),
+        "engine_versions": {"regex": "1.13.1", "gungraun": "0.19.4"},
+        "source_commits": {crate: command(["git", "log", "-1", "--format=%H", "--",
+                                         f"crates/{crate}"])
+                           for crate in ("regexity", "regexity_macros", "regexity_macros_impl")},
     }
     metadata_path = output / "provenance.json"
     metadata_path.write_text(json.dumps(metadata, indent=2) + "\n")
-    invocation = ["cargo", "bench", "--manifest-path", str(manifest),
+    invocation = ["cargo", "bench", "--locked", "--manifest-path", str(manifest),
                   "--bench", "focused"]
-    metadata["command"] = invocation
+    operations = list(dict.fromkeys(op.replace("-", "_") for op in args.operations))
+    invocations = [invocation + ["--", f"*::{op}", "--save-summary=json",
+                                "--nocapture", "--home", str(home)]
+                   for op in operations]
+    metadata["commands"] = invocations
+    metadata_path.write_text(json.dumps(metadata, indent=2) + "\n")
+    returncode = 0
     with (output / "run.log").open("w") as log:
-        result = subprocess.run(invocation, cwd=ROOT, env=env, stdout=log,
-                                stderr=subprocess.STDOUT, check=False)
-    metadata["exit_code"] = result.returncode
+        for invocation in invocations:
+            result = subprocess.run(invocation, cwd=ROOT, env=env, stdout=log,
+                                    stderr=subprocess.STDOUT, check=False)
+            if result.returncode:
+                returncode = result.returncode
+                break
+    metadata["exit_code"] = returncode
+    metadata["source_unchanged"] = metadata["source_sha256"] == source_fingerprint()
     lock = PACKAGE / "Cargo.lock"
     if lock.exists():
         shutil.copy2(lock, output / "Cargo.lock")
         metadata["lock_sha256"] = digest(lock.read_bytes())
     metadata_path.write_text(json.dumps(metadata, indent=2) + "\n")
-    if result.returncode:
+    instructions = raw_instructions(home)
+    (output / "instructions.json").write_text(json.dumps(instructions, indent=2) + "\n")
+    for binary in (target / "release/deps").glob("focused-*"):
+        if binary.is_file() and os.access(binary, os.X_OK) and "." not in binary.name:
+            destination = output / binary.name
+            shutil.copy2(binary, destination)
+            metadata.setdefault("executables", {})[binary.name] = digest(binary.read_bytes())
+    metadata_path.write_text(json.dumps(metadata, indent=2) + "\n")
+    if returncode:
         print((output / "run.log").read_text(), file=sys.stderr)
-        return result.returncode
+        return returncode
+    if not metadata["source_unchanged"]:
+        raise RuntimeError("source changed during measurement; results invalid")
+    if len(instructions) != 2 * len(operations):
+        raise RuntimeError(f"expected {2 * len(operations)} raw profiles, found {len(instructions)}")
     print(output)
     return 0
 
