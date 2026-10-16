@@ -3743,8 +3743,9 @@ fn nonempty_hybrid_dfa_count_uses_forward_ends_without_capture_confirmation() {
     assert!(!count.contains("run_from"), "{count}");
     let (tokens, facts) = crate::RegexBuilder::new(
         "QuittingHybridSpanCount",
-        r"; {0,2}HP (\w{1,4})\b(?: Build|\) AppleWebKit)",
+        r"\b; {0,2}HP ([^/]{1,4})(?: Build|\) AppleWebKit)",
     )
+    .force_backend(PlanBackend::Dfa)
     .force_operation_backend(RegexOperation::Count, PlanBackend::Dfa)
     .build_reporting()
     .unwrap();
