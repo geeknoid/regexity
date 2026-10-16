@@ -214,6 +214,17 @@ fn substitute(
     let mut tokens = tokens.into_iter().peekable();
     while let Some(token) = tokens.next() {
         if matches!(&token, TokenTree::Punct(mark) if mark.as_char() == '$')
+            && let Some(TokenTree::Group(group)) = tokens.peek()
+        {
+            let repeated: Vec<_> = group.stream().into_iter().collect();
+            assert_eq!(repeated.len(), 2, "only the assoc repetition is supported");
+            assert!(ident(&repeated[1], "assoc"));
+            result.extend(values.get("assoc").expect("supplied associated items").clone());
+            tokens.next();
+            assert!(matches!(tokens.next(), Some(TokenTree::Punct(mark)) if mark.as_char() == '*'));
+            continue;
+        }
+        if matches!(&token, TokenTree::Punct(mark) if mark.as_char() == '$')
             && let Some(TokenTree::Ident(name)) = tokens.peek()
             && let Some(value) = values.get(&name.to_string())
         {
@@ -280,8 +291,12 @@ fn expand_binding(invocation: TokenStream) -> TokenStream {
                     .filter_map(|(parameter, value)| {
                         let parameter: Vec<_> = parameter.into_iter().collect();
                         if matches!(&parameter[0], TokenTree::Group(_)) {
-                            assert!(matches!(value.clone().into_iter().next(), Some(TokenTree::Group(group)) if group.stream().is_empty()));
-                            return None;
+                            let supplied: Vec<_> = value.clone().into_iter().collect();
+                            assert_eq!(supplied.len(), 1);
+                            let TokenTree::Group(group) = &supplied[0] else {
+                                panic!("associated items are supplied as a group");
+                            };
+                            return Some(("assoc".to_owned(), group.stream()));
                         }
                         assert!(matches!(&parameter[0], TokenTree::Punct(mark) if mark.as_char() == '$'));
                         Some((parameter[1].to_string(), value.clone()))
