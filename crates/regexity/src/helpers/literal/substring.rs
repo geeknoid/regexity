@@ -10785,9 +10785,9 @@ pub fn count_capitalized_token_sequences(
     uppercase: &crate::helpers::RangeScanner,
     lowercase: &crate::helpers::RangeScanner,
 ) -> usize {
-    count_capitalized_token_sequences_impl::<false>(
-        bytes, min, max, uppercase, lowercase, |_| false,
-    )
+    count_capitalized_token_sequences_impl::<false>(bytes, min, max, uppercase, lowercase, |_| {
+        false
+    })
 }
 
 /// Count bounded ASCII capitalized tokens separated by Unicode whitespace.

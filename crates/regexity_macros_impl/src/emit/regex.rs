@@ -13574,9 +13574,7 @@ fn lower_maximal_class_run(
             }
         };
     }
-    if matches!(plan, MaximalClassRunCount::Pure { .. })
-        && !byte_countable
-    {
+    if matches!(plan, MaximalClassRunCount::Pure { .. }) && !byte_countable {
         let read = em.read_char(&quote! { pos });
         let test = em.unit_test(&SingleUnit::Set(class.clone()), &quote! { ch });
         return quote! {
@@ -13702,10 +13700,7 @@ fn lower_maximal_class_run(
     }
 }
 
-fn lower_class_run_suffix(
-    plan: ClassRunSuffixCount,
-    cx: &RegexCountContext<'_>,
-) -> TokenStream {
+fn lower_class_run_suffix(plan: ClassRunSuffixCount, cx: &RegexCountContext<'_>) -> TokenStream {
     let rt = &cx.opts.runtime_path;
     let mask = Literal::u128_suffixed((0u8..=127).fold(0u128, |mask, byte| {
         mask | (u128::from(plan.class.contains(byte as char)) << byte)
@@ -13748,11 +13743,7 @@ fn lower_class_run_suffix(
     }
 }
 
-fn lower_fixed_class_run(
-    class: &CharClass,
-    width: u32,
-    cx: &RegexCountContext<'_>,
-) -> TokenStream {
+fn lower_fixed_class_run(class: &CharClass, width: u32, cx: &RegexCountContext<'_>) -> TokenStream {
     let rt = &cx.opts.runtime_path;
     let width = Literal::usize_unsuffixed(width as usize);
     let (ranges, include_high) =
@@ -29969,9 +29960,7 @@ fn class_run_suffix_count(root: &Node) -> Option<ClassRunSuffixCount> {
 fn fixed_class_run_count(root: &Node) -> Option<(CharClass, u32)> {
     match root {
         Node::Capture { child, .. } | Node::Atomic(child) => fixed_class_run_count(child),
-        Node::SingleLoop { unit, min, max, .. }
-            if *min > 0 && min == max && *max != INFINITE =>
-        {
+        Node::SingleLoop { unit, min, max, .. } if *min > 0 && min == max && *max != INFINITE => {
             let class = crate::reduce::unit_to_class(unit);
             let (_, include_high) = class_run_ranges(&class)?;
             (!include_high).then_some((class, *min))
@@ -30424,9 +30413,8 @@ fn capitalized_token_sequence_count(root: &Node) -> Option<CapitalizedTokenSeque
     if !exact_ranges(uppercase, &[(b'A', b'Z')])
         || !class_run_ranges(lowercase)
             .is_some_and(|(ranges, high)| !high && ranges == [(b'a', b'z')])
-        || (0u8..=127).any(|byte| {
-            whitespace.contains(byte as char) != matches!(byte, b'\t'..=b'\r' | b' ')
-        })
+        || (0u8..=127)
+            .any(|byte| whitespace.contains(byte as char) != matches!(byte, b'\t'..=b'\r' | b' '))
     {
         return None;
     }
@@ -48315,11 +48303,10 @@ fn emit_regex_selected(
         (opts.heuristics && !opts.right_to_left && !opts.bytes && !k_reset)
             .then(|| erased_for_count.as_ref().map_or(root, |erased| erased))
             .and_then(maximal_class_run_count);
-    let fixed_class_run_count =
-        (opts.heuristics && !opts.right_to_left && !opts.bytes && !k_reset)
-            .then(|| erased_for_count.as_ref().map_or(root, |erased| erased))
-            .and_then(fixed_class_run_count)
-            .map(|(class, width)| RegexCountBody::FixedClassRun(Box::new(class), width));
+    let fixed_class_run_count = (opts.heuristics && !opts.right_to_left && !opts.bytes && !k_reset)
+        .then(|| erased_for_count.as_ref().map_or(root, |erased| erased))
+        .and_then(fixed_class_run_count)
+        .map(|(class, width)| RegexCountBody::FixedClassRun(Box::new(class), width));
     let class_run_suffix_count =
         (opts.heuristics && !opts.right_to_left && !opts.bytes && !k_reset)
             .then(|| erased_for_count.as_ref().map_or(root, |erased| erased))

@@ -889,8 +889,10 @@ impl RangeScanner {
         } else {
             let mut selected = _mm256_setzero_si256();
             for &(lo, hi) in &self.ranges {
-                let ge = _mm256_cmpeq_epi8(_mm256_max_epu8(value, _mm256_set1_epi8(lo as i8)), value);
-                let le = _mm256_cmpeq_epi8(_mm256_min_epu8(value, _mm256_set1_epi8(hi as i8)), value);
+                let ge =
+                    _mm256_cmpeq_epi8(_mm256_max_epu8(value, _mm256_set1_epi8(lo as i8)), value);
+                let le =
+                    _mm256_cmpeq_epi8(_mm256_min_epu8(value, _mm256_set1_epi8(hi as i8)), value);
                 selected = _mm256_or_si256(selected, _mm256_and_si256(ge, le));
             }
             _mm256_movemask_epi8(selected) as u32
