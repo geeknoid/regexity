@@ -7122,6 +7122,21 @@ fn fixed_opener_field_sequences_emit_compact_parser() {
         ),
     ];
     for (name, pattern, dialect) in fixtures {
+        if !matches!(name, "PartUuid" | "SlackRelease" | "InfoRecord" | "OnHandler") {
+            continue;
+        }
+        let builder = crate::RegexBuilder::new(name, pattern).dialect(dialect);
+        let source = builder.build().unwrap().to_string();
+        eprintln!("PENDING {name} RUN {}", public_module_function_body(&source, name, "run_from"));
+        if name == "SlackRelease" {
+            eprintln!("PENDING {name} SCOPE {}", public_module_source(&source, name));
+        } else if name == "InfoRecord" || name == "OnHandler" {
+            let scope = public_module_source(&source, name);
+            let table = direct_self_alias(&scope, "count_f_tables").unwrap_or("count_f_tables".to_owned());
+            eprintln!("PENDING {name} TABLE {}", direct_item_body(&scope, "fn", &table));
+        }
+    }
+    for (name, pattern, dialect) in fixtures {
         let builder = crate::RegexBuilder::new(name, pattern).dialect(dialect);
         let reduced = builder.zz_reduced();
         let (source, out) = emitted_count_proof(&builder, name);
@@ -7196,7 +7211,6 @@ fn fixed_opener_field_sequences_emit_compact_parser() {
             || name == "InfoRecord" || name == "OnHandler" {
             let run = public_module_function_body(&source, name, "run_from");
             eprintln!("REMAINING {name} RUN {run}");
-            eprintln!("REMAINING {name} SCOPE {}", public_module_source(&source, name));
             assert!(out.contains("count_fixed_field_sequence"), "{name}: {out}");
             continue;
         }
