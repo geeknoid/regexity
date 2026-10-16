@@ -32614,10 +32614,6 @@ fn fixed_opener_field_count(root: &Node) -> Option<FixedOpenerFieldCount> {
         })
     }
 
-    if let Some(plan) = bounded_suffix_fields(root) {
-        return Some(plan);
-    }
-
     fn expand_branches(node: &Node, branches: &mut Vec<Vec<Node>>) -> Option<()> {
         fn expand_sequence(
             nodes: &[Node],
@@ -32651,6 +32647,10 @@ fn fixed_opener_field_count(root: &Node) -> Option<FixedOpenerFieldCount> {
                 (branches.len() <= 16).then_some(())
             }
         }
+    }
+
+    if let Some(plan) = bounded_suffix_fields(root) {
+        return Some(plan);
     }
 
     let root_is_alternate = matches!(peel(root), Node::Alternate(_));
