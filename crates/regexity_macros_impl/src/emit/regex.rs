@@ -29421,6 +29421,7 @@ pub(super) fn nfa_class_run_entry_points(root: &Node, opts: &EmitContext) -> Opt
         return None;
     };
     let rt = &opts.runtime_path;
+    let single = min == 1;
     let min = Literal::usize_unsuffixed(min as usize);
     let (span, contains, scanner) = if let Some((ranges, false)) = class_run_ranges(&class) {
         let ranges = ranges.iter().map(|(lo, hi)| {
@@ -29443,7 +29444,7 @@ pub(super) fn nfa_class_run_entry_points(root: &Node, opts: &EmitContext) -> Opt
                 }
             },
         )
-    } else if min.to_string() == "1" {
+    } else if single {
         let emitter = Emitter::new(rt.clone(), Dir::Forward, 1);
         let test = emitter.class_test(&class, &quote! { character });
         let mask = Literal::u128_suffixed((0u8..=127).fold(0u128, |mask, byte| {
