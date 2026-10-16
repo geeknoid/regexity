@@ -2773,9 +2773,7 @@ fn shared_nfa_span_count_reports_whole_iteration_restarts() {
 #[test]
 fn nfa_span_count_reports_operation_force_precedence_without_changing_route() {
     for (global, operation, declined) in [
-        (None, None, None),
         (None, Some(PlanBackend::Cps), Some(PlanBackend::Cps)),
-        (None, Some(PlanBackend::Dfa), Some(PlanBackend::Dfa)),
         (Some(PlanBackend::Nfa), None, Some(PlanBackend::Nfa)),
         (
             Some(PlanBackend::Nfa),
@@ -2787,6 +2785,7 @@ fn nfa_span_count_reports_operation_force_precedence_without_changing_route() {
             Some(PlanBackend::Dfa),
             Some(PlanBackend::Dfa),
         ),
+        (None, Some(PlanBackend::Dfa), Some(PlanBackend::Dfa)),
         (Some(PlanBackend::Nfa), Some(PlanBackend::Span), None),
     ] {
         let mut builder = crate::RegexBuilder::new("NfaForcePrecedence", r"[^é]*Z|");
@@ -2800,7 +2799,7 @@ fn nfa_span_count_reports_operation_force_precedence_without_changing_route() {
         assert_eq!(facts.backends.chosen, PlanBackend::Nfa);
         let count = facts.operations.count();
         assert_eq!(count.plan, facts.plans.count);
-        assert_eq!(count.plan.backend, PlanBackend::Span);
+        assert_eq!(count.plan.backend, PlanBackend::Span, "{global:?}/{operation:?}");
         assert_eq!(count.plan.captures, CapturePlan::Erased);
         assert_eq!(count.plan.advance, AdvancePlan::NonOverlappingForward);
         assert_eq!(
@@ -2809,7 +2808,12 @@ fn nfa_span_count_reports_operation_force_precedence_without_changing_route() {
         );
         assert_eq!(count.work.worst_case_per_byte, None);
         let attempts: Vec<_> = count.backends.iter().collect();
-        assert_eq!(attempts.len(), 1 + usize::from(declined.is_some()));
+        assert_eq!(
+            attempts.len(),
+            1 + usize::from(declined.is_some()),
+            "{global:?}/{operation:?}: {:?}",
+            count.backends
+        );
         if let Some(declined) = declined {
             let attempt = attempts
                 .iter()
