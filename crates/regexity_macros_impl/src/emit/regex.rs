@@ -29006,7 +29006,7 @@ fn emit_class_run_operations(
     } else {
         quote! {
             #rt::count_matches::<1, _>(
-                bytes, true, MIN_LEN, #inner_module::run_from,
+                bytes, true, MIN_LEN, #inner_module::run_from, true,
             )
         }
     };
