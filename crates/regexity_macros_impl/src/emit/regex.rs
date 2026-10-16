@@ -9787,6 +9787,25 @@ fn lower_anchored(plan: AnchoredCount, cx: &RegexCountContext<'_>) -> TokenStrea
     lower_anchored_with_entry(&plan, cx, &quote! { run_from })
 }
 
+fn single_result_count_dfa(cx: &RegexCountContext<'_>) -> Option<(TokenStream, TokenStream)> {
+    let opts = cx.opts;
+    if !opts.heuristics || opts.right_to_left {
+        return None;
+    }
+    let dfa = opts
+        .dfa
+        .as_deref()
+        .or_else(|| opts.operation_dfa())
+        .filter(|dfa| !dfa.quit_non_ascii)?;
+    let rt = &opts.runtime_path;
+    let table = emit_table(&dfa.forward, "SINGLE_COUNT_F", false, rt, &quote! {});
+    let terminator = Literal::u8_unsuffixed(dfa.terminator);
+    Some((
+        table,
+        quote! { #rt::dfa_is_match(&single_count_f_tables(), bytes, 0, #terminator) },
+    ))
+}
+
 fn lower_anchored_with_entry(
     plan: &AnchoredCount,
     cx: &RegexCountContext<'_>,
@@ -9797,6 +9816,9 @@ fn lower_anchored_with_entry(
     let anchored_prefix_count_guard = cx.anchored_prefix_count_guard;
     let end_suffix_count_guard = cx.end_suffix_count_guard;
     let terminal_guard = end_count_terminal_guard(cx);
+    // A single-result counter needs existence, not an extent or capture replay.
+    let (support, matched) = single_result_count_dfa(cx)
+        .unwrap_or_else(|| (TokenStream::new(), quote! { #entry(bytes, 0).is_some() }));
     let maximum_count_gate = plan
         .max_haystack_bytes
         .map(|max_len| {
@@ -9809,6 +9831,7 @@ fn lower_anchored_with_entry(
         })
         .unwrap_or_default();
     quote! {
+        #support
         #[inline]
         pub fn count(bytes: &[u8]) -> usize {
             if bytes.len() < MIN_LEN {
@@ -9820,17 +9843,24 @@ fn lower_anchored_with_entry(
             #end_class_count_guard
             #required_count_guard
             #terminal_guard
-            usize::from(#entry(bytes, 0).is_some())
+            usize::from(#matched)
         }
     }
 }
 
 fn lower_end_anchored(cx: &RegexCountContext<'_>) -> TokenStream {
+    let (support, matched) = single_result_count_dfa(cx).unwrap_or_else(|| {
+        (
+            TokenStream::new(),
+            quote! { run_from(bytes, 0).is_some() },
+        )
+    });
     if cx.guarded_forward_end {
         return quote! {
+            #support
             #[inline]
             pub fn count(bytes: &[u8]) -> usize {
-                usize::from(run_from(bytes, 0).is_some())
+                usize::from(#matched)
             }
         };
     }
@@ -9839,13 +9869,14 @@ fn lower_end_anchored(cx: &RegexCountContext<'_>) -> TokenStream {
     let end_suffix_count_guard = cx.end_suffix_count_guard;
     let terminal_guard = end_count_terminal_guard(cx);
     quote! {
+        #support
         #[inline]
         pub fn count(bytes: &[u8]) -> usize {
             #end_suffix_count_guard
             #end_class_count_guard
             #terminal_guard
             #required_count_guard
-            usize::from(run_from(bytes, 0).is_some())
+            usize::from(#matched)
         }
     }
 }
