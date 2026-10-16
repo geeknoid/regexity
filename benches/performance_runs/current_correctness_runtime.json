@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "status": "actual_source_351_canonical_54_and_build_passed_lint_pending",
+  "status": "actual_source_351_canonical_54_and_build_passed_strict_lint_blocked",
   "finite_test_integration_ref": "b0c063f5e387d3fa39b8d9e77831a7c48c32c0e3",
   "finite_guard_source_ref": "3b537454c05d8749a79b3a188f7e6fc8f757f433",
   "finite_guard_review": "Chef Cortana independently APPROVED production3b53745/tests b0c063f at ledger-only2ef9ab1, zero findings; reviewed all21 finite controls and actual19/40/351 outcomes.",
@@ -59,6 +59,7 @@
     "command": "RUSTC_WRAPPER= CARGO_BUILD_JOBS=1 REGEXITY_MUTANTS=1 cargo test --manifest-path target/runtime-library-validation/Cargo.toml --target-dir target --features unicode-properties --lib",
     "atomic_successor_full_result": {"source_ref": "34e5721", "total": 330, "passed": 330, "failed": 0, "ignored": 0, "log": "target/runtime-library-validation/library-successor.log"},
     "finite_successor_validation": {"expected_focused": 40, "expected_full": 351, "focused": {"source_ref": "85224a2", "total": 40, "passed": 40, "failed": 0, "ignored": 0, "log": "target/runtime-library-validation/focused-finite.log"}, "result": {"source_ref": "dffd804", "total": 351, "passed": 351, "failed": 0, "ignored": 0, "log": "target/runtime-library-validation/library-finite.log"}},
+    "result": {"source_ref": "dffd804", "total": 351, "passed": 351, "failed": 0, "ignored": 0, "log": "target/runtime-library-validation/library-finite.log"},
     "focused_successor_validation": {
       "command": "RUSTC_WRAPPER= CARGO_BUILD_JOBS=1 REGEXITY_MUTANTS=1 cargo test --manifest-path target/runtime-library-validation/Cargo.toml --target-dir target --features unicode-properties --lib route_regressions::",
       "expected_tests": 19,
@@ -85,7 +86,7 @@
         {"test": "route_regressions::nullable_rust_loop_bounds_and_backtracking_preserve_capture_priority", "pattern": "((a?)+)b", "text": "ab", "group": 2, "actual": [1, 1], "expected": [0, 1]}
       ]
     },
-    "result": {
+    "result_before_atomic_successor": {
       "executed_test_source_ref": "53420a9",
       "executed_compiler_source_ref": "5e1734219f218f8d187f124246fa6bfa5e0fc951",
       "total": 330,
@@ -175,7 +176,7 @@
   "lint_validation": {
     "command": "RUSTC_WRAPPER= CARGO_BUILD_JOBS=1 REGEXITY_MUTANTS=1 cargo clippy --locked -p regexity --lib --features unicode-properties -- -D warnings",
     "scope": "Canonical runtime library only; root workspace Clippy would include explicitly prohibited benchmark/fuzz targets. No unrelated lint repairs or suppressions.",
-    "result": null
+    "result": {"source_ref": "317a388", "exit_code": 101, "status": "blocked_by_existing_compiler_diagnostics", "compiler_errors": 204, "crate": "regexity_macros_impl", "log": "target/runtime-library-validation/clippy.log", "note": "Matches independently reported existing compiler diagnostic count. No suppressions or unrelated lint fixes; no diagnostic at the new finite guard."}
   },
   "lifecycle_interruptions": [
     {
