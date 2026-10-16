@@ -383,8 +383,8 @@ fn the_batch_builder_and_its_facts_are_reachable_from_outside_the_crate() {
     // tokens rather than in the plan, reported by the name it is imported
     // under.
     let table = RegexBatchBuilder::new()
-        .member(RegexBuilder::new("Left", r"[0-9]{4}bar"))
-        .member(RegexBuilder::new("Right", r"[0-9]{4}qux"))
+        .member(RegexBuilder::new("Left", r"[0-9]{4}bar").force_backend(PlanBackend::Cps))
+        .member(RegexBuilder::new("Right", r"[0-9]{4}qux").force_backend(PlanBackend::Cps))
         .codegen_facts()
         .expect("the fixtures compile");
     let shared_data: &[(usize, String)] = &table.member("Left").expect("Left").shared_data;

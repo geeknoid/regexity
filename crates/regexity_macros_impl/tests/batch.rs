@@ -9,7 +9,9 @@
 use quote::quote;
 use regexity_macros_impl::dialect::Dialect;
 use regexity_macros_impl::proc_macro2::TokenStream;
-use regexity_macros_impl::{CompileErrorKind, PlanSizeEstimate, RegexBatchBuilder, RegexBuilder};
+use regexity_macros_impl::{
+    CompileErrorKind, PlanBackend, PlanSizeEstimate, RegexBatchBuilder, RegexBuilder,
+};
 
 /// The pattern used wherever the test needs a matcher that is compiled to a
 /// DFA whose tables are large enough to be worth sharing.
@@ -411,6 +413,12 @@ fn the_builder_accepts_members_one_at_a_time_or_all_at_once() {
 /// cannot.
 const TABLE_PATTERNS: [&str; 2] = [r"[0-9]{4}bar", r"[0-9]{4}qux"];
 
+fn table_member(name: &str, pattern: &str) -> RegexBuilder {
+    // Keep this a relocation fixture even when automatic operation selection
+    // chooses an engine that does not need a class-run membership table.
+    RegexBuilder::new(name, pattern).force_backend(PlanBackend::Cps)
+}
+
 /// The tokens of one member's module, as generated inside a batch.
 fn member_module(generated: &str, name: &str) -> String {
     let module = format!("mod __regexity_{}", name.to_lowercase());
@@ -443,8 +451,8 @@ fn member_module(generated: &str, name: &str) -> String {
 #[test]
 fn an_immutable_table_found_in_the_tokens_is_emitted_once() {
     let (tokens, facts) = RegexBatchBuilder::new()
-        .member(RegexBuilder::new("Left", TABLE_PATTERNS[0]))
-        .member(RegexBuilder::new("Right", TABLE_PATTERNS[1]))
+        .member(table_member("Left", TABLE_PATTERNS[0]))
+        .member(table_member("Right", TABLE_PATTERNS[1]))
         .build_reporting()
         .expect("fixtures compile");
 
@@ -485,8 +493,8 @@ fn an_immutable_table_found_in_the_tokens_is_emitted_once() {
 #[test]
 fn putting_every_relocation_back_gives_the_lone_members_module() {
     let generated = RegexBatchBuilder::new()
-        .member(RegexBuilder::new("Left", TABLE_PATTERNS[0]))
-        .member(RegexBuilder::new("Right", TABLE_PATTERNS[1]))
+        .member(table_member("Left", TABLE_PATTERNS[0]))
+        .member(table_member("Right", TABLE_PATTERNS[1]))
         .build()
         .expect("fixtures compile")
         .to_string();
@@ -508,7 +516,7 @@ fn putting_every_relocation_back_gives_the_lone_members_module() {
     for (name, pattern) in ["Left", "Right"].into_iter().zip(TABLE_PATTERNS) {
         let batched = member_module(&generated, name)
             .replace("use super :: __regexity_shared_data_0 :: MEMBER ;", &shared);
-        let alone = RegexBuilder::new(name, pattern)
+        let alone = table_member(name, pattern)
             .build()
             .expect("fixture compiles")
             .to_string();
@@ -547,10 +555,15 @@ fn a_lazily_built_engine_is_not_shared() {
             "`{cell}` stays with each member, in: {generated}"
         );
     }
-    assert!(
-        !generated.contains("OnceLock") || !generated.contains("__regexity_shared_data_"),
-        "no shared module holds a lazily-built engine, in: {generated}"
-    );
+    for (_, tail) in generated.match_indices("mod __regexity_shared_data_").map(|(at, _)| {
+        let tail = &generated[at + "mod __regexity_".len()..];
+        (at, tail)
+    }) {
+        let name = tail.split_whitespace().next().expect("shared module name");
+        let shared = member_module(&generated, name);
+        assert!(!shared.contains("OnceLock"), "{name}: {shared}");
+        assert!(!shared.contains("get_or_init"), "{name}: {shared}");
+    }
     for name in ["Left", "Right"] {
         assert!(
             member_module(&generated, name).contains("OnceLock"),
@@ -568,8 +581,8 @@ fn a_lazily_built_engine_is_not_shared() {
 #[test]
 fn a_const_is_not_shared() {
     let generated = RegexBatchBuilder::new()
-        .member(RegexBuilder::new("Left", TABLE_PATTERNS[0]))
-        .member(RegexBuilder::new("Right", TABLE_PATTERNS[1]))
+        .member(table_member("Left", TABLE_PATTERNS[0]))
+        .member(table_member("Right", TABLE_PATTERNS[1]))
         .build()
         .expect("fixtures compile")
         .to_string();
@@ -599,8 +612,8 @@ fn a_const_is_not_shared() {
 #[test]
 fn an_item_inside_a_function_body_is_not_shared() {
     let generated = RegexBatchBuilder::new()
-        .member(RegexBuilder::new("Left", TABLE_PATTERNS[0]))
-        .member(RegexBuilder::new("Right", TABLE_PATTERNS[1]))
+        .member(table_member("Left", TABLE_PATTERNS[0]))
+        .member(table_member("Right", TABLE_PATTERNS[1]))
         .build()
         .expect("fixtures compile")
         .to_string();
