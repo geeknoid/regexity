@@ -108,7 +108,7 @@ pub(super) fn emit_dfa(
         .then(|| {
             quote! {
                 pub fn run_is_match(bytes: &[u8], from: usize) -> bool {
-                    f_is_match(bytes, from, TERMINATOR)
+                    #rt::dfa_is_match(&f_tables(), bytes, from, TERMINATOR)
                 }
             }
         })
@@ -147,17 +147,8 @@ pub(super) fn emit_dfa(
 
                 #suffix_guard
                 #required_guard
-                let #rt::DfaOutcome::Found(end) = f_find_end(bytes, from, TERMINATOR) else {
-                    return ::core::option::Option::None;
-                };
-                let #rt::DfaOutcome::Found(start) =
-                    #rt::helpers::find_start(&r_tables(), bytes, end, from, TERMINATOR)
-                else {
-                    return ::core::option::Option::None;
-                };
-                ::core::option::Option::Some(
-                    (start, end, [::core::option::Option::None; NCAPS])
-                )
+                #rt::dfa_find_span(&f_tables(), &r_tables(), bytes, from, TERMINATOR)
+                    .map(|(s, e)| (s, e, [::core::option::Option::None; NCAPS]))
             }
 
             pub fn run_find_from(
@@ -287,12 +278,22 @@ pub(super) fn emit_table(
         .min_by_key(|(state, exits)| (exits.len(), !d.starts.contains(state)));
     let walk = if let Some((state, exits)) = acceleration {
         let state = Literal::u16_suffixed(state);
-        let exits = exits.iter().map(|&byte| Literal::u8_suffixed(byte));
+        let members: Vec<_> = exits.iter().map(|&byte| Literal::u8_suffixed(byte)).collect();
+        let scan = if exits.len() <= 3 {
+            quote!(#rt::find_byte_set(bytes, from, &[#(#members),*]))
+        } else {
+            quote!(#rt::FixedByteSetScanner::new([#(#members),*]).find(bytes, from))
+        };
         quote! {
-            let scanner = #rt::FixedByteSetScanner::new([#(#exits),*]);
             #rt::helpers::find_end_accelerated::<EARLY>(
                 &#tables(), bytes, from, terminator, #state,
-                |bytes, from| scanner.find(bytes, from),
+                |bytes, from| {
+                    if matches!(bytes[from], #(#members)|*) {
+                        ::core::option::Option::Some(from)
+                    } else {
+                        #scan
+                    }
+                },
             )
         }
     } else {
