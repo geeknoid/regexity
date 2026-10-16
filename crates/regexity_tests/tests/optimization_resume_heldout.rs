@@ -22,19 +22,31 @@ macro_rules! operation_oracle {
                 matcher.as_str()
             );
             assert_eq!(
-                matcher.find_iter(text).map(|m| (m.start(), m.end())).collect::<Vec<_>>(),
+                matcher
+                    .find_iter(text)
+                    .map(|m| (m.start(), m.end()))
+                    .collect::<Vec<_>>(),
                 spans,
                 "{}",
                 matcher.as_str()
             );
             assert_eq!(
-                matcher.captures_iter(text).map(|caps| {
-                    (0..caps.len()).map(|id| caps.get(id).map(|m| (m.start(), m.end())))
-                        .collect::<Vec<_>>()
-                }).collect::<Vec<_>>(),
-                reference.captures_iter(text).map(|caps| {
-                    caps.iter().map(|m| m.map(|m| (m.start(), m.end()))).collect::<Vec<_>>()
-                }).collect::<Vec<_>>(),
+                matcher
+                    .captures_iter(text)
+                    .map(|caps| {
+                        (0..caps.len())
+                            .map(|id| caps.get(id).map(|m| (m.start(), m.end())))
+                            .collect::<Vec<_>>()
+                    })
+                    .collect::<Vec<_>>(),
+                reference
+                    .captures_iter(text)
+                    .map(|caps| {
+                        caps.iter()
+                            .map(|m| m.map(|m| (m.start(), m.end())))
+                            .collect::<Vec<_>>()
+                    })
+                    .collect::<Vec<_>>(),
                 "{}",
                 matcher.as_str()
             );
@@ -50,23 +62,29 @@ macro_rules! operation_oracle {
                     matcher.as_str()
                 );
                 let captures = reference.captures_at(text, from).map(|caps| {
-                    caps.iter().map(|m| m.map(|m| (m.start(), m.end()))).collect::<Vec<_>>()
+                    caps.iter()
+                        .map(|m| m.map(|m| (m.start(), m.end())))
+                        .collect::<Vec<_>>()
                 });
                 assert_eq!(
                     matcher.captures_at(text, from).map(|caps| {
-                        (0..caps.len()).map(|id| caps.get(id).map(|m| (m.start(), m.end())))
+                        (0..caps.len())
+                            .map(|id| caps.get(id).map(|m| (m.start(), m.end())))
                             .collect::<Vec<_>>()
                     }),
                     captures
                 );
                 assert_eq!(
-                    matcher.captures_read_at(&mut locations, text, from)
+                    matcher
+                        .captures_read_at(&mut locations, text, from)
                         .map(|m| (m.start(), m.end())),
                     expected
                 );
                 if let Some(captures) = captures {
                     assert_eq!(
-                        (0..locations.len()).map(|id| locations.get(id)).collect::<Vec<_>>(),
+                        (0..locations.len())
+                            .map(|id| locations.get(id))
+                            .collect::<Vec<_>>(),
                         captures,
                         "{}, reused captures at {from}",
                         matcher.as_str()
@@ -82,7 +100,11 @@ operation_oracle!(text_operations, str, regex::Regex);
 operation_oracle!(byte_operations, [u8], regex::bytes::Regex);
 
 fn check_text<R: Regex>(matcher: &R, text: &str) {
-    let offsets = text.char_indices().map(|(at, _)| at).chain([text.len()]).collect::<Vec<_>>();
+    let offsets = text
+        .char_indices()
+        .map(|(at, _)| at)
+        .chain([text.len()])
+        .collect::<Vec<_>>();
     check_selected_text(matcher, text, &offsets);
 }
 
@@ -96,7 +118,12 @@ fn check_bytes<R: Regex<[u8]>>(matcher: &R, text: &[u8]) {
         .unicode(false)
         .build()
         .expect("ASCII-oriented byte syntax");
-    byte_operations(matcher, &reference, text, &(0..=text.len()).collect::<Vec<_>>());
+    byte_operations(
+        matcher,
+        &reference,
+        text,
+        &(0..=text.len()).collect::<Vec<_>>(),
+    );
 }
 
 macro_rules! marker_matchers {
@@ -116,11 +143,27 @@ marker_matchers! {
 
 fn marker_samples() -> &'static [&'static str] {
     &[
-        "", "~", "a~", "abc~ab", "a~aba~a", "a~''b", "a~'unclosed",
-        "ab~'x'c~'y'd", "a~~b~ab~~c", "a~'x~y'b", "!ab~ab!cd~a",
-        "\u{e9}~ab", "\u{4e2d}~a", "\u{1f980}~ab", "\u{661}~a",
-        "a\u{301}~ab", "a\u{200d}~ab", "\u{1f980}ab~'x'\u{e9}c~ab",
-        "a~ab\nb~a\n", "a~'unterminated\n", "a~'a'b~''c~",
+        "",
+        "~",
+        "a~",
+        "abc~ab",
+        "a~aba~a",
+        "a~''b",
+        "a~'unclosed",
+        "ab~'x'c~'y'd",
+        "a~~b~ab~~c",
+        "a~'x~y'b",
+        "!ab~ab!cd~a",
+        "\u{e9}~ab",
+        "\u{4e2d}~a",
+        "\u{1f980}~ab",
+        "\u{661}~a",
+        "a\u{301}~ab",
+        "a\u{200d}~ab",
+        "\u{1f980}ab~'x'\u{e9}c~ab",
+        "a~ab\nb~a\n",
+        "a~'unterminated\n",
+        "a~'a'b~''c~",
     ]
 }
 
@@ -166,7 +209,11 @@ fn marker_resume_rewinds_one_complete_unicode_scalar() {
 
 #[test]
 fn captures_lazy_and_bounded_marker_controls_keep_their_contracts() {
-    regex!(Captured, r"(?:(?<key>\w)~(?<value>ab|a)|(?<bare>\w))+", dialect = Rust);
+    regex!(
+        Captured,
+        r"(?:(?<key>\w)~(?<value>ab|a)|(?<bare>\w))+",
+        dialect = Rust
+    );
     regex!(Lazy, r"(?:\w~(?:ab|a)|\w)+?", dialect = Rust);
     regex!(Bounded, r"(?:\w~(?:ab|a)|\w){1,3}", dialect = Rust);
     regex!(DuplicateBare, r"(?:\w|\w~(?:ab|a)|\w)+", dialect = Rust);
@@ -180,8 +227,20 @@ fn captures_lazy_and_bounded_marker_controls_keep_their_contracts() {
 
 #[test]
 fn byte_marker_count_checks_invalid_utf8_and_all_byte_offsets() {
-    regex!(Bytes, r"(?:[a-h]|[a-h]~(?:ab|a)|[a-h]~'[^']*')+", bytes, dialect = Rust, force_backend = Nfa);
-    for text in [b"".as_slice(), b"abc~ab", b"\xffab~'x'\x80cd~ab", b"a~''b~'unclosed", b"a~~b~ab"] {
+    regex!(
+        Bytes,
+        r"(?:[a-h]|[a-h]~(?:ab|a)|[a-h]~'[^']*')+",
+        bytes,
+        dialect = Rust,
+        force_backend = Nfa
+    );
+    for text in [
+        b"".as_slice(),
+        b"abc~ab",
+        b"\xffab~'x'\x80cd~ab",
+        b"a~''b~'unclosed",
+        b"a~~b~ab",
+    ] {
         check_bytes(&Bytes, text);
     }
     for size in [4095, 4096, 4097, 65_534, 65_535, 65_536, 65_537] {
@@ -192,18 +251,39 @@ fn byte_marker_count_checks_invalid_utf8_and_all_byte_offsets() {
     }
 }
 
-regex!(FoldS, r"(?i:seam)[0-9]{2}\b", dialect = Rust, force_backend = OnePass);
-regex!(FoldK, r"(?i:kite)[0-9]{2}\b", dialect = Rust, force_backend = Cps);
+regex!(
+    FoldS,
+    r"(?i:seam)[0-9]{2}\b",
+    dialect = Rust,
+    force_backend = OnePass
+);
+regex!(
+    FoldK,
+    r"(?i:kite)[0-9]{2}\b",
+    dialect = Rust,
+    force_backend = Cps
+);
 regex!(FoldAuto, r"(?i:seam)[0-9]{2}\b", dialect = Rust);
-regex!(FoldInner, r"[ab]{2}(?i:skiff)[0-9]\b", dialect = Rust, force_backend = Cps);
+regex!(
+    FoldInner,
+    r"[ab]{2}(?i:skiff)[0-9]\b",
+    dialect = Rust,
+    force_backend = Cps
+);
 
 #[test]
 fn folded_scan_guards_keep_exceptional_folds_before_and_after_start() {
     for text in [
-        "", "seam12 kite34", "SEAM12 KITE34", "seam1 seam123 seam12!",
-        "\u{17f}eam12 \u{212a}ite34", "\u{17f}!seam12 \u{212a}!kite34",
-        "seam12!\u{17f} kite34!\u{212a}", "\u{e9}seam12\u{1f980}kite34",
-        "no matching literal", "seam12_\u{301}kite34\u{200d}",
+        "",
+        "seam12 kite34",
+        "SEAM12 KITE34",
+        "seam1 seam123 seam12!",
+        "\u{17f}eam12 \u{212a}ite34",
+        "\u{17f}!seam12 \u{212a}!kite34",
+        "seam12!\u{17f} kite34!\u{212a}",
+        "\u{e9}seam12\u{1f980}kite34",
+        "no matching literal",
+        "seam12_\u{301}kite34\u{200d}",
     ] {
         check_text(&FoldS, text);
         check_text(&FoldK, text);
@@ -214,8 +294,11 @@ fn folded_scan_guards_keep_exceptional_folds_before_and_after_start() {
 #[test]
 fn reverse_inner_folded_candidates_reject_prefixes_without_losing_later_matches() {
     for text in [
-        "", "xxskiff1 aaskiff2", "abSKIFF3 ba\u{17f}\u{212a}iff4",
-        "\u{212a}xxskiff1!bbskiff9", "aaskiff12!bbskiff8_!aaskiff7!",
+        "",
+        "xxskiff1 aaskiff2",
+        "abSKIFF3 ba\u{17f}\u{212a}iff4",
+        "\u{212a}xxskiff1!bbskiff9",
+        "aaskiff12!bbskiff8_!aaskiff7!",
         "\u{1f980}aaskiff6\u{e9}bbskiff5",
     ] {
         check_text(&FoldInner, text);
@@ -225,19 +308,43 @@ fn reverse_inner_folded_candidates_reject_prefixes_without_losing_later_matches(
 #[test]
 fn folded_guards_handle_many_rejected_candidates_and_late_unicode() {
     for padding in [4095, 4096, 4097, 65_534, 65_535, 65_536, 65_537] {
-        let text = format!("{}{}aaskiff7!\u{17f}", "!".repeat(padding), "xxskiff1!".repeat(64));
+        let text = format!(
+            "{}{}aaskiff7!\u{17f}",
+            "!".repeat(padding),
+            "xxskiff1!".repeat(64)
+        );
         let reference = regex::Regex::new(FoldInner.as_str()).expect("folded inner syntax");
-        text_operations(&FoldInner, &reference, &text, &[0, padding, text.len() - 11, text.len()]);
+        text_operations(
+            &FoldInner,
+            &reference,
+            &text,
+            &[0, padding, text.len() - 11, text.len()],
+        );
     }
 }
 
 #[test]
 fn byte_folded_count_uses_ascii_folding_and_original_byte_offsets() {
-    regex!(Forward, r"(?i:seam)[0-9]{2}\b", bytes, dialect = Rust, force_backend = OnePass);
-    regex!(Inner, r"[ab]{2}(?i:skiff)[0-9]\b", bytes, dialect = Rust, force_backend = Cps);
+    regex!(
+        Forward,
+        r"(?i:seam)[0-9]{2}\b",
+        bytes,
+        dialect = Rust,
+        force_backend = OnePass
+    );
+    regex!(
+        Inner,
+        r"[ab]{2}(?i:skiff)[0-9]\b",
+        bytes,
+        dialect = Rust,
+        force_backend = Cps
+    );
     for text in [
-        b"".as_slice(), b"\xffSEAM12\x80aaskiff7!", b"seam1!seam123!seam12",
-        "\u{17f}eam12 aaskiff7\u{212a}".as_bytes(), b"xxskiff1!bbSKIFF8!\xff",
+        b"".as_slice(),
+        b"\xffSEAM12\x80aaskiff7!",
+        b"seam1!seam123!seam12",
+        "\u{17f}eam12 aaskiff7\u{212a}".as_bytes(),
+        b"xxskiff1!bbSKIFF8!\xff",
     ] {
         check_bytes(&Forward, text);
         check_bytes(&Inner, text);
@@ -245,17 +352,37 @@ fn byte_folded_count_uses_ascii_folding_and_original_byte_offsets() {
 }
 
 regex!(Envelope, r"^\{[B-H][B-H0-8:._+-]*\}", dialect = Rust);
-regex!(EnvelopeCaptured, r"^\{(?<head>[B-H])(?<tail>[B-H0-8:._+-]*)\}", dialect = Rust);
+regex!(
+    EnvelopeCaptured,
+    r"^\{(?<head>[B-H])(?<tail>[B-H0-8:._+-]*)\}",
+    dialect = Rust
+);
 regex!(UnicodeEnvelope, r"^<[^0-9<>][^<>]*>", dialect = Rust);
 regex!(StrictEnvelope, r"^\{[B-H][B-H0-8:._+-]*\}$", dialect = Rust);
 
 #[test]
 fn anchored_envelope_ignores_unicode_only_outside_consumed_prefix() {
     for text in [
-        "", "{B}", "{BC:7}", "{BC}\u{e9}", "{B}\u{1f980}", "{B!\u{e9}",
-        "{\u{e9}}", "{\u{1f980}}", "{A}", "{I}", "{B9}", "{B:}",
-        "<\u{e9}abc>", "<a\u{e9}>", "<a\u{1f980}>", "<abc>\u{1f980}",
-        "<0\u{e9}>", "<\u{661}>", "<a\u{301}\u{200d}>", "<>",
+        "",
+        "{B}",
+        "{BC:7}",
+        "{BC}\u{e9}",
+        "{B}\u{1f980}",
+        "{B!\u{e9}",
+        "{\u{e9}}",
+        "{\u{1f980}}",
+        "{A}",
+        "{I}",
+        "{B9}",
+        "{B:}",
+        "<\u{e9}abc>",
+        "<a\u{e9}>",
+        "<a\u{1f980}>",
+        "<abc>\u{1f980}",
+        "<0\u{e9}>",
+        "<\u{661}>",
+        "<a\u{301}\u{200d}>",
+        "<>",
     ] {
         check_text(&Envelope, text);
         check_text(&EnvelopeCaptured, text);
@@ -265,7 +392,9 @@ fn anchored_envelope_ignores_unicode_only_outside_consumed_prefix() {
 
 #[test]
 fn anchored_envelope_short_and_vector_scans_preserve_first_rejection() {
-    for size in [0, 1, 30, 31, 32, 33, 4095, 4096, 4097, 65_534, 65_535, 65_536, 65_537] {
+    for size in [
+        0, 1, 30, 31, 32, 33, 4095, 4096, 4097, 65_534, 65_535, 65_536, 65_537,
+    ] {
         for text in [
             format!("{{B{}}}\u{e9}", "C".repeat(size)),
             format!("{{!{}\u{e9}}}", "C".repeat(size)),
@@ -285,8 +414,12 @@ fn anchored_envelope_short_and_vector_scans_preserve_first_rejection() {
 fn rust_dollar_is_strict_and_pcre_end_z_keeps_one_final_newline() {
     regex!(SoftEnd, r"^\{[B-H][B-H0-8:._+-]*\}\Z", dialect = Pcre);
     for (text, strict, soft) in [
-        ("", 0, 0), ("{B}", 1, 1), ("{BC}\n", 0, 1),
-        ("{BC}\r\n", 0, 0), ("{BC}\n\n", 0, 0), ("{BC}\u{e9}", 0, 0),
+        ("", 0, 0),
+        ("{B}", 1, 1),
+        ("{BC}\n", 0, 1),
+        ("{BC}\r\n", 0, 0),
+        ("{BC}\n\n", 0, 0),
+        ("{BC}\u{e9}", 0, 0),
     ] {
         assert_eq!(StrictEnvelope.count(text), strict, "Rust: {text:?}");
         assert_eq!(SoftEnd.count(text), soft, "PCRE: {text:?}");
@@ -298,7 +431,14 @@ fn rust_dollar_is_strict_and_pcre_end_z_keeps_one_final_newline() {
 #[test]
 fn byte_anchored_envelope_count_retains_fallback_behavior() {
     regex!(Bytes, r"^\{[B-H][B-H0-8:._+-]*\}", bytes, dialect = Rust);
-    for text in [b"".as_slice(), b"{B}\xff", b"{\xff}", b"\xff{BC}", b"{BC!}\x80", b"{BC}"] {
+    for text in [
+        b"".as_slice(),
+        b"{B}\xff",
+        b"{\xff}",
+        b"\xff{BC}",
+        b"{BC!}\x80",
+        b"{BC}",
+    ] {
         check_bytes(&Bytes, text);
     }
 }
