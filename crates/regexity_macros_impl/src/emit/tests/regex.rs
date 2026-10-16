@@ -348,6 +348,15 @@ fn public_count_body(source: &str, public_type: &str) -> String {
     item_body(&module, "fn", "count").to_string()
 }
 
+fn emitted_count_proof(builder: &crate::RegexBuilder, public_type: &str) -> (String, String) {
+    let (tokens, facts) = builder.build_reporting().expect("Count fixture compiles");
+    assert_eq!(facts.operations.count().plan, facts.plans.count);
+    assert_eq!(facts.plans.count.captures, CapturePlan::Erased);
+    let source = tokens.to_string();
+    let count = public_count_body(&source, public_type);
+    (source, count)
+}
+
 #[test]
 fn count_body_proof_follows_the_public_module_not_nested_or_unbound_helpers() {
     let source = r"
@@ -5625,9 +5634,9 @@ fn markup_residuals_emit_deterministic_count_routes() {
     ] {
         let builder = crate::RegexBuilder::new(name, pattern).dialect(dialect);
         let reduced = builder.zz_reduced();
-        let out = builder.build().unwrap().to_string();
-        assert!(out.contains(helper), "{name}: {reduced}\n{out}");
-        assert!(!out.contains("count_spans"), "{name}: {out}");
+        let (_, count) = emitted_count_proof(&builder, name);
+        assert!(count.contains(helper), "{name}: {reduced}\n{count}");
+        assert!(!count.contains("count_spans"), "{name}: {count}");
     }
 }
 
@@ -5658,9 +5667,9 @@ fn deterministic_record_residuals_emit_specialized_counts() {
         let builder =
             crate::RegexBuilder::new(name, pattern).dialect(crate::dialect::Dialect::Rust);
         let reduced = builder.zz_reduced();
-        let out = builder.build().unwrap().to_string();
-        assert!(out.contains(helper), "{name}: {reduced}\n{out}");
-        assert!(!out.contains("count_spans"), "{name}: {out}");
+        let (_, count) = emitted_count_proof(&builder, name);
+        assert!(count.contains(helper), "{name}: {reduced}\n{count}");
+        assert!(!count.contains("count_spans"), "{name}: {count}");
     }
 }
 
@@ -6504,13 +6513,13 @@ fn nested_finite_field_alternatives_use_suffix_anchored_parser() {
     let builder = crate::RegexBuilder::new("LineRange", r"\(lines (\d+)-(\d+|end)\)")
         .dialect(crate::dialect::Dialect::Rust);
     let reduced = builder.zz_reduced();
-    let out = builder.build().unwrap().to_string();
+    let (out, count) = emitted_count_proof(&builder, "LineRange");
     assert!(
-        out.contains("count_fixed_field_sequences"),
-        "{reduced:#?}\n{out}"
+        count.contains("count_fixed_field_sequences"),
+        "{reduced:#?}\n{count}"
     );
     assert!(out.contains("anchor_piece : 4"), "{out}");
-    assert!(!out.contains("count_spans"), "{out}");
+    assert!(!count.contains("count_spans"), "{count}");
 }
 
 #[test]
@@ -7411,14 +7420,14 @@ fn heterogeneous_literal_space_gap_emits_compact_candidates() {
     let builder = crate::RegexBuilder::new("DirectiveAlternation", r"// *no-check-names|#error")
         .dialect(crate::dialect::Dialect::Python);
     let reduced = builder.zz_reduced();
-    let out = builder.build().unwrap().to_string();
+    let (out, count) = emitted_count_proof(&builder, "DirectiveAlternation");
     assert!(
-        out.contains("count_merged_fixed_field_sequences"),
-        "{reduced:#?}\n{out}"
+        count.contains("count_merged_fixed_field_sequences"),
+        "{reduced:#?}\n{count}"
     );
     assert!(out.contains("MIXED_GAP_FINDERS"), "{out}");
     assert!(!out.contains("MIXED_BRANCH_NEEDLES"), "{out}");
-    assert!(!out.contains("count_spans"), "{out}");
+    assert!(!count.contains("count_spans"), "{count}");
 }
 
 #[test]
@@ -7439,10 +7448,10 @@ fn newline_candidate_parsers_emit_compact_runtime_counts() {
     ] {
         let builder = crate::RegexBuilder::new(name, pattern).dialect(dialect);
         let reduced = builder.zz_reduced();
-        let out = builder.build().unwrap().to_string();
+        let (_, count) = emitted_count_proof(&builder, name);
 
-        assert!(out.contains(helper), "{reduced:#?}\n{out}");
-        assert!(!out.contains("count_spans"), "{out}");
+        assert!(count.contains(helper), "{reduced:#?}\n{count}");
+        assert!(!count.contains("count_spans"), "{count}");
     }
 
     let out = crate::RegexBuilder::new("NeedsBacktracking", r"\n {1,6}\s")
@@ -7470,9 +7479,9 @@ fn anchored_field_validators_emit_compact_runtime_counts() {
     ] {
         let builder = crate::RegexBuilder::new(name, pattern).dialect(dialect);
         let reduced = builder.zz_reduced();
-        let out = builder.build().unwrap().to_string();
-        assert!(out.contains(helper), "{reduced:#?}\n{out}");
-        assert!(!out.contains("count_spans"), "{out}");
+        let (_, count) = emitted_count_proof(&builder, name);
+        assert!(count.contains(helper), "{reduced:#?}\n{count}");
+        assert!(!count.contains("count_spans"), "{count}");
     }
 }
 
@@ -7482,12 +7491,12 @@ fn anchored_segmented_path_emits_whole_path_validation() {
     let builder =
         crate::RegexBuilder::new("ShellPath", pattern).dialect(crate::dialect::Dialect::Python);
     let reduced = builder.zz_reduced();
-    let out = builder.build().unwrap().to_string();
+    let (_, count) = emitted_count_proof(&builder, "ShellPath");
     assert!(
-        out.contains("count_anchored_segmented_path"),
-        "{reduced:#?}\n{out}"
+        count.contains("count_anchored_segmented_path"),
+        "{reduced:#?}\n{count}"
     );
-    assert!(!out.contains("count_spans"), "{out}");
+    assert!(!count.contains("count_spans"), "{count}");
 }
 
 #[test]
@@ -7668,12 +7677,12 @@ fn fixed_opener_numeric_fields_emit_compact_runtime_counts() {
     let builder = crate::RegexBuilder::new("Version", r"-[0-9]+-g[0-9a-f]{7,}")
         .dialect(crate::dialect::Dialect::Go);
     let reduced = builder.zz_reduced();
-    let out = builder.build().unwrap().to_string();
+    let (_, count) = emitted_count_proof(&builder, "Version");
     assert!(
-        out.contains("count_fixed_ascii_field_sequences"),
-        "{reduced:#?}\n{out}"
+        count.contains("count_fixed_ascii_field_sequences"),
+        "{reduced:#?}\n{count}"
     );
-    assert!(!out.contains("count_spans"), "{out}");
+    assert!(!count.contains("count_spans"), "{count}");
 }
 
 #[test]
