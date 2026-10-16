@@ -74,6 +74,7 @@ def inventory(output):
     report = {
         "schema": "regexity-all-expression-contracts-v1", "stage": "baseline",
         "corpus": identity(ROOT / "expressions.json"),
+        "generator": identity(Path(__file__)),
         "expression_count": len(corpus), "regimes": REGIMES,
         "declared_cells": len(cells), "cells": cells, "inputs": inputs,
         "measurement": "warmed paired Gungraun named-region Ir; no subtraction",
@@ -98,6 +99,10 @@ def indexed(report):
 
 
 def counters(row, columns):
+    if columns != "historical" and (
+            row.get("status") != "measured"
+            or not row.get("parity", "").startswith("matched")):
+        return None
     values = tuple(row.get(key) for key in COLUMNS[columns])
     return values if all(type(value) is int and value > 0 for value in values) else None
 
@@ -155,19 +160,27 @@ def compare(before, after, columns):
     for key in ("tools", "tool_sha256", "driver_sha256", "collection_options", "environment"):
         if old_report.get(key) != new_report.get(key):
             raise ValueError(f"before/after measurement configuration differs: {key}")
-    changes, counts = [], Counter()
+    changes = []
+    counts = Counter(total_cases=len(old), pairs=0, wins=0, ties=0, losses=0,
+                     without_paired_before_after=0)
+    families = defaultdict(lambda: {"totals": Counter(), "worst_regression": None})
     for key, row in old.items():
         if any(row.get(field) != new[key].get(field) for field in CONTRACT):
             raise ValueError(f"before/after native contract differs: {key}")
         old_pair, new_pair = counters(row, columns), counters(new[key], columns)
+        family = row.get("expression_engine", row.get("family", "unknown"))
+        group = families[family]
+        group["totals"]["total_cases"] += 1
         change = {"id": key, "before_status": row["status"], "after_status": new[key]["status"]}
         if old_pair is None or new_pair is None:
             counts["without_paired_before_after"] += 1
+            group["totals"]["without_paired_before_after"] += 1
         else:
             before_ir, before_regex = old_pair
             after_ir, after_regex = new_pair
             result = outcome(after_ir, before_ir)
-            counts[result] += 1
+            counts.update(pairs=1, **{result: 1})
+            group["totals"].update(pairs=1, **{result: 1})
             change.update(
                 before_regexity_ir=before_ir, after_regexity_ir=after_ir,
                 before_regex_ir=before_regex, after_regex_ir=after_regex,
@@ -175,12 +188,15 @@ def compare(before, after, columns):
                 reference_delta_ir=after_regex - before_regex,
                 result=result,
             )
+            worst = group["worst_regression"]
+            if result == "losses" and (worst is None or change["ratio"] > worst["ratio"]):
+                group["worst_regression"] = change
         changes.append(change)
     return {
         "schema": "regexity-instruction-comparison-v1", "metric": "Gungraun Ir",
         "before": identity(before), "after": identity(after), "totals": dict(counts),
         "interpretation": "wins mean fewer Regexity instructions after; reference drift is explicit",
-        "cells": changes,
+        "cells": changes, "families": dict(families),
     }
 
 
@@ -194,6 +210,7 @@ def collect(args):
             or manifest.get("corpus") != identity(ROOT / "expressions.json")
             or len(manifest["cells"]) != len(corpus) * len(REGIMES)):
         raise ValueError("manifest is not the complete current all-expression contract set")
+    indexed(manifest)
     pin = command("git", "rev-parse", "HEAD")
     invocation = [
         sys.executable, str(Path(__file__).with_name("corpus_batch_measure.py")),
@@ -203,6 +220,10 @@ def collect(args):
         "--expected-source-fingerprint", production_fingerprint(fingerprints()),
         "--shard-index", str(args.shard_index), "--shard-count", str(args.shard_count),
     ]
+    for index in args.expression_index:
+        if not 0 <= index < len(corpus):
+            raise ValueError(f"expression index outside corpus: {index}")
+        invocation.extend(("--expression-index", str(index)))
     subprocess.run(invocation, cwd=ROOT, check=True)
 
 
@@ -218,6 +239,8 @@ def main():
     run.add_argument("--target-dir", type=Path, required=True)
     run.add_argument("--shard-index", type=int, default=0)
     run.add_argument("--shard-count", type=int, default=1)
+    run.add_argument("--expression-index", type=int, action="append", default=[],
+                     help="diagnostic subset only; omit for the full declared scope")
     summary = subs.add_parser("summarize")
     summary.add_argument("artifact", type=Path)
     diff = subs.add_parser("compare")
