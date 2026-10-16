@@ -23,6 +23,24 @@ fn compare<T: std::fmt::Debug + PartialEq>(
 }
 
 fn check(ours: &impl Regex<str>, reference: &regex::Regex, text: &str) {
+    check_declared_slots(ours, reference, text, None);
+}
+
+fn check_declared_slots(
+    ours: &impl Regex<str>,
+    reference: &regex::Regex,
+    text: &str,
+    declared_slots: Option<usize>,
+) {
+    let declared_groups = |mut groups: Groups| {
+        if let Some(slots) = declared_slots {
+            assert_eq!(ours.captures_len(), slots);
+            assert_eq!(reference.captures_len() + 1, slots);
+            assert_eq!(groups.len() + 1, slots);
+            groups.push(None);
+        }
+        groups
+    };
     let context = format!("/{}/ on {text:?}", ours.as_str());
     let mut failures = Vec::new();
     let expected = reference
@@ -52,20 +70,24 @@ fn check(ours: &impl Regex<str>, reference: &regex::Regex, text: &str) {
     let expected_captures = reference
         .captures_iter(text)
         .map(|captures| {
-            captures
-                .iter()
-                .map(|m| m.map(|m| (m.start(), m.end())))
-                .collect::<Groups>()
+            declared_groups(
+                captures
+                    .iter()
+                    .map(|m| m.map(|m| (m.start(), m.end())))
+                    .collect::<Groups>(),
+            )
         })
         .collect::<Vec<_>>();
     compare(
         &mut failures,
         ours.captures_iter(text)
             .map(|captures| {
-                captures
-                    .iter()
-                    .map(|m| m.map(|m| (m.start(), m.end())))
-                    .collect::<Groups>()
+                declared_groups(
+                    captures
+                        .iter()
+                        .map(|m| m.map(|m| (m.start(), m.end())))
+                        .collect::<Groups>(),
+                )
             })
             .collect::<Vec<_>>(),
         expected_captures,
@@ -123,6 +145,10 @@ fn check(ours: &impl Regex<str>, reference: &regex::Regex, text: &str) {
 }
 
 fn corpus(ours: &impl Regex<str>) {
+    corpus_declared_slots(ours, None);
+}
+
+fn corpus_declared_slots(ours: &impl Regex<str>, declared_slots: Option<usize>) {
     let reference = regex::Regex::new(ours.as_str()).unwrap();
     for text in [
         "",
@@ -148,7 +174,7 @@ fn corpus(ours: &impl Regex<str>) {
         "ab\n\u{1f642}ab\nab",
         "\n\n",
     ] {
-        check(ours, &reference, text);
+        check_declared_slots(ours, &reference, text, declared_slots);
     }
 }
 
@@ -186,7 +212,24 @@ contract!(lazy_nfa, LazyNfa, r"(a|abc|b){0,2}?c", Nfa);
 contract!(lazy_dfa, LazyDfa, r"(a|abc|b){0,2}?c", Dfa);
 contract!(greedy_nfa, GreedyNfa, r"(a|abc|b){0,2}c", Nfa);
 contract!(greedy_dfa, GreedyDfa, r"(a|abc|b){0,2}c", Dfa);
-contract!(zero_copies, ZeroCopies, r"(a|abc|b){0,0}?c");
+regex!(ZeroCopies, r"(a|abc|b){0,0}?c", dialect = Rust);
+
+#[test]
+fn zero_copies() {
+    // regex drops the zero-repeat group; regexity retains its declared slot.
+    assert_eq!(ZeroCopies.captures_len(), 2);
+    assert_eq!(ZeroCopies.capture_names().collect::<Vec<_>>(), [None, None]);
+    assert_eq!(
+        ZeroCopies
+            .captures("c")
+            .unwrap()
+            .iter()
+            .map(|capture| capture.map(|m| (m.start(), m.end())))
+            .collect::<Groups>(),
+        [Some((0, 1)), None]
+    );
+    corpus_declared_slots(&ZeroCopies, Some(2));
+}
 contract!(one_optional, OneOptional, r"(a|abc|b){0,1}?c");
 contract!(five_optional, FiveOptional, r"(a|abc|b){0,5}?c");
 contract!(one_mandatory, OneMandatory, r"(a|abc|b){1,2}?c");
