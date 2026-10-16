@@ -38936,7 +38936,19 @@ fn emit_literal_set_planned(literals: &[String], ci: bool, opts: &EmitContext) -
         && (literals.len() >= 3 && (literals.len() <= 8 || use_compact_folds))
         && literals.iter().all(|s| s.len() >= 3)
         && (literals.len() >= 5 || literals.iter().map(String::len).sum::<usize>() >= 24);
-    let use_aho = !ci && literals.iter().any(|literal| !literal.is_ascii());
+    let use_aho = !ci
+        && literals.iter().any(|literal| !literal.is_ascii())
+        && (!(2..=128).contains(&literals.len())
+            || literals.iter().any(|literal| literal.is_empty()));
+    let min_len = if ci {
+        0
+    } else {
+        literals
+            .iter()
+            .map(|literal| literal_needle(opts.bytes, literal).len())
+            .min()
+            .unwrap_or(0)
+    };
     let lits2 = literals.iter().map(|s| Literal::string(s));
     let lits3 = literals.iter().map(|s| Literal::string(s));
     let fallback_lits = expanded_literals.iter().map(|s| Literal::string(s));
@@ -39221,9 +39233,7 @@ fn emit_literal_set_planned(literals: &[String], ci: bool, opts: &EmitContext) -
         mod #module {
             pub const NCAPS: usize = 1;
             pub const NGROUPS: usize = 1;
-            // Zero for a literal set: the automaton finds the shortest branch, so
-            // there is nothing for the outer length gate to add.
-            pub const MIN_LEN: usize = 0;
+            pub const MIN_LEN: usize = #min_len;
             // A pure literal alternation has no capture groups, so only the
             // whole-match group ever participates.
             pub const STATIC_NGROUPS: ::core::option::Option<usize> =
@@ -39247,6 +39257,9 @@ fn emit_literal_set_planned(literals: &[String], ci: bool, opts: &EmitContext) -
 
             #[inline]
             pub fn count(bytes: &[u8]) -> usize {
+                if bytes.len() < MIN_LEN {
+                    return 0;
+                }
                 #count_body
             }
         }

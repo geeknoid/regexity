@@ -219,17 +219,17 @@ impl LiteralSet {
                 matcher: Matcher::TwoLiterals(set),
             };
         }
+        if !case_insensitive && let Some(set) = FixedByteSet::new(patterns) {
+            return Self {
+                matcher: Matcher::FixedByteSet(set),
+            };
+        }
         if !case_insensitive
             && patterns.len() <= 4
             && let Some(set) = FewLiterals::new(patterns)
         {
             return Self {
                 matcher: Matcher::FewLiterals(set),
-            };
-        }
-        if !case_insensitive && let Some(set) = FixedByteSet::new(patterns) {
-            return Self {
-                matcher: Matcher::FixedByteSet(set),
             };
         }
         Self::build(patterns, case_insensitive, kind, match_kind)
@@ -662,7 +662,9 @@ impl TwoLiterals {
 
 impl FewLiterals {
     fn new(patterns: &[&str]) -> Option<Self> {
-        if !(2..=128).contains(&patterns.len()) {
+        if !(2..=128).contains(&patterns.len())
+            || patterns.iter().any(|pattern| pattern.is_empty())
+        {
             return None;
         }
         let packed = aho_corasick::packed::Searcher::new(patterns.iter().copied());
@@ -918,6 +920,7 @@ impl FixedByteSet {
             scanner: RangeScanner::new(&ranges, false),
             probe_bytes: probe_bytes.into(),
             probe_offset,
+            packed: aho_corasick::packed::Searcher::new(patterns.iter().copied()),
             patterns: patterns
                 .iter()
                 .map(|pattern| Box::<[u8]>::from(pattern.as_bytes()))
@@ -961,6 +964,19 @@ impl FixedByteSet {
 
     #[inline]
     fn count(&self, bytes: &[u8]) -> usize {
+        if let Some(packed) = &self.packed {
+            let Some((_, mut from, _)) = self.find(bytes, 0) else {
+                return 0;
+            };
+            let mut count = 1;
+            while let Some(matched) =
+                packed.find_in(bytes, aho_corasick::Span::from(from..bytes.len()))
+            {
+                count += 1;
+                from = matched.end();
+            }
+            return count;
+        }
         let mut state = super::super::count_kernel::ForwardCount::new();
         while let Some((start, end, _)) = self.find(bytes, state.from()) {
             state.accept_nonempty(start, end);
