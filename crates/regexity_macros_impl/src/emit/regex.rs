@@ -30432,8 +30432,7 @@ fn absent_alternative_literal_count_guard(root: &Node, opts: &EmitContext) -> To
         bytes
             .into_iter()
             .min_by_key(|&byte| (byte_rank(byte), byte))
-    })
-    else {
+    }) else {
         return TokenStream::new();
     };
     let rt = &opts.runtime_path;
