@@ -585,11 +585,6 @@ pub(super) fn is_common_line_separator(node: &Node) -> bool {
         })
 }
 
-/// A character class from which every match must consume at least one member.
-///
-/// Concatenation needs only one required child. Alternation unions the required
-/// classes of every branch: a match takes one branch, and therefore consumes a
-/// member of that union. Nullable loops contribute nothing.
 fn required_class_union(classes: &[CharClass]) -> Option<CharClass> {
     if classes.iter().all(|class| !class.negated && !class.has_ops()) {
         let mut classes = classes.iter().cloned();
@@ -620,6 +615,11 @@ fn required_class_union(classes: &[CharClass]) -> Option<CharClass> {
     })
 }
 
+/// A character class from which every match must consume at least one member.
+///
+/// Concatenation needs only one required child. Alternation unions the required
+/// classes of every branch: a match takes one branch, and therefore consumes a
+/// member of that union. Nullable loops contribute nothing.
 pub(super) fn required_character_classes(node: &Node) -> Vec<CharClass> {
     let unit_class = |unit: &SingleUnit| match unit {
         SingleUnit::One(character) => CharClass::single(*character),
@@ -748,24 +748,26 @@ pub(super) fn required_character_classes(node: &Node) -> Vec<CharClass> {
             child,
         } => required_character_classes(child),
         Node::BackreferenceConditional { yes, no, .. } => {
-            let (Some(mut required), Some(no_required)) = (
+            let (Some(required), Some(no_required)) = (
                 required_character_classes(yes).into_iter().next(),
                 required_character_classes(no).into_iter().next(),
             ) else {
                 return Vec::new();
             };
-            required.union_with(no_required);
-            vec![required]
+            required_class_union(&[required, no_required])
+                .into_iter()
+                .collect()
         }
         Node::ExpressionConditional { yes, no, .. } => {
-            let (Some(mut required), Some(no_required)) = (
+            let (Some(required), Some(no_required)) = (
                 required_character_classes(yes).into_iter().next(),
                 required_character_classes(no).into_iter().next(),
             ) else {
                 return Vec::new();
             };
-            required.union_with(no_required);
-            vec![required]
+            required_class_union(&[required, no_required])
+                .into_iter()
+                .collect()
         }
         _ => Vec::new(),
     }
