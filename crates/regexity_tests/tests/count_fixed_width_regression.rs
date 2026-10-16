@@ -90,25 +90,103 @@ macro_rules! fixed_fields {
 
 fixed_fields!(width_one_repeat_one, r"(?:[ab]{1}:){1}[ab]{1}", "a", ":", 1);
 fixed_fields!(width_one_repeat_two, r"(?:[ab]{1}:){2}[ab]{1}", "a", ":", 2);
-fixed_fields!(width_one_repeat_three, r"(?:[ab]{1}:){3}[ab]{1}", "a", ":", 3);
-fixed_fields!(width_two_repeat_zero, r"(?:[ab]{2}:){0}[ab]{2}", "ab", ":", 0);
-fixed_fields!(width_two_repeat_one, r"(?:[ab]{2}:){1}[ab]{2}", "ab", ":", 1);
-fixed_fields!(width_two_repeat_two, r"(?:[ab]{2}:){2}[ab]{2}", "ab", ":", 2);
-fixed_fields!(width_two_repeat_three, r"(?:[ab]{2}:){3}[ab]{2}", "ab", ":", 3);
-fixed_fields!(width_three_repeat_one, r"(?:[ab]{3}:){1}[ab]{3}", "aba", ":", 1);
-fixed_fields!(width_three_repeat_two, r"(?:[ab]{3}:){2}[ab]{3}", "aba", ":", 2);
-fixed_fields!(width_three_repeat_three, r"(?:[ab]{3}:){3}[ab]{3}", "aba", ":", 3);
-fixed_fields!(width_four_repeat_three, r"(?:[ab]{4}:){3}[ab]{4}", "abba", ":", 3);
+fixed_fields!(
+    width_one_repeat_three,
+    r"(?:[ab]{1}:){3}[ab]{1}",
+    "a",
+    ":",
+    3
+);
+fixed_fields!(
+    width_two_repeat_zero,
+    r"(?:[ab]{2}:){0}[ab]{2}",
+    "ab",
+    ":",
+    0
+);
+fixed_fields!(
+    width_two_repeat_one,
+    r"(?:[ab]{2}:){1}[ab]{2}",
+    "ab",
+    ":",
+    1
+);
+fixed_fields!(
+    width_two_repeat_two,
+    r"(?:[ab]{2}:){2}[ab]{2}",
+    "ab",
+    ":",
+    2
+);
+fixed_fields!(
+    width_two_repeat_three,
+    r"(?:[ab]{2}:){3}[ab]{2}",
+    "ab",
+    ":",
+    3
+);
+fixed_fields!(
+    width_three_repeat_one,
+    r"(?:[ab]{3}:){1}[ab]{3}",
+    "aba",
+    ":",
+    1
+);
+fixed_fields!(
+    width_three_repeat_two,
+    r"(?:[ab]{3}:){2}[ab]{3}",
+    "aba",
+    ":",
+    2
+);
+fixed_fields!(
+    width_three_repeat_three,
+    r"(?:[ab]{3}:){3}[ab]{3}",
+    "aba",
+    ":",
+    3
+);
+fixed_fields!(
+    width_four_repeat_three,
+    r"(?:[ab]{4}:){3}[ab]{4}",
+    "abba",
+    ":",
+    3
+);
 
 fixed_fields!(class_without_separator, r"[ab]{2}[ab]{2}", "ab", "", 1);
 fixed_fields!(expanded_two_fields, r"[ab]{2}:[ab]{2}", "ab", ":", 1);
-fixed_fields!(expanded_three_fields, r"[ab]{2}:[ab]{2}:[ab]{2}", "ab", ":", 2);
+fixed_fields!(
+    expanded_three_fields,
+    r"[ab]{2}:[ab]{2}:[ab]{2}",
+    "ab",
+    ":",
+    2
+);
 fixed_fields!(literal_fields, r"(?:ab:){2}ab", "ab", ":", 2);
 fixed_fields!(digit_dash, r"(?:[0-9]{2}-){2}[0-9]{2}", "09", "-", 2);
 fixed_fields!(upper_slash, r"(?:[A-Z]{2}/){2}[A-Z]{2}", "AZ", "/", 2);
-fixed_fields!(mixed_underscore, r"(?:[a-z0-9]{2}_){2}[a-z0-9]{2}", "a9", "_", 2);
-fixed_fields!(two_byte_separator, r"(?:[ab]{2}::){2}[ab]{2}", "ab", "::", 2);
-fixed_fields!(escaped_dot_separator, r"(?:[ab]{2}\.){2}[ab]{2}", "ab", ".", 2);
+fixed_fields!(
+    mixed_underscore,
+    r"(?:[a-z0-9]{2}_){2}[a-z0-9]{2}",
+    "a9",
+    "_",
+    2
+);
+fixed_fields!(
+    two_byte_separator,
+    r"(?:[ab]{2}::){2}[ab]{2}",
+    "ab",
+    "::",
+    2
+);
+fixed_fields!(
+    escaped_dot_separator,
+    r"(?:[ab]{2}\.){2}[ab]{2}",
+    "ab",
+    ".",
+    2
+);
 
 fixed_fields!(
     original_hex_four_by_three,
@@ -131,13 +209,7 @@ fixed_fields!(
     ":",
     4
 );
-fixed_fields!(
-    capturing_wrapper,
-    r"((?:[ab]{2}:){2}[ab]{2})",
-    "ab",
-    ":",
-    2
-);
+fixed_fields!(capturing_wrapper, r"((?:[ab]{2}:){2}[ab]{2})", "ab", ":", 2);
 fixed_fields!(
     named_wrapper,
     r"(?P<record>(?:[ab]{2}:){2}[ab]{2})",
@@ -152,13 +224,7 @@ fixed_fields!(
     ":",
     2
 );
-fixed_fields!(
-    repeated_capture,
-    r"([ab]{2}:){2}([ab]{2})",
-    "ab",
-    ":",
-    2
-);
+fixed_fields!(repeated_capture, r"([ab]{2}:){2}([ab]{2})", "ab", ":", 2);
 fixed_fields!(
     repeated_named_capture,
     r"(?P<field>[ab]{2}:){2}(?P<last>[ab]{2})",
@@ -166,27 +232,9 @@ fixed_fields!(
     ":",
     2
 );
-fixed_fields!(
-    start_anchor,
-    r"\A(?:[ab]{2}:){2}[ab]{2}",
-    "ab",
-    ":",
-    2
-);
-fixed_fields!(
-    end_anchor,
-    r"(?:[ab]{2}:){2}[ab]{2}\z",
-    "ab",
-    ":",
-    2
-);
-fixed_fields!(
-    both_anchors,
-    r"\A(?:[ab]{2}:){2}[ab]{2}\z",
-    "ab",
-    ":",
-    2
-);
+fixed_fields!(start_anchor, r"\A(?:[ab]{2}:){2}[ab]{2}", "ab", ":", 2);
+fixed_fields!(end_anchor, r"(?:[ab]{2}:){2}[ab]{2}\z", "ab", ":", 2);
+fixed_fields!(both_anchors, r"\A(?:[ab]{2}:){2}[ab]{2}\z", "ab", ":", 2);
 fixed_fields!(
     multiline_anchors,
     r"(?m)^(?:[ab]{2}:){2}[ab]{2}$",
