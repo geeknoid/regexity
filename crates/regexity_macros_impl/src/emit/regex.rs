@@ -29059,6 +29059,8 @@ fn emit_class_start(class: &CharClass, opts: &EmitContext) -> TokenStream {
                 let second = *bytes.get(at + 1)?;
                 if (PREFIXES[usize::from(byte & 0x3F)] >> (second & 0x3F)) & 1 == 0 {
                     at += usize::from(width);
+                    // Fold an adjacent rejected ASCII scalar into this step.
+                    at += usize::from(bytes.get(at).is_some_and(|byte| WIDTHS[usize::from(*byte)] == 1));
                     continue;
                 }
                 let (character, width) = #rt::decode_char(bytes, at);
