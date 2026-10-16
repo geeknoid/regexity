@@ -30499,12 +30499,21 @@ fn absent_alternative_empty_count_guard(root: &Node, opts: &EmitContext) -> Toke
     };
     let mut has_empty = false;
     let mut common: Option<HashSet<u8>> = None;
+    let mut witnesses = Vec::new();
     for branch in branches {
         if matches!(branch, Node::Empty) {
             has_empty = true;
             continue;
         }
         let required = required_ascii_bytes(branch);
+        let Some(witness) = required
+            .iter()
+            .copied()
+            .min_by_key(|&byte| (byte_rank(byte), byte))
+        else {
+            return TokenStream::new();
+        };
+        witnesses.push(witness);
         if let Some(common) = &mut common {
             common.retain(|byte| required.contains(byte));
         } else {
@@ -30514,17 +30523,22 @@ fn absent_alternative_empty_count_guard(root: &Node, opts: &EmitContext) -> Toke
     if !has_empty {
         return TokenStream::new();
     }
-    let Some(required) = common.and_then(|bytes| {
+    if let Some(required) = common.and_then(|bytes| {
         bytes
             .into_iter()
             .min_by_key(|&byte| (byte_rank(byte), byte))
-    }) else {
-        return TokenStream::new();
-    };
+    }) {
+        witnesses.clear();
+        witnesses.push(required);
+    }
+    witnesses.sort_unstable();
+    witnesses.dedup();
     let rt = &opts.runtime_path;
-    let required = Literal::u8_unsuffixed(required);
+    let witnesses = witnesses.into_iter().map(Literal::u8_unsuffixed);
+    // Each nonempty branch needs its own absent witness; the witnesses need
+    // not coincide across alternatives.
     quote! {
-        if !#rt::contains_byte(bytes, 0, #required) {
+        if true #(&& !#rt::contains_byte(bytes, 0, #witnesses))* {
             return bytes.iter().filter(|&&byte| byte & 0xc0 != 0x80).count() + 1;
         }
     }
