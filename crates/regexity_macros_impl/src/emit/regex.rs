@@ -13609,6 +13609,36 @@ fn lower_fixed_byte_run_class(
     }
 }
 
+fn utf8_class_unit(class: &CharClass, opts: &EmitContext) -> TokenStream {
+    let rt = &opts.runtime_path;
+    let emitter = Emitter::new(rt.clone(), Dir::Forward, 1);
+    let test = emitter.class_test(class, &quote! { character });
+    let mut members = [0u64; 32];
+    for value in 0u32..0x800 {
+        let character = char::from_u32(value).expect("short UTF-8 scalar");
+        if class.contains(character) {
+            members[value as usize >> 6] |= 1u64 << (value & 63);
+        }
+    }
+    let members = members.map(Literal::u64_suffixed);
+    quote! {
+        |bytes: &[u8], at: usize| {
+            const MEMBERS: [u64; 32] = [#(#members),*];
+            let byte = bytes[at];
+            if byte.is_ascii() {
+                ((MEMBERS[usize::from(byte >> 6)] >> (byte & 63)) & 1 != 0, 1usize)
+            } else if byte < 0xE0 {
+                // Each two-byte UTF-8 scalar has an exact, inexpensive bitmap entry.
+                let member = (MEMBERS[usize::from(byte & 31)] >> (bytes[at + 1] & 63)) & 1;
+                (member != 0, 2usize)
+            } else {
+                let (character, width) = #rt::decode_char(bytes, at);
+                (#test, width)
+            }
+        }
+    }
+}
+
 fn lower_maximal_class_run(
     plan: MaximalClassRunCount,
     cx: &mut RegexCountContext<'_>,
@@ -13626,7 +13656,7 @@ fn lower_maximal_class_run(
     if matches!(plan, MaximalClassRunCount::Pure { .. })
         && (0u8..=127).all(|byte| !class.contains(byte as char))
     {
-        let test = em.unit_test(&SingleUnit::Set(class.clone()), &quote! { ch });
+        let classify = utf8_class_unit(class, opts);
         return quote! {
             static NON_ASCII_RUN_SCANNER: #rt::OnceLock<#rt::RangeScanner> =
                 #rt::OnceLock::new();
@@ -13635,16 +13665,17 @@ fn lower_maximal_class_run(
             pub fn count(bytes: &[u8]) -> usize {
                 let scanner = NON_ASCII_RUN_SCANNER
                     .get_or_init(|| #rt::RangeScanner::new(&[], true));
+                let classify = #classify;
                 let mut count = 0usize;
                 let mut from = 0usize;
                 while let Some(start) = scanner.find(bytes, from) {
-                    let (ch, width) = #rt::decode_char(bytes, start);
-                    if #test {
+                    let (member, width) = classify(bytes, start);
+                    if member {
                         let mut end = start + width;
                         let mut chars = 1usize;
                         while end < bytes.len() {
-                            let (ch, width) = #rt::decode_char(bytes, end);
-                            if !(#test) {
+                            let (member, width) = classify(bytes, end);
+                            if !member {
                                 break;
                             }
                             chars += 1;
@@ -13661,8 +13692,7 @@ fn lower_maximal_class_run(
         };
     }
     if matches!(plan, MaximalClassRunCount::Pure { .. }) && !byte_countable {
-        let read = em.read_char(&quote! { pos });
-        let test = em.unit_test(&SingleUnit::Set(class.clone()), &quote! { ch });
+        let classify = utf8_class_unit(class, opts);
         let skip = class_ascii_membership_exact(class).then(|| {
             let first = emit_class_start(class, opts);
             quote! {
@@ -13675,12 +13705,13 @@ fn lower_maximal_class_run(
         return quote! {
             #[inline]
             pub fn count(bytes: &[u8]) -> usize {
+                let classify = #classify;
                 let mut count = 0usize;
                 let mut run = 0usize;
                 let mut pos = 0usize;
                 while pos < bytes.len() {
-                    #read
-                    if #test {
+                    let (member, clen) = classify(bytes, pos);
+                    if member {
                         run += 1;
                     } else {
                         #skip
