@@ -55,7 +55,9 @@ fn exact_folded_literals_are_proven_onepass_not_advisory_fallbacks() {
             "{pattern}"
         );
         let source = tokens.to_string();
-        if pattern == r"(?i)(qv)" {
+        assert!(source.contains("onepass_find"), "{pattern}: {source}");
+        assert!(source.contains("impl_regex ! (@"), "{pattern}: {source}");
+        if matches!(pattern, r"(?i)(q)" | r"(?i)(qv)") {
             assert!(source.contains("CiSubstring"), "{source}");
         } else {
             assert!(!source.contains("CiSubstring"), "{pattern}: {source}");

@@ -1,0 +1,45 @@
+use proc_macro2::{Delimiter, TokenStream, TokenTree};
+use regexity_macros_impl::{RegexBuilder, dialect::Dialect};
+
+fn bodies(tokens: TokenStream, name: &str) -> Vec<String> {
+    let trees = tokens.into_iter().collect::<Vec<_>>();
+    let mut result = Vec::new();
+    for (index, tree) in trees.iter().enumerate() {
+        if matches!(tree, TokenTree::Ident(word) if word == "fn")
+            && matches!(trees.get(index + 1), Some(TokenTree::Ident(word)) if word == name)
+        {
+            result.push(trees[index + 2..].iter().find_map(|tree| match tree {
+                TokenTree::Group(body) if body.delimiter() == Delimiter::Brace =>
+                    Some(body.stream().to_string()),
+                _ => None,
+            }).unwrap());
+        }
+        if let TokenTree::Group(group) = tree {
+            result.extend(bodies(group.stream(), name));
+        }
+    }
+    result
+}
+
+#[test]
+fn inspect_public_routes() {
+    for pattern in [
+        r"[0-9]{4}(bar)\1", r"[0-9]{4}bar", r"[0-9]{4,}[^0-9](bar)\1",
+        r"(?m)^", r#"[^ -~]|[&"]"#, r"^[0-9]|[^a-zA-Z0-9$_]", r"(?:^|, )",
+        r"(?:alpha|bravo|charlie)", r"(?i)(?:foo-bar|baz-bar|qux-bar)",
+        r"(?s:.*?)needle", r".*?needle",
+        r"((abc|ab[cd]){5})!", r"((\x{3b1}\x{3b2}|\x{3b1}[\x{3b2}\x{3b3}]){4})!",
+        r"(a(b){1,3}c?z)", r"(a(?:b?c?)z)|(a(?:d?e?)y)",
+        r"(a(?:b?c?)z|a(?:d?e?)y)", r"(a(?:b?c?)z){1,3}",
+        r"(a(b)?z)?", r"(a(b)?z)*", r"(a|ab)", r"(ab|a)",
+        r"(?:foo)?bar[0-9]+", r"(\w)\1",
+    ] {
+        let (tokens, facts) = RegexBuilder::new("Probe", pattern)
+            .dialect(Dialect::Pcre).build_reporting().unwrap();
+        println!("ROUTE {pattern} primary={:?} strategy={:?} count={:?} calibration={:?} selection={:?}",
+            facts.backends.chosen, facts.strategy, facts.plans.count.backend,
+            facts.operations.count().work.calibration, facts.operations.count().selection);
+        println!("COUNT {:?}", bodies(tokens.clone(), "count"));
+        println!("SCAN {:?}", bodies(tokens, "next_start"));
+    }
+}
