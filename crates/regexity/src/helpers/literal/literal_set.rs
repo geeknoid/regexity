@@ -662,12 +662,7 @@ impl TwoLiterals {
 
 impl FewLiterals {
     fn new(patterns: &[&str]) -> Option<Self> {
-        if !(2..=128).contains(&patterns.len())
-            || (patterns.len() <= 4
-                && patterns.first().is_some_and(|first| {
-                    patterns.iter().all(|pattern| pattern.len() == first.len())
-                }))
-        {
+        if !(2..=128).contains(&patterns.len()) {
             return None;
         }
         let packed = aho_corasick::packed::Searcher::new(patterns.iter().copied());
