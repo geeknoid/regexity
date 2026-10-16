@@ -394,6 +394,34 @@
     },
     "checkpoint": "2026-10-16T12:25Z"
   },
+  "causal_reviews": {
+    "atomic_alternation_count": {
+      "baseline_witness": "(?>aX|a)X on aX aXX aX: Find selects only aXX, but Count returned 3 instead of 1",
+      "cause": "branch_keyword_phrase_count peeled Atomic before Cartesian phrase expansion, erasing branch commitment",
+      "repair": "f9efb20 removes Atomic peeling from this admission family only; deterministic literal atomic proofs remain available",
+      "post_runtime_status": "pending"
+    },
+    "selected_nfa_span_admission::actual_public_span_binder_routes_find_is_match_captures_and_count": {
+      "classification": "active_test_extractor_overload_mismatch",
+      "cause": "macro_arm(common_span, run_span_from) selects the delegating overload at impl_regex.rs:143-145, which has no direct impl brace group; the real implementation is the next overload at line147",
+      "action": "Retained failing assertion; no unauthorized oracle change. Six other target tests passed."
+    },
+    "dfa::pike::tests::an_empty_final_iteration_updates_its_capture": {
+      "classification": "active_dialect_policy_helper_expectation_mismatch",
+      "cause": "Test helper calls compile_tagged, which explicitly sets Rust empty-loop policy at pike.rs:193; expected final empty capture is PCRE policy, available through compile_tagged_in with a non-Rust dialect at line206",
+      "action": "Retained failure; do not change Rust engine to satisfy a PCRE final-empty oracle."
+    },
+    "tagged_arena_routes::unoptimized_baseline_cannot_be_silently_replaced_by_nfa": {
+      "classification": "active_backend_selection_contract_conflict_needs_general_policy_resolution",
+      "observation": "heuristics(false) selected Nfa rather than expected Cps for ((a?)*)((b?)*)c",
+      "action": "No expectation weakening or out-of-scope backend-floor change."
+    },
+    "bounded_field_count_binding::actual_hp_patterns_bind_public_count_to_new_kernel": {
+      "classification": "active_public_count_kernel_binding_failure",
+      "observation": "Expected bounded-field kernel is not selected for ; {0,2}HP ([^/]{1,4})(?: Build|\\) AppleWebKit)",
+      "action": "Retained active; thirteen other target tests, including atomic commitment guards, passed."
+    }
+  },
   "performance_acceptance": "Not measured; all 41154 combined-final records remain null.",
   "source_repairs": {
     "nfa_epsilon_operations": "2146b74",
