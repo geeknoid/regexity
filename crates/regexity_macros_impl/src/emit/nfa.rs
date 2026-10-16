@@ -587,9 +587,96 @@ fn start_byte_literals(program: &PikeProgram) -> Option<Vec<Literal>> {
         .map(|bytes| bytes.into_iter().map(Literal::u8_unsuffixed).collect())
 }
 
+/// Find an anchor cut between the entry and every consuming or accepting state.
+/// Ignoring other assertions widens the candidates; an unanchored path declines.
+fn initial_anchor_frontier(program: &PikeProgram) -> Option<Vec<Look>> {
+    let mut visited = vec![false; program.insts.len()];
+    let mut pending = vec![program.start];
+    let mut anchors = Vec::new();
+    while let Some(state) = pending.pop() {
+        let state = state as usize;
+        if visited[state] {
+            continue;
+        }
+        visited[state] = true;
+        match program.insts[state] {
+            PikeInst::Look {
+                look: look @ (Look::Start | Look::End | Look::StartLine(_) | Look::EndLine(_)),
+                ..
+            } => {
+                if !anchors.contains(&look) {
+                    anchors.push(look);
+                }
+            }
+            PikeInst::Split {
+                off,
+                len,
+                zero_progress_exit,
+            } => {
+                pending.extend_from_slice(&program.splits[off as usize..(off + len) as usize]);
+                pending.extend(zero_progress_exit);
+            }
+            PikeInst::Look { next, .. } | PikeInst::Save { next, .. } => pending.push(next),
+            PikeInst::Byte { .. } | PikeInst::Match => return None,
+        }
+    }
+    (!anchors.is_empty()).then_some(anchors)
+}
+
+fn anchor_start_candidate(
+    program: &PikeProgram,
+    rt: &TokenStream,
+    start: &TokenStream,
+) -> Option<TokenStream> {
+    let anchors = initial_anchor_frontier(program)?;
+    let candidates = anchors
+        .into_iter()
+        .map(|look| match look {
+            Look::Start => quote! { (#start == 0).then_some(0usize) },
+            Look::End => quote! { ::core::option::Option::Some(bytes.len()) },
+            Look::StartLine(terminator) => {
+                let terminator = Literal::u8_unsuffixed(terminator);
+                quote! {{
+                    if #start == 0 {
+                        ::core::option::Option::Some(0usize)
+                    } else {
+                        let line_end = #rt::scan_to(bytes, #start - 1, &[#terminator]);
+                        (line_end < bytes.len()).then_some(line_end + 1)
+                    }
+                }}
+            }
+            Look::EndLine(terminator) => {
+                let terminator = Literal::u8_unsuffixed(terminator);
+                quote! { ::core::option::Option::Some(
+                    #rt::scan_to(bytes, #start, &[#terminator])
+                ) }
+            }
+            _ => unreachable!("the initial frontier contains only searchable anchors"),
+        })
+        .collect::<Vec<_>>();
+    if let [candidate] = candidates.as_slice() {
+        Some(candidate.clone())
+    } else {
+        Some(quote! { [#(#candidates),*].into_iter().flatten().min() })
+    }
+}
+
 fn emit_idle_start_scan(program: &PikeProgram, rt: &TokenStream) -> TokenStream {
     let Some(stops) = start_byte_literals(program) else {
-        return TokenStream::new();
+        return anchor_start_candidate(program, rt, &quote! { pos }).map_or_else(
+            TokenStream::new,
+            |candidate| {
+                quote! {
+                    // Live threads must consume every intervening byte.
+                    if seeds_len == 0 && best.is_none() {
+                        match #candidate {
+                            ::core::option::Option::Some(next) => pos = next,
+                            ::core::option::Option::None => break,
+                        }
+                    }
+                }
+            },
+        );
     };
     quote! {
         if seeds_len == 0 && best.is_none()
@@ -605,7 +692,15 @@ fn emit_idle_start_scan(program: &PikeProgram, rt: &TokenStream) -> TokenStream 
 
 fn emit_entry_start_scan(program: &PikeProgram, rt: &TokenStream) -> TokenStream {
     let Some(stops) = start_byte_literals(program) else {
-        return TokenStream::new();
+        return anchor_start_candidate(program, rt, &quote! { from }).map_or_else(
+            TokenStream::new,
+            |candidate| {
+                quote! {
+                    assert!(from <= bytes.len(), "search start past the end of the haystack");
+                    let from = (#candidate)?;
+                }
+            },
+        );
     };
     quote! {
         assert!(from <= bytes.len(), "search start past the end of the haystack");
