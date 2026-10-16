@@ -46103,7 +46103,17 @@ fn lower_primary_family(
             unreachable!("the general lowering is its caller's own body")
         }
         PrimaryBody::StaticCps => {
-            let (tokens, mut facts) = emit_forced_backend(PlanBackend::Cps, root, opts, tables);
+            // Selecting CPS does not request the diagnostic, heuristics-disabled
+            // backend. Keep the caller's search proofs and independent Count
+            // lowering while still emitting no alternate automaton.
+            let cps_opts = EmitContext {
+                dfa: None,
+                dfa_decline: Some(BackendDecline::HeuristicsDisabled),
+                programs: Rc::new(BackendPrograms::none()),
+                ..opts.without_forced_backend()
+            };
+            let (tokens, mut facts) =
+                emit_regex_selected(root, &cps_opts, tables, &mut None, true);
             declines.record_into(&mut facts.backends);
             (tokens, facts)
         }
