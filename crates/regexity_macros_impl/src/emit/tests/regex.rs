@@ -726,7 +726,8 @@ fn nfa_count_prunes_only_proven_absent_alternatives() {
     let output = tokens.to_string();
     let count = public_count_body(&output, "Selected");
     assert!(count.contains("__regexity_selectedclassrunfallback :: count (bytes)"), "{count}");
-    let fallback = direct_item_body(&output, "mod", "__regexity_selectedclassrunfallback");
+    let module = public_module_source(&output, "Selected");
+    let fallback = direct_item_body(&module, "mod", "__regexity_selectedclassrunfallback");
     let count = direct_item_body(&fallback, "fn", "count");
     let absence = count.find("if ! :: regexity :: contains_byte (bytes , 0 , 61)").unwrap();
     let pruned = count.find("return :: regexity :: count_class_runs").unwrap();
