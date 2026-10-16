@@ -29839,7 +29839,7 @@ fn maximal_class_run_count(root: &Node) -> Option<MaximalClassRunCount> {
     }
 
     if let Node::SingleLoop {
-        unit: SingleUnit::Set(class),
+        unit,
         min,
         max: INFINITE,
         kind: LoopKind::Greedy | LoopKind::Atomic,
@@ -29847,7 +29847,7 @@ fn maximal_class_run_count(root: &Node) -> Option<MaximalClassRunCount> {
         && *min >= 1
     {
         return Some(MaximalClassRunCount::Pure {
-            class: class.clone(),
+            class: crate::reduce::unit_to_class(unit),
             min: *min,
         });
     }
