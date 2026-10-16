@@ -900,6 +900,9 @@ fn emit_entry_start_scan(program: &PikeProgram, rt: &TokenStream) -> TokenStream
 /// epsilon edge that can be pushed while each state is expanded at most once
 /// in an epoch.
 fn emit_pike_direct_walk(program: &PikeProgram, opts: &EmitContext) -> TokenStream {
+    if let Some(walk) = emit_acyclic_span_walk(program, opts) {
+        return walk;
+    }
     let rt = &opts.runtime_path;
     let start_scan = emit_idle_start_scan(program, rt);
     let n = program.insts.len();
@@ -1005,6 +1008,115 @@ fn emit_pike_direct_walk(program: &PikeProgram, opts: &EmitContext) -> TokenStre
                     }
                     pos += 1;
                     continue;
+                }
+
+                /// A finite epsilon/byte DAG needs no thread arrays or visited epochs.
+                fn emit_acyclic_span_walk(program: &PikeProgram, opts: &EmitContext) -> Option<TokenStream> {
+                    fn acyclic(program: &PikeProgram, state: u32, marks: &mut [u8]) -> bool {
+                        match marks[state as usize] {
+                            1 => return false,
+                            2 => return true,
+                            _ => {}
+                        }
+                        marks[state as usize] = 1;
+                        let valid = match program.insts[state as usize] {
+                            PikeInst::Byte { next, .. }
+                            | PikeInst::Look { next, .. }
+                            | PikeInst::Save { next, .. } => acyclic(program, next, marks),
+                            PikeInst::Split {
+                                off,
+                                len,
+                                zero_progress_exit,
+                            } => {
+                                zero_progress_exit.is_none()
+                                    && program.splits[off as usize..(off + len) as usize]
+                                        .iter()
+                                        .all(|&next| acyclic(program, next, marks))
+                            }
+                            PikeInst::Match => true,
+                        };
+                        marks[state as usize] = 2;
+                        valid
+                    }
+                    if !acyclic(program, program.start, &mut vec![0; program.insts.len()]) {
+                        return None;
+                    }
+                    let rt = &opts.runtime_path;
+                    let state_fn = |state: u32| Ident::new(&format!("span_state_{state}"), Span::call_site());
+                    let functions = program.insts.iter().enumerate().map(|(state, inst)| {
+                        let name = state_fn(state as u32);
+                        let body = match inst {
+                            PikeInst::Match => quote! { ::core::option::Option::Some(pos) },
+                            PikeInst::Save { next, .. } => {
+                                let next = state_fn(*next);
+                                quote! { #next(bytes, pos) }
+                            }
+                            PikeInst::Byte { lo, hi, next } => {
+                                let lo = Literal::u8_unsuffixed(*lo);
+                                let hi = Literal::u8_unsuffixed(*hi);
+                                let next = state_fn(*next);
+                                quote! {
+                                    if bytes.get(pos).is_some_and(|&byte| #lo <= byte && byte <= #hi) {
+                                        #next(bytes, pos + 1)
+                                    } else {
+                                        ::core::option::Option::None
+                                    }
+                                }
+                            }
+                            PikeInst::Look { look, next } => {
+                                let condition = direct_look_holds(*look, rt);
+                                let next = state_fn(*next);
+                                quote! {
+                                    if #condition { #next(bytes, pos) }
+                                    else { ::core::option::Option::None }
+                                }
+                            }
+                            PikeInst::Split { off, len, .. } => {
+                                let targets = program.splits[*off as usize..(*off + *len) as usize]
+                                    .iter()
+                                    .map(|&next| state_fn(next));
+                                quote! {
+                                    #(
+                                        if let ::core::option::Option::Some(end) = #targets(bytes, pos) {
+                                            return ::core::option::Option::Some(end);
+                                        }
+                                    )*
+                                    ::core::option::Option::None
+                                }
+                            }
+                        };
+                        quote! {
+                            #[inline]
+                            fn #name(bytes: &[u8], pos: usize) -> ::core::option::Option<usize> {
+                                #body
+                            }
+                        }
+                    });
+                    let entry = state_fn(program.start);
+                    let candidate = anchor_start_candidate(program, rt, &quote! { from })
+                        .unwrap_or_else(|| quote! { ::core::option::Option::Some(from) });
+                    let utf8 = !opts.bytes;
+                    Some(quote! {
+                        #(#functions)*
+                        #[inline]
+                        fn direct_find_span(
+                            bytes: &[u8],
+                            at: usize,
+                        ) -> ::core::option::Option<(usize, usize)> {
+                            assert!(at <= bytes.len(), "search start past the end of the haystack");
+                            let mut from = at;
+                            loop {
+                                let pos = (#candidate)?;
+                                if let ::core::option::Option::Some(end) = #entry(bytes, pos) {
+                                    return ::core::option::Option::Some((pos, end));
+                                }
+                                if pos == bytes.len() {
+                                    return ::core::option::Option::None;
+                                }
+                                from = #rt::onepass_next_start(bytes, pos, #utf8);
+                            }
+                        }
+                    })
                 }
 
                 epoch += 1;
