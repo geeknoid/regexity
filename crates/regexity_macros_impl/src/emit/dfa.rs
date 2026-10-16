@@ -573,7 +573,7 @@ pub(super) fn emit_table(
                     });
                     // Stop at every high byte even when some would also loop.
                     // Only the proven ASCII self transitions are skipped.
-                    ((1..128).contains(&ascii_count) && ranges.len() <= 4).then(|| {
+                    ((1..128).contains(&ascii_count) && ranges.len() <= 8).then(|| {
                         (
                             state,
                             exits[..ascii_count].to_vec(),
