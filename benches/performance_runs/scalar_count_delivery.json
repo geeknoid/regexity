@@ -1,0 +1,426 @@
+{
+  "approved_baseline": "1f46101dcaaa9fbea8a93d346768ffc6838b0c8c",
+  "branch": "main",
+  "corpus_source_fingerprint": "5094c7cd6dd85a82bd49cf83a0ad5dc86f3e93c72dd3cb5bf6aca38bf8736d73",
+  "explicitly_not_imported": [
+    "Cumin84982a9 scanner-pricing and independent-content-guard performance hunks",
+    "unrelated Arugula CPS/finite graph algorithms",
+    "Waffles broader DFA accelerator stack"
+  ],
+  "foreign_production_imports": {
+    "Chappie_bounded_priority_and_atomic_semantics": [
+      "6b38e91f274c739af14dd51f711dc95dc1d38a11",
+      "0d69239b2a53b0f9832abea29e6e564b45a27722",
+      "8b94fb4d3559e486b5f6e223ef2b09e855144050",
+      "0c5da342a8a98bc6588f2a86b0b96328b7a24867",
+      "aa1fa5610224c11d0d2c0946659a3cf51d8c157a"
+    ],
+    "Waffles_minimal_nonempty_DFA_Count_eligibility_and_end_only_lowering": [
+      "1cf0135e3ca86cad3649e9dbfcb44ece2f3bfad6"
+    ],
+    "approved_Cumin_assertion_and_atomic_restart_equivalent_of_ec243_59_9ab_analysis_48": [
+      "381b23afaa56fa05f8006223b4d204caeea31d7b"
+    ],
+    "approved_Cumin_greedy_single_literal_dotall_atomic_semantics_and_format": [
+      "6e70722dad5da58f1e22c63767e433138fe03fe8",
+      "4f9d1e6c194a8a37884dc47444a0372aba45ed34"
+    ],
+    "approved_Cumin_selected_StaticCps_context_composed_with_own_Count_interface": [
+      "7ebed7ce4f9ec2bbd6992307b4a2835e91fa450c"
+    ]
+  },
+  "full_inventory": {
+    "all_final_fields_null": true,
+    "all_original_baseline_fields_retained": true,
+    "candidate_ir": 196281269,
+    "cells": 4676,
+    "comparisons": {
+      "loss": 3617,
+      "tie": 1,
+      "win": 1058
+    },
+    "is_current_production_or_combined_acceptance": false,
+    "patterns": 1779,
+    "per_original_membership_backend": {
+      "CountKernel(Deterministic)": {
+        "candidate_ir": 40913544,
+        "cells": 283,
+        "comparison": {
+          "loss": 211,
+          "win": 72
+        },
+        "patterns": 84,
+        "reference_ir": 7853420,
+        "status": {
+          "measured": 283
+        }
+      },
+      "CountKernel(NumericToken)": {
+        "candidate_ir": 352436,
+        "cells": 1,
+        "comparison": {
+          "loss": 1
+        },
+        "patterns": 1,
+        "reference_ir": 64164,
+        "status": {
+          "measured": 1
+        }
+      },
+      "CountKernel(Record)": {
+        "candidate_ir": 155015289,
+        "cells": 4392,
+        "comparison": {
+          "loss": 3405,
+          "tie": 1,
+          "win": 986
+        },
+        "patterns": 1694,
+        "reference_ir": 36449948,
+        "status": {
+          "measured": 4392
+        }
+      }
+    },
+    "production_ref": "b931dff16b3b9424f177d623d955e7f76853bc96",
+    "reference_ir": 44367532,
+    "reports": [
+      "benches/performance_runs/structural_count_candidate_full_shard0.json.gz",
+      "benches/performance_runs/structural_count_candidate_full_shard1.json.gz",
+      "benches/performance_runs/structural_count_candidate_full_shard2.json.gz"
+    ],
+    "scope": "all original owned Record/Deterministic/NumericToken cells; not the later keyword extension",
+    "source_fingerprint": "fbebee6e3e16ffcc69d307043870c3cac5dad6e668268a9f4b84eb53a03af320",
+    "weighted_ratio": 4.423984390206784
+  },
+  "later_isolated_cohorts": {
+    "scalar_count_complete_record_literals_candidate.json.gz": {
+      "cells": [
+        {
+          "final_regexity_ir": null,
+          "id": "corpus_losses/75/ascii-prose/count",
+          "reference_ir": 5808,
+          "regexity_ir": 5892,
+          "status": "measured"
+        },
+        {
+          "final_regexity_ir": null,
+          "id": "corpus_losses/75/newline-run/count",
+          "reference_ir": 2712,
+          "regexity_ir": 2782,
+          "status": "measured"
+        },
+        {
+          "final_regexity_ir": null,
+          "id": "corpus_losses/75/unicode-prose/count",
+          "reference_ir": 5880,
+          "regexity_ir": 5964,
+          "status": "measured"
+        },
+        {
+          "final_regexity_ir": null,
+          "id": "corpus_losses/8461/ascii-prose/count",
+          "reference_ir": 2652,
+          "regexity_ir": 6306,
+          "status": "measured"
+        },
+        {
+          "final_regexity_ir": null,
+          "id": "corpus_losses/8461/newline-run/count",
+          "reference_ir": 1362,
+          "regexity_ir": 2866,
+          "status": "measured"
+        },
+        {
+          "final_regexity_ir": null,
+          "id": "corpus_losses/8461/unicode-prose/count",
+          "reference_ir": 2682,
+          "regexity_ir": 6386,
+          "status": "measured"
+        }
+      ],
+      "production_fingerprint": "5dcf4a5f08cfe179c498df6d1e9732882eea2a4a09192dc1cfea097cb697c27b",
+      "production_ref": "854d8b2461a14c9c25f8a0a97de8a5d33debc5f2"
+    },
+    "scalar_count_fixed_field_candidate.json.gz": {
+      "cells": [
+        {
+          "final_regexity_ir": null,
+          "id": "corpus_losses/101/alternating/count",
+          "reference_ir": 24703,
+          "regexity_ir": 14658,
+          "status": "measured"
+        },
+        {
+          "final_regexity_ir": null,
+          "id": "corpus_losses/101/ascii-prose/count",
+          "reference_ir": 16719,
+          "regexity_ir": 2168253,
+          "status": "measured"
+        },
+        {
+          "final_regexity_ir": null,
+          "id": "corpus_losses/101/pattern-text/count",
+          "reference_ir": 616,
+          "regexity_ir": 1777,
+          "status": "measured"
+        },
+        {
+          "final_regexity_ir": null,
+          "id": "corpus_losses/101/space-run/count",
+          "reference_ir": 7837,
+          "regexity_ir": 4305,
+          "status": "measured"
+        },
+        {
+          "final_regexity_ir": null,
+          "id": "corpus_losses/101/unicode-prose/count",
+          "reference_ir": 16910,
+          "regexity_ir": 1955015,
+          "status": "measured"
+        }
+      ],
+      "production_fingerprint": "02b5dacc44d7e05f0e548ae2315545c22250422a0901d2bbff263422b384dd38",
+      "production_ref": "4bc6cda43b3f891bb805807bc0f171454a9d0405"
+    },
+    "scalar_count_keyword_candidate.json.gz": {
+      "cells": [
+        {
+          "final_regexity_ir": null,
+          "id": "corpus_losses/1765/a-run-256/count",
+          "reference_ir": 758,
+          "regexity_ir": 395,
+          "status": "measured"
+        },
+        {
+          "final_regexity_ir": null,
+          "id": "corpus_losses/1765/a-run-4096/count",
+          "reference_ir": 3158,
+          "regexity_ir": 845,
+          "status": "measured"
+        },
+        {
+          "final_regexity_ir": null,
+          "id": "corpus_losses/1765/a-run-65536/count",
+          "reference_ir": 41558,
+          "regexity_ir": 8045,
+          "status": "measured"
+        },
+        {
+          "final_regexity_ir": null,
+          "id": "corpus_losses/1765/alternating/count",
+          "reference_ir": 18330,
+          "regexity_ir": 3725,
+          "status": "measured"
+        },
+        {
+          "final_regexity_ir": null,
+          "id": "corpus_losses/1765/ascii-prose/count",
+          "reference_ir": 35010,
+          "regexity_ir": 114077,
+          "status": "measured"
+        },
+        {
+          "final_regexity_ir": null,
+          "id": "corpus_losses/1765/literal-dense/count",
+          "reference_ir": 5530,
+          "regexity_ir": 1324,
+          "status": "measured"
+        },
+        {
+          "final_regexity_ir": null,
+          "id": "corpus_losses/1765/pattern-text/count",
+          "reference_ir": 3995,
+          "regexity_ir": 19323,
+          "status": "measured"
+        },
+        {
+          "final_regexity_ir": null,
+          "id": "corpus_losses/1765/unicode-prose/count",
+          "reference_ir": 12570,
+          "regexity_ir": 118685,
+          "status": "measured"
+        }
+      ],
+      "production_fingerprint": "09bb801fd071b56966702f4e1671944f79edd25d21082b52478ac5aefc4065e4",
+      "production_ref": "183784eb2cb1b7c73cfc5738f868dc51aa52c740"
+    }
+  },
+  "native_eight": {
+    "all_final_fields_null": true,
+    "forced_API_correctness_proof": "separate 13-case Bramble actual public Count admission suite",
+    "immutable_private_ELF": "0700 directory, read-only executable, canonical guard verifies source and binary before and after each engine invocation; both profile commands/header hashes bind the private ELF",
+    "losses": 0,
+    "original_variant": "selected",
+    "production_ref": "4f9d1e6c194a8a37884dc47444a0372aba45ed34",
+    "report": "benches/performance_runs/scalar_count_native8_semantic_candidate.json",
+    "report_sha256": "ec1f8544ad2d376c260afd6db4c12f9a1ee11eeb1f0680cd09bb8ebe54480df0",
+    "source_fingerprint": "91e80332e629a17a019f1647f686b354710678674b0266f79cfa9d3bcbbb2e16",
+    "strict_wins": 8,
+    "ties": 0
+  },
+  "native_source_fingerprint": "91e80332e629a17a019f1647f686b354710678674b0266f79cfa9d3bcbbb2e16",
+  "numeric_isolated_actual_ir": {
+    "not_full_b931_remeasurement": true,
+    "reference": 64164,
+    "regexity": 15995
+  },
+  "numeric_isolated_evidence_commit": "7af0855f685ed02f087457aa699879499698f3c7",
+  "own_production_commits": [
+    "bb89239092d346f35f960d215bd85a85acd19377",
+    "c8b7401985db8aeeabb559feea40d8848ac68c14",
+    "24e733ea3bc3c61714cc187dadf5c2ed8be80278",
+    "38c81ed364c96018b2f116dba29ba39a48b969c3",
+    "bc7a6542a08058b901cdf59a950943d7b4e2d381",
+    "3af6f217b714dec1074ae3b775aef18293b728ea",
+    "38e335f1cf9e90474f44217886c362ee5fe2fb02",
+    "30bb831a3d6927e9a959d8cfda3ac4435066f155",
+    "aa521a46efb6c200089c8b3147141a008fa7bc62",
+    "e680f101dcbc48552260b0b6c7b42ca09de221c1",
+    "fe461ed490fc3b99193cc4e6f4c3c26395e97bd5",
+    "aa19f20b78ca26a815c469c796100d39f2aeef97",
+    "3c6435bdeb12ce1780067ff03d1a062792518a39",
+    "b93acaf3ec70e188f13de078d0ec87ad504a3a29",
+    "183784eb2cb1b7c73cfc5738f868dc51aa52c740",
+    "7f79c6136b0fd1d8593b818fdbadd564ee89b141",
+    "9879da7f3a033f2e42a242728e26424736b187bf",
+    "c7c58d13b71266e87631b4571544a02c43f958b7",
+    "4bc6cda43b3f891bb805807bc0f171454a9d0405",
+    "b96d36ab9b6e9f435088c9af28d1a4174b230aff",
+    "4f5c7b9388c1594d41eb7be55a627e109accf95c",
+    "854d8b2461a14c9c25f8a0a97de8a5d33debc5f2"
+  ],
+  "own_tooling_schema_fix": [
+    "22bf7d5d47b6630c280cf2ef2471b3e625fa24b3"
+  ],
+  "production_paths": [
+    "crates/regexity/src/helpers/literal/substring.rs",
+    "crates/regexity_macros_impl/src/emit/regex.rs",
+    "crates/regexity_macros_impl/src/emit/analysis.rs"
+  ],
+  "production_ref": "4f9d1e6c194a8a37884dc47444a0372aba45ed34",
+  "rejected_or_superseded_states": [
+    {
+      "reason": "complete suffix candidate failure progress missed overlapping rejected suffixes; mandatory coupled fix854d8b2 immediately restored overlap and correct accepted nonoverlap",
+      "source": "4f5c7b9388c1594d41eb7be55a627e109accf95c"
+    },
+    {
+      "reason": "context-only Cumin composition without mandatory semantic prerequisites missed word-boundary Find on !aba bab; all eight native cases stopped unmeasured",
+      "resolution": [
+        "381b23afaa56fa05f8006223b4d204caeea31d7b",
+        "6e70722dad5da58f1e22c63767e433138fe03fe8",
+        "4f9d1e6c194a8a37884dc47444a0372aba45ed34"
+      ],
+      "retained_report": "benches/performance_runs/scalar_count_native8_composition_safety_stop.json.gz",
+      "source": "7ebed7ce4f9ec2bbd6992307b4a2835e91fa450c"
+    }
+  ],
+  "remaining_deficits": [
+    "3617 old b931 full-cohort losses and one tie remain retained; current 4f9 source has not been replayed across all4676 cells",
+    "latest keyword eight retain three losses; latest Record101 five retain three losses; latest complete-literal six retain six losses",
+    "final combined acceptance remains NULL everywhere",
+    "two imported CPS compiler routing assertions need independent combined-source adaptation; compiler Count unit and inherited strict lint gates are not claimed passing"
+  ],
+  "replay": {
+    "archive_requirement": {
+      "paths": [
+        "target/tools/valgrind-3.26.0.tar.bz2",
+        "target/p12-tools/valgrind-3.26.0.tar.bz2"
+      ],
+      "sha256": "8d54c717029106f1644aadaf802ab9692e53d93dd015cbd19e74190eba616bd7",
+      "url": "https://sourceware.org/pub/valgrind/valgrind-3.26.0.tar.bz2",
+      "instruction": "Install the pinned tools inside the checkout and place the verified source archive at both metadata paths. Archives, raw profiles, executables and logs are intentionally not committed."
+    },
+    "all_current_owned_cells": "python benches/performance_runs/corpus_batch_measure.py --manifest benches/performance_runs/corpus_mechanism_owner_structural_count.json.gz --stage candidate --production-ref 4f9d1e6c194a8a37884dc47444a0372aba45ed34 --expected-source-fingerprint 5094c7cd6dd85a82bd49cf83a0ad5dc86f3e93c72dd3cb5bf6aca38bf8736d73 --shard-index 0 --shard-count 1 --batch-size 8 --output target/scalar-count-fresh-all.json.gz --work target/scalar-count-fresh-all --target-dir tools/corpus-instructions/target",
+    "clippy": "cargo clippy -p regexity_macros_impl -p regexity -- -D warnings",
+    "environment": "RUSTC_WRAPPER= CARGO_BUILD_JOBS=1 REGEXITY_MUTANTS=1; PATH must contain Valgrind3.26.0 and gungraun-runner0.19.4; all paths remain in checkout",
+    "native_eight": "python benches/performance_runs/dfa_owner_replay.py p12 --native-family count-deterministic --stage candidate --production-ref 4f9d1e6c194a8a37884dc47444a0372aba45ed34 --expected-source-fingerprint 91e80332e629a17a019f1647f686b354710678674b0266f79cfa9d3bcbbb2e16 --output benches/performance_runs/scalar_count_native8_fresh_replay.json",
+    "public": "cargo test -p regexity_tests --quiet"
+  },
+  "schema": "regexity-scalar-count-finite-delivery-v1",
+  "status": "bounded_round_delivered_with_explicit_remaining_performance_and_compiler_expectation_failures",
+  "tooling_and_recipe_imports": [
+    "5dbaf20c6fe5d1141a5e43ba7e85bd4466af45b7",
+    "36e8b573e7e26f2ce6b19afb8e314ddde50a954c",
+    "23492ea647109cbaf98455832cf679e0ced3ceca",
+    "7a083f8662dfc9c64b66df50e48e27a8aa22d4e8",
+    "97490a825808504b9f70a291575de5c3ab6a9b5c",
+    "484fc951cc6ce6f42dfb6c7fa9f8ff26e93e092c"
+  ],
+  "unchanged_independent_test_imports": [
+    "b860fd74ab4bfdbd039a26da9f6e6158ac47ed87",
+    "a0bfbb5b30335a96dfda68107e2a484fbc4e95d4",
+    "f3588408c24f58708b5e8bd00e0ad0991807fdc6"
+  ],
+  "validation": {
+    "CPS_imported_admission": {
+      "failed": 2,
+      "failures_active_unchanged": [
+        "unavailable_count_force_is_reported_instead_of_silently_lost",
+        "actual_bound_count_function_keeps_its_required_content_guard"
+      ],
+      "next_owner": "Supervisor combined-source Test Coder; no assertions weakened here",
+      "passed": 6,
+      "reason": "fixture .*note:.*is clipping its content is now admitted to portable CountDeterministic; old assertions require unavailable CountDet/CPS fallback"
+    },
+    "build": "scoped regexity + regexity_macros_impl passed",
+    "chain_admission": {
+      "failed": 0,
+      "passed": 13
+    },
+    "compiler_count_unit": {
+      "active_failures": [
+        "emit::tests::regex::a_hybrid_dfa_count_uses_a_rare_mandatory_byte_guard",
+        "emit::tests::regex::a_pike_floor_count_keeps_its_mandatory_content_guard",
+        "emit::tests::regex::anchored_field_validators_emit_compact_runtime_counts",
+        "emit::tests::regex::anchored_literal_count_rejects_prefix_misses_before_global_literal_scans",
+        "emit::tests::regex::banded_anchored_count_keeps_the_long_nfa_arm_capture_free",
+        "emit::tests::regex::boundary_prefixed_unbounded_class_tail_emits_candidate_count",
+        "emit::tests::regex::bounded_capitalized_tokens_emit_linear_sequence_counts",
+        "emit::tests::regex::delimited_fields_emit_compact_deterministic_counts",
+        "emit::tests::regex::deterministic_numeric_sequences_emit_compact_runtime_counts",
+        "emit::tests::regex::deterministic_record_residuals_emit_specialized_counts",
+        "emit::tests::regex::end_anchored_count_owns_its_terminal_boundary_and_nullable_suffix_proofs",
+        "emit::tests::regex::end_anchored_unicode_count_has_an_independent_ascii_terminal_guard",
+        "emit::tests::regex::finite_hybrid_count_cps_alternative_keeps_the_primary_and_local_entry",
+        "emit::tests::regex::fixed_opener_numeric_fields_emit_compact_runtime_counts",
+        "emit::tests::regex::gettext_tokenizer_span_count_prices_nfa_state_width",
+        "emit::tests::regex::guarded_count_reports_its_callback_and_whole_iteration_bound",
+        "emit::tests::regex::markup_residuals_emit_deterministic_count_routes",
+        "emit::tests::regex::newline_candidate_parsers_emit_compact_runtime_counts",
+        "emit::tests::regex::nfa_count_prunes_only_proven_absent_alternatives",
+        "emit::tests::regex::optional_count_prefixes_keep_consumed_and_skipped_paths",
+        "emit::tests::regex::portable_nfa_span_count_prices_replay_after_guards_pass",
+        "emit::tests::regex::repeated_suffix_count_requires_a_single_disjoint_terminal_group",
+        "emit::tests::regex::residual47_fixed_record_families_emit_compact_counts",
+        "emit::tests::regex::shared_nfa_span_count_reports_whole_iteration_restarts",
+        "emit::tests::regex::tagged_nfa_default_count_erases_capture_history",
+        "emit::tests::regex::whitespace_delimited_suffix_emits_linear_count_parser"
+      ],
+      "baseline_failed": 25,
+      "baseline_passed": 159,
+      "failed": 26,
+      "known_additional_route_expectation": "a_hybrid_dfa_count_uses_a_rare_mandatory_byte_guard expects old count_spans/run_from, whereas imported positive nonempty Count now uses end-only DFA",
+      "passed": 158
+    },
+    "full_public": {
+      "failed": 0,
+      "nested_resource_subprocess_results_not_double_counted": true,
+      "passed": 295
+    },
+    "record_actual_binding": {
+      "failed": 0,
+      "passed": 7
+    },
+    "strict_clippy": {
+      "diagnostics": 204,
+      "inherited_baseline": 204,
+      "passed": false,
+      "unrelated_diagnostics_fixed": false
+    },
+    "whole_ascii_actual_binding": {
+      "failed": 0,
+      "passed": 8
+    }
+  }
+}
