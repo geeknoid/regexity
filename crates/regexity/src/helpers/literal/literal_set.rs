@@ -260,6 +260,18 @@ impl LiteralSet {
         )
     }
 
+    /// Build a DFA over runs containing only bytes in the literal alphabet.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn new_filtered(patterns: &[&str]) -> Self {
+        WordSet::new_alphabet(patterns).map_or_else(
+            || Self::new_dfa(patterns, false),
+            |set| Self {
+                matcher: Matcher::WordSet(set),
+            },
+        )
+    }
+
     fn build(
         patterns: &[&str],
         case_insensitive: bool,
@@ -1000,6 +1012,35 @@ impl FixedByteSet {
 }
 
 impl WordSet {
+    fn new_alphabet(patterns: &[&str]) -> Option<Self> {
+        let min_len = patterns.iter().map(|pattern| pattern.len()).min()?;
+        if min_len == 0 {
+            return None;
+        }
+        let mut alphabet = [false; 256];
+        for byte in patterns.iter().flat_map(|pattern| pattern.bytes()) {
+            alphabet[usize::from(byte)] = true;
+        }
+        let mut ranges = Vec::new();
+        let mut start = None;
+        for byte in u8::MIN..=u8::MAX {
+            if alphabet[usize::from(byte)] {
+                start.get_or_insert(byte);
+            } else if let Some(first) = start.take() {
+                ranges.push((first, byte - 1));
+            }
+        }
+        if let Some(first) = start {
+            ranges.push((first, u8::MAX));
+        }
+        Some(Self::build(
+            patterns,
+            min_len,
+            None,
+            RangeScanner::new(&ranges, false),
+        ))
+    }
+
     fn new(patterns: &[&str]) -> Option<Self> {
         const MIN_PATTERNS: usize = 1_024;
         const MIN_WORD_LEN: usize = 8;
@@ -1018,11 +1059,6 @@ impl WordSet {
             return None;
         }
         let equal_width = patterns.iter().all(|pattern| pattern.len() == min_len);
-        let match_kind = if equal_width {
-            aho_corasick::MatchKind::Standard
-        } else {
-            aho_corasick::MatchKind::LeftmostFirst
-        };
         let suffix = if equal_width {
             let first = patterns[0].as_bytes();
             let suffix_len = patterns.iter().skip(1).fold(min_len, |common, pattern| {
@@ -1038,6 +1074,25 @@ impl WordSet {
                 .then(|| memchr::memmem::Finder::new(&first[min_len - suffix_len..]).into_owned())
         } else {
             None
+        };
+        Some(Self::build(
+            patterns,
+            min_len,
+            suffix,
+            RangeScanner::new(&[(b'\'', b'\''), (b'A', b'Z'), (b'a', b'z')], false),
+        ))
+    }
+
+    fn build(
+        patterns: &[&str],
+        min_len: usize,
+        suffix: Option<memchr::memmem::Finder<'static>>,
+        scanner: RangeScanner,
+    ) -> Self {
+        let match_kind = if patterns.iter().all(|pattern| pattern.len() == min_len) {
+            aho_corasick::MatchKind::Standard
+        } else {
+            aho_corasick::MatchKind::LeftmostFirst
         };
         let matcher = aho_corasick::dfa::DFA::builder()
             .match_kind(match_kind)
@@ -1059,12 +1114,12 @@ impl WordSet {
                     patterns.len()
                 )
             });
-        Some(Self {
+        Self {
             matcher,
-            scanner: RangeScanner::new(&[(b'\'', b'\''), (b'A', b'Z'), (b'a', b'z')], false),
+            scanner,
             min_len,
             suffix,
-        })
+        }
     }
 
     fn find(&self, bytes: &[u8], from: usize) -> Option<(usize, usize, usize)> {

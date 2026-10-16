@@ -39308,7 +39308,7 @@ fn emit_captured_compact_literal_set(
     emitter.line_terminator = opts.line_terminator;
     emitter.bytes = opts.bytes;
     let capture_layout = CaptureLayout::new(opts.capture_count as usize + 1);
-    let set_new = quote! { #rt::LiteralSet::new(&[#(#literals),*], false) };
+    let set_new = quote! { #rt::LiteralSet::new_filtered(&[#(#literals),*]) };
     let validators = plan.branches.iter().enumerate().map(|(index, branch)| {
         let index = Literal::usize_unsuffixed(index);
         let end = match &branch.branch {
