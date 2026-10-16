@@ -41,6 +41,9 @@ fn inspect_public_routes() {
             facts.operations.count().work.calibration, facts.operations.count().selection);
         println!("MEMBER {}", tokens.to_string().contains("MEMBER"));
         println!("COUNT {:?}", bodies(tokens.clone(), "count"));
+        if pattern == r".*?needle" {
+            println!("RUN {:?}", bodies(tokens.clone(), "run_from"));
+        }
         println!("SCAN {:?}", bodies(tokens, "next_start"));
     }
 }

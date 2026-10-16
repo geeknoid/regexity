@@ -409,12 +409,12 @@ fn the_builder_accepts_members_one_at_a_time_or_all_at_once() {
 /// A pair of patterns that build the same 256-byte class membership table, so
 /// that the token-level pass has something to find that the plan-level one
 /// cannot.
-const TABLE_PATTERNS: [&str; 2] = [r"[0-9]{4}(bar)\1", r"[0-9]{4}(qux)\1"];
+const TABLE_PATTERNS: [&str; 2] = [r"[0-9]{4}[a-z]{2}", r"[0-9]{4}[A-Z]{2}"];
 
 fn table_member(name: &str, pattern: &str) -> RegexBuilder {
-    // Lookahead needs CPS while retaining the optional class-run start scan;
-    // forcing CPS instead would disable that scan and its membership table.
-    RegexBuilder::new(name, pattern).dialect(Dialect::Pcre)
+    // Keep the class-run table on the bounded-class route, rather than the
+    // literal-suffix route that no longer emits this artifact.
+    RegexBuilder::new(name, pattern)
 }
 
 /// The tokens of one member's module, as generated inside a batch.
