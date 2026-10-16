@@ -681,6 +681,26 @@ fn anchored_class_segments_count(root: &Node) -> Option<AnchoredClassSegmentsCou
 
 fn lower_class_run(plan: ClassRunCount, cx: &mut RegexCountContext<'_>) -> TokenStream {
     let rt = &cx.opts.runtime_path;
+    if plan.first == plan.tail
+        && let Some((ranges, include_high)) = class_run_ranges(&plan.first)
+    {
+        let ranges = ranges.iter().map(|(lo, hi)| {
+            let lo = Literal::u8_unsuffixed(*lo);
+            let hi = Literal::u8_unsuffixed(*hi);
+            quote! { (#lo, #hi) }
+        });
+        return quote! {
+            static CLASS_RUN_SCANNER: #rt::OnceLock<#rt::RangeScanner> =
+                #rt::OnceLock::new();
+
+            #[inline]
+            pub fn count(bytes: &[u8]) -> usize {
+                CLASS_RUN_SCANNER
+                    .get_or_init(|| #rt::RangeScanner::new(&[#(#ranges),*], #include_high))
+                    .count_runs(bytes, 1)
+            }
+        };
+    }
     let em = &mut *cx.emitter;
     let first = em.class_test(&plan.first, &quote! { character });
     let tail = em.class_test(&plan.tail, &quote! { character });
