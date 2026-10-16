@@ -24,7 +24,7 @@ fn bodies(tokens: TokenStream, name: &str) -> Vec<String> {
 #[test]
 fn inspect_public_routes() {
     for pattern in [
-        r"[0-9]{4}(bar)\1", r"[0-9]{4}bar", r"[0-9]{4,}[^0-9](bar)\1",
+        r"[0-9]{4}[a-z]{2}", r"[0-9]{4}[A-Z]{2}", r"[0-9]{4}(bar)\1", r"[0-9]{4}bar", r"[0-9]{4,}[^0-9](bar)\1",
         r"(?m)^", r#"[^ -~]|[&"]"#, r"^[0-9]|[^a-zA-Z0-9$_]", r"(?:^|, )",
         r"(?:alpha|bravo|charlie)", r"(?i)(?:foo-bar|baz-bar|qux-bar)",
         r"(?s:.*?)needle", r".*?needle",
@@ -39,6 +39,7 @@ fn inspect_public_routes() {
         println!("ROUTE {pattern} primary={:?} strategy={:?} count={:?} calibration={:?} selection={:?}",
             facts.backends.chosen, facts.strategy, facts.plans.count.backend,
             facts.operations.count().work.calibration, facts.operations.count().selection);
+        println!("MEMBER {}", tokens.to_string().contains("MEMBER"));
         println!("COUNT {:?}", bodies(tokens.clone(), "count"));
         println!("SCAN {:?}", bodies(tokens, "next_start"));
     }
