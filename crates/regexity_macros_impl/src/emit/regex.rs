@@ -49647,6 +49647,7 @@ fn emit_regex_selected(
                 #length_gate
                 #end_suffix_guard
                 #anchored_prefix_guard
+                #required_guard
                 match #rt::dfa_try_find_span(
                     &f_tables(),
                     &r_tables(),
@@ -49685,6 +49686,7 @@ fn emit_regex_selected(
                 #length_gate
                 #end_suffix_guard
                 #anchored_prefix_guard
+                #required_guard
                 match #rt::dfa_try_find_span(
                     &f_tables(),
                     &r_tables(),
@@ -49755,6 +49757,7 @@ fn emit_regex_selected(
                 bytes: &[u8],
                 from: usize,
             ) -> ::core::option::Option<(usize, usize)> {
+                #required_guard
                 #span_module::run_from(bytes, from)
             }
 
