@@ -990,11 +990,18 @@ impl WordSet {
     }
 
     fn count(&self, bytes: &[u8]) -> usize {
-        let mut state = super::super::count_kernel::ForwardCount::new();
-        while let Some((start, end, _)) = self.find(bytes, state.from()) {
-            state.accept_nonempty(start, end);
+        let mut count = 0;
+        let mut at = 0;
+        while let Some(run_start) = self.scanner.find_run(bytes, at, self.min_len) {
+            let run_end = self
+                .scanner
+                .find_complement(bytes, run_start + self.min_len)
+                .unwrap_or(bytes.len());
+            // Word literals cannot cross a separator, so exhaust this run once.
+            count += self.matcher.find_iter(&bytes[run_start..run_end]).count();
+            at = run_end.saturating_add(1);
         }
-        state.finish()
+        count
     }
 }
 
