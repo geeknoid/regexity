@@ -339,14 +339,15 @@
       "failure": "Both dialects: explicit force_backend(Cps) bypassed mandatory NFA floor for ((a|aa)+)x. Automatic ambiguous controls selected Nfa. All eight generated fixtures completed their public-operation/capture oracles; only forced ambiguous controls then failed backend assertions. No assertion weakened and no production code changed.",
       "actual_facts": [
         {"fixtures": ["RustBounded", "RustBoundedCps", "PcreBounded", "PcreBoundedCps"], "chosen": "Cps", "strategy": "Disabled", "cps_unbounded_declined": false},
-        {"fixtures": ["RustAmbiguous", "PcreAmbiguous"], "chosen": "Nfa", "strategy": "None", "cps_unbounded_declined": true, "automaton_width": 17, "worst_case_per_byte": 19},
-        {"fixtures": ["RustAmbiguousCps", "PcreAmbiguousCps"], "chosen": "Cps", "strategy": "Disabled", "cps_unbounded_declined": false, "worst_case_per_byte": null}
+        {"fixtures": ["RustAmbiguous", "PcreAmbiguous"], "chosen": "Nfa", "strategy": "None", "cps_unbounded_declined": true, "automaton_width": 17, "worst_case_per_byte": 19, "chosen_complexity": "LinearBytesTimesStates { states: 17 }", "declined_cps_complexity": "PolynomialBytes { degree: 2 }"},
+        {"fixtures": ["RustAmbiguousCps", "PcreAmbiguousCps"], "chosen": "Cps", "strategy": "Disabled", "cps_unbounded_declined": false, "worst_case_per_byte": null, "chosen_complexity": "PolynomialBytes { degree: 2 }"}
       ],
       "failed_test_ids": [
         "rust_ambiguous_heuristics_off_preserves_mandatory_floor",
         "pcre_ambiguous_heuristics_off_preserves_mandatory_floor"
       ],
-      "escalation": "Supervisor notified immediately; requires production owner investigation, not test weakening."
+      "escalation": "Supervisor notified immediately. Finite owner Ensign Bandit adjudicating contradictory documentation and whether finite PolynomialBytes degree 2 forcing intentionally bypasses automatic per-byte floor. No production changes solely to force passing tests; assertions unchanged pending exact policy decision.",
+      "portfolio_diagnostic_run": {"source_ref": "1135028", "total": 4, "passed": 2, "failed": 2, "ignored": 0, "log": "target/runtime-library-validation/heuristics-portfolio.log"}
     }
   },
   "build_validation": {
