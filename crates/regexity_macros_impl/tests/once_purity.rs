@@ -9,7 +9,7 @@
 //! that could catch it, being compile-only.
 //!
 //! So the rule is enforced where the code is *written* rather than where it
-//! runs. Every initializer the emitter generates is a single call to a runtime
+//! runs. Every shared initializer the emitter generates is a single call to a runtime
 //! constructor over literal arguments, and this file holds it to that: a call
 //! site that grows a statement, an assignment or a second effect fails here, in
 //! the crate that introduced it, on a `cargo test` that needs no feature flags.

@@ -141,7 +141,7 @@ marker_matchers! {
     Rerouted, r"(?:\w~(?:ab|a)|\w~'[^']*'|\w)+", force_operation = CountSpan;
 }
 
-fn marker_samples() -> &'static [&'static str] {
+const fn marker_samples() -> &'static [&'static str] {
     &[
         "",
         "~",
@@ -361,6 +361,10 @@ regex!(UnicodeEnvelope, r"^<[^0-9<>][^<>]*>", dialect = Rust);
 regex!(StrictEnvelope, r"^\{[B-H][B-H0-8:._+-]*\}$", dialect = Rust);
 
 #[test]
+#[expect(
+    clippy::literal_string_with_formatting_args,
+    reason = "braced envelope fixtures are literal haystacks, not formatting templates"
+)]
 fn anchored_envelope_ignores_unicode_only_outside_consumed_prefix() {
     for text in [
         "",
