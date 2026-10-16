@@ -121,6 +121,9 @@ pub(super) fn uses_candidate_start(root: &Node, opts: &EmitContext) -> bool {
     if !opts.heuristics || super::anchored_to_start(root) {
         return false;
     }
+    if super::prefilter::positional_class_literal(root).is_some() {
+        return true;
+    }
     let selective = match opts.required_facts.selected.fact().content {
         super::RequiredContent::Literal { bytes } => bytes >= 3,
         super::RequiredContent::LiteralSet { min_bytes, .. } => min_bytes >= 3,
