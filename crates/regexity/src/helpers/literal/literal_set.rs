@@ -201,6 +201,14 @@ impl LiteralSet {
                 aho_corasick::MatchKind::LeftmostFirst,
             );
         }
+        if !case_insensitive
+            && patterns.len() > 4
+            && let Some(set) = FewLiterals::new(patterns)
+        {
+            return Self {
+                matcher: Matcher::FewLiterals(set),
+            };
+        }
         if !case_insensitive && let Some(set) = CommonPrefixSet::new(patterns) {
             return Self {
                 matcher: Matcher::CommonPrefixSet(set),
@@ -211,7 +219,10 @@ impl LiteralSet {
                 matcher: Matcher::TwoLiterals(set),
             };
         }
-        if !case_insensitive && let Some(set) = FewLiterals::new(patterns) {
+        if !case_insensitive
+            && patterns.len() <= 4
+            && let Some(set) = FewLiterals::new(patterns)
+        {
             return Self {
                 matcher: Matcher::FewLiterals(set),
             };
@@ -651,15 +662,20 @@ impl TwoLiterals {
 
 impl FewLiterals {
     fn new(patterns: &[&str]) -> Option<Self> {
-        if !(2..=4).contains(&patterns.len())
-            || patterns
+        if !(2..=128).contains(&patterns.len())
+            || (patterns.len() <= 4
+                && patterns
                 .first()
-                .is_some_and(|first| patterns.iter().all(|pattern| pattern.len() == first.len()))
+                .is_some_and(|first| patterns.iter().all(|pattern| pattern.len() == first.len())))
         {
             return None;
         }
+        let packed = aho_corasick::packed::Searcher::new(patterns.iter().copied());
+        if patterns.len() > 4 && packed.is_none() {
+            return None;
+        }
         Some(Self {
-            packed: aho_corasick::packed::Searcher::new(patterns.iter().copied()),
+            packed,
             finders: patterns
                 .iter()
                 .map(|pattern| memchr::memmem::Finder::new(pattern.as_bytes()).into_owned())
@@ -702,6 +718,17 @@ impl FewLiterals {
     fn count(&self, bytes: &[u8]) -> usize {
         if let Some(prefix) = &self.common_prefix_count {
             return prefix.count(bytes);
+        }
+        if let Some(packed) = &self.packed {
+            let mut count = 0;
+            let mut from = 0;
+            while let Some(matched) =
+                packed.find_in(bytes, aho_corasick::Span::from(from..bytes.len()))
+            {
+                count += 1;
+                from = matched.end();
+            }
+            return count;
         }
         let Some((_, end, _)) = self.find(bytes, 0) else {
             return 0;
@@ -994,7 +1021,13 @@ impl WordSet {
             } else {
                 aho_corasick::StartKind::Unanchored
             })
-            .build(patterns)
+            .build(patterns.iter().map(|pattern| {
+                if let Some(suffix) = &suffix {
+                    &pattern[..min_len - suffix.needle().len()]
+                } else {
+                    pattern
+                }
+            }))
             .unwrap_or_else(|error| {
                 panic!(
                     "{} word-literal patterns failed to build: {error}",
@@ -1047,8 +1080,8 @@ impl WordSet {
             let end = suffix_start + suffix.needle().len();
             let start = end - self.min_len;
             // Equal widths make suffix order identical to leftmost-start order.
-            let input =
-                aho_corasick::Input::new(&bytes[start..end]).anchored(aho_corasick::Anchored::Yes);
+            let input = aho_corasick::Input::new(&bytes[start..suffix_start])
+                .anchored(aho_corasick::Anchored::Yes);
             if let Some(matched) = self
                 .matcher
                 .try_find(&input)
@@ -1069,6 +1102,9 @@ impl WordSet {
             let mut from = 0;
             while let Some((_, end, _)) = self.find_suffix(bytes, from, suffix) {
                 count += 1;
+                if bytes.len() - end < self.min_len {
+                    break;
+                }
                 from = end;
             }
             return count;
