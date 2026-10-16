@@ -48,8 +48,8 @@ use super::CaptureLayout;
 use super::generated_attr::{default_derives, default_doc, describe_pattern, generated_code_attr};
 use super::regex::{
     EmitContext, RegexImplShape, capture_names_array, emit_name_index, emit_push_type,
-    emit_regex_impl, emit_required_literal_guard, nfa_class_run_span_shortcut,
-    nfa_deterministic_repetition_span,
+    emit_regex_impl, emit_required_literal_guard, nfa_class_run_entry_points,
+    nfa_class_run_span_shortcut, nfa_deterministic_repetition_span,
 };
 use crate::ast::Node;
 use crate::dfa::Look;
@@ -208,6 +208,7 @@ pub(super) fn emit_nfa(
             || opts.capture_count != 0
             || count_guard.is_some()
             || positional_span);
+    let class_entry_points = nfa_class_run_entry_points(root, opts);
     let span_selected = matches!(count, NfaCount::SpanSelected(_));
     if (erased_count || span_selected) && direct_tagged {
         program_defs.extend(emit_pike_direct_walk(program, opts));
@@ -217,7 +218,9 @@ pub(super) fn emit_nfa(
         &type_ident,
         rt,
         &module,
-        if specialized_count.is_some() || erased_count {
+        if class_entry_points.is_some() {
+            RegexImplShape::ForwardOperationsCount
+        } else if specialized_count.is_some() || erased_count {
             RegexImplShape::ForwardMemo
         } else {
             RegexImplShape::Forward
@@ -309,7 +312,12 @@ pub(super) fn emit_nfa(
     let run_from_body = if positional_span {
         quote! { positional_find_captures(bytes, from) }
     } else if opts.capture_count == 0 {
-        if direct_erased {
+        if class_entry_points.is_some() {
+            quote! {
+                class_find_span(bytes, from)
+                    .map(|(s, e)| (s, e, [::core::option::Option::None; NCAPS]))
+            }
+        } else if direct_erased {
             quote! {
                 direct_find_span(bytes, from)
                     .map(|(s, e)| (s, e, [::core::option::Option::None; NCAPS]))
@@ -360,13 +368,15 @@ pub(super) fn emit_nfa(
     };
     let find_span = if positional_span {
         quote! { positional_find_span(bytes, from) }
+    } else if class_entry_points.is_some() {
+        quote! { class_find_span(bytes, from) }
     } else if direct_erased || direct_tagged {
         quote! { direct_find_span(bytes, from) }
     } else {
         quote! { compact_find_span(bytes, from) }
     };
     let utf8 = !opts.bytes;
-    let count_spans = if direct_erased || direct_tagged || positional_span {
+    let count_spans = if class_entry_points.is_some() || direct_erased || direct_tagged || positional_span {
         quote! {
             #rt::count_spans(bytes, #utf8, MIN_LEN, |bytes, from| {
                 #exclusive_prefix_guard
@@ -419,7 +429,7 @@ pub(super) fn emit_nfa(
         }
     } else if let Some(count) = specialized_count {
         count.clone()
-    } else if erased_count {
+    } else if erased_count || class_entry_points.is_some() {
         // Pike accepts only regular constructs, so no \K-specific cursor
         // exception is needed when reusing the whole-span counting helper.
         quote! {
@@ -453,6 +463,7 @@ pub(super) fn emit_nfa(
             #name_index_fn
 
             #program_defs
+            #class_entry_points
 
             pub fn run_from(
                 bytes: &[u8],

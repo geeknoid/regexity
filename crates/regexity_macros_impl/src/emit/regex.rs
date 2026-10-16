@@ -29413,6 +29413,89 @@ pub(super) fn nfa_deterministic_repetition_span(
     })
 }
 
+pub(super) fn nfa_class_run_entry_points(root: &Node, opts: &EmitContext) -> Option<TokenStream> {
+    if !opts.heuristics || opts.bytes || opts.right_to_left || opts.capture_count != 0 {
+        return None;
+    }
+    let MaximalClassRunCount::Pure { class, min } = maximal_class_run_count(root)? else {
+        return None;
+    };
+    let rt = &opts.runtime_path;
+    let min = Literal::usize_unsuffixed(min as usize);
+    let (span, contains, scanner) = if let Some((ranges, false)) = class_run_ranges(&class) {
+        let ranges = ranges.iter().map(|(lo, hi)| {
+            let lo = Literal::u8_unsuffixed(*lo);
+            let hi = Literal::u8_unsuffixed(*hi);
+            quote! { (#lo, #hi) }
+        });
+        (
+            quote! {
+                let scanner = class_span_scanner();
+                let start = scanner.find_run(bytes, from, #min)?;
+                let end = scanner.find_complement(bytes, start + #min).unwrap_or(bytes.len());
+                ::core::option::Option::Some((start, end))
+            },
+            quote! { class_span_scanner().find_run(bytes, from, #min).is_some() },
+            quote! {
+                fn class_span_scanner() -> &'static #rt::RangeScanner {
+                    static SCANNER: #rt::OnceLock<#rt::RangeScanner> = #rt::OnceLock::new();
+                    SCANNER.get_or_init(|| #rt::RangeScanner::new(&[#(#ranges),*], false))
+                }
+            },
+        )
+    } else if min.to_string() == "1" {
+        let emitter = Emitter::new(rt.clone(), Dir::Forward, 1);
+        let test = emitter.class_test(&class, &quote! { character });
+        let mask = Literal::u128_suffixed((0u8..=127).fold(0u128, |mask, byte| {
+            mask | (u128::from(class.contains(byte as char)) << byte)
+        }));
+        (
+            quote! {
+                #rt::find_class_run(
+                    bytes, from, #mask, #mask,
+                    (|character| #test) as fn(char) -> bool,
+                    (|character| #test) as fn(char) -> bool,
+                )
+            },
+            quote! {
+                #rt::contains_class_run(
+                    bytes, from, #mask, (|character| #test) as fn(char) -> bool,
+                )
+            },
+            TokenStream::new(),
+        )
+    } else {
+        return None;
+    };
+    Some(quote! {
+        #scanner
+
+        #[inline]
+        fn class_find_span(bytes: &[u8], from: usize) -> ::core::option::Option<(usize, usize)> {
+            #span
+        }
+
+        #[inline]
+        pub fn run_is_match(bytes: &[u8], from: usize) -> bool {
+            #contains
+        }
+
+        #[inline]
+        pub fn run_find_from(
+            bytes: &[u8], from: usize,
+        ) -> ::core::option::Option<(usize, usize, Caps)> {
+            run_from(bytes, from)
+        }
+
+        #[inline]
+        pub fn run_captures_from(
+            bytes: &[u8], from: usize,
+        ) -> ::core::option::Option<(usize, usize, Caps)> {
+            run_from(bytes, from)
+        }
+    })
+}
+
 pub(super) fn nfa_class_run_span_shortcut(root: &Node, opts: &EmitContext) -> Option<TokenStream> {
     let (class, marker) = class_run_alternative(root, opts)?;
     let marker = Literal::u8_unsuffixed(marker);
