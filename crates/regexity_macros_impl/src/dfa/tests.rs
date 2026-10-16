@@ -429,25 +429,9 @@ fn an_oversized_pattern_is_declined() {
     compile_pattern("(?:a|b)*a(?:a|b){4}").expect("a small subset construction fits");
 }
 
-/// The shape behind every compile-time failure the corpus sweep in
-/// `expressions.json` classified as a scalability defect: 54 `ua-parser` rules
-/// and 11 YARA rules, each a bounded repeat of at least a hundred over a wide
-/// class, next to something else the automaton has to track at the same time.
-///
-/// An unanchored search over one of these has to remember, for every one of the
-/// repeat's positions, whether a match could have started there -- a subset of
-/// two hundred things rather than one of them -- so the state count grows as the
-/// powerset while each state's cost grows with the repeat.
-///
-/// Both are declined either way: their subset constructions pass 16,384 states
-/// long before they finish. What the ceiling changes is the cost of finding
-/// that out. Unbounded, the first spends 597 million work units, and a sibling
-/// in the same corpus spends more than ten billion -- minutes of somebody's
-/// build for a table that was always going to be thrown away.
-///
-/// These two cases are the only ones here that pay the whole ceiling to run,
-/// and they pay it on purpose: whether *this* number declines *these* patterns
-/// is a question only spending it answers.
+/// Prove exhaustion of the production work budget, not an unrelated size cap.
+/// Wider siblings retain the ceiling witness after corrected repeat stop edges
+/// made the original corpus rules inexpensive enough to compile.
 fn declines_at_the_work_ceiling(pattern: &str) {
     let opts = crate::regex_options::RegexOptions::NONE;
     let parsed = parser::parse_with(pattern, opts, b'\n', Dialect::Pcre.profile())
@@ -485,7 +469,20 @@ fn declines_at_the_work_ceiling(pattern: &str) {
 /// A `ua-parser` rule: a two-hundred-wide wildcard run between two literals.
 #[test]
 fn a_wild_ua_parser_run_stops_at_the_work_ceiling() {
-    declines_at_the_work_ceiling(r"Mozilla.{1,200}(DuckDuckGo)/(\d+)");
+    let mut budget = Budget::new();
+    let dfa = compile_under(
+        Dialect::Rust,
+        r"Mozilla.{1,200}(DuckDuckGo)/(\d+)",
+        &mut budget,
+    )
+    .expect("the corrected bounded-repeat graph fits the production ceiling");
+    assert!(!budget.exhausted());
+    for width in [0, 1, 200, 201] {
+        let haystack = format!("!Mozilla{}DuckDuckGo/42!", "x".repeat(width));
+        let expected = (1..=200).contains(&width).then_some((1, haystack.len() - 1));
+        assert_eq!(dfa.find_at(haystack.as_bytes(), 0), expected, "{width}");
+    }
+    declines_at_the_work_ceiling(r"Mozilla.{1,2000}(DuckDuckGo)/(\d+)");
 }
 
 /// A YARA rule: the same shape, four hundred wide and over a negated class.
@@ -494,7 +491,25 @@ fn a_wild_ua_parser_run_stops_at_the_work_ceiling() {
 /// their ceilings on different threads.
 #[test]
 fn a_wild_yara_run_stops_at_the_work_ceiling() {
-    declines_at_the_work_ceiling(r"Email=autodiscover\/autodiscover\.json[^\n]{1,400}200 0 0");
+    let mut budget = Budget::new();
+    let dfa = compile_under(
+        Dialect::Rust,
+        r"Email=autodiscover\/autodiscover\.json[^\n]{1,400}200 0 0",
+        &mut budget,
+    )
+    .expect("the corrected bounded-repeat graph fits the production ceiling");
+    assert!(!budget.exhausted());
+    for width in [0, 1, 400, 401] {
+        let haystack = format!(
+            "!Email=autodiscover/autodiscover.json{}200 0 0!",
+            "x".repeat(width)
+        );
+        let expected = (1..=400).contains(&width).then_some((1, haystack.len() - 1));
+        assert_eq!(dfa.find_at(haystack.as_bytes(), 0), expected, "{width}");
+    }
+    declines_at_the_work_ceiling(
+        r"Email=autodiscover\/autodiscover\.json[^\n]{1,1600}200 0 0",
+    );
 }
 
 /// The ceiling is a step exactly one work unit wide.
