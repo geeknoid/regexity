@@ -6949,6 +6949,7 @@ enum RegexCountBody {
     SharedSpan(Ident),
     GuardedDfa(Option<u8>),
     GuardedDeterministic,
+    GreedyAnyLiteralChain(Box<GreedyAnyLiteralChainCount>),
     NullableUrlPrefix,
     CustomCps,
     EndWrappedNumeric(Box<EndWrappedNumericCount>),
@@ -7149,6 +7150,9 @@ impl<'a> CountLowering<RegexCountContext<'a>> for RegexCountBody {
             Self::SharedSpan(span_module) => lower_shared_span(&span_module, context),
             Self::GuardedDfa(required) => lower_guarded_dfa(required, context),
             Self::GuardedDeterministic => lower_guarded_deterministic(context),
+            Self::GreedyAnyLiteralChain(plan) => {
+                emit_greedy_any_literal_chain_count(*plan, context.opts)
+            }
             Self::NullableUrlPrefix => lower_nullable_url_prefix(context),
             Self::CustomCps => lower_custom_cps(context),
             Self::EndWrappedNumeric(plan) => lower_end_wrapped_numeric(*plan, context),
@@ -41286,19 +41290,27 @@ fn greedy_any_literal_chain_count(
         }
     }
 
-    fn gap(node: &Node, terminator: u8) -> Option<Gap> {
+    fn gap(node: &Node, terminator: u8, terminal: bool) -> Option<Gap> {
+        let kind = match node {
+            Node::SingleLoop { kind, .. } | Node::Loop { kind, .. } => *kind,
+            _ => return None,
+        };
+        // A final committed gap has no continuation that could need backtracking.
+        if kind != LoopKind::Greedy && !(terminal && kind == LoopKind::Atomic) {
+            return None;
+        }
         match node {
             Node::SingleLoop {
                 unit: SingleUnit::Set(class),
                 min: 0,
                 max: INFINITE,
-                kind: LoopKind::Greedy,
+                ..
             } if class_is_any(class) => Some(Gap::All),
             Node::SingleLoop {
                 unit: SingleUnit::Notone(character),
                 min: 0,
                 max: INFINITE,
-                kind: LoopKind::Greedy,
+                ..
             } if terminator.is_ascii() && u32::from(terminator) == *character as u32 => {
                 Some(Gap::Line(terminator))
             }
@@ -41306,7 +41318,7 @@ fn greedy_any_literal_chain_count(
                 child,
                 min: 0,
                 max: INFINITE,
-                kind: LoopKind::Greedy,
+                ..
             } => match child.as_ref() {
                 Node::Set(class) if class_is_any(class) => Some(Gap::All),
                 Node::Notone(character)
@@ -41323,11 +41335,11 @@ fn greedy_any_literal_chain_count(
     let mut nodes = Vec::new();
     parts(root, &mut nodes);
     let (&first, rest) = nodes.split_first()?;
-    let mode = gap(first, terminator)?;
+    let mode = gap(first, terminator, false)?;
     let mut literals = Vec::new();
     let mut literal = String::new();
-    for node in rest {
-        if let Some(boundary) = gap(node, terminator) {
+    for (index, node) in rest.iter().enumerate() {
+        if let Some(boundary) = gap(node, terminator, index + 1 == rest.len()) {
             if boundary != mode || literal.is_empty() {
                 return None;
             }
@@ -51969,6 +51981,17 @@ fn emit_regex_selected(
         count_portfolio.offer_deferred(
             CountPlanSpec::forward(CountKernel::Deterministic),
             RegexCountBody::NullableUrlPrefix,
+        );
+    }
+    if opts.heuristics
+        && !opts.bytes
+        && !opts.right_to_left
+        && !k_reset
+        && let Some(plan) = greedy_any_literal_chain_count(reverse_count_root, opts.line_terminator)
+    {
+        count_portfolio.offer_deferred(
+            CountPlanSpec::linear_literal_validated(CountKernel::Deterministic, false),
+            RegexCountBody::GreedyAnyLiteralChain(Box::new(plan)),
         );
     }
     if guard_only_count {
