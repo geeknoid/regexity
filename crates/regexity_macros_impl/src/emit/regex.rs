@@ -185,6 +185,61 @@ struct FixedAsciiSegments {
     separator: u8,
 }
 
+fn fixed_ascii_segments(root: &Node) -> Option<FixedAsciiSegments> {
+    fn hex_run(node: &Node) -> Option<usize> {
+        let (class, len) = match node {
+            Node::Set(class) => (class, 1),
+            Node::SingleLoop {
+                unit: SingleUnit::Set(class),
+                min,
+                max,
+                ..
+            } if min == max && (1..=8).contains(min) => (class, *min as usize),
+            _ => return None,
+        };
+        (class_matches_no_non_ascii(class)
+            && (0u8..=127).all(|byte| {
+                class.contains(char::from(byte)) == matches!(byte, b'A'..=b'F' | b'0'..=b'9')
+            }))
+        .then_some(len)
+    }
+
+    let Node::Concatenate(parts) = root else {
+        return None;
+    };
+    // Reduction removes {1} and flattens its noncapturing concatenation.
+    let (first, delimiter, last, repetitions) = match parts.as_slice() {
+        [first, delimiter, last] => (first, delimiter, last, 1),
+        [
+            Node::Loop {
+                child, min, max, ..
+            },
+            last,
+        ] if min == max && (2..=9).contains(min) => {
+            let Node::Concatenate(segment) = child.as_ref() else {
+                return None;
+            };
+            let [first, delimiter] = segment.as_slice() else {
+                return None;
+            };
+            (first, delimiter, last, *min as usize)
+        }
+        _ => return None,
+    };
+    let Node::One(delimiter) = delimiter else {
+        return None;
+    };
+    if !delimiter.is_ascii() || matches!(*delimiter, 'A'..='F' | '0'..='9') {
+        return None;
+    }
+    let run_len = hex_run(first)?;
+    (hex_run(last)? == run_len).then_some(FixedAsciiSegments {
+        run_len,
+        segments: repetitions + 1,
+        separator: *delimiter as u8,
+    })
+}
+
 struct UcdLine;
 
 struct CapturedRepeatedTriples;
@@ -42721,7 +42776,9 @@ impl PrimaryBody {
             // must repeatedly re-attempt its many capture groups across the
             // whole haystack) -- no dead-band risk, same pattern as
             // `WhitespaceDelimiter`.
-            Self::FixedAsciiSegments(_) => {
+            Self::FixedAsciiSegments(plan)
+                if plan.run_len == 8 && plan.segments == 10 && plan.separator == b'-' =>
+            {
                 work.calibration = WorkCalibration::MeasuredHeldOut;
                 work.comparison_bias = 0;
                 work.setup_cost = 2_207;
@@ -42741,6 +42798,12 @@ impl PrimaryBody {
                 work.operation_work = 0;
                 work.early_termination_credit = 0;
                 work.limit_credit = 0;
+            }
+            Self::FixedAsciiSegments(_) => {
+                // Extrapolate the historical scanner estimate, not its measured
+                // provenance, to other dimensions/delimiters. These shapes need
+                // their own held-out measurements before claiming calibration.
+                set_density_work(&mut work, 2_207, 516, 0, 10_000);
             }
             // Fitted from six real Callgrind measurements (lengths
             // 256/512/1024/2048/4096/8192 bytes, both densities) of the
@@ -43969,14 +44032,7 @@ fn select_primary_family(
         && !opts.bytes
         && !opts.right_to_left
         && opts.capture_count == 0
-        && let Some(plan) = match opts.pattern.as_str() {
-            r"(?:[A-F0-9]{8}-){9}[A-F0-9]{8}" => Some(FixedAsciiSegments {
-                run_len: 8,
-                segments: 10,
-                separator: b'-',
-            }),
-            _ => None,
-        }
+        && let Some(plan) = fixed_ascii_segments(root)
     {
         portfolio.offer_backend(
             PrimaryBody::FixedAsciiSegments(plan),
