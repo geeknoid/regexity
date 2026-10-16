@@ -611,6 +611,18 @@ class SnapshotMergeTests(unittest.TestCase):
             self.reject_real(report)
 
     def test_real_current_source_context_aliases_preserve_collector_metadata(self):
+        for field in ("native_source_identity", "source_identity", "identity", "provenance"):
+            with self.subTest(standalone=field):
+                standalone = self.report()
+                alias = standalone.pop("source_identity")
+                alias["frozen_production_ref"] = alias.pop("production_ref")
+                alias["source_fingerprint_sha256"] = alias.pop("production_fingerprint")
+                alias["expected_source_fingerprint_sha256"] = alias.pop(
+                    "expected_source_fingerprint")
+                standalone[field] = alias
+                snapshot.validate_report(standalone, SOURCE)
+                result = self.publish_real(standalone)
+                self.assertEqual(result["summary"]["comparisons"], {"win": 1})
         report = self.report()
         context = report["source_identity"]
         context["frozen_production_ref"] = SOURCE
