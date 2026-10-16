@@ -7111,8 +7111,7 @@ struct RegexCountContext<'a> {
 impl<'a> CountLowering<RegexCountContext<'a>> for RegexCountBody {
     fn lower(self, context: &mut RegexCountContext<'a>) -> TokenStream {
         if matches!(self, Self::ReverseEnd | Self::EndAnchoredReverse(_))
-            && end_anchor_kind(context.reverse_count_root) == Some(AnchorKind::End)
-            && matches_empty_with_anchor(context.reverse_count_root, Some(AnchorKind::End))
+            && unconditional_end_match(context.reverse_count_root)
         {
             // All matches share EOF, and an unconditional empty path proves one exists.
             return quote! {
@@ -31116,6 +31115,11 @@ fn matches_empty_everywhere(node: &Node) -> bool {
     matches_empty_with_anchor(node, None)
 }
 
+fn unconditional_end_match(node: &Node) -> bool {
+    end_anchor_kind(node) == Some(AnchorKind::End)
+        && matches_empty_with_anchor(node, Some(AnchorKind::End))
+}
+
 fn matches_empty_with_anchor(node: &Node, allowed_anchor: Option<AnchorKind>) -> bool {
     match node {
         Node::Empty | Node::MatchStartReset => true,
@@ -52504,7 +52508,8 @@ fn emit_regex_selected(
     if matches!(
         count_plan.backend,
         PlanBackend::CountKernel(CountKernel::ReverseAutomaton)
-    ) && opts.reverse().is_some_and(ReversePlan::positional_pike)
+    ) && !unconditional_end_match(reverse_count_root)
+        && opts.reverse().is_some_and(ReversePlan::positional_pike)
         && let Some(plan) = opts.reverse()
     {
         count_dispatch = RegimeDispatch::measured_density_crossover(
