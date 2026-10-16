@@ -600,6 +600,9 @@ fn emit_onepass_direct_walk(
         ) -> ::core::option::Option<(usize, usize, [::core::option::Option<usize>; NSLOTS])> {
             const TERMINATOR: u8 = #terminator;
             const STARTS: [u32; 4] = [ #(#starts),* ];
+            if at > bytes.len() {
+                return ::core::option::Option::None;
+            }
             let prev_index = if at == 0 {
                 0usize
             } else {
@@ -677,6 +680,9 @@ fn emit_onepass_direct_walk_is_match(program: &OnePassProgram, opts: &EmitContex
 
     quote! {
         fn walk_is_match(bytes: &[u8], at: usize) -> bool {
+            if at > bytes.len() {
+                return false;
+            }
             const TERMINATOR: u8 = #terminator;
             const STARTS: [u32; 4] = [ #(#starts),* ];
             let prev_index = if at == 0 {
