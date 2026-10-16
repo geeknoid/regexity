@@ -689,16 +689,24 @@ impl FewLiterals {
 
     #[inline]
     fn count(&self, bytes: &[u8]) -> usize {
+        let Some((_, end, _)) = self.find(bytes, 0) else {
+            return 0;
+        };
+        if end == bytes.len() {
+            return 1;
+        }
+        let rest = &bytes[end..];
         let mut cursors: [_; 4] = core::array::from_fn(|pattern| LiteralCursor {
             next: self
                 .finders
                 .get(pattern)
-                .and_then(|finder| finder.find(bytes)),
+                .and_then(|finder| finder.find(rest))
+                .map(|start| end + start),
             probe: None,
             candidates: 0,
             previous: None,
         });
-        count_literal_streams(&self.finders, bytes, &mut cursors[..self.finders.len()])
+        1 + count_literal_streams(&self.finders, bytes, &mut cursors[..self.finders.len()])
     }
 }
 
