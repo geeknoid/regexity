@@ -79,6 +79,7 @@ pub struct CiLiteralSet {
     prefilter: Prefilter,
     literals: Vec<Box<[u8]>>,
     single: Option<CiSubstring>,
+    prefix: Option<(CiSubstring, usize)>,
 }
 
 #[derive(Debug)]
@@ -255,6 +256,22 @@ impl FoldedCandidateScanner {
 }
 
 impl CiLiteralSet {
+    fn common_prefix<'a>(patterns: &[&'a str]) -> Option<&'a str> {
+        let first = *patterns.first()?;
+        if patterns.len() < 2 || first.len() < 2 || !first.is_ascii() {
+            return None;
+        }
+        let prefix = &first[..first.len() - 1];
+        patterns
+            .iter()
+            .all(|pattern| {
+                pattern.len() == first.len()
+                    && pattern.as_bytes()[..prefix.len()]
+                        .eq_ignore_ascii_case(prefix.as_bytes())
+            })
+            .then_some(prefix)
+    }
+
     /// Build a case-insensitive matcher over the literals, in priority order.
     #[must_use]
     pub fn new(patterns: &[&str]) -> Self {
@@ -268,6 +285,8 @@ impl CiLiteralSet {
                 .first()
                 .filter(|_| patterns.len() == 1)
                 .map(|pattern| CiSubstring::new(pattern)),
+            prefix: Self::common_prefix(patterns)
+                .map(|prefix| (CiSubstring::new(prefix), prefix.len())),
         }
     }
 
@@ -288,6 +307,21 @@ impl CiLiteralSet {
             return single
                 .find(bytes, from)
                 .map(|start| (start, start + self.literals[0].len(), 0));
+        }
+        if let Some((prefix, length)) = &self.prefix {
+            let mut at = from;
+            while let Some(start) = prefix.find(bytes, at) {
+                let end = start + length;
+                if let Some(&suffix) = bytes.get(end)
+                    && let Some(index) = self.literals.iter().position(|literal| {
+                        literal[*length].eq_ignore_ascii_case(&suffix)
+                    })
+                {
+                    return Some((start, end + 1, index));
+                }
+                at = advance_index(start);
+            }
+            return None;
         }
         let mut at = from;
         loop {
@@ -417,7 +451,9 @@ impl CiFoldedLiteralSet {
 
         let small_ascii = patterns.len() <= CiTeddy::MAX_LITS
             && patterns.iter().all(|pattern| pattern.is_ascii());
-        let fast = if stable_teddy {
+        let fast = if CiLiteralSet::common_prefix(patterns).is_some() && !stable_teddy {
+            FoldedFastSet::Literals(CiLiteralSet::new(patterns))
+        } else if stable_teddy {
             FoldedFastSet::Teddy(
                 CiTeddy::new(patterns).expect("stable three-byte ci-teddy buildable"),
             )

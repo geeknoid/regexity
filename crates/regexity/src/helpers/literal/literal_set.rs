@@ -23,7 +23,10 @@ pub struct MergedLiteralSet {
 #[derive(Debug)]
 enum Matcher {
     Single(memchr::memmem::Finder<'static>),
-    Aho(aho_corasick::AhoCorasick),
+    Aho {
+        matcher: aho_corasick::AhoCorasick,
+        ascii_count: Option<Box<super::ci_literal_set::CiLiteralSet>>,
+    },
     TwoLiterals(TwoLiterals),
     FewLiterals(FewLiterals),
     CommonPrefixSet(CommonPrefixSet),
@@ -290,8 +293,20 @@ impl LiteralSet {
                 patterns.len()
             )
         });
+        let ascii_patterns = patterns
+            .iter()
+            .copied()
+            .filter(|pattern| pattern.is_ascii())
+            .collect::<Vec<_>>();
+        let ascii_count = (case_insensitive
+            && !patterns.iter().any(|pattern| pattern.is_empty())
+            && (1..=8).contains(&ascii_patterns.len()))
+        .then(|| Box::new(super::ci_literal_set::CiLiteralSet::new(&ascii_patterns)));
         Self {
-            matcher: Matcher::Aho(ac),
+            matcher: Matcher::Aho {
+                matcher: ac,
+                ascii_count,
+            },
         }
     }
 
@@ -316,7 +331,7 @@ impl LiteralSet {
                 let start = start + from;
                 (start, start + finder.needle().len(), 0)
             }),
-            Matcher::Aho(ac) => ac
+            Matcher::Aho { matcher: ac, .. } => ac
                 .find(&bytes[from..])
                 .map(|m| (m.start() + from, m.end() + from, m.pattern().as_usize())),
             Matcher::TwoLiterals(set) => set.find(bytes, from),
@@ -355,7 +370,15 @@ impl LiteralSet {
                 }
                 state.finish()
             }
-            Matcher::Aho(ac) => {
+            Matcher::Aho {
+                matcher: ac,
+                ascii_count,
+            } => {
+                if let Some(fast) = ascii_count
+                    && bytes.is_ascii()
+                {
+                    return fast.count(bytes);
+                }
                 if ac.min_pattern_len() == 0 {
                     return super::super::search::count_spans(bytes, false, 0, |bytes, from| {
                         self.find(bytes, from)
