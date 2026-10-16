@@ -935,8 +935,8 @@ enum Closed {
     Matched,
 }
 
-/// Epsilon-close `seed` at `pos`, appending every byte-consuming state it
-/// reaches to `next` with the capture history the path to it carried.
+/// Epsilon-close `seed` at `pos`, appending matching byte-consuming states to
+/// `next` with the capture history the path to each carried.
 /// Inlining keeps scratch-state accesses visible to each specialized walk.
 #[inline(always)]
 fn close_tagged<const INDEXED: bool>(
@@ -947,6 +947,7 @@ fn close_tagged<const INDEXED: bool>(
     c: &mut Closure,
     next: &mut Threads,
 ) -> Closed {
+    let byte = haystack.get(pos).copied();
     c.stack.clear();
     c.stack.push(Frame::Visit(seed));
     while let Some(frame) = c.stack.pop() {
@@ -976,10 +977,7 @@ fn close_tagged<const INDEXED: bool>(
         }
         stamps[idx] = c.epoch;
         if INDEXED && prog.tags[idx] == PIKE_BYTE_SPLIT {
-            for &target in byte_split_targets(prog, idx, haystack.get(pos).copied())
-                .iter()
-                .rev()
-            {
+            for &target in byte_split_targets(prog, idx, byte).iter().rev() {
                 c.stack.push(if revisit {
                     Frame::Revisit(target)
                 } else {
@@ -990,10 +988,14 @@ fn close_tagged<const INDEXED: bool>(
         }
         match prog.tags[idx] {
             PIKE_BYTE => {
-                if revisit {
-                    next.replace_or_push(state, &c.work);
-                } else {
-                    next.push(state, &c.work);
+                if byte.is_some_and(|byte| {
+                    prog.arg_a[idx] as u8 <= byte && byte <= prog.arg_b[idx] as u8
+                }) {
+                    if revisit {
+                        next.replace_or_push(state, &c.work);
+                    } else {
+                        next.push(state, &c.work);
+                    }
                 }
             }
             PIKE_SPLIT => {
@@ -1052,6 +1054,7 @@ fn close_tagged_static(
     c: &mut Closure,
     next: &mut Threads,
 ) -> Closed {
+    let byte = haystack.get(pos).copied();
     c.stack.clear();
     c.stack.push(Frame::Visit(seed));
     while let Some(frame) = c.stack.pop() {
@@ -1080,7 +1083,13 @@ fn close_tagged_static(
         }
         c.visited[idx] = c.epoch;
         match prog.tags[idx] {
-            PIKE_BYTE => next.push(state, &c.work),
+            PIKE_BYTE => {
+                if byte.is_some_and(|byte| {
+                    prog.arg_a[idx] as u8 <= byte && byte <= prog.arg_b[idx] as u8
+                }) {
+                    next.push(state, &c.work);
+                }
+            }
             PIKE_LOOK => {
                 if look_holds(prog.arg_a[idx], prog.terminator, prog.utf8, haystack, pos) {
                     c.stack.push(Frame::Visit(prog.arg_b[idx]));
@@ -1228,7 +1237,6 @@ fn find_span_captures_walk<const ANCHORED: bool, const INDEXED: bool>(
     };
     let mut seeds = Threads::new(n, width);
     let mut closed = Threads::new(n, width);
-    let mut stepped = Threads::new(n, width);
     let mut best: Option<(usize, usize)> = None;
 
     let mut pos = at;
@@ -1283,17 +1291,12 @@ fn find_span_captures_walk<const ANCHORED: bool, const INDEXED: bool>(
         if pos >= haystack.len() {
             break;
         }
-        let byte = haystack[pos];
-        for i in 0..closed.states.len() {
-            let idx = closed.states[i] as usize;
-            let lo = prog.arg_a[idx] as u8;
-            let hi = prog.arg_b[idx] as u8;
-            if lo <= byte && byte <= hi {
-                stepped.push(prog.arg_c[idx], closed.slots_at(i));
-            }
+        // Replay replaces histories by byte-state identity, so keep those keys
+        // until the entire closure has finished before advancing in place.
+        for state in &mut closed.states {
+            *state = prog.arg_c[*state as usize];
         }
-        core::mem::swap(&mut seeds, &mut stepped);
-        stepped.clear();
+        core::mem::swap(&mut seeds, &mut closed);
         pos += 1;
     }
     best
