@@ -230,22 +230,32 @@ fn fixed_offset_scan(em: &mut Emitter, node: &Node, rt: &TokenStream) -> Option<
     )
 }
 
+fn positional_parts<'a>(
+    node: &'a Node,
+    output: &mut Vec<&'a Node>,
+    captures: &mut Vec<(u32, usize, usize)>,
+) {
+    match node {
+        Node::Capture { number, child, .. } => {
+            let start = output.len();
+            positional_parts(child, output, captures);
+            captures.push((*number, start, output.len()));
+        }
+        Node::Atomic(child) => positional_parts(child, output, captures),
+        Node::Concatenate(children) => {
+            for child in children {
+                positional_parts(child, output, captures);
+            }
+        }
+        _ => output.push(node),
+    }
+}
+
 /// A mandatory unbounded run followed by a literal that cannot occur in the run.
 /// Captures remain in the verifier; peeling them only establishes required input.
 pub(super) fn positional_class_literal(root: &Node) -> Option<(&SingleUnit, u32, String)> {
-    fn parts<'a>(node: &'a Node, output: &mut Vec<&'a Node>) {
-        match node {
-            Node::Capture { child, .. } | Node::Atomic(child) => parts(child, output),
-            Node::Concatenate(children) => {
-                for child in children {
-                    parts(child, output);
-                }
-            }
-            _ => output.push(node),
-        }
-    }
     let mut nodes = Vec::new();
-    parts(root, &mut nodes);
+    positional_parts(root, &mut nodes, &mut Vec::new());
     let [
         Node::SingleLoop {
             unit,
@@ -275,6 +285,183 @@ pub(super) fn positional_class_literal(root: &Node) -> Option<(&SingleUnit, u32,
         return None;
     }
     Some((unit, *min, literal))
+}
+
+/// An exact span scan when the disjoint marker is followed only by an ASCII run.
+/// Each marker owns at most one maximal prefix, so failed suffixes never restart
+/// a verifier at every position inside that prefix.
+pub(super) fn positional_class_span(root: &Node, opts: &EmitContext) -> Option<TokenStream> {
+    if !opts.heuristics || opts.bytes || opts.right_to_left {
+        return None;
+    }
+    let (first, first_min, literal) = positional_class_literal(root)?;
+    let mut nodes = Vec::new();
+    let mut captures = Vec::new();
+    positional_parts(root, &mut nodes, &mut captures);
+    let Node::SingleLoop {
+        unit: tail,
+        min: tail_min,
+        max: crate::ast::INFINITE,
+        kind: crate::ast::LoopKind::Greedy | crate::ast::LoopKind::Atomic,
+    } = nodes.last()?
+    else {
+        return None;
+    };
+    if *tail_min == 0 || nodes.len() < 3 {
+        return None;
+    }
+    let tail = crate::reduce::unit_to_class(tail);
+    let (tail_ranges, include_high) = class_run_ranges(&tail)?;
+    if include_high {
+        return None;
+    }
+    let mut offsets = vec![quote! { start }, quote! { marker_at }];
+    let mut literal_len = 0usize;
+    for node in &nodes[1..nodes.len() - 1] {
+        literal_len += match node {
+            Node::One(character) if character.is_ascii() => 1,
+            Node::Multi(text) if text.is_ascii() => text.len(),
+            _ => return None,
+        };
+        offsets.push(quote! { marker_at + #literal_len });
+    }
+    offsets.push(quote! { end });
+    let rt = &opts.runtime_path;
+    let class = crate::reduce::unit_to_class(first);
+    let stop_ranges = ascii_member_ranges(|byte| !class.contains(byte as char));
+    let ranges = |ranges: &[(u8, u8)]| {
+        ranges
+            .iter()
+            .map(|&(lo, hi)| {
+                let lo = Literal::u8_unsuffixed(lo);
+                let hi = Literal::u8_unsuffixed(hi);
+                quote! { (#lo, #hi) }
+            })
+            .collect::<Vec<_>>()
+    };
+    let stop_ranges = ranges(&stop_ranges);
+    let tail_ranges = ranges(&tail_ranges);
+    let tail_mask = (0u8..=127).fold(0u128, |mask, byte| {
+        mask | (u128::from(tail.contains(byte as char)) << byte)
+    });
+    let tail_mask = Literal::u128_suffixed(tail_mask);
+    let (literal_defs, literal_prep, find_literal) = if let [byte] = literal.as_bytes() {
+        let byte = Literal::u8_unsuffixed(*byte);
+        (
+            quote! {},
+            quote! {},
+            quote! { #rt::find_byte_set(bytes, at, &[#byte])? },
+        )
+    } else {
+        let needle = Literal::byte_string(literal.as_bytes());
+        (
+            quote! {
+                static POSITIONAL_MARKER: #rt::OnceLock<#rt::Substring> = #rt::OnceLock::new();
+            },
+            quote! {
+                let finder = POSITIONAL_MARKER.get_or_init(|| #rt::Substring::new(#needle));
+            },
+            quote! { finder.find(bytes, at)? },
+        )
+    };
+    let reconstruct = if class_matches_no_non_ascii(&class) {
+        quote! {
+            let start = stops.rfind(bytes, from, marker_at).map_or(from, |stop| stop + 1);
+            let enough = marker_at - start >= #first_min as usize;
+        }
+    } else {
+        let em = Emitter::new(rt.clone(), Dir::Forward, opts.capture_count as usize + 1);
+        let test = em.class_test(&class, &quote! { character });
+        quote! {
+            let mut start = marker_at;
+            let mut count = 0usize;
+            loop {
+                let ascii_start = stops.rfind(bytes, from, start).map_or(from, |stop| stop + 1);
+                count += start - ascii_start;
+                start = ascii_start;
+                if start == from {
+                    break;
+                }
+                let previous = #rt::prev_char_boundary(bytes, start - 1);
+                let (character, _) = #rt::decode_char(bytes, previous);
+                if !(#test) {
+                    break;
+                }
+                start = previous;
+                count += 1;
+            }
+            let enough = count >= #first_min as usize;
+        }
+    };
+    let layout = CaptureLayout::new(opts.capture_count as usize + 1);
+    let whole = layout.user_slot(0)?;
+    let assignments = captures
+        .iter()
+        .map(|&(number, first, last)| {
+            let slot = layout
+                .user_slot(number)
+                .expect("positional captures belong to the published capture layout");
+            let first = &offsets[first];
+            let last = &offsets[last];
+            quote! { caps[#slot] = ::core::option::Option::Some((#first, #last)); }
+        })
+        .collect::<Vec<_>>();
+    Some(quote! {
+        #literal_defs
+        #[inline]
+        fn positional_bounds(
+            bytes: &[u8],
+            from: usize,
+        ) -> ::core::option::Option<(usize, usize, usize)> {
+            assert!(from <= bytes.len(), "search start past the end of the haystack");
+            #literal_prep
+            static POSITIONAL_STOPS: #rt::OnceLock<#rt::RangeScanner> = #rt::OnceLock::new();
+            static POSITIONAL_TAIL: #rt::OnceLock<#rt::RangeScanner> = #rt::OnceLock::new();
+            let mut at = from;
+            loop {
+                let marker_at = #find_literal;
+                let tail_at = marker_at + #literal_len;
+                if bytes.get(tail_at).is_some_and(|&byte| {
+                    byte < 128 && (#tail_mask >> byte) & 1 != 0
+                }) {
+                    let stops = POSITIONAL_STOPS.get_or_init(|| {
+                        #rt::RangeScanner::new(&[#(#stop_ranges),*], true)
+                    });
+                    #reconstruct
+                    if enough {
+                        let tail = POSITIONAL_TAIL.get_or_init(|| {
+                            #rt::RangeScanner::new(&[#(#tail_ranges),*], false)
+                        });
+                        let end = tail.find_complement(bytes, tail_at).unwrap_or(bytes.len());
+                        if end - tail_at >= #tail_min as usize {
+                            return ::core::option::Option::Some((start, marker_at, end));
+                        }
+                    }
+                }
+                at = marker_at + 1;
+            }
+        }
+
+        #[inline]
+        fn positional_find_span(
+            bytes: &[u8],
+            from: usize,
+        ) -> ::core::option::Option<(usize, usize)> {
+            positional_bounds(bytes, from).map(|(start, _, end)| (start, end))
+        }
+
+        #[inline]
+        fn positional_find_captures(
+            bytes: &[u8],
+            from: usize,
+        ) -> ::core::option::Option<(usize, usize, Caps)> {
+            let (start, marker_at, end) = positional_bounds(bytes, from)?;
+            let mut caps: Caps = [::core::option::Option::None; NCAPS];
+            caps[#whole] = ::core::option::Option::Some((start, end));
+            #(#assignments)*
+            ::core::option::Option::Some((start, end, caps))
+        }
+    })
 }
 
 pub(super) fn positional_class_literal_scan(

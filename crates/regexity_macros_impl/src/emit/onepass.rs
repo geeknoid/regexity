@@ -424,6 +424,37 @@ pub(super) fn emit_onepass(
             #assemble
         }
     };
+    let positional_defs = super::prefilter::positional_class_span(root, opts);
+    let positional_span = positional_defs.is_some();
+    let run_from_body = if positional_span {
+        quote! { positional_find_captures(bytes, from) }
+    } else {
+        run_from_body
+    };
+    let is_match_body = if positional_span {
+        quote! { positional_find_span(bytes, from).is_some() }
+    } else {
+        is_match_body
+    };
+    let find_body = if positional_span {
+        quote! { positional_find_captures(bytes, from) }
+    } else {
+        find_body
+    };
+    let captures_body = if positional_span {
+        quote! { positional_find_captures(bytes, from) }
+    } else {
+        captures_body
+    };
+    let positional_count = positional_span.then(|| {
+        quote! {
+            #[inline]
+            pub fn count(bytes: &[u8]) -> usize {
+                #rt::count_spans(bytes, true, 1, positional_find_span)
+            }
+        }
+    });
+    let specialized_count = positional_count.as_ref().or(specialized_count);
     let name_index_fn = emit_name_index(&opts.capture_names);
     let regex_impl = emit_regex_impl(
         &type_ident,
@@ -489,6 +520,7 @@ pub(super) fn emit_onepass(
             #operation_defs
             #(#candidate_funcs)*
             #candidate_defs
+            #positional_defs
 
             pub fn run_from(
                 bytes: &[u8],

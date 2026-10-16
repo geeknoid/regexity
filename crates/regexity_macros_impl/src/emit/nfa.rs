@@ -130,6 +130,8 @@ pub(super) fn emit_nfa(
     let vis = &opts.visibility;
     let attrs = &opts.attributes;
     let rt = &opts.runtime_path;
+    let positional_defs = super::prefilter::positional_class_span(root, opts);
+    let positional_span = positional_defs.is_some();
 
     let direct_erased = opts.capture_count == 0
         && !program.positional_look
@@ -165,7 +167,8 @@ pub(super) fn emit_nfa(
             nfa_class_run_span_shortcut(root, opts).as_ref(),
         )
     };
-    if opts.heuristics && !opts.right_to_left {
+    program_defs.extend(positional_defs);
+    if opts.heuristics && !opts.right_to_left && !positional_span {
         let mut emitter = super::Emitter::new(
             rt.clone(),
             super::Dir::Forward,
@@ -190,6 +193,7 @@ pub(super) fn emit_nfa(
 
     // An empty selected body behaves like the default counter.
     let specialized_count = match count {
+        _ if positional_span => None,
         NfaCount::Selected(tokens) | NfaCount::SpanSelected(tokens) if !tokens.is_empty() => {
             Some(tokens)
         }
@@ -200,7 +204,10 @@ pub(super) fn emit_nfa(
         _ => None,
     };
     let erased_count = specialized_count.is_none()
-        && (deterministic_span.is_some() || opts.capture_count != 0 || count_guard.is_some());
+        && (deterministic_span.is_some()
+            || opts.capture_count != 0
+            || count_guard.is_some()
+            || positional_span);
     let span_selected = matches!(count, NfaCount::SpanSelected(_));
     if (erased_count || span_selected) && direct_tagged {
         program_defs.extend(emit_pike_direct_walk(program, opts));
@@ -239,9 +246,16 @@ pub(super) fn emit_nfa(
     } else {
         quote! { ::core::option::Option::None }
     };
-    let required_guard = required_literals
-        .map(|literals| emit_required_literal_guard(literals, rt))
-        .unwrap_or_default();
+    let required_guard = if positional_span {
+        TokenStream::new()
+    } else {
+        required_literals
+            .map(|literals| emit_required_literal_guard(literals, rt))
+            .unwrap_or_default()
+    };
+    if positional_span {
+        entry_scan = TokenStream::new();
+    }
     let required_pair_guard = required_pair.map_or_else(TokenStream::new, |[first, second]| {
         let first = Literal::u8_unsuffixed(first);
         let second = Literal::u8_unsuffixed(second);
@@ -292,7 +306,9 @@ pub(super) fn emit_nfa(
                 #required
             }
         });
-    let run_from_body = if opts.capture_count == 0 {
+    let run_from_body = if positional_span {
+        quote! { positional_find_captures(bytes, from) }
+    } else if opts.capture_count == 0 {
         if direct_erased {
             quote! {
                 direct_find_span(bytes, from)
@@ -342,13 +358,15 @@ pub(super) fn emit_nfa(
             ::core::option::Option::Some((start, end, caps))
         }
     };
-    let find_span = if direct_erased || direct_tagged {
+    let find_span = if positional_span {
+        quote! { positional_find_span(bytes, from) }
+    } else if direct_erased || direct_tagged {
         quote! { direct_find_span(bytes, from) }
     } else {
         quote! { compact_find_span(bytes, from) }
     };
     let utf8 = !opts.bytes;
-    let count_spans = if direct_erased || direct_tagged {
+    let count_spans = if direct_erased || direct_tagged || positional_span {
         quote! {
             #rt::count_spans(bytes, #utf8, MIN_LEN, |bytes, from| {
                 #exclusive_prefix_guard
