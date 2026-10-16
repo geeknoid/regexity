@@ -6535,6 +6535,13 @@ enum MaximalClassRunCount {
     },
 }
 
+struct ClassRunSuffixCount {
+    class: CharClass,
+    min: u32,
+    suffix: String,
+    grouped: bool,
+}
+
 struct CapitalizedTokenSequenceCount {
     min: u32,
     max: u32,
@@ -6817,6 +6824,7 @@ enum RegexCountBody {
     FixedByteRunClass(Box<FixedByteRunClassCount>),
     MaximalClassRun(Box<MaximalClassRunCount>),
     FixedClassRun(Box<CharClass>, u32),
+    ClassRunSuffix(Box<ClassRunSuffixCount>),
     SmallAsciiRun(Vec<u8>, u32),
     SingleClass(Box<CharClass>),
     DeterministicNumericSequence(Box<DeterministicNumericSequenceCount>),
@@ -7023,6 +7031,7 @@ impl<'a> CountLowering<RegexCountContext<'a>> for RegexCountBody {
             Self::FixedByteRunClass(plan) => lower_fixed_byte_run_class(*plan, context),
             Self::MaximalClassRun(plan) => lower_maximal_class_run(*plan, context),
             Self::FixedClassRun(class, width) => lower_fixed_class_run(&class, width, context),
+            Self::ClassRunSuffix(plan) => lower_class_run_suffix(*plan, context),
             Self::SmallAsciiRun(needles, min) => lower_small_ascii_run(&needles, min, context),
             Self::SingleClass(class) => lower_single_class(*class, context),
             Self::DeterministicNumericSequence(plan) => {
@@ -13679,6 +13688,52 @@ fn lower_maximal_class_run(
         #[inline]
         pub fn count(bytes: &[u8]) -> usize {
             #count
+        }
+    }
+}
+
+fn lower_class_run_suffix(
+    plan: ClassRunSuffixCount,
+    cx: &RegexCountContext<'_>,
+) -> TokenStream {
+    let rt = &cx.opts.runtime_path;
+    let mask = Literal::u128_suffixed((0u8..=127).fold(0u128, |mask, byte| {
+        mask | (u128::from(plan.class.contains(byte as char)) << byte)
+    }));
+    let min = Literal::usize_unsuffixed(plan.min as usize);
+    let suffix = Literal::byte_string(plan.suffix.as_bytes());
+    let suffix_len = Literal::usize_unsuffixed(plan.suffix.len());
+    let grouped = plan.grouped;
+    quote! {
+        static CLASS_RUN_SUFFIX: #rt::OnceLock<#rt::Substring> = #rt::OnceLock::new();
+
+        #[inline]
+        pub fn count(bytes: &[u8]) -> usize {
+            let finder = CLASS_RUN_SUFFIX.get_or_init(|| #rt::Substring::new(#suffix));
+            let member = |byte: u8| byte < 128 && (#mask >> byte) & 1 != 0;
+            let mut count = 0usize;
+            let mut from = 0usize;
+            let mut consumed = 0usize;
+            let mut previous_end: ::core::option::Option<usize> = ::core::option::Option::None;
+            while let ::core::option::Option::Some(start) = finder.find(bytes, from) {
+                // The suffix starts outside the class, so its preceding minimum
+                // determines existence without reconstructing the match start.
+                if start - consumed >= #min
+                    && bytes[start - #min..start].iter().all(|&byte| member(byte))
+                {
+                    if !#grouped || previous_end.is_none_or(|end| {
+                        bytes[end..start].iter().any(|&byte| !member(byte))
+                    }) {
+                        count += 1;
+                    }
+                    from = start + #suffix_len;
+                    consumed = from;
+                    previous_end = ::core::option::Option::Some(from);
+                } else {
+                    from = start + 1;
+                }
+            }
+            count
         }
     }
 }
@@ -29849,6 +29904,56 @@ fn nfa_absent_alternative_count_guard(root: &Node, opts: &EmitContext) -> TokenS
             );
         }
     }
+}
+
+fn class_run_suffix_count(root: &Node) -> Option<ClassRunSuffixCount> {
+    fn peel(node: &Node) -> &Node {
+        match node {
+            Node::Capture { child, .. } | Node::Atomic(child) => peel(child),
+            _ => node,
+        }
+    }
+
+    let (root, grouped) = match peel(root) {
+        Node::Loop {
+            child,
+            min: 1,
+            max: INFINITE,
+            kind: LoopKind::Greedy | LoopKind::Atomic,
+        } => (peel(child), true),
+        root => (root, false),
+    };
+    let Node::Concatenate(children) = root else {
+        return None;
+    };
+    let [run, suffix] = children.as_slice() else {
+        return None;
+    };
+    let Node::SingleLoop {
+        unit,
+        min,
+        max: INFINITE,
+        kind: LoopKind::Greedy | LoopKind::Atomic,
+    } = peel(run)
+    else {
+        return None;
+    };
+    let suffix = match peel(suffix) {
+        Node::One(character) if character.is_ascii() => character.to_string(),
+        Node::Multi(literal) if literal.is_ascii() => literal.clone(),
+        _ => return None,
+    };
+    let class = crate::reduce::unit_to_class(unit);
+    let (_, include_high) = class_run_ranges(&class)?;
+    if *min == 0 || include_high || class.contains(char::from(*suffix.as_bytes().first()?)) {
+        return None;
+    }
+    Some(ClassRunSuffixCount {
+        class,
+        min: *min,
+        suffix,
+        grouped,
+    })
 }
 
 fn fixed_class_run_count(root: &Node) -> Option<(CharClass, u32)> {
@@ -48203,6 +48308,12 @@ fn emit_regex_selected(
             .then(|| erased_for_count.as_ref().map_or(root, |erased| erased))
             .and_then(fixed_class_run_count)
             .map(|(class, width)| RegexCountBody::FixedClassRun(Box::new(class), width));
+    let class_run_suffix_count =
+        (opts.heuristics && !opts.right_to_left && !opts.bytes && !k_reset)
+            .then(|| erased_for_count.as_ref().map_or(root, |erased| erased))
+            .and_then(class_run_suffix_count)
+            .map(Box::new)
+            .map(RegexCountBody::ClassRunSuffix);
     let capitalized_token_sequence_count = (opts.heuristics && !opts.right_to_left && !k_reset)
         .then(|| erased_for_count.as_ref().map_or(root, |erased| erased))
         .and_then(capitalized_token_sequence_count);
@@ -50521,6 +50632,7 @@ fn emit_regex_selected(
             deterministic_numeric_sequence_count,
             maximal_class_run_count,
             fixed_class_run_count,
+            class_run_suffix_count,
             class_run_count,
             class_segments_count,
             boundary_fixed_class_count,
@@ -50796,6 +50908,7 @@ fn emit_regex_selected(
         capitalized_token_sequence_count,
         maximal_class_run_count,
         fixed_class_run_count,
+        class_run_suffix_count,
         class_run_count,
         class_segments_count,
         command_token_grammar_count,
