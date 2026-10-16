@@ -7664,8 +7664,7 @@ fn deterministic_numeric_sequences_emit_compact_runtime_counts() {
     ] {
         let builder = crate::RegexBuilder::new(name, pattern).dialect(dialect);
         let reduced = builder.zz_reduced();
-        let out = builder.build().unwrap().to_string();
-        let count = public_count_body(&out, name);
+        let (out, count) = emitted_count_proof(&builder, name);
         assert!(count.contains(helper), "{reduced:#?}\n{count}");
         assert!(!out.contains("ReverseInner"), "{out}");
         assert!(!count.contains("count_spans"), "{count}");
@@ -8314,13 +8313,23 @@ fn anchored_patterns_reuse_complete_boolean_count_dfa_without_span_tables() {
     assert!(!out.contains("dfa_try_find_span"), "{out}");
     assert!(out.contains("SINGLE_COUNT_F_TRANS"), "{out}");
     assert!(!out.contains("static F_TRANS"), "{out}");
-    let count = out.rsplit_once("pub fn count").unwrap().1;
+    let count = public_count_body(&out, "AnchoredDfaCount");
     assert!(count.contains("single_count_f_is_match"), "{count}");
-    let tokens = out.parse().expect("emitted matcher tokenizes");
-    let boolean = terminal_proof_body(tokens, "single_count_f_is_match");
+    let tokens: proc_macro2::TokenStream = out.parse().expect("emitted matcher tokenizes");
+    let boolean = terminal_proof_body(tokens.clone(), "single_count_f_is_match");
     assert!(boolean.contains("single_count_f_find_any_end"), "{boolean}");
     assert!(boolean.contains("DfaOutcome :: Found"), "{boolean}");
-    assert!(!count.contains("run_from"), "{count}");
+    let early = terminal_proof_body(tokens.clone(), "single_count_f_find_any_end");
+    assert!(early.contains("single_count_f_walk :: < true >"), "{early}");
+    let walk = terminal_proof_body(tokens.clone(), "single_count_f_walk");
+    assert!(walk.contains("single_count_f_tables"), "{walk}");
+    let tables = terminal_proof_body(tokens, "single_count_f_tables");
+    assert!(tables.contains("trans : & SINGLE_COUNT_F_TRANS"), "{tables}");
+    assert!(tables.contains("eoi_match : & SINGLE_COUNT_F_EOI"), "{tables}");
+    assert!(tables.contains("quit_non_ascii : false"), "{tables}");
+    for forbidden in ["run_from", "run_span_from", "captures", "slots", "count_spans"] {
+        assert!(!count.contains(forbidden), "{count}");
+    }
 }
 
 #[test]
@@ -9757,13 +9766,9 @@ fn captured_class_grammars_and_large_tokenizers_select_dfa_counts() {
 
 #[test]
 fn boundary_identifier_runs_select_the_linear_class_kernel() {
-    let tokens = crate::RegexBuilder::new("BoundaryIdentifier", r"\b([A-Za-z_]\w*)\b")
-        .dialect(crate::dialect::Dialect::Rust)
-        .build()
-        .expect("pattern compiles")
-        .to_string();
-
-    let count = public_count_body(&tokens, "BoundaryIdentifier");
+    let builder = crate::RegexBuilder::new("BoundaryIdentifier", r"\b([A-Za-z_]\w*)\b")
+        .dialect(crate::dialect::Dialect::Rust);
+    let (_, count) = emitted_count_proof(&builder, "BoundaryIdentifier");
     assert!(count.contains("count_boundary_class_runs"), "{count}");
     assert!(!count.contains("count_spans"), "{count}");
 }
