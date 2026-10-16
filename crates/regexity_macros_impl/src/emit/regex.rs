@@ -7040,6 +7040,7 @@ struct RegexCountContext<'a> {
     emitter: &'a mut Emitter,
     opts: &'a EmitContext,
     budgeted: bool,
+    has_count_dfa: bool,
     hybrid_quits: bool,
     cps_count_prefix: Option<u8>,
     guarded_forward_end: bool,
@@ -10173,10 +10174,46 @@ fn lower_guarded_dfa(required: Option<u8>, cx: &mut RegexCountContext<'_>) -> To
     }
 }
 
-fn lower_guarded_deterministic(cx: &RegexCountContext<'_>) -> TokenStream {
+fn lower_guarded_deterministic(cx: &mut RegexCountContext<'_>) -> TokenStream {
     let rt = &cx.opts.runtime_path;
     let utf8 = !cx.opts.bytes;
     let required_count_guard = cx.required_count_guard;
+    if cx.has_count_dfa && crate::reduce::min_length(cx.reverse_count_root) > 0 {
+        cx.uses_dfa_count_tables = true;
+        return quote! {
+            #[inline]
+            pub fn count(bytes: &[u8]) -> usize {
+                #required_count_guard
+                if bytes.len() < MIN_LEN {
+                    return 0;
+                }
+                let mut count = 0usize;
+                let mut from = 0usize;
+                while from < bytes.len() {
+                    // Nonempty counting needs only the forward match end, not
+                    // a reverse search or capture reconstruction.
+                    let end = match #rt::helpers::find_end(
+                        &count_f_tables(), bytes, from, COUNT_TERMINATOR,
+                    ) {
+                        #rt::DfaOutcome::Found(end) => end,
+                        #rt::DfaOutcome::NoMatch => break,
+                        #rt::DfaOutcome::Quit => {
+                            let ::core::option::Option::Some((_, end, _)) =
+                                run_from(bytes, from)
+                            else {
+                                break;
+                            };
+                            end
+                        }
+                    };
+                    debug_assert!(end > from);
+                    count += 1;
+                    from = end;
+                }
+                count
+            }
+        };
+    }
     quote! {
         #[inline]
         pub fn count(bytes: &[u8]) -> usize {
@@ -51533,6 +51570,7 @@ fn emit_regex_selected(
         emitter: &mut em,
         opts,
         budgeted,
+        has_count_dfa: hybrid_dfa.is_some(),
         hybrid_quits,
         cps_count_prefix,
         guarded_forward_end: guarded_forward_end || class_guarded_forward_end,
