@@ -422,6 +422,22 @@
     ],
     "fixture_restore_command": "git fetch origin a7f6c029b9ecd0fbd91a2a3084b9837a0275981d --depth=50",
     "fixture_restore_exit_code": 0,
+    "recovery_attempts": [
+      {
+        "source_head": "6d85914688ad0057714cb3f9300353975c3bfdc6",
+        "invocation_head": "5559f97",
+        "command": "PYTHONDONTWRITEBYTECODE=1 python -m unittest discover -s tools -p 'test_native_recovery.py' -v",
+        "exit_code": 1,
+        "methods_run": 11,
+        "methods_passed": 11,
+        "methods_nonpassing": 0,
+        "class_setup_errors": 2,
+        "failure_events": 0,
+        "error_events": 2,
+        "methods_blocked_by_class_setup": 49,
+        "blocker": "RecoverReportTests and RecoveryCommandTests use the same historical a7f6c029 production fixture; strict production_identity correctly rejects its path set against integrated6d859146."
+      }
+    ],
     "expression": {
       "source_head": "6d85914688ad0057714cb3f9300353975c3bfdc6",
       "invocation_head": "20d754a06f969dfc0f2f3b4bab3de9558087c7d1",
