@@ -58,13 +58,13 @@ impl<'h, H: ?Sized + Haystack> Captures<'h, H> {
     /// name-to-index resolver, and the borrowed haystack. Intended to be called by the runtime helpers.
     pub(crate) fn from_spans(
         ngroups: usize,
-        spans: impl Iterator<Item = Option<(usize, usize)>>,
+        mut spans: impl Iterator<Item = Option<(usize, usize)>>,
         lookup: fn(&str) -> Option<usize>,
         text: &'h H,
     ) -> Self {
         let mut groups = Groups::with_capacity(ngroups);
-        for m in spans {
-            groups.push(m);
+        if let Some(first) = spans.next() {
+            groups.refill(first, spans);
         }
         Captures {
             groups,

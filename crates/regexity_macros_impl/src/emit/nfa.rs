@@ -221,7 +221,7 @@ pub(super) fn emit_nfa(
             || positional_span);
     let class_entry_points = nfa_class_run_entry_points(root, opts);
     let span_selected = matches!(count, NfaCount::SpanSelected(_));
-    if (erased_count || span_selected) && direct_tagged {
+    if direct_tagged {
         program_defs.extend(emit_pike_direct_walk(program, opts));
     }
     let name_index_fn = emit_name_index(&opts.capture_names);
@@ -278,9 +278,9 @@ pub(super) fn emit_nfa(
         } else if operation_entries.is_some() {
             RegexImplShape::ForwardOperations
         } else if specialized_count.is_some() || erased_count {
-            RegexImplShape::ForwardMemo
+            RegexImplShape::ForwardSpanMemo
         } else {
-            RegexImplShape::Forward
+            RegexImplShape::ForwardSpan
         },
         opts.bytes,
         !opts.capture_names.is_empty(),
@@ -462,8 +462,7 @@ pub(super) fn emit_nfa(
             }
         }
     });
-    let span_runner = span_selected.then(|| {
-        quote! {
+    let span_runner = quote! {
             #[inline]
             pub fn run_span_from(
                 bytes: &[u8],
@@ -475,8 +474,7 @@ pub(super) fn emit_nfa(
                 #entry_scan
                 #find_span
             }
-        }
-    });
+    };
     let count_body = if positional_span {
         quote! {
             #[inline]
