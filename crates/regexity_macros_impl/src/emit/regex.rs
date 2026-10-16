@@ -29033,35 +29033,39 @@ fn emit_class_start(class: &CharClass, opts: &EmitContext) -> TokenStream {
             }
             const PREFIXES: [u64; 64] = [#(#prefixes),*];
             const WIDTHS: [u8; 256] = [#(#widths),*];
+            let mut ascii_skipped = 0u8;
             loop {
-                // Resume short-gap scanning after a rejected Unicode candidate:
-                // repeatedly entering the SIMD scanner costs more than decoding.
-                for _ in 0..16 {
-                    let &byte = bytes.get(at)?;
-                    let width = WIDTHS[usize::from(byte)];
-                    if width == 0 {
-                        return ::core::option::Option::Some(at);
-                    }
-                    if width == 1 {
-                        at += 1;
-                    } else {
-                        // A missing prefix excludes every scalar with these
-                        // first two UTF-8 bytes, without decoding or classifying.
-                        let second = *bytes.get(at + 1)?;
-                        if (PREFIXES[usize::from(byte & 0x3F)] >> (second & 0x3F)) & 1 == 0 {
-                            at += usize::from(width);
-                            continue;
-                        }
-                        let (character, width) = #rt::decode_char(bytes, at);
-                        if #test {
-                            return ::core::option::Option::Some(at);
-                        }
-                        at += width;
-                    }
+                let &byte = bytes.get(at)?;
+                let width = WIDTHS[usize::from(byte)];
+                if width == 0 {
+                    return ::core::option::Option::Some(at);
                 }
-                static FIRST: #rt::OnceLock<#rt::RangeScanner> = #rt::OnceLock::new();
-                let first = FIRST.get_or_init(|| #rt::RangeScanner::new(&[#(#ranges),*], true));
-                at = first.find(bytes, at)?;
+                if width == 1 {
+                    at += 1;
+                    ascii_skipped += 1;
+                    if ascii_skipped == 16 {
+                        // SIMD skips ASCII gaps, but every Unicode lead is a
+                        // candidate. Do not reenter it for Unicode-dense gaps.
+                        static FIRST: #rt::OnceLock<#rt::RangeScanner> = #rt::OnceLock::new();
+                        let first = FIRST.get_or_init(|| #rt::RangeScanner::new(&[#(#ranges),*], true));
+                        at = first.find(bytes, at)?;
+                        ascii_skipped = 0;
+                    }
+                    continue;
+                }
+                ascii_skipped = 0;
+                // A missing prefix excludes every scalar with these first
+                // two UTF-8 bytes, without decoding or classifying.
+                let second = *bytes.get(at + 1)?;
+                if (PREFIXES[usize::from(byte & 0x3F)] >> (second & 0x3F)) & 1 == 0 {
+                    at += usize::from(width);
+                    continue;
+                }
+                let (character, width) = #rt::decode_char(bytes, at);
+                if #test {
+                    return ::core::option::Option::Some(at);
+                }
+                at += width;
             }
         }
     }
