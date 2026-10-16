@@ -10,9 +10,9 @@ mod selected_count;
 
 #[test]
 fn compiled_nonempty_deterministic_count_uses_forward_end_and_keeps_quit_replay() {
-    // The Unicode boundary requires a real non-ASCII Quit fallback; the class
-    // prevents the exact-literal greedy-chain parser from bypassing the DFA.
-    let (tokens, facts) = RegexBuilder::new("HeldoutSelected", r"(\b.*[ab].*c)")
+    // Keep the memoized primary matcher so the forced Count route retains its
+    // Quit replay branch. The class prevents the exact-literal chain shortcut.
+    let (tokens, facts) = RegexBuilder::new("HeldoutSelected", r"(.*[ab].*c)")
         .dialect(Dialect::Rust)
         .force_operation_backend(
             RegexOperation::Count,
