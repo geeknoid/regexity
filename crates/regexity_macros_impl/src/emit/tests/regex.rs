@@ -6126,7 +6126,9 @@ fn reverse_end_anchored_class_fields_emit_validation() {
             assert!(whitespace.contains("set_1"), "{whitespace}");
             let punctuation = direct_item_body(&reverse, "fn", "set_1");
             assert!(punctuation.contains("accept_0"), "{punctuation}");
-            assert!(punctuation.contains("prev_char_boundary"), "{punctuation}");
+            assert!(punctuation.contains("let start = pos - 1"), "{punctuation}");
+            let mask = (1u128 << b'.') | (1u128 << b'!') | (1u128 << b'?');
+            assert!(punctuation.contains(&format!("{mask}u128 >>")), "{punctuation}");
             for body in [&out, &entry, &anchor, &whitespace, &punctuation] {
                 assert!(!body.contains("count_spans"), "{body}");
                 assert!(!body.contains("run_from"), "{body}");
