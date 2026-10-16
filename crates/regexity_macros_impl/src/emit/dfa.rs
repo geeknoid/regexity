@@ -43,7 +43,7 @@ pub(super) fn emit_start_search(
     search: TokenStream,
     absent: TokenStream,
 ) -> TokenStream {
-    if node_nullable(root) || anchored_to_start(root) {
+    if node_nullable(root) {
         return search;
     }
     let Some(classes) = first_chars(root) else {
@@ -60,30 +60,44 @@ pub(super) fn emit_start_search(
         bytes.extend(needles.iter().map(|needle| needle.as_bytes()[0]));
     } else {
         for class in classes {
-            let Some(mut members) = single_class_ascii_bytes(&Node::Set(class), 3) else {
+            let Some(mut members) = single_class_ascii_bytes(&Node::Set(class), 4) else {
                 return search;
             };
             bytes.append(&mut members);
             bytes.sort_unstable();
             bytes.dedup();
-            if bytes.len() > 3 {
+            if bytes.len() > 4 {
                 return search;
             }
         }
     }
     bytes.sort_unstable();
     bytes.dedup();
-    if bytes.is_empty() || bytes.len() > 3 {
+    if bytes.is_empty() || bytes.len() > 4 {
         return search;
     }
     let members: Vec<_> = bytes.into_iter().map(Literal::u8_suffixed).collect();
     let rt = &opts.runtime_path;
+    if anchored_to_start(root) {
+        return quote! {
+            if bytes.get(from).is_some_and(|&byte| matches!(byte, #(#members)|*)) {
+                #search
+            } else {
+                #absent
+            }
+        };
+    }
+    let scan = if members.len() == 4 {
+        quote!(#rt::FixedByteSetScanner::new([#(#members),*]).find(bytes, from))
+    } else {
+        quote!(#rt::find_byte_set(bytes, from, &[#(#members),*]))
+    };
     quote! {
         {
             let candidate = if bytes.get(from).is_some_and(|&byte| matches!(byte, #(#members)|*)) {
                 ::core::option::Option::Some(from)
             } else {
-                #rt::find_byte_set(bytes, from, &[#(#members),*])
+                #scan
             };
             match candidate {
                 ::core::option::Option::Some(from) => #search,
@@ -229,11 +243,20 @@ pub(super) fn emit_dfa(
         quote!(f_is_match(bytes, from, TERMINATOR)),
         quote!(false),
     );
+    let boolean_required_guard = required_byte.map_or_else(TokenStream::new, |byte| {
+        let byte = Literal::u8_suffixed(byte);
+        quote! {
+            if !#rt::contains_byte(bytes, from, #byte) {
+                return false;
+            }
+        }
+    });
     let is_match = selected_count
         .is_none()
         .then(|| {
             quote! {
                 pub fn run_is_match(bytes: &[u8], from: usize) -> bool {
+                    #boolean_required_guard
                     #boolean_search
                 }
             }

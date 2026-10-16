@@ -10070,6 +10070,12 @@ fn lower_guarded_dfa(required: Option<u8>, cx: &mut RegexCountContext<'_>) -> To
         let required_count_guard = cx.required_count_guard;
         if !cx.hybrid_quits && crate::reduce::min_length(cx.reverse_count_root) > 0 {
             cx.uses_dfa_count_tables = true;
+            let next_end = emit_start_search(
+                cx.reverse_count_root,
+                cx.opts,
+                quote!(count_f_find_end(bytes, from, COUNT_TERMINATOR)),
+                quote!(#rt::DfaOutcome::NoMatch),
+            );
             return quote! {
                 #[inline]
                 pub fn count(bytes: &[u8]) -> usize {
@@ -10080,7 +10086,7 @@ fn lower_guarded_dfa(required: Option<u8>, cx: &mut RegexCountContext<'_>) -> To
                     while bytes.len() - from >= MIN_LEN {
                         // Nonempty matches need only their preferred end; start
                         // recovery and capture replay cannot change the next search.
-                        match count_f_find_end(bytes, from, COUNT_TERMINATOR) {
+                        match #next_end {
                             #rt::DfaOutcome::Found(end) => {
                                 debug_assert!(end > from);
                                 count += 1;
