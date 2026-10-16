@@ -284,6 +284,22 @@ case!(
     true
 );
 case!(strict_nullable, Strict, r"((?:ab)*)\z", r"((?:ab)*)", false);
+
+#[test]
+fn strict_nullable_count_is_one_even_when_only_eof_can_match() {
+    for text in ["", "ab", "abab", "x", "\n", "\u{e9}", "\u{1f980}x"] {
+        assert_eq!(Strict.count(text), 1, "{text:?}");
+        assert_eq!(Strict.find_iter(text).count(), 1, "{text:?}");
+        assert_eq!(
+            Strict.find_at(text, text.len()).map(|m| (m.start(), m.end())),
+            Some((text.len(), text.len())),
+            "{text:?}"
+        );
+        assert!(Strict.find_at(text, text.len() + 1).is_none());
+        assert!(Strict.find_at(text, usize::MAX).is_none());
+    }
+}
+
 case!(
     strict_nonnullable,
     StrictNonempty,

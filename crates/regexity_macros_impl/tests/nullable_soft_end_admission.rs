@@ -159,33 +159,37 @@ fn declined(pattern: &str, dialect: Dialect) {
         assert!(!has_ident(run.clone(), "find_start"), "{pattern}: {run}");
         assert!(!has_ident(run, "dfa_find_any_start"), "{pattern}");
     }
-    let counts = function_bodies(module, "count");
+    let counts = function_bodies(module.clone(), "count");
     if has_ident(binding.clone(), "ltr_count")
         || has_ident(binding.clone(), "ltr_memo")
         || has_ident(binding.clone(), "ltr_span_memo")
         || has_ident(binding, "ltr_operations_count")
     {
         assert_eq!(counts.len(), 1, "selected Count entry: {pattern}");
-        let count = &counts[0];
-        for forbidden in [
-            "single_count",
-            "dfa_find_any_start",
-            "reverse_end_finite_matches",
-            "find_start",
-        ] {
-            assert!(!has_ident(count.clone(), forbidden), "{pattern}: {count}");
+        let bound_counts = entry_bodies(module, "count");
+        for count in &bound_counts {
+            for forbidden in [
+                "single_count",
+                "dfa_find_any_start",
+                "reverse_end_finite_matches",
+                "find_start",
+            ] {
+                assert!(!has_ident(count.clone(), forbidden), "{pattern}: {count}");
+            }
         }
         assert!(
-            [
-                "compact_count_spans",
-                "count_spans",
-                "count_matches",
-                "count_spans_indexed",
-                "count_spans_indexed_shortcut",
-            ]
-            .iter()
-            .any(|helper| has_ident(count.clone(), helper)),
-            "selected nullable Count must retain forward iteration: {pattern}: {count}"
+            bound_counts.iter().any(|count| {
+                [
+                    "compact_count_spans",
+                    "count_spans",
+                    "count_matches",
+                    "count_spans_indexed",
+                    "count_spans_indexed_shortcut",
+                ]
+                .iter()
+                .any(|helper| has_ident(count.clone(), helper))
+            }),
+            "selected nullable Count must retain bound forward iteration: {pattern}: {bound_counts:?}"
         );
     } else {
         assert!(
@@ -312,6 +316,7 @@ fn strict_nullable_end_retains_reverse_single_result_count() {
             .any(|run| has_ident(run, "find_start"))
     );
     let count = only_body(module, "count");
-    assert!(has_ident(count.clone(), "is_match"), "{count}");
-    assert!(!has_ident(count, "run_from"));
+    // A nullable body always matches at strict EOF, and strict EOF permits
+    // only one nonoverlapping result, even on the empty input.
+    assert_eq!(count.to_string(), "1");
 }
