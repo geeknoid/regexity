@@ -584,8 +584,8 @@ impl Builder {
                 entry
             }
         } else {
-            // The optional copies, innermost first. Each may be skipped, and
-            // greediness decides whether taking it is preferred.
+            // Every stop edge leaves the repetition. Entering an inner optional
+            // copy instead would reorder the body's backtracking choices.
             let mut at = next;
             for _ in min..max {
                 if self.over_budget() {
@@ -594,9 +594,9 @@ impl Builder {
 
                 let body_start = self.node(body, at)?;
                 at = self.push(State::Split(if greedy {
-                    vec![body_start, at]
+                    vec![body_start, next]
                 } else {
-                    vec![at, body_start]
+                    vec![next, body_start]
                 }));
             }
             at
