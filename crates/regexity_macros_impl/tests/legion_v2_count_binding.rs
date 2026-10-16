@@ -68,6 +68,7 @@ fn public_count(tokens: TokenStream) -> TokenStream {
         [
             "ltr_count",
             "ltr_operations_count",
+            "ltr_span_operations",
             "ltr_prefilter_count",
             "ltr_memo",
             "ltr_span_memo"

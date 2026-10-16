@@ -11,6 +11,7 @@ pub(crate) fn body(tokens: TokenStream, matcher: &str) -> String {
             "ltr_prefilter_count",
             "ltr_span_memo",
             "ltr_operations_count",
+            "ltr_span_operations",
         ]
         .iter()
         .any(|shape| source.contains(&format!("impl_regex ! (@ {shape} {matcher} ,"))),

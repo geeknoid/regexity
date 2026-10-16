@@ -102,6 +102,15 @@ fn general_prefixes_bind_public_count_to_the_cached_constructor() {
                 "{pattern}: {facts:#?}"
             );
             assert!(!count.contains("count_few_literals"), "{count}");
+            if pattern == r"uv[/:]a{1,3}" {
+                assert!(
+                    count.contains("count_spans")
+                        && count.contains("run_forward")
+                        && count.contains("REQUIRED_LITERAL")
+                        && count.contains("b\"uv\""),
+                    "bounded-repeat control must bind its guarded CPS counter: {count}"
+                );
+            }
         }
     }
     assert_eq!(
@@ -114,13 +123,15 @@ fn general_prefixes_bind_public_count_to_the_cached_constructor() {
         ],
         "every default and forced fixture has an explicit actual-admission expectation: {admissions:#?}"
     );
-    for (_, _, admitted, backend) in admissions {
+    for (pattern, _, admitted, backend) in admissions {
         if !admitted {
-            assert!(
-                matches!(
-                    backend,
-                    PlanBackend::CountKernel(CountKernel::Literal | CountKernel::Record)
-                ),
+            let expected = if pattern == r"uv[/:]a{1,3}" {
+                PlanBackend::Cps
+            } else {
+                PlanBackend::CountKernel(CountKernel::Literal)
+            };
+            assert_eq!(
+                backend, expected,
                 "ordered-longest and bounded-repeat controls retain their distinct kernels"
             );
         }
