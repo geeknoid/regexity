@@ -133,11 +133,23 @@ pub(super) fn emit_nfa(
     let positional_defs = super::prefilter::positional_class_span(root, opts);
     let positional_span = positional_defs.is_some();
 
+    let direct_looks = program.insts.iter().all(|inst| {
+        !matches!(
+            inst,
+            PikeInst::Look {
+                look: Look::StartLineAny { .. }
+                    | Look::EndLineAny { .. }
+                    | Look::EndZ
+                    | Look::EndZAny(_),
+                ..
+            }
+        )
+    });
     let direct_erased = opts.capture_count == 0
-        && !program.positional_look
+        && direct_looks
         && program.insts.len() <= DIRECT_STATE_THRESHOLD;
     let direct_tagged = opts.capture_count != 0
-        && !program.positional_look
+        && direct_looks
         && program.insts.len() <= DIRECT_TAGGED_STATE_THRESHOLD;
     let mut entry_scan = if direct_erased || direct_tagged {
         TokenStream::new()
@@ -214,12 +226,56 @@ pub(super) fn emit_nfa(
         program_defs.extend(emit_pike_direct_walk(program, opts));
     }
     let name_index_fn = emit_name_index(&opts.capture_names);
+    let epsilon = initial_epsilon_conditions(program, rt);
+    let operation_entries = epsilon.as_ref().filter(|_| class_entry_points.is_none()).map(|(accept, _)| {
+        quote! {
+            #[inline]
+            pub fn run_is_match(bytes: &[u8], from: usize) -> bool {
+                assert!(from <= bytes.len(), "search start past the end of the haystack");
+                let pos = from;
+                (#accept) || run_from(bytes, from).is_some()
+            }
+
+            #[inline]
+            pub fn run_find_from(
+                bytes: &[u8],
+                from: usize,
+            ) -> ::core::option::Option<(usize, usize, Caps)> {
+                run_from(bytes, from)
+            }
+
+            #[inline]
+            pub fn run_captures_from(
+                bytes: &[u8],
+                from: usize,
+            ) -> ::core::option::Option<(usize, usize, Caps)> {
+                run_from(bytes, from)
+            }
+        }
+    });
+    let empty_span_guard = epsilon.as_ref().filter(|_| opts.capture_count == 0).map(
+        |(accept, consuming)| {
+            quote! {
+                assert!(from <= bytes.len(), "search start past the end of the haystack");
+                let pos = from;
+                if (#accept) && !(#consuming) {
+                    return ::core::option::Option::Some(
+                        (from, from, [::core::option::Option::None; NCAPS])
+                    );
+                }
+            }
+        },
+    );
     let regex_impl = emit_regex_impl(
         &type_ident,
         rt,
         &module,
         if class_entry_points.is_some() {
             RegexImplShape::ForwardOperationsCount
+        } else if operation_entries.is_some() && (specialized_count.is_some() || erased_count) {
+            RegexImplShape::ForwardOperationsCount
+        } else if operation_entries.is_some() {
+            RegexImplShape::ForwardOperations
         } else if specialized_count.is_some() || erased_count {
             RegexImplShape::ForwardMemo
         } else {
@@ -464,6 +520,7 @@ pub(super) fn emit_nfa(
 
             #program_defs
             #class_entry_points
+            #operation_entries
 
             pub fn run_from(
                 bytes: &[u8],
@@ -473,6 +530,7 @@ pub(super) fn emit_nfa(
                 #required_pair_guard
                 #required_guard
                 #entry_scan
+                #empty_span_guard
                 #run_from_body
             }
 
@@ -531,15 +589,104 @@ fn direct_look_holds(look: Look, rt: &TokenStream) -> TokenStream {
             pos > 0 && (#prev_word) && !(pos < bytes.len() && (#next_word))
         },
         Look::UnicodeWordEnd => quote! { #rt::is_word_end(bytes, pos) },
-        Look::StartLineCrlf
-        | Look::EndLineCrlf
-        | Look::StartLineAny { .. }
+        Look::StartLineCrlf => quote! {
+            #rt::is_bol_crlf(bytes, pos)
+        },
+        Look::EndLineCrlf => quote! {
+            #rt::is_eol_crlf(bytes, pos)
+        },
+        Look::StartLineAny { .. }
         | Look::EndLineAny { .. }
         | Look::EndZ
         | Look::EndZAny(_) => {
             unreachable!("position-dependent looks are emitted through the table driver")
         }
     }
+}
+
+/// Prove epsilon acceptance separately from any live consuming transition.
+/// Only the latter's absence lets a span operation ignore greedy continuations.
+fn initial_epsilon_conditions(
+    program: &PikeProgram,
+    rt: &TokenStream,
+) -> Option<(TokenStream, TokenStream)> {
+    fn visit(
+        program: &PikeProgram,
+        rt: &TokenStream,
+        state: u32,
+        path: &mut [bool],
+        budget: &mut usize,
+    ) -> Option<(TokenStream, TokenStream, bool)> {
+        if *budget == 0 {
+            return None;
+        }
+        *budget -= 1;
+        let index = state as usize;
+        if path[index] {
+            return Some((quote! { false }, quote! { false }, false));
+        }
+        path[index] = true;
+        let result = match &program.insts[index] {
+            PikeInst::Match => Some((quote! { true }, quote! { false }, true)),
+            PikeInst::Byte { lo, hi, .. } => {
+                let lo = Literal::u8_unsuffixed(*lo);
+                let hi = Literal::u8_unsuffixed(*hi);
+                Some((
+                    quote! { false },
+                    quote! { bytes.get(pos).is_some_and(|&byte| #lo <= byte && byte <= #hi) },
+                    false,
+                ))
+            }
+            PikeInst::Save { next, .. } => visit(program, rt, *next, path, budget),
+            PikeInst::Look { look, next } => {
+                if matches!(
+                    look,
+                    Look::StartLineAny { .. }
+                        | Look::EndLineAny { .. }
+                        | Look::EndZ
+                        | Look::EndZAny(_)
+                ) {
+                    return None;
+                }
+                let condition = direct_look_holds(*look, rt);
+                let (accept, consuming, nullable) = visit(program, rt, *next, path, budget)?;
+                Some((
+                    quote! { (#condition) && (#accept) },
+                    quote! { (#condition) && (#consuming) },
+                    nullable,
+                ))
+            }
+            PikeInst::Split { off, len, .. } => {
+                let mut accepts = Vec::new();
+                let mut consuming = Vec::new();
+                let mut nullable = false;
+                for &next in &program.splits[*off as usize..(*off + *len) as usize] {
+                    let (accept, consume, accepts_empty) = visit(program, rt, next, path, budget)?;
+                    accepts.push(accept);
+                    consuming.push(consume);
+                    nullable |= accepts_empty;
+                }
+                Some((
+                    quote! { false #(|| (#accepts))* },
+                    quote! { false #(|| (#consuming))* },
+                    nullable,
+                ))
+            }
+        };
+        path[index] = false;
+        result
+    }
+    if program.insts.len() > 32 {
+        return None;
+    }
+    let (accept, consuming, nullable) = visit(
+        program,
+        rt,
+        program.start,
+        &mut vec![false; program.insts.len()],
+        &mut 64,
+    )?;
+    nullable.then_some((accept, consuming))
 }
 
 fn initial_start_bytes(program: &PikeProgram) -> Option<Vec<u8>> {
@@ -612,7 +759,13 @@ pub(super) fn initial_anchor_frontier(program: &PikeProgram) -> Option<Vec<Look>
         visited[state] = true;
         match program.insts[state] {
             PikeInst::Look {
-                look: look @ (Look::Start | Look::End | Look::StartLine(_) | Look::EndLine(_)),
+                look:
+                    look @ (Look::Start
+                    | Look::End
+                    | Look::StartLine(_)
+                    | Look::EndLine(_)
+                    | Look::StartLineCrlf
+                    | Look::EndLineCrlf),
                 ..
             } => {
                 if !anchors.contains(&look) {
@@ -662,6 +815,17 @@ pub(super) fn anchor_start_candidate(
                     #rt::scan_to(bytes, #start, &[#terminator])
                 ) }
             }
+            Look::StartLineCrlf => quote! {{
+                if #start == 0 {
+                    ::core::option::Option::Some(0usize)
+                } else {
+                    let line_end = #rt::scan_to(bytes, #start - 1, &[b'\r', b'\n']);
+                    (line_end < bytes.len()).then_some(line_end + 1)
+                }
+            }},
+            Look::EndLineCrlf => quote! {
+                ::core::option::Option::Some(#rt::scan_to(bytes, #start, &[b'\r', b'\n']))
+            },
             _ => unreachable!("the initial frontier contains only searchable anchors"),
         })
         .collect::<Vec<_>>();
@@ -812,6 +976,7 @@ fn emit_pike_direct_walk(program: &PikeProgram, opts: &EmitContext) -> TokenStre
     });
 
     quote! {
+        #[inline]
         fn direct_find_span(
             bytes: &[u8],
             at: usize,
