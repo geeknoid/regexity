@@ -52702,6 +52702,11 @@ fn emit_regex_selected(
     }
     count_portfolio.retain_uncalibrated_winner();
     let budgeted = em.budget;
+    let absent_alternative_guard = nfa_absent_alternative_count_guard(root, opts);
+    let selected_count_guard = quote! {
+        #absent_alternative_guard
+        #required_count_guard
+    };
     let mut count_context = RegexCountContext {
         emitter: &mut em,
         opts,
@@ -52712,7 +52717,7 @@ fn emit_regex_selected(
         guarded_forward_end: guarded_forward_end || class_guarded_forward_end,
         reverse_count_root,
         end_class_count_guard: &end_class_count_guard,
-        required_count_guard: &required_count_guard,
+        required_count_guard: &selected_count_guard,
         required_search_guard: &required_guard,
         anchored_prefix_count_guard: &anchored_prefix_count_guard,
         end_suffix_count_guard: &end_suffix_count_guard,
@@ -52804,7 +52809,6 @@ fn emit_regex_selected(
         count_backends.set_chosen_complexity(complexity);
         count_dispatch = RegimeDispatch::single(PlanBackend::Span, complexity);
     }
-    let absent_alternative_guard = nfa_absent_alternative_count_guard(root, opts);
     let count_fn = if portable_guarded_span {
         let utf8 = !opts.bytes;
         quote! {
