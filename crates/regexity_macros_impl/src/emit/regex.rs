@@ -32572,7 +32572,13 @@ fn fixed_opener_field_count(root: &Node) -> Option<FixedOpenerFieldCount> {
                     pieces.push(FixedFieldPiecePlan::Literal(core::mem::take(&mut literal)));
                 }
                 let (unit, ascii_mask, ascii_only, min, max) = run(node)?;
-                if matches!(node, Node::SingleLoop { kind: LoopKind::Atomic, .. }) {
+                if matches!(
+                    node,
+                    Node::SingleLoop {
+                        kind: LoopKind::Atomic,
+                        ..
+                    }
+                ) {
                     let (next, false) = pure_literal(captures(prefix.get(index + 1)?))? else {
                         return None;
                     };
