@@ -271,6 +271,10 @@ fn terminal_proof_body(tokens: proc_macro2::TokenStream, name: &str) -> String {
 }
 
 fn public_count_body(source: &str, public_type: &str) -> String {
+    public_module_function_body(source, public_type, "count")
+}
+
+fn public_module_function_body(source: &str, public_type: &str, function: &str) -> String {
     use proc_macro2::{Delimiter, TokenStream, TokenTree};
 
     fn ident(token: &TokenTree, name: &str) -> bool {
@@ -345,7 +349,7 @@ fn public_count_body(source: &str, public_type: &str) -> String {
     let module: Vec<_> = item_body(&tokens, "mod", &module.to_string())
         .into_iter()
         .collect();
-    item_body(&module, "fn", "count").to_string()
+    item_body(&module, "fn", function).to_string()
 }
 
 fn emitted_count_proof(builder: &crate::RegexBuilder, public_type: &str) -> (String, String) {
@@ -370,6 +374,36 @@ fn count_body_proof_follows_the_public_module_not_nested_or_unbound_helpers() {
         ::regexity::impl_regex!(@ltr_memo Other, unused, str, true);
     ";
     assert_eq!(public_count_body(source, "Probe"), "selected_count (bytes)");
+}
+
+#[test]
+fn count_callee_proof_follows_the_same_public_module() {
+    let source = r"
+        mod unused { fn compact_count_spans() { unused_iterator() } }
+        mod bound {
+            mod nested { fn compact_count_spans() { nested_iterator() } }
+            fn count() { compact_count_spans() }
+            fn compact_count_spans() { selected_iterator() }
+        }
+        ::regexity::impl_regex!(@ltr_span_memo Probe, bound, str, true);
+    ";
+    assert!(public_count_body(source, "Probe").contains("compact_count_spans"));
+    assert_eq!(
+        public_module_function_body(source, "Probe", "compact_count_spans"),
+        "selected_iterator ()"
+    );
+}
+
+#[test]
+#[should_panic(expected = "expected one bound fn compact_count_spans")]
+fn count_callee_proof_rejects_an_unbound_helper() {
+    public_module_function_body(
+        "mod unused { fn compact_count_spans() {} }
+         mod bound { fn count() { compact_count_spans() } }
+         ::regexity::impl_regex!(@ltr_span_memo Probe, bound, str, true);",
+        "Probe",
+        "compact_count_spans",
+    );
 }
 
 #[test]
@@ -3902,15 +3936,45 @@ fn tagged_nfa_default_count_erases_capture_history() {
             .build_reporting()
             .unwrap();
         assert_eq!(facts.backends.chosen, PlanBackend::Nfa, "{pattern}");
+        assert_eq!(facts.plans.count.backend, PlanBackend::Span, "{pattern}");
+        assert_eq!(facts.operations.count().plan, facts.plans.count);
+        assert_eq!(facts.plans.count.captures, CapturePlan::Erased);
+        assert_eq!(
+            facts.plans.count.advance,
+            AdvancePlan::NonOverlappingForward
+        );
         let source = tokens.to_string();
-        let count = source
-            .split("pub fn count")
-            .nth(1)
-            .expect("tagged NFA emits an independent Count body");
+        let count = public_count_body(&source, "ErasedCount");
         assert!(count.contains("count_spans"), "{pattern}: {count}");
-        assert!(count.contains(runner), "{pattern}: {count}");
-        assert!(!count.contains("run_from"), "{pattern}: {count}");
-        assert!(!count.contains("slots"), "{pattern}: {count}");
+        let mut reachable = vec![count.clone()];
+        if runner == "compact_find_span" {
+            assert!(
+                count.contains("compact_count_spans (bytes , MIN_LEN"),
+                "{pattern}: {count}"
+            );
+            let iterator = public_module_function_body(&source, "ErasedCount", "compact_count_spans");
+            assert!(
+                iterator.contains("pike_count_spans_indexed (& program () , bytes , min_len , prepare)"),
+                "{pattern}: {iterator}"
+            );
+            assert!(count.contains("Option :: Some (from)"), "{count}");
+            reachable.push(iterator);
+        } else {
+            assert!(count.contains(":: count_spans (bytes , true , MIN_LEN"), "{count}");
+            assert!(count.contains(runner), "{pattern}: {count}");
+            reachable.push(public_module_function_body(&source, "ErasedCount", runner));
+        }
+        for body in reachable {
+            for forbidden in ["run_from", "slots", "captures"] {
+                assert!(!body.contains(forbidden), "{pattern}: {body}");
+            }
+        }
+        let captures = public_module_function_body(&source, "ErasedCount", "run_from");
+        assert!(captures.contains("slots"), "{captures}");
+        assert!(
+            captures.contains("find_span_captures"),
+            "{pattern}: {captures}"
+        );
     }
 }
 
