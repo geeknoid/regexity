@@ -1,0 +1,129 @@
+{
+  "schema": "regexity-literal-recovery-delivery-v1",
+  "branch": "main",
+  "validated_corrected_source": {
+    "ref": "aed9a591ef8b909fde44bec25528966b9158835d",
+    "last_production_commit": "3e39e24",
+    "corpus_production_fingerprint": "9aa75d8ddbeda279e855b26486b050f47f05a8ddf88c17d8a51a7a41225d3d56",
+    "canonical_native_production_fingerprint": "366afdc78926f8589d841628dbefb64ea571f3612d3d5c4194a181214dc88c19",
+    "production_delta_from_measured_711": "Only three added lines in crates/regexity_macros_impl/src/emit/emitter/composites.rs",
+    "performance_status": "not_collected_after_semantic_repair",
+    "final_combined_ir": null
+  },
+  "complete_measured_family_candidate": {
+    "ref": "711ab7b04d4195b4b6d5ab526addb1deabb764f9",
+    "last_production_commit": "45f1c70a6f0bd51b489c4672170c2ab602278a68",
+    "corpus_production_fingerprint": "2e1b0c5b216e24785fbced36a52b1f3b8342240b2d822c29297b33de73418b0e",
+    "canonical_native_production_fingerprint": "f7aff2c8283dd904f5e09a1d4636bad823c8626e54f43d23cddea6b624a4fc2b",
+    "report": "benches/performance_runs/literal_recovery_round4.json",
+    "report_sha256": "6528aae55731e3acf81bb6fe0e530058aeeb844a6e6bc8ae448d1e529c6fce49",
+    "scopes_overlap": true,
+    "focused": {"literal": 84, "word_set": 16, "unicode": 112, "wins": 212, "losses": 0},
+    "native_features": {"cells": 157, "wins": 75, "losses": 43, "semantic_unsupported": 39},
+    "owned_native": {"cells": 19, "wins": 16, "losses": 3},
+    "captured_p12": {"cells": 18, "runtime_wins": 16, "runtime_losses": 0, "static_compilation": 2},
+    "shared_sherlock_ci": {"cells": 6, "wins": 0, "losses": 6},
+    "original_100_baseline_regressions": 32,
+    "native_feature_baseline_regressions": 20,
+    "pending_measurements": 0,
+    "correctness_status": "Known inherited folded-capture defect; do not treat this source as the corrected source",
+    "final_combined_ir": null
+  },
+  "complete_historical_native_corpus": {
+    "ref": "8e96c3f6c678463dda2a8704d384ab57c11d4690",
+    "production_fingerprint": "4fa358a7a357273958a24b3b667c397db07a541688b5a8b4da803d8d5a7264c0",
+    "report": "benches/performance_runs/corpus_literal_all4392_attested.json.gz",
+    "report_sha256": "f30922eccc310d2caec0b67d914a4a12c3cb718baf3dd999b47a94a6b4fe61ce",
+    "cells": 4392,
+    "patterns": 1068,
+    "wins": 2449,
+    "losses": 1943,
+    "ties": 0,
+    "failures": 0,
+    "pending": 0,
+    "final_combined_ir": null
+  },
+  "production_history": {
+    "recovered_tinker_commits": ["6092d09", "b1e90b7", "7b6e037", "8faec0f", "41e6809"],
+    "own_ordered_commits": ["e3218a0", "385c57c", "b0ad6bf", "9bf42fb", "ab722af", "8e96c3f", "1407502", "aed6ee1", "6e1471a"],
+    "formatting_only": ["a9391a0", "d6a866b"],
+    "foreign_imports": [
+      {"local": "33fba4f", "scope": "Approved Sage bounds-safe SIMD CI substring helper"},
+      {"local": "8b24c33", "scope": "Only c48 member_mask_avx2 and find_run_avx2 checked-load prerequisites"},
+      {"local": "249908c", "upstream": "7179be7", "scope": "Waffles raw-byte Unicode exact-literal Count lowering"},
+      {"local": "45f1c70", "upstream": "415c1686", "scope": "Eight canonical public past-end offset guards"},
+      {"local": "3e39e24", "upstream": "14854b6fb2a426fd1bcf164c92074583b5611bf8", "scope": "Doraemon generic nested Unicode-folded CPS alternative fallback"}
+    ],
+    "superseded_trial": {
+      "commit": "b0ad6bf",
+      "scope": "Automatic constructor selector only; the Count minimum gate from this commit remains",
+      "replacement": "9bf42fb explicit filtered alphabet-run DFA",
+      "report": "benches/performance_runs/captured_literal_auto_trial.json",
+      "status": "family_candidate_rejected_trial"
+    }
+  },
+  "imported_tests": {
+    "earlier_imports": ["1372f05", "e7ac0a1"],
+    "bishop_upstream_ordered": ["a537b59", "e118811", "355a914", "10a512e", "567ae2f", "4ee3bfe", "5c954b0", "d292c68", "6e241c8", "790b7ea", "4694939"],
+    "bishop_local_ordered": ["0f29f2d", "9efa58c", "247099a", "812c05c", "48aff41", "270fc0e", "2b6e804", "f0574dc", "0f0a751", "26705b6", "aed9a59"],
+    "authorship": "Imported existing Test Coder tests; no tests authored by this worker"
+  },
+  "selected_tooling_history": [
+    "04d06ee", "a827982", "d5dceb1", "10e2b40", "90619c9", "585c8f4",
+    "bf9a53b", "bf21b99", "334c59c", "078c07e", "d5a36c3", "b9c86ca",
+    "cc8fc7e", "6a02754"
+  ],
+  "capture_repair": {
+    "cause": "Nested second-byte ASCII fold hints omitted multibyte folded alternatives before confirmation",
+    "repair": "For a high second byte, call every alternative in the current first-byte bucket in original priority order",
+    "pattern": "(?i:(sk!|sk\\?|ss!|k!))",
+    "input_bytes_hex": "73e284aa3f",
+    "expected_whole_and_group_1": ["0..5", "0..5"],
+    "entrypoints": ["captures", "captures_at", "captures_read_at", "captures_iter"],
+    "independent_frozen_711": {"tests": 68, "passed": 66, "failed": 2, "distinct_defects": 1},
+    "owner_postfix_replay": {"tests": 68, "passed": 68, "failed": 0, "ignored": 0},
+    "postfix_replay_is_independent_frozen_result": false,
+    "historical_checkout_probe": "Not needed after generic emitted cause and root ownership were confirmed"
+  },
+  "validation": {
+    "environment": {"RUSTC_WRAPPER": "", "CARGO_BUILD_JOBS": "1", "REGEXITY_MUTANTS": "1"},
+    "build": {
+      "command": "cargo build -p regexity -p regexity_macros_impl",
+      "exit_code": 0,
+      "log_sha256": "760eb402fa83caf84e073ae586738daf2833f13c895553f2e91dee3646817047"
+    },
+    "public_tests": {
+      "command": "cargo test -p regexity_tests --test literal_count_streams --test p20_tinker_independent --test filtered_literal_public_regressions --test frozen_runtime_boundary_oracles --test frozen_kelvin_capture_witness",
+      "passed": 64,
+      "failed": 0,
+      "ignored": 0,
+      "log_sha256": "3a9683387cd157d61a616473b5170efe4ed97ffca3e408e7917ecd483dd95898"
+    },
+    "compiler_binding_tests": {
+      "command": "cargo test -p regexity_macros_impl --test frozen_runtime_count_binding",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "log_sha256": "c5e900521ca9fdae59d091ea6620160e6e86e25ec84f276c2fbcb51965ace2dd"
+    },
+    "strict_workspace_clippy": {
+      "command": "cargo clippy --workspace -- -D warnings",
+      "exit_code": 101,
+      "existing_compiler_errors": 204,
+      "exact_error_message_multiset_matches_baseline": true,
+      "new_diagnostics": 0,
+      "log_sha256": "2bcbb5ff2f26d8a0315f50d6b6a056d5c422968befc264a6084ddb7b7ca6e7db"
+    }
+  },
+  "measurement_tools": {
+    "valgrind": "3.26.0",
+    "valgrind_source_sha256": "8d54c717029106f1644aadaf802ab9692e53d93dd015cbd19e74190eba616bd7",
+    "gungraun_runner": "0.19.4 --locked",
+    "rustc": "1.97.1 f4154c5f17",
+    "cargo": "1.97.1",
+    "regex": "1.13.1",
+    "contract": "Actual warmed Gungraun named-region Ir; setup, compilation and cache warm outside both regions; no subtraction"
+  },
+  "final_combined_status": "not_measured",
+  "final_combined_ir": null
+}
