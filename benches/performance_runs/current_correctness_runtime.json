@@ -319,7 +319,26 @@
     "command": "RUSTC_WRAPPER= CARGO_BUILD_JOBS=1 REGEXITY_MUTANTS=1 cargo test --manifest-path target/runtime-library-validation/Cargo.toml --target-dir target --features unicode-properties --test heuristics_off -- --test-threads=1",
     "expected_tests": 4,
     "execution_notes": ["First compile stopped before test execution after Supervisor clarified inherited ambiguous floor pattern. Nested nullable captures remain covered by existing actual351 suite; these four tests do not duplicate that suite."],
-    "result": null
+    "result": {
+      "source_ref": "3722656",
+      "total": 4,
+      "passed": 2,
+      "failed": 2,
+      "ignored": 0,
+      "exit_code": 101,
+      "log": "target/runtime-library-validation/heuristics-off.log",
+      "failure": "Both dialects: explicit force_backend(Cps) bypassed mandatory NFA floor for ((a|aa)+)x. Automatic ambiguous controls selected Nfa and passed public-operation/capture oracles before forced controls failed backend assertions. No assertion weakened and no production code changed.",
+      "actual_facts": [
+        {"fixtures": ["RustBounded", "RustBoundedCps", "PcreBounded", "PcreBoundedCps"], "chosen": "Cps", "strategy": "Disabled", "cps_unbounded_declined": false},
+        {"fixtures": ["RustAmbiguous", "PcreAmbiguous"], "chosen": "Nfa", "strategy": "None", "cps_unbounded_declined": true, "automaton_width": 17, "worst_case_per_byte": 19},
+        {"fixtures": ["RustAmbiguousCps", "PcreAmbiguousCps"], "chosen": "Cps", "strategy": "Disabled", "cps_unbounded_declined": false, "worst_case_per_byte": null}
+      ],
+      "failed_test_ids": [
+        "rust_ambiguous_heuristics_off_preserves_mandatory_floor",
+        "pcre_ambiguous_heuristics_off_preserves_mandatory_floor"
+      ],
+      "escalation": "Supervisor notified immediately; requires production owner investigation, not test weakening."
+    }
   },
   "build_validation": {
     "command": "RUSTC_WRAPPER= CARGO_BUILD_JOBS=1 REGEXITY_MUTANTS=1 cargo build --locked -p regexity --lib --features unicode-properties",
