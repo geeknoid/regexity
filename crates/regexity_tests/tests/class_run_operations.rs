@@ -533,7 +533,13 @@ fn offsets_past_end_do_not_report_early_existence() {
     fn assert_missing<R: Regex>(matcher: &R) {
         for haystack in ["", "abc", "\u{e9}a=b"] {
             for at in [haystack.len() + 1, usize::MAX] {
-                assert!(!matcher.is_match_at(haystack, at));
+                let exists = catch_unwind(AssertUnwindSafe(|| matcher.is_match_at(haystack, at)));
+                assert!(
+                    matches!(exists, Ok(false)),
+                    "past-end IsMatch must return false: pattern={:?}, len={}, at={at}",
+                    matcher.as_str(),
+                    haystack.len()
+                );
                 assert!(matcher.find_at(haystack, at).is_none());
                 assert!(matcher.captures_at(haystack, at).is_none());
                 let mut locations = matcher.capture_locations();
