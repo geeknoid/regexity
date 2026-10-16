@@ -480,7 +480,10 @@ fn a_wild_ua_parser_run_stops_at_the_work_ceiling() {
         Err(Unsupported::TooLarge)
     ));
     assert!(!budget.exhausted());
-    eprintln!("original ua-parser work before size decline: {}", budget.spent());
+    eprintln!(
+        "original ua-parser work before size decline: {}",
+        budget.spent()
+    );
     declines_at_the_work_ceiling(r"Mozilla[\x00-\x09\x0b-\x7f]{1,16000}(DuckDuckGo)/([0-9]+)");
 }
 

@@ -158,7 +158,10 @@ fn literal_chain_count_force_is_admitted_and_actually_bound() {
         assert_eq!(facts.plans.count.backend, forced);
         assert_eq!(facts.operations.count().backends.chosen, forced);
         let body = selected_count::body(tokens, "ForcedChain");
-        assert!(body.contains("GREEDY_CHAIN_FINDERS . get_or_init"), "{body}");
+        assert!(
+            body.contains("GREEDY_CHAIN_FINDERS . get_or_init"),
+            "{body}"
+        );
         assert!(body.contains("finders [1 ..]"), "{body}");
         assert!(!body.contains("count_spans"), "{body}");
     }
