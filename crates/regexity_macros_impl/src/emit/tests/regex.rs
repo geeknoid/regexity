@@ -5061,14 +5061,32 @@ fn ascii_pair_count_uses_compile_time_tables() {
 
 #[test]
 fn anchored_count_checks_the_first_character_before_scanning_required_bytes() {
-    let out = crate::RegexBuilder::new("AnchoredCapture", r"^((?:a|aa)+)x")
-        .build()
-        .unwrap()
-        .to_string();
-    let count = out.rsplit("pub fn count").next().unwrap();
+    let (out, count) = emitted_count_proof(
+        &crate::RegexBuilder::new("AnchoredCapture", r"^((?:a|aa)+)x"),
+        "AnchoredCapture",
+    );
     let prefix = count.find("decode_char").expect("anchored prefix guard");
-    let scan = count.find("contains_byte").expect("required byte guard");
-    assert!(prefix < scan, "{count}");
+    let entry = count
+        .find("single_count_f_is_match (bytes , 0")
+        .expect("anchored full-language Boolean entry");
+    assert!(prefix < entry, "{count}");
+    // The fixed-prefix Boolean table validates the required x without a global scan.
+    let boolean = public_module_function_body(&out, "AnchoredCapture", "single_count_f_is_match");
+    assert!(boolean.contains("single_count_f_find_any_end"), "{boolean}");
+    assert!(boolean.contains("DfaOutcome :: Found"), "{boolean}");
+    let early = public_module_function_body(&out, "AnchoredCapture", "single_count_f_find_any_end");
+    assert!(early.contains("single_count_f_walk :: < true >"), "{early}");
+    let walk = public_module_function_body(&out, "AnchoredCapture", "single_count_f_walk");
+    assert!(walk.contains("single_count_f_tables"), "{walk}");
+    let tables = public_module_function_body(&out, "AnchoredCapture", "single_count_f_tables");
+    assert!(tables.contains("trans : & SINGLE_COUNT_F_TRANS"), "{tables}");
+    assert!(tables.contains("eoi_match : & SINGLE_COUNT_F_EOI"), "{tables}");
+    assert!(tables.contains("quit_non_ascii : false"), "{tables}");
+    for body in [&count, &boolean, &early, &walk] {
+        for forbidden in ["run_from", "run_span_from", "count_spans", "slots"] {
+            assert!(!body.contains(forbidden), "{body}");
+        }
+    }
 }
 
 #[test]
@@ -9887,7 +9905,26 @@ fn anchored_count_reuses_absolute_terminal_proofs_after_cheap_guards() {
     let terminal = count.find("terminal_byte").unwrap();
     assert!(count.find("decode_char").unwrap() < terminal);
     assert!(count.find("contains_byte").unwrap() < terminal);
-    assert!(terminal < count.find("dfa_is_match").unwrap());
+    assert!(terminal < count.find("single_count_f_is_match (bytes , 0").unwrap());
+    let boolean = public_module_function_body(&output, "Fields", "single_count_f_is_match");
+    assert!(boolean.contains("single_count_f_find_any_end"), "{boolean}");
+    assert!(boolean.contains("DfaOutcome :: Found"), "{boolean}");
+    let early = public_module_function_body(&output, "Fields", "single_count_f_find_any_end");
+    assert!(early.contains("single_count_f_walk :: < true >"), "{early}");
+    let walk = public_module_function_body(&output, "Fields", "single_count_f_walk");
+    assert!(walk.contains("single_count_f_tables"), "{walk}");
+    let tables = public_module_function_body(&output, "Fields", "single_count_f_tables");
+    assert!(tables.contains("trans : & SINGLE_COUNT_F_TRANS"), "{tables}");
+    assert!(tables.contains("eoi_match : & SINGLE_COUNT_F_EOI"), "{tables}");
+    assert!(tables.contains("quit_non_ascii : false"), "{tables}");
+    assert_eq!(facts.plans.count.captures, CapturePlan::Erased);
+    assert_eq!(facts.plans.count.advance, AdvancePlan::SingleResult);
+    assert_eq!(facts.operations.count().plan, facts.plans.count);
+    for body in [&count, &boolean, &early, &walk] {
+        for forbidden in ["run_from", "run_span_from", "count_spans", "slots"] {
+            assert!(!body.contains(forbidden), "{body}");
+        }
+    }
     for builder in [
         crate::RegexBuilder::new("Bytes", pattern)
             .dialect(crate::dialect::Dialect::Rust)
@@ -10320,9 +10357,26 @@ fn banded_anchored_count_keeps_the_long_nfa_arm_capture_free() {
     assert!(facts.operations.find().dispatch.banded);
     assert!(!facts.operations.count().dispatch.banded);
     let out = tokens.to_string();
-    let count = out.rsplit_once("pub fn count").expect("selected count").1;
-    assert!(count.contains("run_span_from (bytes , 0)"), "{count}");
-    assert!(!count.contains("usize :: from (run_from"), "{count}");
+    let count = public_count_body(&out, "BandedArrayCount");
+    assert_eq!(facts.plans.count.captures, CapturePlan::Erased);
+    assert_eq!(facts.plans.count.advance, AdvancePlan::SingleResult);
+    assert_eq!(facts.operations.count().plan, facts.plans.count);
+    for prefix in ["non-empty-list<", "non-empty-array<", "list<", "array<"] {
+        assert!(count.contains(&format!("b\"{prefix}\"")), "{count}");
+    }
+    assert!(count.contains("bytes . len () < MIN_LEN"), "{count}");
+    assert!(count.contains("bytes . last () != Some (& 62)"), "{count}");
+    assert!(count.contains("bytes . len () > prefix . len () + 1"), "{count}");
+    assert!(count.contains("prev_char_boundary (bytes , anchored_terminal_end)"), "{count}");
+    assert!(count.contains("is_word_char (character)"), "{count}");
+    assert!(count.contains(r"character == '\\'"), "{count}");
+    assert!(
+        count.contains("scan_to (bytes , prefix . len () , & [62]) == anchored_terminal_end"),
+        "{count}"
+    );
+    for forbidden in ["run_from", "run_span_from", "count_spans", "slots", "long ::"] {
+        assert!(!count.contains(forbidden), "{count}");
+    }
     assert!(out.contains("pub fn run_span_from"), "{out}");
 }
 
@@ -10338,15 +10392,34 @@ fn anchored_literal_count_rejects_prefix_misses_before_global_literal_scans() {
         PlanBackend::CountKernel(CountKernel::Anchored),
     );
     let out = tokens.to_string();
-    let count = out.rsplit_once("pub fn count").expect("selected count").1;
+    let count = public_count_body(&out, "AnchoredLiteralCount");
     let first = count.find("decode_char (bytes , 0)").expect("FIRST guard");
     let prefix = count
         .find("bytes . starts_with (b\"automatic \")")
         .expect("mandatory prefix guard");
-    let scan = count
-        .find("REQUIRED_LITERAL_FIRST_BYTES")
-        .expect("global scan");
-    assert!(first < prefix && prefix < scan, "{count}");
+    let entry = count
+        .find("single_count_f_is_match (bytes , 0")
+        .expect("full-language Boolean entry");
+    assert!(first < prefix && prefix < entry, "{count}");
+    let boolean = public_module_function_body(&out, "AnchoredLiteralCount", "single_count_f_is_match");
+    assert!(boolean.contains("single_count_f_find_any_end"), "{boolean}");
+    assert!(boolean.contains("DfaOutcome :: Found"), "{boolean}");
+    let early = public_module_function_body(&out, "AnchoredLiteralCount", "single_count_f_find_any_end");
+    assert!(early.contains("single_count_f_walk :: < true >"), "{early}");
+    let walk = public_module_function_body(&out, "AnchoredLiteralCount", "single_count_f_walk");
+    assert!(walk.contains("single_count_f_tables"), "{walk}");
+    let tables = public_module_function_body(&out, "AnchoredLiteralCount", "single_count_f_tables");
+    assert!(tables.contains("trans : & SINGLE_COUNT_F_TRANS"), "{tables}");
+    assert!(tables.contains("eoi_match : & SINGLE_COUNT_F_EOI"), "{tables}");
+    assert!(tables.contains("quit_non_ascii : false"), "{tables}");
+    assert_eq!(facts.plans.count.captures, CapturePlan::Erased);
+    assert_eq!(facts.plans.count.advance, AdvancePlan::SingleResult);
+    assert_eq!(facts.operations.count().plan, facts.plans.count);
+    for body in [&count, &boolean, &early, &walk] {
+        for forbidden in ["run_from", "run_span_from", "count_spans", "slots"] {
+            assert!(!body.contains(forbidden), "{body}");
+        }
+    }
 
     for (pattern, heuristics) in [
         (pattern, false),
@@ -10361,9 +10434,7 @@ fn anchored_literal_count_rejects_prefix_misses_before_global_literal_scans() {
             .build_reporting()
             .expect("pattern compiles");
         let out = tokens.to_string();
-        let count = out
-            .rsplit_once("pub fn count")
-            .map_or("", |(_, count)| count);
+        let count = public_count_body(&out, "NoExactPrefixCount");
         assert!(
             !count.contains("bytes . starts_with (b\"automatic \")"),
             "{count}"
@@ -10687,29 +10758,35 @@ fn a_hybrid_dfa_count_uses_a_rare_mandatory_byte_guard() {
     assert_eq!(facts.plans.find.backend, PlanBackend::Dfa);
     assert_eq!(facts.plans.count.backend, PlanBackend::Dfa);
     let out = tokens.to_string();
-    assert!(
-        out.contains("impl_regex ! (@ ltr_span_memo"),
-        "the public count method must call the guarded count lowering: {out}"
-    );
-    let count = out
-        .split("pub fn count")
-        .last()
-        .expect("the matcher emits count");
+    let count = public_count_body(&out, "CandidateDense");
+    assert_eq!(facts.operations.count().plan, facts.plans.count);
+    assert_eq!(facts.plans.count.captures, CapturePlan::Erased);
     let guard = count
         .find("contains_byte")
         .expect("count checks its rare mandatory byte");
     let dfa = count
-        .find("count_spans")
-        .expect("count falls through to the hybrid DFA span finder");
+        .find("count_f_find_end (bytes , from , COUNT_TERMINATOR)")
+        .expect("count falls through to the forward-only DFA finder");
     assert!(
         guard < dfa,
         "the mandatory-byte rejection must precede the DFA walk: {count}"
     );
     assert!(count.contains("59u8"), "the mandatory byte is ';': {count}");
-    assert!(
-        count.contains("run_from (bytes , from)"),
-        "unbounded byte-mode hybrid Count must retain its original entry: {count}"
-    );
+    assert!(count.contains("from = end"), "{count}");
+    assert!(count.contains("DfaOutcome :: NoMatch => break"), "{count}");
+    assert!(count.contains("nonquitting DFA returned Quit"), "{count}");
+    assert!(out.contains("f_find_end as count_f_find_end"), "{out}");
+    let end = public_module_function_body(&out, "CandidateDense", "f_find_end");
+    assert!(end.contains("f_walk :: < false >"), "{end}");
+    let walk = public_module_function_body(&out, "CandidateDense", "f_walk");
+    assert!(walk.contains("f_tables"), "{walk}");
+    let tables = public_module_function_body(&out, "CandidateDense", "f_tables");
+    assert!(tables.contains("quit_non_ascii : false"), "{tables}");
+    for body in [&count, &end, &walk] {
+        for forbidden in ["run_from", "run_span_from", "count_spans", "slots"] {
+            assert!(!body.contains(forbidden), "{body}");
+        }
+    }
 }
 
 #[test]
