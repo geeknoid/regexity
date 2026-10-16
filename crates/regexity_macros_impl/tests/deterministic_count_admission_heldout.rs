@@ -14,6 +14,7 @@ fn compiled_nonempty_deterministic_count_uses_forward_end_and_keeps_quit_replay(
     // Quit replay branch. The class prevents the exact-literal chain shortcut.
     let (tokens, facts) = RegexBuilder::new("HeldoutSelected", r"(.*[ab].*c)")
         .dialect(Dialect::Rust)
+        .force_backend(PlanBackend::Cps)
         .force_operation_backend(
             RegexOperation::Count,
             PlanBackend::CountKernel(CountKernel::Deterministic),
