@@ -16,7 +16,7 @@ use crate::dfa::{
 };
 use crate::dialect::UnsetBackref;
 
-use super::dfa::{emit_span_search, emit_table};
+use super::dfa::{emit_span_search, emit_start_search, emit_table};
 use super::nfa::NfaCount;
 use super::plan::{
     RequiredLiteralSet, chosen_complexity, core_work, literal_set_work_equation, rarest_byte_rank,
@@ -50141,6 +50141,27 @@ fn emit_regex_selected(
         quote!(r_tables()),
         quote!(TERMINATOR),
     );
+    let dfa_capture_span_search = emit_start_search(
+        root,
+        opts,
+        dfa_span_search.clone(),
+        quote!(#rt::DfaSpanOutcome::NoMatch),
+    );
+    let dfa_public_span_search = emit_start_search(
+        root,
+        opts,
+        quote!(run_span_from_unfiltered(bytes, from)),
+        quote!(::core::option::Option::None),
+    );
+    let dfa_public_span = quote! {
+        #[inline]
+        pub fn run_span_from(
+            bytes: &[u8],
+            from: usize,
+        ) -> ::core::option::Option<(usize, usize)> {
+            #dfa_public_span_search
+        }
+    };
     let run_from = if opts.right_to_left {
         let run_backward = quote! {
             #rt::run_backward_from::<NCAPS, _>(
@@ -50169,8 +50190,10 @@ fn emit_regex_selected(
         }
     } else if hybrid_quits {
         quote! {
+            #dfa_public_span
+
             #[inline]
-            pub fn run_span_from(
+            pub fn run_span_from_unfiltered(
                 bytes: &[u8],
                 from: usize,
             ) -> ::core::option::Option<(usize, usize)> {
@@ -50202,8 +50225,10 @@ fn emit_regex_selected(
         }
     } else if hybrid_dfa.is_some() {
         quote! {
+            #dfa_public_span
+
             #[inline]
-            pub fn run_span_from(
+            pub fn run_span_from_unfiltered(
                 bytes: &[u8],
                 from: usize,
             ) -> ::core::option::Option<(usize, usize)> {
@@ -50229,7 +50254,7 @@ fn emit_regex_selected(
                 #anchored_prefix_guard
                 #required_guard
                 #search_state_decl
-                let (start, expected_end) = match #dfa_span_search {
+                let (start, expected_end) = match #dfa_capture_span_search {
                     #rt::DfaSpanOutcome::Found(start, end) => (start, end),
                     #rt::DfaSpanOutcome::NoMatch => return ::core::option::Option::None,
                     #rt::DfaSpanOutcome::Quit => {
@@ -51851,7 +51876,7 @@ fn emit_regex_selected(
             use self::{
                 TERMINATOR as COUNT_TERMINATOR,
                 f_tables as count_f_tables,
-                run_span_from as count_run_span_from,
+                run_span_from_unfiltered as count_run_span_from,
             };
         }
     });

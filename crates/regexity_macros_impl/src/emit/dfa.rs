@@ -27,13 +27,59 @@ use core::cell::Cell;
 use proc_macro2::{Ident, Literal, Span, TokenStream};
 use quote::quote;
 
-use super::analysis::fixed_byte_width;
+use super::analysis::{anchored_to_start, first_chars, fixed_byte_width, node_nullable};
 use super::generated_attr::{default_derives, default_doc, describe_pattern, generated_code_attr};
+use super::heuristics::single_class_ascii_bytes;
 use super::regex::{
     EmitContext, RegexImplShape, capture_names_array, emit_push_type, emit_regex_impl,
 };
 use crate::ast::Node;
 use crate::dfa::{CompiledDfa, Dfa};
+
+/// Skip impossible initial positions without changing the automaton's walk.
+pub(super) fn emit_start_search(
+    root: &Node,
+    opts: &EmitContext,
+    search: TokenStream,
+    absent: TokenStream,
+) -> TokenStream {
+    if node_nullable(root) || anchored_to_start(root) {
+        return search;
+    }
+    let Some(classes) = first_chars(root) else {
+        return search;
+    };
+    let mut bytes = Vec::new();
+    for class in classes {
+        let Some(mut members) = single_class_ascii_bytes(&Node::Set(class), 3) else {
+            return search;
+        };
+        bytes.append(&mut members);
+        bytes.sort_unstable();
+        bytes.dedup();
+        if bytes.len() > 3 {
+            return search;
+        }
+    }
+    if bytes.is_empty() {
+        return search;
+    }
+    let members: Vec<_> = bytes.into_iter().map(Literal::u8_suffixed).collect();
+    let rt = &opts.runtime_path;
+    quote! {
+        {
+            let candidate = if bytes.get(from).is_some_and(|&byte| matches!(byte, #(#members)|*)) {
+                ::core::option::Option::Some(from)
+            } else {
+                #rt::find_byte_set(bytes, from, &[#(#members),*])
+            };
+            match candidate {
+                ::core::option::Option::Some(from) => #search,
+                ::core::option::Option::None => #absent,
+            }
+        }
+    }
+}
 
 /// Recover an exact-width span without walking the reverse automaton.
 pub(super) fn emit_span_search(
@@ -109,12 +155,35 @@ pub(super) fn emit_dfa(
     let vis = &opts.visibility;
     let attrs = &opts.attributes;
     let rt = &opts.runtime_path;
-    let span_search = emit_span_search(
+    let span_search = if fixed_byte_width(root, opts.bytes).is_some() {
+        let span_search = emit_span_search(
+            root,
+            opts,
+            quote!(f_tables()),
+            quote!(r_tables()),
+            quote!(TERMINATOR),
+        );
+        quote! {
+            match #span_search {
+                #rt::DfaSpanOutcome::Found(s, e) =>
+                    ::core::option::Option::Some((
+                        s, e, [::core::option::Option::None; NCAPS],
+                    )),
+                #rt::DfaSpanOutcome::NoMatch | #rt::DfaSpanOutcome::Quit =>
+                    ::core::option::Option::None,
+            }
+        }
+    } else {
+        quote! {
+            #rt::dfa_find_span(&f_tables(), &r_tables(), bytes, from, TERMINATOR)
+                .map(|(s, e)| (s, e, [::core::option::Option::None; NCAPS]))
+        }
+    };
+    let public_search = emit_start_search(
         root,
         opts,
-        quote!(f_tables()),
-        quote!(r_tables()),
-        quote!(TERMINATOR),
+        quote!(run_from(bytes, from)),
+        quote!(::core::option::Option::None),
     );
 
     let tables = emit_dfa_tables(dfa, rt, tables);
@@ -123,11 +192,7 @@ pub(super) fn emit_dfa(
         &type_ident,
         rt,
         &module,
-        if selected_count.is_some() {
-            RegexImplShape::ForwardOperationsCount
-        } else {
-            RegexImplShape::ForwardOperations
-        },
+        RegexImplShape::ForwardOperationsCount,
         opts.bytes,
         false,
     );
@@ -143,17 +208,31 @@ pub(super) fn emit_dfa(
         }
     });
     let gen_attr = generated_code_attr();
-    let selected_count = selected_count.cloned().unwrap_or_default();
+    let boolean_search = emit_start_search(
+        root,
+        opts,
+        quote!(#rt::dfa_is_match(&f_tables(), bytes, from, TERMINATOR)),
+        quote!(false),
+    );
     let is_match = selected_count
-        .is_empty()
+        .is_none()
         .then(|| {
             quote! {
                 pub fn run_is_match(bytes: &[u8], from: usize) -> bool {
-                    #rt::dfa_is_match(&f_tables(), bytes, from, TERMINATOR)
+                    #boolean_search
                 }
             }
         })
         .unwrap_or_default();
+    let selected_count = selected_count.cloned().unwrap_or_else(|| {
+        let utf8 = !opts.bytes;
+        // Count retains its original unfiltered driver, including dense inputs.
+        quote! {
+            pub fn count(bytes: &[u8]) -> usize {
+                #rt::count_matches::<NCAPS, _>(bytes, #utf8, MIN_LEN, run_from, true)
+            }
+        }
+    });
     let derives = default_derives(attrs);
     let doc = default_doc(attrs, &describe_pattern(&opts.pattern));
     quote! {
@@ -188,28 +267,21 @@ pub(super) fn emit_dfa(
 
                 #suffix_guard
                 #required_guard
-                match #span_search {
-                    #rt::DfaSpanOutcome::Found(s, e) =>
-                        ::core::option::Option::Some((
-                            s, e, [::core::option::Option::None; NCAPS],
-                        )),
-                    #rt::DfaSpanOutcome::NoMatch | #rt::DfaSpanOutcome::Quit =>
-                        ::core::option::Option::None,
-                }
+                #span_search
             }
 
             pub fn run_find_from(
                 bytes: &[u8],
                 from: usize,
             ) -> ::core::option::Option<(usize, usize, Caps)> {
-                run_from(bytes, from)
+                #public_search
             }
 
             pub fn run_captures_from(
                 bytes: &[u8],
                 from: usize,
             ) -> ::core::option::Option<(usize, usize, Caps)> {
-                run_from(bytes, from)
+                #public_search
             }
 
         }
