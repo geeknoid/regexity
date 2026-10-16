@@ -101,17 +101,17 @@ fn nullable_and_absolute_start_patterns_do_not_emit_the_new_scan() {
             "unsound mandatory leading-byte scan: {pattern}"
         );
     }
+}
 
-    #[test]
-    fn multiple_viable_leading_bytes_do_not_become_a_single_byte_scan() {
-        let (tokens, facts) = RegexBuilder::new("MultipleLeading", r"([ab](c)?z)")
-            .force_backend(PlanBackend::OnePass)
-            .build_reporting()
-            .expect("multiple leading bytes compile");
-        assert_eq!(facts.backends.chosen, PlanBackend::OnePass);
-        assert!(
-            !tokens.to_string().contains("find_byte_set (bytes , start"),
-            "a scan for only one leading byte would skip the other viable start"
-        );
-    }
+#[test]
+fn multiple_viable_leading_bytes_do_not_become_a_single_byte_scan() {
+    let (tokens, facts) = RegexBuilder::new("MultipleLeading", r"([ab](c)?z)")
+        .force_backend(PlanBackend::OnePass)
+        .build_reporting()
+        .expect("multiple leading bytes compile");
+    assert_eq!(facts.backends.chosen, PlanBackend::OnePass);
+    assert!(
+        !tokens.to_string().contains("find_byte_set (bytes , start"),
+        "a scan for only one leading byte would skip the other viable start"
+    );
 }
