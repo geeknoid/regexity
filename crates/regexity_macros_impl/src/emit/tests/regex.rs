@@ -4127,7 +4127,7 @@ fn nonempty_hybrid_dfa_count_uses_forward_ends_without_capture_confirmation() {
         r"\b; {0,2}HP ([^/]{1,4})(?: Build|\) AppleWebKit)",
         crate::regex_options::RegexOptions::NONE,
         b'\n',
-        Dialect::Rust.profile(),
+        crate::dialect::Dialect::Rust.profile(),
     ).unwrap();
     let dfa = crate::dfa::compile(&parsed.root, b'\n', false).unwrap();
     assert!(dfa.quit_non_ascii);
