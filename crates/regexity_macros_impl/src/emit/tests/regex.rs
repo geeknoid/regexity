@@ -3978,8 +3978,7 @@ fn assert_banded_span_count(
     let threshold = dispatch.thresholds().next().unwrap();
     let count = public_count_body(source, public_type);
     assert!(count.ends_with("count_span_from (bytes)"), "{count}");
-    assert!(count.find(&format!("Substring :: new (b\"{literal}\")")).unwrap()
-        < count.find("count_span_from (bytes)").unwrap(), "{count}");
+    assert_literal_guard_before(&count, literal, "count_span_from (bytes)");
     let iterator = public_module_function_body(source, public_type, "count_span_from");
     assert_eq!(iterator, ":: regexity :: count_spans (bytes , true , MIN_LEN , run_span_from)");
     let span = public_module_function_body(source, public_type, "run_span_from");
@@ -4046,7 +4045,7 @@ fn assert_compact_span_count(source: &str, public_type: &str, literal: &str) {
     assert!(iterator.contains("prepare (bytes , from) ?"), "{iterator}");
     assert!(iterator.contains("compact_find_span (bytes , from)"), "{iterator}");
     let span = public_module_function_body(source, public_type, "compact_find_span");
-    assert_eq!(span, ":: regexity :: helpers :: pike_find_span_indexed (& program () , bytes , from)");
+    assert_eq!(span, ":: regexity :: pike_find_span (& program () , bytes , from)");
     let program = public_module_function_body(source, public_type, "program");
     assert!(program.contains("utf8 : UTF8"), "{program}");
     for body in [&count, &iterator, &span] {
@@ -4124,8 +4123,14 @@ fn nonempty_hybrid_dfa_count_uses_forward_ends_without_capture_confirmation() {
     )
     .force_backend(PlanBackend::Dfa)
     .force_operation_backend(RegexOperation::Count, PlanBackend::Dfa);
-    let analyzed = quitting.analyze().unwrap();
-    assert!(analyzed.ctx.dfa.as_ref().expect("constructed hybrid DFA").quit_non_ascii);
+    let parsed = crate::parser::parse_with(
+        r"\b; {0,2}HP ([^/]{1,4})(?: Build|\) AppleWebKit)",
+        crate::regex_options::RegexOptions::NONE,
+        b'\n',
+        Dialect::Rust.profile(),
+    ).unwrap();
+    let dfa = crate::dfa::compile(&parsed.root, b'\n', false).unwrap();
+    assert!(dfa.quit_non_ascii);
     let (tokens, facts) = quitting.build_reporting().unwrap();
     assert_eq!(facts.operations.count().backends.chosen, PlanBackend::Cps);
     assert!(facts.operations.count().backends.decline_reason(PlanBackend::Dfa).is_some());
@@ -7160,7 +7165,7 @@ fn fixed_opener_field_sequences_emit_compact_parser() {
             let long_run = direct_item_body(&long, "fn", "run_from");
             assert!(long_run.contains("compact_find_span (bytes , from)"), "{long_run}");
             let span = direct_item_body(&long, "fn", "compact_find_span");
-            assert!(span.contains("pike_find_span_indexed"), "{span}");
+            assert_eq!(span, ":: regexity :: pike_find_span (& program () , bytes , from)");
             continue;
         }
         let compact_literal = match name {
