@@ -184,9 +184,12 @@ impl RegexBuilder {
     /// Where [`Self::reduce`] optimizes the AST, this optimizes the *search*:
     /// leading-literal and multi-literal prefilters, the reverse inner-literal
     /// walk, the trailing class-pair anchor, the start-position analysis, and the
-    /// fusion of a leading class run into the entry point. Disabled, every
-    /// candidate position is attempted in order and the matcher falls back to the
-    /// straight-line CPS engine.
+    /// fusion of a leading class run into the entry point. Disabled, optional
+    /// candidate skipping and backend selection are disabled. Automatic
+    /// selection still applies the mandatory bounded-work floor: it uses the
+    /// straight-line CPS engine when its work bound permits it, and otherwise
+    /// lowers through the bounded Pike-VM floor. Explicit backend forcing is a
+    /// separate testing seam; see [`Self::force_backend`].
     ///
     /// Like reduction, this is purely an optimization: a matcher built with it
     /// disabled must agree with one built with it enabled on every haystack, for
@@ -745,10 +748,11 @@ impl RegexBuilder {
     /// or drop the mode, and either way learns why at build time rather than
     /// discovering it as a hang.
     ///
-    /// Backend forcing remains a test seam, but it cannot force an unbounded
-    /// CPS implementation: that request is reported as declined and the
-    /// ordinary bounded decision is emitted. Disabling optional search
-    /// heuristics does not disable this correctness floor.
+    /// Backend forcing cannot force a regular CPS implementation with no
+    /// proven polynomial bound: that request is declined in favor of the
+    /// ordinary bounded decision. It may force a proven polynomial matcher
+    /// that automatic selection would replace with a per-byte bounded floor.
+    /// Neither forcing nor disabling heuristics bypasses this mode refusal.
     ///
     /// Regularity is asked of `dfa::pike::compile` rather than guessed at.
     /// Non-regular syntax is handled first and always carries the runtime
@@ -841,10 +845,14 @@ impl RegexBuilder {
     /// candidate's semantics are exercised too and a wrong backend cannot hide
     /// behind never being chosen. It bypasses cost comparison entirely -- a
     /// structurally eligible backend is used regardless of whether it would
-    /// ordinarily win -- but never bypasses a structural refusal. It also
-    /// suspends the bounded floor (`crate::emit::regex`'s `bounded_floor`),
-    /// so forcing `Cps` on a pattern whose backtracking has no provable
-    /// ceiling genuinely runs that matcher rather than the floor beneath it.
+    /// ordinarily win -- but never bypasses a structural refusal. Forcing
+    /// `Cps` suspends automatic per-byte floor substitution for a matcher with
+    /// a proven polynomial work bound, even if its degree exceeds one. Such a
+    /// matcher need not report a per-byte worst-case ceiling. A regular CPS
+    /// matcher with no proven polynomial bound still declines with
+    /// `BackendDecline::UnboundedWorstCase`, and the ordinary bounded decision
+    /// is emitted instead. Forcing also retains the build-time refusal for
+    /// modes that cannot lower an unbounded regular pattern through a floor.
     ///
     /// A pattern the requested backend cannot accept at all still compiles,
     /// through whatever the *unforced* decision would have produced, rather
@@ -898,9 +906,8 @@ impl RegexBuilder {
     /// cannot run right to left or resume mid-match the way a push matcher must.
     /// Byte patterns use a separate one-byte class lowering rather than the
     /// text path's UTF-8 lowering.
-    /// `heuristics(false)` promises every position is attempted in order, and
-    /// swapping the engine underneath that promise would make the flag mean
-    /// nothing.
+    /// `heuristics(false)` disables this optional backend substitution, while
+    /// retaining the separate mandatory bounded-work floor.
     ///
     /// Each refusal is *named* rather than reported as a bare absence,
     /// because `force_backend(Dfa)` has to say which of them applied (P7).

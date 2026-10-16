@@ -260,10 +260,9 @@ impl BackendPrograms {
             if let Some(refusal) = inputs.forward_only() {
                 return (None, Some(refusal));
             }
-            // `heuristics(false)` promises every position is attempted in
-            // order; a backward walk from the end attempts exactly one, so
-            // swapping the engine underneath that promise would make the flag
-            // mean nothing. This is the same rule `dfa_eligible` applies, minus
+            // A backward walk is an optional search substitution, unlike the
+            // mandatory bounded-work floor retained with heuristics disabled.
+            // This is the same rule `dfa_eligible` applies, minus
             // the `dfa` switch, which turns off one *tier* rather than this
             // backend's whole idea.
             if !inputs.heuristics {

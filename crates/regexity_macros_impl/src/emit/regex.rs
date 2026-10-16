@@ -48251,9 +48251,8 @@ fn emit_forced_backend_with_count(
                     tables,
                 );
             }
-            // Heuristics off is exactly "attempt the CPS floor with no
-            // backend swapped underneath it": see `bounded_class_sequence`'s
-            // sibling gate a few lines below this one in the unforced path.
+            // Explicit forcing keeps a proven polynomial CPS matcher even
+            // when automatic selection would substitute the per-byte floor.
             let lean = EmitContext {
                 heuristics: false,
                 specialized_count: false,
@@ -48798,10 +48797,10 @@ impl ReroutableCount {
 /// same thing as "regular": a backreference or lookaround compiles no program
 /// here and keeps a CPS matcher only when its ambiguity analysis publishes a
 /// polynomial bound; the emitted non-regular matcher additionally carries the
-/// fixed runtime step/frame budget. Forcing is excluded here because
-/// [`emit_forced_backend`] applies the same unbounded-CPS refusal at its own
-/// boundary. Disabling optional search heuristics does not disable this
-/// correctness floor.
+/// fixed runtime step/frame budget. Explicit forcing is excluded here:
+/// [`emit_forced_backend`] refuses regular CPS without a polynomial proof, but
+/// permits a proven polynomial matcher even without a per-byte bound.
+/// Disabling optional search heuristics alone does not disable this floor.
 ///
 /// It also applies only where a *forward, left-to-right* program can be
 /// lowered, because that is the only program the tier builds. A right-to-left
