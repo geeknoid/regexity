@@ -145,8 +145,8 @@ pub use onepass::{
 pub use pattern_bits::{INLINE_PATTERNS, PatternBits};
 pub use rollback::Rollback;
 pub use search::{
-    Caps, IndexedSpanShortcut, build_captures, check_start, count_matches, count_matches_rtl, count_spans,
-    count_spans_indexed as pike_count_spans_indexed,
+    Caps, IndexedSpanShortcut, build_captures, check_start, count_matches, count_matches_rtl,
+    count_spans, count_spans_indexed as pike_count_spans_indexed,
     count_spans_indexed_prefix_shortcut as pike_count_spans_indexed_prefix_shortcut,
     count_spans_indexed_shortcut as pike_count_spans_indexed_shortcut, fill_locations,
     reset_match_start, run_backward_from, run_forward, run_forward_confirmed, run_forward_skip_run,
