@@ -1608,6 +1608,44 @@ fn compact_byte_prefixes(program: &PikeProgram) -> Option<PikeProgram> {
     changed.then_some(compact)
 }
 
+fn has_epsilon_cycle(program: &PikeProgram) -> bool {
+    fn targets(program: &PikeProgram, state: usize) -> &[u32] {
+        match &program.insts[state] {
+            PikeInst::Split { off, len, .. } => {
+                &program.splits[*off as usize..(*off + *len) as usize]
+            }
+            PikeInst::Look { next, .. } | PikeInst::Save { next, .. } => {
+                ::core::slice::from_ref(next)
+            }
+            PikeInst::Byte { .. } | PikeInst::Match => &[],
+        }
+    }
+
+    let mut incoming = vec![0usize; program.insts.len()];
+    for state in 0..program.insts.len() {
+        for &target in targets(program, state) {
+            incoming[target as usize] += 1;
+        }
+    }
+    let mut ready: Vec<usize> = incoming
+        .iter()
+        .enumerate()
+        .filter_map(|(state, &count)| (count == 0).then_some(state))
+        .collect();
+    let mut removed = 0;
+    while let Some(state) = ready.pop() {
+        removed += 1;
+        for &target in targets(program, state) {
+            let count = &mut incoming[target as usize];
+            *count -= 1;
+            if *count == 0 {
+                ready.push(target as usize);
+            }
+        }
+    }
+    removed != program.insts.len()
+}
+
 fn compact_static_closures(program: &PikeProgram) -> Option<(Vec<u32>, Vec<u32>)> {
     let n = program.insts.len();
     if n > COMPACT_CLOSURE_STATE_LIMIT
@@ -1629,6 +1667,12 @@ fn compact_static_closures(program: &PikeProgram) -> Option<(Vec<u32>, Vec<u32>)
         .insts
         .iter()
         .any(|inst| matches!(inst, PikeInst::Save { .. }));
+    // Flattening splits erases their per-position visit stamps. A nullable
+    // tagged cycle needs those stamps to reject an empty iteration before
+    // it can publish a lower-priority branch's capture history.
+    if tagged && has_epsilon_cycle(program) {
+        return None;
+    }
     let mut offsets = Vec::with_capacity(n + 1);
     let mut states = Vec::new();
     for seed in 0..n {
