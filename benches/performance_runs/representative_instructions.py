@@ -110,7 +110,7 @@ def collect(args):
         raw = {}
         for profile in profiles:
             engine = next((name for name in ("regexity", "reference")
-                           if name in Path(profile["profile"]).parts), None)
+                           if name + ".count" in Path(profile["profile"]).parts), None)
             if engine is None or engine in raw:
                 raise ValueError("expected exactly one named-region Count profile per engine")
             raw[engine] = profile
