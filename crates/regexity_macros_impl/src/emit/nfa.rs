@@ -763,10 +763,17 @@ fn emit_pike_direct_walk(program: &PikeProgram, opts: &EmitContext) -> TokenStre
     let closure_arms = program.insts.iter().enumerate().map(|(id, inst)| {
         let id = Literal::u32_unsuffixed(id as u32);
         let body = match inst {
-            PikeInst::Byte { .. } => quote! {
-                closed[closed_len] = (state, start);
-                closed_len += 1;
-            },
+            PikeInst::Byte { lo, hi, next } => {
+                let lo = Literal::u8_unsuffixed(*lo);
+                let hi = Literal::u8_unsuffixed(*hi);
+                let next = Literal::u32_unsuffixed(*next);
+                quote! {
+                    if byte.is_some_and(|byte| #lo <= byte && byte <= #hi) {
+                        next_seeds[next_len] = (#next, start);
+                        next_len += 1;
+                    }
+                }
+            }
             PikeInst::Split { off, len, .. } => {
                 let targets = program.splits[*off as usize..(*off + *len) as usize]
                     .iter()
@@ -798,28 +805,10 @@ fn emit_pike_direct_walk(program: &PikeProgram, opts: &EmitContext) -> TokenStre
             }
             PikeInst::Match => quote! {
                 best = ::core::option::Option::Some((start, pos));
-                stack_len = 0;
+                break;
             },
         };
         quote!(#id => { #body })
-    });
-
-    let transition_arms = program.insts.iter().enumerate().filter_map(|(id, inst)| {
-        let PikeInst::Byte { lo, hi, next } = inst else {
-            return None;
-        };
-        let id = Literal::u32_unsuffixed(id as u32);
-        let lo = Literal::u8_unsuffixed(*lo);
-        let hi = Literal::u8_unsuffixed(*hi);
-        let next = Literal::u32_unsuffixed(*next);
-        Some(quote! {
-            #id => {
-                if #lo <= byte && byte <= #hi {
-                    next_seeds[next_len] = (#next, start);
-                    next_len += 1;
-                }
-            }
-        })
     });
 
     quote! {
@@ -832,7 +821,6 @@ fn emit_pike_direct_walk(program: &PikeProgram, opts: &EmitContext) -> TokenStre
             let mut epoch = 0u32;
             let mut seeds = [(0u32, 0usize); #seeds_capacity];
             let mut seeds_len = 0usize;
-            let mut closed = [(0u32, 0usize); #n];
             let mut next_seeds = [(0u32, 0usize); #seeds_capacity];
             let mut stack = [(0u32, 0usize); #stack_capacity];
             let mut best = ::core::option::Option::None;
@@ -855,16 +843,23 @@ fn emit_pike_direct_walk(program: &PikeProgram, opts: &EmitContext) -> TokenStre
                 }
 
                 epoch += 1;
-                let mut closed_len = 0usize;
+                let byte = bytes.get(pos).copied();
+                let mut next_len = 0usize;
                 let mut stack_len = 0usize;
-                while seeds_len > 0 {
-                    seeds_len -= 1;
-                    stack[stack_len] = seeds[seeds_len];
-                    stack_len += 1;
-                }
-                while stack_len > 0 {
-                    stack_len -= 1;
-                    let (state, start) = stack[stack_len];
+                let mut seed_index = 0usize;
+                loop {
+                    // Finish each seed's descendants before the next seed so
+                    // a match retains only higher-priority continuations.
+                    let (state, start) = if stack_len > 0 {
+                        stack_len -= 1;
+                        stack[stack_len]
+                    } else if seed_index < seeds_len {
+                        let seed = seeds[seed_index];
+                        seed_index += 1;
+                        seed
+                    } else {
+                        break;
+                    };
                     let idx = state as usize;
                     if visited[idx] == epoch {
                         continue;
@@ -878,14 +873,6 @@ fn emit_pike_direct_walk(program: &PikeProgram, opts: &EmitContext) -> TokenStre
 
                 if pos >= bytes.len() {
                     break;
-                }
-                let byte = bytes[pos];
-                let mut next_len = 0usize;
-                for &(state, start) in &closed[..closed_len] {
-                    match state {
-                        #(#transition_arms,)*
-                        _ => ::core::unreachable!("direct Pike closure contains a non-byte state"),
-                    }
                 }
                 ::core::mem::swap(&mut seeds, &mut next_seeds);
                 seeds_len = next_len;
