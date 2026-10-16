@@ -964,7 +964,8 @@ pub(super) fn leading_unbounded_unit(node: &Node) -> Option<&SingleUnit> {
 }
 
 /// Unlike a content guard, skipping failed starts must not skip a leading
-/// assertion whose answer can change inside the run.
+/// assertion whose answer can change inside the run, or an atomic cut that
+/// prevents the earlier attempt from exhausting the continuation.
 pub(super) fn retryable_leading_unbounded_unit(node: &Node) -> Option<&SingleUnit> {
     leading_unbounded_unit_with_assertions(node, false)
 }
@@ -978,12 +979,18 @@ fn leading_unbounded_unit_with_assertions(
             Node::SingleLoop {
                 unit,
                 max: INFINITE,
+                kind,
                 ..
-            } if has_continuation => Some(unit),
-            Node::Capture { child, .. } | Node::Atomic(child) => {
+            } if has_continuation && (skip_assertions || *kind != LoopKind::Atomic) => Some(unit),
+            Node::Capture { child, .. } => {
                 visit(child, has_continuation, skip_assertions)
             }
-            Node::Loop { child, min, .. } if *min > 0 => {
+            Node::Atomic(child) if skip_assertions => {
+                visit(child, has_continuation, skip_assertions)
+            }
+            Node::Loop { child, min, kind, .. }
+                if *min > 0 && (skip_assertions || *kind != LoopKind::Atomic) =>
+            {
                 visit(child, has_continuation, skip_assertions)
             }
             Node::Concatenate(children) => {
