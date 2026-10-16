@@ -13669,41 +13669,48 @@ fn utf8_class_unit(class: &CharClass, opts: &EmitContext) -> TokenStream {
         }
     }
     let ascii = (0u8..128).map(|byte| class.contains(char::from(byte)));
-    let mut prefixes = [0u8; 4096];
+    let mut prefixes = vec![0u8; 65536];
+    for first in 0u8..128 {
+        let state = 2 | u8::from(class.contains(char::from(first)));
+        for second in 0u8..=255 {
+            prefixes[usize::from(u16::from_le_bytes([first, second]))] = state;
+        }
+    }
     for lead in 0xC2u8..=0xF4 {
-        for second in 0u8..64 {
+        for second in 0x80u8..=0xBF {
             let (candidate, width) = if lead < 0xE0 {
-                ((members[usize::from(lead & 31)] >> second) & 1 != 0, 2)
+                ((members[usize::from(lead & 31)] >> (second & 63)) & 1 != 0, 2)
             } else if lead < 0xF0 {
-                let row = (usize::from(lead & 15) << 6) | usize::from(second);
+                let row = (usize::from(lead & 15) << 6) | usize::from(second & 63);
                 (members[row] != 0, 3)
             } else {
                 (true, 4)
             };
-            prefixes[(usize::from(lead & 63) << 6) | usize::from(second)] =
+            prefixes[usize::from(u16::from_le_bytes([lead, second]))] =
                 (width << 1) | u8::from(candidate);
         }
     }
-    let prefixes = prefixes.map(Literal::u8_suffixed);
+    let prefixes = Literal::byte_string(&prefixes);
     let members = members.map(Literal::u64_suffixed);
     quote! {
-        |bytes: &[u8], at: usize| {
+        {
+        #[inline(always)]
+        fn classify(bytes: &[u8], at: usize) -> (bool, usize) {
             const ASCII: [bool; 128] = [#(#ascii),*];
-            const PREFIXES: [u8; 4096] = [#(#prefixes),*];
+            const PREFIXES: &[u8; 65536] = #prefixes;
             const MEMBERS: [u64; 1024] = [#(#members),*];
-            let byte = bytes[at];
-            if byte.is_ascii() {
-                (ASCII[usize::from(byte)], 1usize)
+            if bytes.len() - at < 2 {
+                (ASCII[usize::from(bytes[at])], 1usize)
             } else {
-                let prefix = (usize::from(byte & 63) << 6) | usize::from(bytes[at + 1] & 63);
+                let prefix = usize::from(u16::from_le_bytes([bytes[at], bytes[at + 1]]));
                 let state = PREFIXES[prefix];
                 let width = usize::from(state >> 1);
                 if state & 1 == 0 {
                     (false, width)
-                } else if width == 2 {
-                    (true, 2usize)
+                } else if width <= 2 {
+                    (true, width)
                 } else if width == 3 {
-                    let row = (usize::from(byte & 15) << 6) | usize::from(bytes[at + 1] & 63);
+                    let row = (usize::from(bytes[at] & 15) << 6) | usize::from(bytes[at + 1] & 63);
                     let member = (MEMBERS[row] >> (bytes[at + 2] & 63)) & 1;
                     (member != 0, 3usize)
                 } else {
@@ -13711,6 +13718,8 @@ fn utf8_class_unit(class: &CharClass, opts: &EmitContext) -> TokenStream {
                     (#test, width)
                 }
             }
+        }
+        classify
         }
     }
 }
@@ -13746,7 +13755,10 @@ fn lower_maximal_class_run(
                         let (member, width) = classify(bytes, pos);
                         pos += width;
                         if !member {
-                            if width == 1 && pos & 15 == 0 {
+                            if width == 1 && pos & 15 == 0
+                                && bytes.get(pos..pos.saturating_add(16))
+                                    .is_some_and(|gap| gap.is_ascii())
+                            {
                                 static FIRST: #rt::OnceLock<#rt::RangeScanner> =
                                     #rt::OnceLock::new();
                                 pos = FIRST.get_or_init(|| {
