@@ -51871,7 +51871,7 @@ fn emit_regex_selected(
         emitter: &mut em,
         opts,
         budgeted,
-        has_count_dfa: hybrid_dfa.is_some(),
+        has_count_dfa: opts.dfa.is_some() || opts.operation_dfa().is_some(),
         hybrid_quits,
         cps_count_prefix,
         guarded_forward_end: guarded_forward_end || class_guarded_forward_end,
@@ -52014,7 +52014,10 @@ fn emit_regex_selected(
                     ))));
     let dfa_count_support = uses_dfa_count_tables.then(|| {
         CountDfaSupport::new(
-            hybrid_dfa.expect("the selected DFA count retains its compiled tables"),
+            opts.dfa
+                .as_deref()
+                .or_else(|| opts.operation_dfa())
+                .expect("the selected DFA count retains its compiled tables"),
             root,
             opts,
             tables,
@@ -52278,6 +52281,13 @@ fn emit_regex_selected(
         .set_primary_model(primary_complexity, primary_work);
     let awaited_funcs;
     let native_dfa_count_support = uses_dfa_count_tables.then(|| {
+        if hybrid_dfa.is_none() {
+            return dfa_count_support
+                .as_ref()
+                .expect("the selected DFA count retains its dedicated tables")
+                .dedicated
+                .clone();
+        }
         quote! {
             use self::{
                 TERMINATOR as COUNT_TERMINATOR,
