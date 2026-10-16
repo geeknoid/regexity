@@ -41305,7 +41305,7 @@ fn greedy_any_literal_chain_count(
                 min: 0,
                 max: INFINITE,
                 ..
-            } if class_is_any(class) => Some(Gap::All),
+            } if class_is_universal(class) => Some(Gap::All),
             Node::SingleLoop {
                 unit: SingleUnit::Notone(character),
                 min: 0,
@@ -41320,7 +41320,7 @@ fn greedy_any_literal_chain_count(
                 max: INFINITE,
                 ..
             } => match child.as_ref() {
-                Node::Set(class) if class_is_any(class) => Some(Gap::All),
+                Node::Set(class) if class_is_universal(class) => Some(Gap::All),
                 Node::Notone(character)
                     if terminator.is_ascii() && u32::from(terminator) == *character as u32 =>
                 {
