@@ -805,6 +805,106 @@ class SnapshotMergeTests(unittest.TestCase):
                     row[location] = "old-context"
                 self.reject_real(report)
 
+    def test_real_conflicting_opaque_collector_contexts_reject_in_both_orders(self):
+        reports = []
+        for runner in ("collector-A", "collector-B"):
+            report = self.report()
+            report["evidence_contexts"] = {
+                "old-context": {"tools": {"runner": runner}},
+            }
+            report["cells"][0]["provenance"] = {"context_ref": "old-context"}
+            normalized = snapshot.validate_report(report, SOURCE)
+            self.assertEqual(normalized["cells"][0]["status"], "measured")
+            self.assertEqual(normalized["evidence_contexts"]["old-context"],
+                             report["evidence_contexts"]["old-context"])
+            reports.append(report)
+        before = copy.deepcopy(reports)
+        expressions = self.args.expressions.read_bytes()
+        self.args.update_expressions = True
+        for reverse in (False, True):
+            with self.subTest(reverse=reverse):
+                ordered = list(reversed(reports)) if reverse else reports
+                self.args.results = []
+                for index, report in enumerate(ordered):
+                    path = self.args.output.with_name(f"conflicting-collector-{index}.json")
+                    snapshot.save(path, report)
+                    self.args.results.append(path)
+                with self.assertRaisesRegex(ValueError, "conflicting evidence context"):
+                    snapshot.build_snapshot(self.args)
+                self.assertFalse(self.args.output.exists())
+                self.assertEqual(self.args.expressions.read_bytes(), expressions)
+                self.assertEqual([snapshot.load(path) for path in self.args.results], ordered)
+        self.assertEqual(reports, before)
+
+    def test_real_equal_opaque_collector_contexts_publish_all_cells_in_both_orders(self):
+        second = copy.deepcopy(self.original)
+        second["id"] = "corpus_losses/0/other/count"
+        snapshot.save(self.args.registry, {"cells": [self.original, second], "inputs": {}})
+        collector = {"tools": {"runner": "collector-A"}, "versions": {"collector": "legacy"}}
+        reports = []
+        for index in range(2):
+            report = self.report()
+            report["evidence_contexts"] = {"old-context": copy.deepcopy(collector)}
+            report["reproduction"] = {"argv": ["collector.py", f"--run={index}"]}
+            row = report["cells"][0]
+            row["provenance"] = {"context_ref": "old-context"}
+            report["cells"].append(dict(copy.deepcopy(row), id=second["id"]))
+            normalized = snapshot.validate_report(report, SOURCE)
+            self.assertEqual([cell["status"] for cell in normalized["cells"]],
+                             ["measured", "measured"])
+            reports.append(report)
+        before = copy.deepcopy(reports)
+        identity_digest = fixtures.digest(json.dumps(
+            reports[0]["source_identity"], sort_keys=True).encode())
+        self.args.update_expressions = True
+        for reverse in (False, True):
+            with self.subTest(reverse=reverse):
+                ordered = list(reversed(reports)) if reverse else reports
+                self.args.results = []
+                for index, report in enumerate(ordered):
+                    path = self.args.output.with_name(f"equal-collector-{index}.json")
+                    snapshot.save(path, report)
+                    self.args.results.append(path)
+                digests = {fixtures.digest(path.read_bytes()) for path in self.args.results}
+                self.assertEqual(len(digests), 2)
+                result = snapshot.build_snapshot(self.args)
+                for published in (result, snapshot.load(self.args.output)):
+                    self.assertEqual(published["summary"]["canonical_cells"], 2)
+                    self.assertEqual(published["summary"]["statuses"], {"measured": 2})
+                    self.assertEqual(published["summary"]["comparisons"], {"win": 2})
+                    self.assertEqual(set(published["result_sources"]), digests)
+                    self.assertEqual(published["evidence_contexts"]["old-context"], collector)
+                    self.assertEqual(published["evidence_contexts"][identity_digest],
+                                     reports[0]["source_identity"])
+                    self.assertEqual({cell["id"] for cell in published["cells"]},
+                                     {self.original["id"], second["id"]})
+                    for cell in published["cells"]:
+                        self.assertEqual((cell["final_regexity_ir"], cell["current_regex_ir"]),
+                                         (7, 11))
+                        evidence = cell["current_evidence"]
+                        bindings = [evidence, *evidence["equivalent_measurement_evidence"]]
+                        self.assertEqual(len(bindings), 2)
+                        self.assertEqual({binding["source_sha256"] for binding in bindings},
+                                         digests)
+                        for binding in bindings:
+                            self.assertEqual(binding["row_id"], cell["id"])
+                            self.assertEqual(binding["provenance"]["context_ref"], "old-context")
+                            self.assertEqual(binding["provenance"]["source_identity_sha256"],
+                                             identity_digest)
+                            self.assertEqual(binding["profiles"],
+                                             reports[0]["cells"][0]["final_raw_profiles"])
+                    operations = published["expressions"][0]["operations"]
+                    self.assertEqual({operation["id"] for operation in operations},
+                                     {self.original["id"], second["id"]})
+                    for operation in operations:
+                        cell = next(cell for cell in published["cells"]
+                                    if cell["id"] == operation["id"])
+                        self.assertEqual(operation["current_evidence"], cell["current_evidence"])
+                self.assertEqual([snapshot.load(path) for path in self.args.results], ordered)
+                persisted = snapshot.load(self.args.expressions)[0]["benchmark"]["current_snapshot"]
+                self.assertEqual(persisted["operations"], result["expressions"][0]["operations"])
+        self.assertEqual(reports, before)
+
     def test_real_opaque_collector_context_rejects_contradictory_current_source_claims(self):
         source = next(iter(self.identity["source_sha256"]))
         for field in ("provenance", "final_provenance"):
