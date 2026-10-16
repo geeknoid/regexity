@@ -757,6 +757,71 @@ class SnapshotMergeTests(unittest.TestCase):
                                      ["current_evidence"], evidence)
                 self.assertEqual(report, before)
 
+    def test_real_opaque_collector_context_preserves_metadata_and_source_binding(self):
+        for field in ("provenance", "final_provenance"):
+            with self.subTest(field=field):
+                report = self.report()
+                collector = {
+                    "tools": {"runner": "old-runner"},
+                    "versions": {"collector": "legacy"},
+                    "source_sha256": {"tools/fixture-collector.py": "c" * 64},
+                }
+                report["evidence_contexts"] = {"old-context": collector}
+                report["cells"][0][field] = {"context_ref": "old-context"}
+                before = copy.deepcopy(report)
+                digest = fixtures.digest(json.dumps(
+                    report["source_identity"], sort_keys=True).encode())
+                normalized = snapshot.validate_report(report, SOURCE)
+                self.assertEqual(normalized["evidence_contexts"]["old-context"], collector)
+                self.assertEqual(normalized["evidence_contexts"][digest],
+                                 report["source_identity"])
+                self.args.update_expressions = True
+                result = self.publish_real(report)
+                for published in (result, snapshot.load(self.args.output)):
+                    evidence = published["cells"][0]["current_evidence"]
+                    self.assertEqual(evidence["provenance"]["context_ref"], "old-context")
+                    self.assertEqual(evidence["provenance"]["source_identity_sha256"], digest)
+                    self.assertEqual(published["evidence_contexts"]["old-context"], collector)
+                    self.assertEqual(published["evidence_contexts"][digest],
+                                     report["source_identity"])
+                    self.assertEqual(published["cells"][0]["archived_baseline"]
+                                     ["reference_ir"], 200)
+                    self.assertEqual(published["expressions"][0]["operations"][0]
+                                     ["current_evidence"], evidence)
+                self.assertEqual(report, before)
+
+    def test_real_opaque_collector_context_cannot_replace_explicit_source_identity(self):
+        for location in ("source_identity_ref", "source_identity_sha256", "production_ref"):
+            with self.subTest(location=location):
+                report = self.report()
+                report["evidence_contexts"] = {
+                    "old-context": {"tools": {"runner": "old-runner"}},
+                }
+                row = report["cells"][0]
+                row["provenance"] = {"context_ref": "old-context"}
+                if location == "source_identity_sha256":
+                    row["provenance"][location] = "old-context"
+                else:
+                    row[location] = "old-context"
+                self.reject_real(report)
+
+    def test_real_opaque_collector_context_rejects_contradictory_current_source_claims(self):
+        source = next(iter(self.identity["source_sha256"]))
+        for field in ("provenance", "final_provenance"):
+            for key, value in (
+                    ("production_ref", snapshot.PIN),
+                    ("source_fingerprint_sha256", "b" * 64),
+                    ("source_sha256", {source: "b" * 64}),
+                    ("source_unchanged", False),
+                    ("stage", "baseline")):
+                with self.subTest(field=field, key=key):
+                    report = self.report()
+                    report["evidence_contexts"] = {
+                        "old-context": {"tools": {"runner": "old-runner"}, key: value},
+                    }
+                    report["cells"][0][field] = {"context_ref": "old-context"}
+                    self.reject_real(report)
+
     def test_real_equivalent_collectors_publish_each_verified_source_binding(self):
         reports = []
         expected = {}
