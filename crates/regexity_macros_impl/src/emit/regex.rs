@@ -36714,6 +36714,7 @@ fn class_run_count(root: &Node) -> Option<ClassRunCount> {
         return Some(ClassRunCount {
             first: class.clone(),
             tail: class.clone(),
+            tail_min: 0,
         });
     }
     let Node::Concatenate(nodes) = peel(root) else {
