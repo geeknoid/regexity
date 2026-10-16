@@ -9838,12 +9838,18 @@ fn lower_anchored_with_entry(
     entry: &TokenStream,
 ) -> TokenStream {
     let end_class_count_guard = cx.end_class_count_guard;
-    let required_count_guard = cx.required_count_guard;
     let anchored_prefix_count_guard = cx.anchored_prefix_count_guard;
     let end_suffix_count_guard = cx.end_suffix_count_guard;
     let terminal_guard = end_count_terminal_guard(cx);
+    let single_count_dfa = single_result_count_dfa(cx, false);
+    // Let a fixed-prefix table reject locally rather than scan global contents first.
+    let required_count_guard = (single_count_dfa.is_none()
+        || leading_unbounded_unit(cx.reverse_count_root).is_some()
+        || has_split_leading_unbounded_unit(cx.reverse_count_root)
+        || has_leading_nullable_unbounded_unit(cx.reverse_count_root))
+    .then_some(cx.required_count_guard);
     // A single-result counter needs existence, not an extent or capture replay.
-    let (support, matched) = single_result_count_dfa(cx, false)
+    let (support, matched) = single_count_dfa
         .unwrap_or_else(|| (TokenStream::new(), quote! { #entry(bytes, 0).is_some() }));
     let maximum_count_gate = plan
         .max_haystack_bytes
