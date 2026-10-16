@@ -827,15 +827,24 @@ fn eager_dfa_rejects_terminal_ascii_class_before_span_search() {
         let (tokens, facts) = builder.build_reporting().unwrap();
         assert_eq!(facts.strategy, SearchStrategy::Dfa);
         let output = tokens.to_string();
-        let run = output.split_once("pub fn run_from").unwrap().1;
+        let run = public_module_function_body(&output, "Part", "run_from");
         assert!(
             run.find("bytes . len () <").unwrap() < run.find("terminal_byte").unwrap(),
             "{run}"
         );
         assert!(
-            run.find("terminal_byte . is_ascii").unwrap() < run.find("dfa_find_span").unwrap(),
+            run.find("terminal_byte . is_ascii").unwrap() < run.find("f_find_end (").unwrap(),
             "{run}"
         );
+        assert!(run.contains("DfaSpanOutcome :: Found"), "{run}");
+        assert!(run.contains("find_start (& r_tables"), "{run}");
+        let end = public_module_function_body(&output, "Part", "f_find_end");
+        assert!(end.contains("f_walk :: < false >"), "{end}");
+        let walk = public_module_function_body(&output, "Part", "f_walk");
+        assert!(walk.contains("f_tables"), "{walk}");
+        let tables = public_module_function_body(&output, "Part", "f_tables");
+        assert!(tables.contains("trans : & F_TRANS"), "{tables}");
+        assert!(tables.contains("eoi_match : & F_EOI"), "{tables}");
     }
     for pattern in [
         r"(?m)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/part\.[0-9]+$",
@@ -5735,8 +5744,25 @@ fn capture_free_count_rejects_when_a_required_inner_byte_is_absent() {
     ]);
 
     let out = emit_rooted(&root, &ctx).to_string();
-    assert!(out.contains("contains_byte (bytes , 0 , 46u8)"), "{out}");
-    assert!(out.contains("impl_regex ! (@ ltr_span_memo"), "{out}");
+    let count = public_count_body(&out, "EmitRegexCountRequiredByte");
+    assert_eq!(count, "positional_count (bytes)");
+    let iterator = public_module_function_body(&out, "EmitRegexCountRequiredByte", "positional_count");
+    assert!(iterator.contains("positional_bounds :: < true , false >"), "{iterator}");
+    assert!(iterator.contains("from = end"), "{iterator}");
+    let bounds = public_module_function_body(&out, "EmitRegexCountRequiredByte", "positional_bounds");
+    let marker = bounds
+        .find("find_byte_set (bytes , at , & [46]) ?")
+        .expect("missing dot rejects before either field is validated");
+    let validation = bounds.find("let tail_at = marker_at + 1usize").unwrap();
+    assert!(marker < validation, "{bounds}");
+    assert!(bounds.contains("marker_at - start >= 1u32 as usize"), "{bounds}");
+    assert!(bounds.contains("end - tail_at >= 1u32 as usize"), "{bounds}");
+    assert!(bounds.contains("at = marker_at + 1"), "{bounds}");
+    for body in [&count, &iterator, &bounds] {
+        for forbidden in ["positional_find_captures", "run_from", "count_spans", "let mut caps"] {
+            assert!(!body.contains(forbidden), "{body}");
+        }
+    }
 }
 
 #[test]
@@ -10397,28 +10423,27 @@ fn anchored_literal_count_rejects_prefix_misses_before_global_literal_scans() {
     let prefix = count
         .find("bytes . starts_with (b\"automatic \")")
         .expect("mandatory prefix guard");
-    let entry = count
-        .find("single_count_f_is_match (bytes , 0")
-        .unwrap_or_else(|| panic!("full-language Boolean entry: {count}"));
+    let entry = count.find("for prefix in").expect("finite anchored record parser");
     assert!(first < prefix && prefix < entry, "{count}");
-    let boolean = public_module_function_body(&out, "AnchoredLiteralCount", "single_count_f_is_match");
-    assert!(boolean.contains("single_count_f_find_any_end"), "{boolean}");
-    assert!(boolean.contains("DfaOutcome :: Found"), "{boolean}");
-    let early = public_module_function_body(&out, "AnchoredLiteralCount", "single_count_f_find_any_end");
-    assert!(early.contains("single_count_f_walk :: < true >"), "{early}");
-    let walk = public_module_function_body(&out, "AnchoredLiteralCount", "single_count_f_walk");
-    assert!(walk.contains("single_count_f_tables"), "{walk}");
-    let tables = public_module_function_body(&out, "AnchoredLiteralCount", "single_count_f_tables");
-    assert!(tables.contains("trans : & SINGLE_COUNT_F_TRANS"), "{tables}");
-    assert!(tables.contains("eoi_match : & SINGLE_COUNT_F_EOI"), "{tables}");
-    assert!(tables.contains("quit_non_ascii : false"), "{tables}");
+    for prefix in [
+        r#"automatic aggressive vacuum of table \""#,
+        r#"automatic aggressive analyze of table \""#,
+        r#"automatic vacuum of table \""#,
+        r#"automatic analyze of table \""#,
+    ] {
+        assert!(count.contains(prefix), "{count}");
+    }
+    assert!(count.contains("scan_to (bytes , prefix . len () , & [34])"), "{count}");
+    assert!(
+        count.contains("anchored_record_end > prefix . len () && anchored_record_end < bytes . len ()"),
+        "{count}"
+    );
+    assert!(count.contains("return 1"), "{count}");
     assert_eq!(facts.plans.count.captures, CapturePlan::Erased);
     assert_eq!(facts.plans.count.advance, AdvancePlan::SingleResult);
     assert_eq!(facts.operations.count().plan, facts.plans.count);
-    for body in [&count, &boolean, &early, &walk] {
-        for forbidden in ["run_from", "run_span_from", "count_spans", "slots"] {
-            assert!(!body.contains(forbidden), "{body}");
-        }
+    for forbidden in ["run_from", "run_span_from", "count_spans", "slots"] {
+        assert!(!count.contains(forbidden), "{count}");
     }
 
     for (pattern, heuristics) in [
@@ -10498,7 +10523,7 @@ fn optional_count_prefixes_keep_consumed_and_skipped_paths() {
             .analyze()
             .expect("pattern compiles");
         let mut prefixes = crate::emit::regex::optional_literal_count_prefixes(&analyzed.root)
-            .expect("finite mandatory prefixes");
+            .unwrap_or_else(|| panic!("finite mandatory prefixes: {pattern}: {:?}", analyzed.root));
         prefixes.sort();
         assert_eq!(prefixes, expected, "{pattern}");
     }
@@ -10654,9 +10679,20 @@ fn an_end_guard_does_not_cross_a_variable_width_captured_prefix() {
         .expect("pattern compiles")
         .to_string();
     assert!(
-        tokens.contains("checked_sub (1)") && tokens.contains("(98 ..= 98)"),
-        "the reverse probe must check only the proven final byte: {tokens}"
+        tokens.contains("impl_regex ! (@ ltr CapturedSuffix , __regexity_capturedsuffix"),
+        "{tokens}"
     );
+    let module = direct_item_body(&tokens, "mod", "__regexity_capturedsuffix");
+    let run = direct_item_body(&module, "fn", "run_from");
+    assert!(run.contains("find_start (bytes , len , from)"), "{run}");
+    assert!(run.contains("finish (bytes , start , len)"), "{run}");
+    let probe = direct_item_body(&module, "fn", "find_start");
+    let offset = probe.find("end . checked_sub (1 as usize) ?").expect("one-byte terminal probe");
+    let byte = probe.find("let probe_byte = bytes [probe_at]").unwrap();
+    let check = probe.find("(98 ..= 98) . contains (& probe_byte)").unwrap();
+    let walk = probe.find("find_start (& r_tables").unwrap();
+    assert!(offset < byte && byte < check && check < walk, "{probe}");
+    assert_eq!(probe.matches("checked_sub").count(), 1, "{probe}");
     assert!(
         !tokens.contains("b\"Xb\""),
         "the reverse probe must not cross the variable-width capture: {tokens}"
