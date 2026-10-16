@@ -9849,13 +9849,16 @@ fn lower_anchored_with_entry(
 }
 
 fn lower_end_anchored(cx: &RegexCountContext<'_>) -> TokenStream {
-    let (support, matched) = single_result_count_dfa(cx).unwrap_or_else(|| {
+    let single_count_dfa = single_result_count_dfa(cx);
+    // Only the original entry owns its end guards; the Boolean table does not.
+    let guarded_forward_end = cx.guarded_forward_end && single_count_dfa.is_none();
+    let (support, matched) = single_count_dfa.unwrap_or_else(|| {
         (
             TokenStream::new(),
             quote! { run_from(bytes, 0).is_some() },
         )
     });
-    if cx.guarded_forward_end {
+    if guarded_forward_end {
         return quote! {
             #support
             #[inline]
