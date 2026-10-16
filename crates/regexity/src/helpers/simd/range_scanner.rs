@@ -936,6 +936,32 @@ impl RangeScanner {
         const LANES: usize = 32;
         let mut at = from;
         let mut carry = 0usize;
+        if let [(lo, hi)] = self.ranges.as_ref()
+            && *hi < 0x80
+            && !self.include_high
+        {
+            // Rotate this ASCII interval into the top of the positive signed
+            // byte range. One addition and comparison then classify each lane.
+            let bias = _mm256_set1_epi8((127u8 - hi) as i8);
+            let limit = _mm256_set1_epi8((126i16 + i16::from(*lo) - i16::from(*hi)) as i8);
+            let classify = |value| _mm256_cmpgt_epi8(_mm256_add_epi8(value, bias), limit);
+            while haystack.len().saturating_sub(at) >= LANES * 4 {
+                // SAFETY: the loop condition proves that all four loads fit.
+                let members = unsafe {
+                    let ptr = haystack.as_ptr().add(at);
+                    let a = classify(_mm256_loadu_si256(ptr.cast()));
+                    let b = classify(_mm256_loadu_si256(ptr.add(LANES).cast()));
+                    let c = classify(_mm256_loadu_si256(ptr.add(LANES * 2).cast()));
+                    let d = classify(_mm256_loadu_si256(ptr.add(LANES * 3).cast()));
+                    _mm256_or_si256(_mm256_or_si256(a, b), _mm256_or_si256(c, d))
+                };
+                if _mm256_movemask_epi8(members) != 0 {
+                    break;
+                }
+                // An entirely absent prefix cannot contribute boundary carry.
+                at += LANES * 4;
+            }
+        }
         while haystack.len().saturating_sub(at) >= LANES {
             // SAFETY: the loop condition proves that a full vector remains.
             let v = unsafe { _mm256_loadu_si256(haystack.as_ptr().add(at).cast()) };
