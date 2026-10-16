@@ -105,6 +105,14 @@ impl CiSubstring {
         if nl > hay.len() || from > hay.len() - nl {
             return None;
         }
+        if nl == 1 {
+            return memchr::memchr2(
+                self.p1_raw.to_ascii_lowercase(),
+                self.p1_raw.to_ascii_uppercase(),
+                &hay[from..],
+            )
+            .map(|offset| from + offset);
+        }
         if self.matches_at(hay, from) {
             return Some(from);
         }

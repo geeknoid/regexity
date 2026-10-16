@@ -112,11 +112,9 @@ fn mandatory_leading_byte(program: &OnePassProgram, bytes: bool) -> Option<u8> {
 /// Whether the selected required-candidate stream is selective enough to
 /// replace a byte-by-byte one-pass restart.
 ///
-/// Tiny literals are intentionally excluded: attribution shows that entering
-/// a substring scanner for one- and two-byte needles costs more on dense
-/// haystacks than simply trying the small direct machine. Longer literals,
-/// literal sets, paired classes and generated candidate machines amortize
-/// their setup while still returning only sound possible starts.
+/// Tiny folded literals still need their selected scanner: otherwise even a
+/// sparse ASCII case pair restarts the machine at every input character.
+/// Unfolded tiny literals retain the direct leading-byte path.
 pub(super) fn uses_candidate_start(root: &Node, opts: &EmitContext) -> bool {
     if !opts.heuristics || super::anchored_to_start(root) {
         return false;
@@ -124,7 +122,12 @@ pub(super) fn uses_candidate_start(root: &Node, opts: &EmitContext) -> bool {
     if super::prefilter::positional_class_literal(root).is_some() {
         return true;
     }
-    let selective = match opts.required_facts.selected.fact().content {
+    let short_folded = matches!(
+        opts.required_facts.selected.stream(),
+        CandidateStream::Forward(StartOpt::Literals { literals, ci: true })
+            if literals.len() == 1 && !literals[0].is_empty()
+    );
+    let selective = short_folded || match opts.required_facts.selected.fact().content {
         super::RequiredContent::Literal { bytes } => bytes >= 3,
         super::RequiredContent::LiteralSet { min_bytes, .. } => min_bytes >= 3,
         super::RequiredContent::BranchCandidates { min_bytes, .. } => min_bytes >= 3,
