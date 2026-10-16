@@ -385,14 +385,69 @@
         "target": "tests/common_prefix_capturefree_heldout.rs",
         "result": "ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.74s",
         "failures": []
+      },
+      {
+        "target": "tests/count_alternative_pruning_heldout.rs",
+        "result": "ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 493.59s",
+        "failures": []
+      },
+      {
+        "target": "tests/count_fixed_width_regression.rs",
+        "result": "ok. 50 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s",
+        "failures": []
+      },
+      {
+        "target": "tests/deterministic_record_count_heldout.rs",
+        "result": "ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.19s",
+        "failures": []
+      },
+      {
+        "target": "tests/dfa_runtime_acceleration.rs",
+        "result": "ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 18.66s",
+        "failures": []
+      },
+      {
+        "target": "tests/dfa_span_operation_routing.rs",
+        "result": "ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "failures": []
+      },
+      {
+        "target": "tests/dfa_terminal_proofs_heldout.rs",
+        "result": "ok. 34 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 15.53s",
+        "failures": []
+      },
+      {
+        "target": "tests/end_anchored_reverse_count_heldout.rs",
+        "result": "ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 51.27s",
+        "failures": []
+      },
+      {
+        "target": "tests/filtered_literal_ci_count_heldout.rs",
+        "result": "ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.54s",
+        "failures": []
+      },
+      {
+        "target": "tests/filtered_literal_public_regressions.rs",
+        "result": "ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "failures": []
+      },
+      {
+        "target": "tests/fixed_capture_proof_heldout.rs",
+        "result": "ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.62s",
+        "failures": []
+      },
+      {
+        "target": "tests/flat_final_count_heldouts.rs",
+        "result": "ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.66s",
+        "failures": []
       }
     ],
     "active_target": {
-      "target": "tests/count_alternative_pruning_heldout.rs",
+      "target": "tests/folded_prefix_bounded_fallback.rs",
       "passed_so_far": 16,
       "status": "running_no_outcome_yet"
     },
-    "checkpoint": "2026-10-16T12:25Z"
+    "checkpoint": "2026-10-16T12:34Z"
   },
   "causal_reviews": {
     "atomic_alternation_count": {
