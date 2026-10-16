@@ -1321,53 +1321,25 @@ impl Emitter {
         // inside another general loop's body is still excluded by `memo_point`.
         let star_memo = self.memo_point(&star);
         let decide = if nullable_body {
-            if preserve_consuming {
-                self.push_fn(
-                    "ldecide",
-                    quote! {
-                        let start = match caps[#slot] {
-                            ::core::option::Option::Some((s, _)) => s,
-                            ::core::option::Option::None => pos,
-                        };
-                        if pos != start {
-                            #star_memo(bytes, caps, pos)
-                        } else {
-                            ::core::option::Option::None
-                        }
-                    },
-                )
+            let empty = if preserve_consuming || kind == LoopKind::Lazy {
+                quote! { ::core::option::Option::None }
             } else {
-                match kind {
-                LoopKind::Greedy | LoopKind::Atomic => self.push_fn(
-                    "ldecide",
-                    quote! {
-                        let start = match caps[#slot] {
-                            ::core::option::Option::Some((s, _)) => s,
-                            ::core::option::Option::None => pos,
-                        };
-                        if pos != start {
-                            #star_memo(bytes, caps, pos)
-                        } else {
-                            #cont(bytes, caps, pos)
-                            }
-                        }
-                    },
-                ),
-                LoopKind::Lazy => self.push_fn(
-                    "ldecide",
-                    quote! {
-                        let start = match caps[#slot] {
-                            ::core::option::Option::Some((s, _)) => s,
-                            ::core::option::Option::None => pos,
-                        };
-                        if pos != start {
-                            #star_memo(bytes, caps, pos)
-                        } else {
-                            ::core::option::Option::None
-                        }
-                    },
-                ),
-            }
+                quote! { #cont(bytes, caps, pos) }
+            };
+            self.push_fn(
+                "ldecide",
+                quote! {
+                    let start = match caps[#slot] {
+                        ::core::option::Option::Some((s, _)) => s,
+                        ::core::option::Option::None => pos,
+                    };
+                    if pos != start {
+                        #star_memo(bytes, caps, pos)
+                    } else {
+                        #empty
+                    }
+                },
+            )
         } else {
             // An iteration always advanced, so the guard's test is a constant
             // and re-entry can go straight to the memoized body.
