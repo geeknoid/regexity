@@ -28997,6 +28997,198 @@ fn class_run_alternative<'a>(root: &'a Node, opts: &EmitContext) -> Option<(&'a 
     Some((class, marker?))
 }
 
+pub(super) fn nfa_deterministic_repetition_span(
+    root: &Node,
+    opts: &EmitContext,
+) -> Option<TokenStream> {
+    fn literal(node: &Node) -> Option<String> {
+        match node {
+            Node::One(character) => Some(character.to_string()),
+            Node::Multi(text) => Some(text.clone()),
+            _ => None,
+        }
+    }
+
+    fn contains(unit: &SingleUnit, character: char) -> bool {
+        match unit {
+            SingleUnit::One(expected) => *expected == character,
+            SingleUnit::Notone(excluded) => *excluded != character,
+            SingleUnit::Set(class) => class.contains(character),
+        }
+    }
+
+    fn unit_test(unit: &SingleUnit, opts: &EmitContext) -> (Literal, TokenStream) {
+        let mask = Literal::u128_suffixed((0u8..=127).fold(0u128, |mask, byte| {
+            mask | (u128::from(contains(unit, char::from(byte))) << byte)
+        }));
+        let emitter = Emitter::new(opts.runtime_path.clone(), Dir::Forward, 1);
+        (mask, emitter.unit_test(unit, &quote! { character }))
+    }
+
+    if !opts.heuristics || opts.bytes || opts.right_to_left || opts.capture_count != 0 {
+        return None;
+    }
+    let Node::Loop {
+        child,
+        min: 1,
+        max: INFINITE,
+        kind: LoopKind::Greedy,
+    } = root
+    else {
+        return None;
+    };
+    let Node::Alternate(branches) = child.as_ref() else {
+        return None;
+    };
+    let (Node::Set(class), alternatives) = branches.split_last()? else {
+        return None;
+    };
+    if alternatives.is_empty() {
+        return None;
+    }
+    let rt = &opts.runtime_path;
+    let mut tails = Vec::new();
+    for branch in alternatives {
+        let Node::Concatenate(children) = branch else {
+            return None;
+        };
+        let [Node::Set(first), tail @ ..] = children.as_slice() else {
+            return None;
+        };
+        let marker = literal(tail.first()?)?.chars().next()?;
+        if first != class || !marker.is_ascii() || class.contains(marker) {
+            return None;
+        }
+        let mut steps = TokenStream::new();
+        for (index, node) in tail.iter().enumerate() {
+            if let Some(text) = literal(node) {
+                let width = text.len();
+                let text = Literal::byte_string(text.as_bytes());
+                steps.extend(quote! {
+                    if !bytes.get(at..)?.starts_with(#text) {
+                        return ::core::option::Option::None;
+                    }
+                    at += #width;
+                });
+                continue;
+            }
+            let unit = match node {
+                Node::Set(class) => SingleUnit::Set(class.clone()),
+                Node::Notone(character) => SingleUnit::Notone(*character),
+                Node::SingleLoop {
+                    unit,
+                    min,
+                    max: INFINITE,
+                    kind: LoopKind::Greedy,
+                } => {
+                    // Excluded closing literals make greedy tails deterministic.
+                    // An excluded opener also bounds failed scans across retries.
+                    let opener = literal(tail.get(index.checked_sub(1)?)?)?
+                        .chars()
+                        .next_back()?;
+                    let closer = literal(tail.get(index + 1)?)?.chars().next()?;
+                    if contains(unit, opener) || contains(unit, closer) {
+                        return None;
+                    }
+                    let (mask, test) = unit_test(unit, opts);
+                    let min = *min as usize;
+                    steps.extend(quote! {
+                        let mut count = 0usize;
+                        while let ::core::option::Option::Some(&byte) = bytes.get(at) {
+                            let width = if byte.is_ascii() {
+                                if (#mask >> byte) & 1 == 0 {
+                                    break;
+                                }
+                                1
+                            } else {
+                                let (character, width) = #rt::decode_char(bytes, at);
+                                if !(#test) {
+                                    break;
+                                }
+                                width
+                            };
+                            at += width;
+                            count += 1;
+                        }
+                        if count < #min {
+                            return ::core::option::Option::None;
+                        }
+                    });
+                    continue;
+                }
+                _ => return None,
+            };
+            let (mask, test) = unit_test(&unit, opts);
+            steps.extend(quote! {
+                let &byte = bytes.get(at)?;
+                let width = if byte.is_ascii() {
+                    if (#mask >> byte) & 1 == 0 {
+                        return ::core::option::Option::None;
+                    }
+                    1
+                } else {
+                    let (character, width) = #rt::decode_char(bytes, at);
+                    if !(#test) {
+                        return ::core::option::Option::None;
+                    }
+                    width
+                };
+                at += width;
+            });
+        }
+        tails.push(quote! {
+            if let ::core::option::Option::Some(next) = (|| {
+                let mut at = end;
+                #steps
+                ::core::option::Option::Some(at)
+            })() {
+                end = next;
+                break 'alternatives;
+            }
+        });
+    }
+    let (mask, test) = unit_test(&SingleUnit::Set(class.clone()), opts);
+    Some(quote! {
+        |bytes: &[u8], mut from: usize| {
+            while bytes.get(from).is_some_and(|byte| byte & 0xC0 == 0x80) {
+                from += 1;
+            }
+            let (start, mut end) = #rt::find_class_run(
+                bytes, from, #mask, #mask,
+                (|character| #test) as fn(char) -> bool,
+                (|character| #test) as fn(char) -> bool,
+            )?;
+            loop {
+                'alternatives: {
+                    #(#tails)*
+                    return ::core::option::Option::Some((start, end));
+                }
+                // The bare final C always accepts, so no later iteration can
+                // force an earlier tail choice to backtrack.
+                let run_start = end;
+                while let ::core::option::Option::Some(&byte) = bytes.get(end) {
+                    let width = if byte.is_ascii() {
+                        if (#mask >> byte) & 1 == 0 {
+                            break;
+                        }
+                        1
+                    } else {
+                        let (character, width) = #rt::decode_char(bytes, end);
+                        if !(#test) {
+                            break;
+                        }
+                        width
+                    };
+                    end += width;
+                }
+                if end == run_start {
+                    return ::core::option::Option::Some((start, end));
+                }
+            }
+        }
+    })
+}
+
 pub(super) fn nfa_class_run_span_shortcut(root: &Node, opts: &EmitContext) -> Option<TokenStream> {
     let (class, marker) = class_run_alternative(root, opts)?;
     let marker = Literal::u8_unsuffixed(marker);

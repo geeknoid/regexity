@@ -49,6 +49,7 @@ use super::generated_attr::{default_derives, default_doc, describe_pattern, gene
 use super::regex::{
     EmitContext, RegexImplShape, capture_names_array, emit_name_index, emit_push_type,
     emit_regex_impl, emit_required_literal_guard, nfa_class_run_span_shortcut,
+    nfa_deterministic_repetition_span,
 };
 use crate::ast::Node;
 use crate::dfa::Look;
@@ -145,6 +146,15 @@ pub(super) fn emit_nfa(
         emit_pike_direct_walk(program, opts)
     } else if direct_tagged {
         emit_pike_direct_tagged_walk(program, opts, slot_count(program, opts))
+    } else if let Some(span) = nfa_deterministic_repetition_span(root, opts) {
+        emit_pike_tables_with_span(
+            program,
+            rt,
+            opts.line_terminator,
+            !opts.bytes,
+            None,
+            Some(&span),
+        )
     } else {
         emit_pike_tables(
             program,
@@ -1093,6 +1103,17 @@ pub(super) fn emit_pike_tables(
     utf8: bool,
     count_shortcut: Option<&TokenStream>,
 ) -> TokenStream {
+    emit_pike_tables_with_span(program, rt, terminator, utf8, count_shortcut, None)
+}
+
+fn emit_pike_tables_with_span(
+    program: &PikeProgram,
+    rt: &TokenStream,
+    terminator: u8,
+    utf8: bool,
+    count_shortcut: Option<&TokenStream>,
+    span_shortcut: Option<&TokenStream>,
+) -> TokenStream {
     // Planning and direct-walk thresholds retain the original program's state bound.
     let (closure_offsets, closure_states) = compact_static_closures(program).unwrap_or_default();
     let compact = closure_offsets
@@ -1190,7 +1211,9 @@ pub(super) fn emit_pike_tables(
     } else {
         quote!(#rt::pike_find_start)
     };
-    let compact_find_span = if closure_offsets.is_empty() || tagged_closure {
+    let compact_find_span = if let Some(shortcut) = span_shortcut {
+        quote! { (#shortcut)(bytes, from) }
+    } else if closure_offsets.is_empty() || tagged_closure {
         quote! {
             #span(&program(), bytes, from)
         }
@@ -1235,7 +1258,15 @@ pub(super) fn emit_pike_tables(
             }
         }
     };
-    let compact_count_spans = if indexed && let Some(shortcut) = count_shortcut {
+    let compact_count_spans = if span_shortcut.is_some() {
+        quote! {
+            let mut prepare = prepare;
+            #rt::count_spans(bytes, UTF8, min_len, |bytes, from| {
+                let from = prepare(bytes, from)?;
+                compact_find_span(bytes, from)
+            })
+        }
+    } else if indexed && let Some(shortcut) = count_shortcut {
         quote! {
             #rt::helpers::pike_count_spans_indexed_shortcut(
                 &program(), bytes, min_len, prepare, #shortcut
