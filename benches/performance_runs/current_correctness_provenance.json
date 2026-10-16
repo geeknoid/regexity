@@ -391,6 +391,41 @@
     "input_object_unchanged": true,
     "disk_writes": 0
   },
+  "integrated_final_validation": {
+    "source_head": "6d85914688ad0057714cb3f9300353975c3bfdc6",
+    "status": "in_progress_snapshot_fixture_pin_blocked",
+    "python": "3.12.15",
+    "bytecode_generation": false,
+    "snapshot_expected_methods": 88,
+    "snapshot_command": "PYTHONDONTWRITEBYTECODE=1 python -m unittest discover -s benches/performance_runs -p 'test*.py' -v",
+    "snapshot_attempts": [
+      {
+        "exit_code": 1,
+        "methods_run": 22,
+        "methods_passed": 20,
+        "methods_nonpassing": 2,
+        "class_setup_errors": 2,
+        "failure_events": 0,
+        "error_events": 7,
+        "blocker": "Historical fixture commit a7f6c029b9ecd0fbd91a2a3084b9837a0275981d absent in shallow checkout; two class setup failures prevented 66 methods."
+      },
+      {
+        "exit_code": 1,
+        "methods_run": 22,
+        "methods_passed": 20,
+        "methods_nonpassing": 2,
+        "class_setup_errors": 2,
+        "failure_events": 0,
+        "error_events": 7,
+        "blocker": "After restoring historical object, strict production_identity correctly rejects old a7f6c029 production path set against integrated source6d859146. Supervisor authorization requested for test-only fixture repin; no guard changes."
+      }
+    ],
+    "fixture_restore_command": "git fetch origin a7f6c029b9ecd0fbd91a2a3084b9837a0275981d --depth=50",
+    "fixture_restore_exit_code": 0,
+    "broad_tools_suite_rerun": false,
+    "native_measurements_executed": 0,
+    "protected_files_modified": false
+  },
   "tool_availability": {
     "pytest": false,
     "mypy": false,
