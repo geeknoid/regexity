@@ -51726,27 +51726,27 @@ fn emit_regex_selected(
         })
     } else {
         capture_prefilter.then(|| {
-        let candidate = if em.fuse_run_end && fused_entry.is_some() {
+            let candidate = if em.fuse_run_end && fused_entry.is_some() {
+                quote! {
+                    let (candidate, _) = scan(bytes, from)?;
+                }
+            } else {
+                quote! {
+                    let candidate = scan(bytes, from)?;
+                }
+            };
             quote! {
-                let (candidate, _) = scan(bytes, from)?;
+                #[inline]
+                pub fn run_captures_from(
+                    bytes: &[u8],
+                    from: usize,
+                ) -> ::core::option::Option<(usize, usize, Caps)> {
+                    #capture_required_guard
+                    let scan = #next_start_arg;
+                    #candidate
+                    run_from(bytes, candidate)
+                }
             }
-        } else {
-            quote! {
-                let candidate = scan(bytes, from)?;
-            }
-        };
-        quote! {
-            #[inline]
-            pub fn run_captures_from(
-                bytes: &[u8],
-                from: usize,
-            ) -> ::core::option::Option<(usize, usize, Caps)> {
-                #capture_required_guard
-                let scan = #next_start_arg;
-                #candidate
-                run_from(bytes, candidate)
-            }
-        }
         })
     };
 
@@ -51778,7 +51778,10 @@ fn emit_regex_selected(
             SelectedRuntimeShape::ForwardMemo => RegexImplShape::ForwardMemo,
             SelectedRuntimeShape::ForwardReset => RegexImplShape::ForwardReset,
             SelectedRuntimeShape::ForwardSpan | SelectedRuntimeShape::ForwardSpanMemo
-                if hybrid_dfa.is_some() => RegexImplShape::ForwardSpanOperations,
+                if hybrid_dfa.is_some() =>
+            {
+                RegexImplShape::ForwardSpanOperations
+            }
             SelectedRuntimeShape::ForwardSpan => RegexImplShape::ForwardSpan,
             SelectedRuntimeShape::ForwardSpanMemo => RegexImplShape::ForwardSpanMemo,
             SelectedRuntimeShape::ForwardPrefilter => RegexImplShape::ForwardPrefilter,
