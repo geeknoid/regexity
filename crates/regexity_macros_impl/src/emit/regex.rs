@@ -9143,45 +9143,47 @@ fn lower_anchored_class_envelope(
                 }
                 let first_at = #prefix_len;
                 let input = &bytes[..limit];
-                if input.is_ascii() {
-                    if !ANCHORED_CLASS_ENVELOPE_FIRST_ASCII[input[first_at] as usize] {
+                let first = input[first_at];
+                let width = if first < 0x80 {
+                    if !ANCHORED_CLASS_ENVELOPE_FIRST_ASCII[first as usize] {
                         return false;
                     }
-                    let tail_at = first_at + 1;
-                    let suffix_at = if limit - tail_at <= 32 {
-                        input[tail_at..]
-                            .iter()
-                            .position(|&byte| {
-                                !ANCHORED_CLASS_ENVELOPE_TAIL_ASCII[byte as usize]
-                            })
-                            .map_or(limit, |relative| tail_at + relative)
-                    } else {
-                        ANCHORED_CLASS_ENVELOPE_SCANNER
-                            .get_or_init(|| {
-                                #rt::RangeScanner::new(&[#(#tail_ranges),*], false)
-                            })
-                            .find_complement(input, tail_at)
-                            .unwrap_or(limit)
-                    };
-                    let matched_end = suffix_at + #suffix_len;
-                    return matched_end <= limit
-                        && input[suffix_at..].starts_with(#suffix)
-                        && (!#require_end || matched_end == limit);
-                }
-                if !#first_high && !#tail_high {
-                    return false;
-                }
-                let (ch, width) = #rt::decode_char(input, first_at);
-                if !(#first_test) {
-                    return false;
-                }
-                let mut at = first_at + width;
+                    1
+                } else {
+                    if !#first_high {
+                        return false;
+                    }
+                    let (ch, width) = #rt::decode_char(input, first_at);
+                    if !(#first_test) {
+                        return false;
+                    }
+                    width
+                };
+                let tail_at = first_at + width;
+                // Both scans stop at high bytes so Unicode resumes without
+                // rescanning the accepted ASCII prefix or inspecting its suffix.
+                let mut at = if limit - tail_at <= 32 {
+                    input[tail_at..]
+                        .iter()
+                        .position(|&byte| {
+                            byte >= 0x80
+                                || !ANCHORED_CLASS_ENVELOPE_TAIL_ASCII[byte as usize]
+                        })
+                        .map_or(limit, |relative| tail_at + relative)
+                } else {
+                    ANCHORED_CLASS_ENVELOPE_SCANNER
+                        .get_or_init(|| {
+                            #rt::RangeScanner::new(&[#(#tail_ranges),*], false)
+                        })
+                        .find_complement(input, tail_at)
+                        .unwrap_or(limit)
+                };
                 loop {
                     if input[at..].starts_with(#suffix) {
                         let matched_end = at + #suffix_len;
                         return !#require_end || matched_end == limit;
                     }
-                    if at == limit {
+                    if at == limit || !#tail_high {
                         return false;
                     }
                     let (ch, width) = #rt::decode_char(input, at);
