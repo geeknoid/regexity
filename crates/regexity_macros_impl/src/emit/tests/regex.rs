@@ -1860,7 +1860,12 @@ fn optional_separator_pairs_require_safe_merged_runs() {
         assert!(!count.contains("count_spans"), "{count}");
         assert_eq!(
             chosen_complexity(&facts.operations.count().backends),
-            ComplexityBound::LinearWithRestart { max_validation_bytes: None, max_candidates: None }
+            if public_count_body(&source, "Pair").contains("spanonly :: count (bytes)") {
+                ComplexityBound::LinearBytes
+            } else {
+                ComplexityBound::LinearWithRestart { max_validation_bytes: None, max_candidates: None }
+            },
+            "{pattern}"
         );
     }
     for pattern in [
@@ -2142,7 +2147,12 @@ fn numeric_keyword_suffixes_require_deterministic_reverse_boundaries() {
         assert!(!count.contains("count_spans"), "{count}");
         assert_eq!(
             chosen_complexity(&facts.operations.count().backends),
-            ComplexityBound::LinearWithRestart { max_validation_bytes: None, max_candidates: None }
+            if public_count_body(&source, "Suffix").contains("spanonly :: count (bytes)") {
+                ComplexityBound::LinearBytes
+            } else {
+                ComplexityBound::LinearWithRestart { max_validation_bytes: None, max_candidates: None }
+            },
+            "{pattern}"
         );
     }
     for pattern in [
@@ -3890,6 +3900,78 @@ fn transferred_dfa_count_owns_tables_unless_onepass_operations_already_do() {
     }
 }
 
+fn assert_nonquitting_forward_count(source: &str, public_type: &str) {
+    let count = public_count_body(source, public_type);
+    for required in [
+        "count_f_find_end (bytes , from , COUNT_TERMINATOR)",
+        "debug_assert ! (end > from)",
+        "count += 1",
+        "from = end",
+        "DfaOutcome :: NoMatch => break",
+        "nonquitting DFA returned Quit",
+    ] {
+        assert!(count.contains(required), "{required}: {count}");
+    }
+    for forbidden in ["count_spans", "run_from", "let mut caps"] {
+        assert!(!count.contains(forbidden), "{count}");
+    }
+    let scope = public_module_source(source, public_type);
+    let prefix = if scope.contains(
+        "use self :: { TERMINATOR as COUNT_TERMINATOR , f_tables as count_f_tables , f_find_end as count_f_find_end , r_tables as count_r_tables , }"
+    ) {
+        "f"
+    } else {
+        "count_f"
+    };
+    let end = direct_item_body(&scope, "fn", &format!("{prefix}_find_end"));
+    assert!(end.contains(&format!("{prefix}_walk :: < false >")), "{end}");
+    let walk = direct_item_body(&scope, "fn", &format!("{prefix}_walk"));
+    assert!(walk.contains(&format!("{prefix}_tables")), "{walk}");
+    let tables = direct_item_body(&scope, "fn", &format!("{prefix}_tables"));
+    assert!(tables.contains("quit_non_ascii : false"), "{tables}");
+}
+
+fn assert_banded_span_count(source: &str, public_type: &str, literal: &str) {
+    let count = public_count_body(source, public_type);
+    assert!(count.ends_with("count_span_from (bytes)"), "{count}");
+    assert!(count.find(&format!("Substring :: new (b\"{literal}\")")).unwrap()
+        < count.find("count_span_from (bytes)").unwrap(), "{count}");
+    let iterator = public_module_function_body(source, public_type, "count_span_from");
+    assert_eq!(iterator, ":: regexity :: count_spans (bytes , true , MIN_LEN , run_span_from)");
+    let span = public_module_function_body(source, public_type, "run_span_from");
+    let short_name = format!("__regexity_{}short", public_type.to_lowercase());
+    let long_name = format!("__regexity_{}long", public_type.to_lowercase());
+    assert!(span.contains("if bytes . len () <="), "{span}");
+    assert!(span.contains(&format!("{short_name} :: run_from (bytes , from)")), "{span}");
+    assert!(span.contains(". map (| (start , end , _) | (start , end))"), "{span}");
+    assert!(span.contains(&format!("{long_name} :: run_span_from (bytes , from)")), "{span}");
+    let scope = public_module_source(source, public_type);
+    let short = direct_item_body(&scope, "mod", &short_name);
+    let short_run = direct_item_body(&short, "fn", "run_from");
+    assert!(short_run.contains(":: regexity :: run_forward"), "{short_run}");
+    let long = direct_item_body(&scope, "mod", &long_name);
+    let long_run = direct_item_body(&long, "fn", "run_span_from");
+    let runner = if long_run.contains("compact_find_span (bytes , from)") {
+        "compact_find_span"
+    } else {
+        assert!(long_run.contains("direct_find_span (bytes , from)"), "{long_run}");
+        "direct_find_span"
+    };
+    let walk = direct_item_body(&long, "fn", runner);
+    if runner == "compact_find_span" {
+        assert!(walk.contains(":: pike_find_span (& program () , bytes , from)"), "{walk}");
+    } else {
+        assert!(walk.contains("pos += width") || walk.contains("pos += 1"), "{walk}");
+    }
+    for body in [&count, &iterator, &span, &long_run, &walk] {
+        for forbidden in ["let mut caps", "slots", "find_span_captures"] {
+            assert!(!body.contains(forbidden), "{body}");
+        }
+    }
+    // The bounded short arm projects a captured CPS result; only the long
+    // Pike arm is computationally capture-free.
+}
+
 #[test]
 fn nonempty_hybrid_dfa_count_uses_forward_ends_without_capture_confirmation() {
     let builder = crate::RegexBuilder::new(
@@ -3912,6 +3994,7 @@ fn nonempty_hybrid_dfa_count_uses_forward_ends_without_capture_confirmation() {
     assert_eq!(facts.backends.chosen, PlanBackend::Dfa);
     assert_eq!(facts.operations.count().backends.chosen, PlanBackend::Dfa);
     let out = tokens.to_string();
+    assert_nonquitting_forward_count(&out, "HybridSpanCount");
     let count = public_count_body(&out, "HybridSpanCount");
     assert!(count.contains("count_f_find_end (bytes , from , COUNT_TERMINATOR)"), "{count}");
     assert!(count.contains("from = end"), "{count}");
@@ -3926,30 +4009,17 @@ fn nonempty_hybrid_dfa_count_uses_forward_ends_without_capture_confirmation() {
     .force_operation_backend(RegexOperation::Count, PlanBackend::Dfa)
     .build_reporting()
     .unwrap();
-    assert_eq!(facts.operations.count().backends.chosen, PlanBackend::Dfa);
+    assert_eq!(facts.operations.count().backends.chosen, PlanBackend::Cps);
+    assert!(facts.operations.count().backends.decline_reason(PlanBackend::Dfa).is_some());
     let out = tokens.to_string();
     let count = public_count_body(&out, "QuittingHybridSpanCount");
-    assert!(count.contains("count_f_find_end (bytes , scan_from , COUNT_TERMINATOR)"), "{count}");
-    assert!(count.contains("required_at . saturating_sub"));
-    assert!(count.contains("scan_from += 1"));
-    assert!(count.contains("DfaOutcome :: Quit"));
-    assert!(count.contains("count_run_span_from (bytes , from)"));
-    assert!(!count.contains("run_from (bytes , from)"));
-    assert!(!count.contains("count_spans"));
-    assert!(
-        count
-            .find("let required_at =")
-            .or_else(|| count.find("let mut required_at = from"))
-            .expect("required candidate scan")
-            < count.find("count_run_span_from (bytes , from)").unwrap()
-    );
-    assert!(out.contains("pub fn run_span_from"));
-    assert!(out.contains("DfaSpanOutcome :: Quit"));
-    assert!(out.contains("let mut caps"));
-    let span = public_module_function_body(&out, "QuittingHybridSpanCount", "count_run_span_from");
-    assert!(span.contains("DfaSpanOutcome :: Quit"), "{span}");
-    assert!(!span.contains("let mut caps"), "{span}");
-    assert!(span.contains("run_from (bytes , from)"), "{span}");
+    assert!(count.contains("count_spans"), "{count}");
+    assert!(count.contains("run_from (bytes , from) . map (| (start , end , _) | (start , end))"), "{count}");
+    let run = public_module_function_body(&out, "QuittingHybridSpanCount", "run_from");
+    assert!(run.contains("DfaSpanOutcome :: Quit"), "{run}");
+    assert!(run.contains(":: regexity :: run_forward"), "{run}");
+    assert!(run.contains("let mut caps"), "{run}");
+    assert!(!count.contains("count_f_find_end"), "{count}");
 }
 
 #[test]
@@ -5716,7 +5786,11 @@ fn whitespace_and_quoted_fields_emit_fixed_field_counts() {
     ] {
         let builder = crate::RegexBuilder::new(name, pattern).dialect(dialect);
         let reduced = builder.zz_reduced();
-        let (_, out) = emitted_count_proof(&builder, name);
+        let (source, out) = emitted_count_proof(&builder, name);
+        if name == "SendRecord" {
+            assert_banded_span_count(&source, name, "send");
+            continue;
+        }
         // `return\s+200` is a literal/class/literal run and can use the
         // single-pass literal-run searcher; the other shapes are fixed fields.
         let expected = if name == "Return200" {
@@ -6684,6 +6758,32 @@ fn reverse_end_finite_shapes_emit_direct_validation() {
         let builder = crate::RegexBuilder::new(name, pattern).dialect(dialect);
         let reduced = builder.zz_reduced();
         let (_, out) = emitted_count_proof(&builder, name);
+        if name == "OptionalPlural" {
+            let facts = builder.codegen_facts().unwrap();
+            assert_eq!(facts.operations.count().plan.backend, PlanBackend::Span);
+            assert_eq!(facts.operations.count().plan.lowering, LoweringMode::SharedGenerated);
+            assert_eq!(
+                chosen_complexity(&facts.operations.count().backends),
+                ComplexityBound::LinearWithRestart {
+                    max_validation_bytes: Some(11),
+                    max_candidates: None,
+                }
+            );
+            for required in [
+                ":: regexity :: count_spans (bytes , true , MIN_LEN",
+                "let from = from . max (bytes . len () . saturating_sub (11))",
+                "bytes [from] & 0xC0 == 0x80",
+                "from += 1",
+                ":: regexity :: run_forward :: < NCAPS",
+                ". map (| (start , end , _) | (start , end))",
+            ] {
+                assert!(out.contains(required), "{required}: {out}");
+            }
+            assert!(out.find("contains_byte (bytes").unwrap()
+                < out.find(":: regexity :: count_spans").unwrap(), "{out}");
+            assert!(!out.contains("count_f_find_end"), "{out}");
+            continue;
+        }
         assert!(
             out.contains("reverse_end_finite_matches")
                 || out.contains("let literal_end = bytes . len ()")
@@ -6893,7 +6993,14 @@ fn fixed_opener_field_sequences_emit_compact_parser() {
     ] {
         let builder = crate::RegexBuilder::new(name, pattern).dialect(dialect);
         let reduced = builder.zz_reduced();
-        let (_, out) = emitted_count_proof(&builder, name);
+        let (source, out) = emitted_count_proof(&builder, name);
+        if name == "ColonIdentifier" {
+            assert_nonquitting_forward_count(&source, name);
+            assert!(out.find("contains_byte (bytes , 0 , 58)").unwrap()
+                < out.find("count_f_find_end").unwrap(), "{out}");
+            assert!(out.contains("find_byte_set (bytes , from , & [42u8 , 58u8])"), "{out}");
+            continue;
+        }
         assert!(
             out.contains("count_fixed_field_sequences")
                 || out.contains("count_fixed_opener_field_sequences")
@@ -7040,9 +7147,8 @@ fn selective_fixed_openers_drive_terminal_field_branches() {
 
     let builder = crate::RegexBuilder::new("AdrenoModel", r"adreno[-_](\d+)")
         .dialect(crate::dialect::Dialect::Rust);
-    let (_, adreno) = emitted_count_proof(&builder, "AdrenoModel");
-    assert!(adreno.contains("count_fixed_field_sequence"), "{adreno}");
-    assert!(!adreno.contains("count_spans"), "{adreno}");
+    let (source, _) = emitted_count_proof(&builder, "AdrenoModel");
+    assert_banded_span_count(&source, "AdrenoModel", "adreno");
 }
 
 #[test]
