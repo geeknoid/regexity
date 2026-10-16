@@ -15030,7 +15030,10 @@ fn lower_literal_span(span_module: &Ident) -> TokenStream {
     }
 }
 
-fn structural_continuation_count(root: &Node, opts: &EmitContext) -> Option<RegexCountBody> {
+fn structural_continuation_count(
+    root: &Node,
+    opts: &EmitContext,
+) -> Option<(CountPlanSpec, RegexCountBody)> {
     fn peel(node: &Node) -> &Node {
         match node {
             Node::Capture { child, .. } | Node::Atomic(child) => peel(child),
@@ -15046,7 +15049,10 @@ fn structural_continuation_count(root: &Node, opts: &EmitContext) -> Option<Rege
         Node::Anchor(AnchorKind::Bol | AnchorKind::Eol)
             if opts.bytes || opts.line_terminator.is_ascii() =>
         {
-            Some(RegexCountBody::ZeroWidthLine(opts.line_terminator))
+            Some((
+                CountPlanSpec::linear_forward(CountKernel::Literal),
+                RegexCountBody::ZeroWidthLine(opts.line_terminator),
+            ))
         }
         Node::Alternate(branches)
             if matches!(
@@ -15067,7 +15073,10 @@ fn structural_continuation_count(root: &Node, opts: &EmitContext) -> Option<Rege
             {
                 return None;
             }
-            Some(RegexCountBody::InitialEmptyLiterals(literals))
+            Some((
+                CountPlanSpec::linear_forward(CountKernel::LiteralSet),
+                RegexCountBody::InitialEmptyLiterals(literals),
+            ))
         }
         _ => None,
     }
@@ -51221,7 +51230,9 @@ fn emit_regex_selected(
         .flatten()
         .map(Box::new)
         .map(RegexCountBody::SingleClass);
-    let structural_continuation_count = structural_continuation_count(root, opts);
+    let (structural_continuation_count_spec, structural_continuation_count) =
+        structural_continuation_count(root, opts)
+            .map_or((CountPlanSpec::span(), None), |(spec, body)| (spec, Some(body)));
     let line_start_class_count = (opts.heuristics && !opts.right_to_left && !k_reset)
         .then(|| line_start_single_class(root, opts.line_terminator))
         .flatten()
@@ -51804,7 +51815,8 @@ fn emit_regex_selected(
             boundary_numeric_fields_count,
             edge_pair_alternation_count,
         ],
-        CountPlanSpec::span() => [structural_continuation_count, literal_span_count],
+        structural_continuation_count_spec => [structural_continuation_count],
+        CountPlanSpec::span() => [literal_span_count],
         CountPlanSpec::linear_forward(CountKernel::Record) => [
             nullable_greedy_suffix_count,
             unicode_nullable_greedy_suffix_count,
