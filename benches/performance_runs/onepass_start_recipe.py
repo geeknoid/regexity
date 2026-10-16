@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Compare the one-pass start scan with preserved actual capture baselines."""
 
+import argparse
 import hashlib
 import json
 import os
@@ -15,12 +16,21 @@ BASELINE = Path(__file__).with_name("capture_replay.json")
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--work", type=Path, default=WORK)
+    parser.add_argument("--output", type=Path,
+                        default=Path(__file__).with_name("onepass_start_scan.json"))
+    args = parser.parse_args()
+    work = args.work.resolve()
+    destination = args.output.resolve()
+    if not work.is_relative_to(ROOT) or not destination.is_relative_to(ROOT):
+        parser.error("work and output paths must be inside the repository")
     baseline = json.loads(BASELINE.read_text())
     corpus = baseline["corpus"]
     env = os.environ.copy()
     env["PATH"] = str(ROOT / "target/onepass-tools/installed/bin") + ":" + env["PATH"]
     env["RUSTC_WRAPPER"] = ""
-    WORK.mkdir(parents=True, exist_ok=True)
+    work.mkdir(parents=True, exist_ok=True)
     cases = []
     for pattern in corpus["patterns"]:
         if pattern["id"] not in ("heldout_small_optional", "heldout_large_optional"):
@@ -34,9 +44,9 @@ def main():
                     "miss": "~" * length,
                     "dense": (sample + "~") * (length // (len(sample) + 1)),
                 }[regime]
-                haystack = WORK / f"{name}.txt"
+                haystack = work / f"{name}.txt"
                 haystack.write_text(text)
-                output = WORK / name
+                output = work / name
                 if not (output / "instructions.json").exists():
                     subprocess.run([
                         sys.executable, "tools/focused-instructions/run.py",
@@ -85,7 +95,6 @@ def main():
                     ],
                     "cases": cases,
                 }
-                destination = Path(__file__).with_name("onepass_start_scan.json")
                 destination.write_text(json.dumps(report, indent=2) + "\n")
                 print(name, comparisons, flush=True)
 
