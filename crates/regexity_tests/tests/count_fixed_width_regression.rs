@@ -16,19 +16,27 @@ fn haystacks(field: &str, separator: &str, repeats: usize) -> Vec<String> {
         format!("{valid}{valid}"),
         format!("{valid}!{valid}!{valid}"),
         format!("\u{e9}{valid}\u{1f642}{valid}"),
+        format!("\n{valid}\n{valid}\n"),
         format!("{valid}!{field}"),
         format!("{}{valid}", "!".repeat(4095)),
         format!("{}{valid}", "!".repeat(4096)),
     ];
-    // Every shorter prefix and every one-byte corruption is a distinct near miss;
+    // Every shorter prefix and every one-character corruption is a near miss;
     // the oracle also covers unanchored matches that survive the corruption.
-    texts.extend((0..valid.len()).map(|end| valid[..end].to_owned()));
-    for index in 0..valid.len() {
+    texts.extend(valid.char_indices().map(|(end, _)| valid[..end].to_owned()));
+    for (index, character) in valid.char_indices() {
         let mut corrupted = valid.clone();
-        corrupted.replace_range(index..index + 1, "!");
+        corrupted.replace_range(index..index + character.len_utf8(), "!");
         texts.push(corrupted);
     }
     texts.push(valid.replace(separator, "?"));
+    for records in [8, 16, 17, 32] {
+        texts.push(vec![valid.as_str(); records].join(separator));
+        texts.push(vec![valid.as_str(); records].join("!"));
+        if !separator.is_empty() {
+            texts.push(format!("{}{valid}", separator.repeat(records)));
+        }
+    }
     texts
 }
 
@@ -240,5 +248,84 @@ fixed_fields!(
     r"(?m)^(?:[ab]{2}:){2}[ab]{2}$",
     "ab",
     ":",
+    2
+);
+
+fixed_fields!(captured_width_one_repeat_one, r"([ab]:[ab])", "a", ":", 1);
+fixed_fields!(
+    captured_width_one_repeat_two,
+    r"((?:[ab]:){2}[ab])",
+    "a",
+    ":",
+    2
+);
+fixed_fields!(
+    captured_width_two_repeat_one,
+    r"([ab]{2}:[ab]{2})",
+    "ab",
+    ":",
+    1
+);
+fixed_fields!(
+    upper_width_one_repeat_one,
+    r"[A-Z]:[A-Z]",
+    "A",
+    ":",
+    1
+);
+fixed_fields!(
+    upper_width_one_repeat_two,
+    r"(?:[A-Z]:){2}[A-Z]",
+    "A",
+    ":",
+    2
+);
+fixed_fields!(
+    upper_width_two_repeat_one,
+    r"[A-Z]{2}:[A-Z]{2}",
+    "AZ",
+    ":",
+    1
+);
+fixed_fields!(
+    captured_decimal_control,
+    r"((?:[0-9]{2}:){2}[0-9]{2})",
+    "09",
+    ":",
+    2
+);
+fixed_fields!(
+    hex_decimal_only_control,
+    r"(?:[A-F0-9]{4}:){3}[A-F0-9]{4}",
+    "0909",
+    ":",
+    3
+);
+fixed_fields!(
+    hex_initial_letter_final_digit,
+    r"(?:[A-F0-9]{4}:){3}[A-F0-9]{4}",
+    "A009",
+    ":",
+    3
+);
+fixed_fields!(
+    hex_initial_digit_final_letter,
+    r"(?:[A-F0-9]{4}:){3}[A-F0-9]{4}",
+    "009F",
+    ":",
+    3
+);
+fixed_fields!(
+    hex_all_letters,
+    r"(?:[A-F0-9]{4}:){3}[A-F0-9]{4}",
+    "ABCF",
+    ":",
+    3
+);
+fixed_fields!(
+    utf8_separator,
+    r"((?:[ab]{2}\x{e9}){2}[ab]{2})",
+    "ab",
+    "\u{e9}",
     2
 );
