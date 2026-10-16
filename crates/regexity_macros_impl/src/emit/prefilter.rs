@@ -274,7 +274,7 @@ pub(super) fn positional_class_literal(root: &Node) -> Option<(&SingleUnit, u32,
     Some((unit, *min, literal))
 }
 
-fn positional_class_literal_scan(
+pub(super) fn positional_class_literal_scan(
     em: &mut Emitter,
     root: &Node,
     rt: &TokenStream,

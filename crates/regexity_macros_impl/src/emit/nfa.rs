@@ -137,7 +137,7 @@ pub(super) fn emit_nfa(
     let direct_tagged = opts.capture_count != 0
         && !program.positional_look
         && program.insts.len() <= DIRECT_TAGGED_STATE_THRESHOLD;
-    let entry_scan = if direct_erased || direct_tagged {
+    let mut entry_scan = if direct_erased || direct_tagged {
         TokenStream::new()
     } else {
         emit_entry_start_scan(program, rt)
@@ -165,6 +165,28 @@ pub(super) fn emit_nfa(
             nfa_class_run_span_shortcut(root, opts).as_ref(),
         )
     };
+    if opts.heuristics && !opts.right_to_left {
+        let mut emitter = super::Emitter::new(
+            rt.clone(),
+            super::Dir::Forward,
+            opts.capture_count as usize + 1,
+        );
+        emitter.bytes = opts.bytes;
+        if let Some(scan) = super::prefilter::positional_class_literal_scan(&mut emitter, root, rt) {
+            let (defs, prep, body) = (scan.defs, scan.prep, scan.body);
+            let funcs = emitter.funcs;
+            program_defs.extend(quote! {
+                #defs
+                #(#funcs)*
+                #[inline]
+                fn positional_start(bytes: &[u8], start: usize) -> ::core::option::Option<usize> {
+                    #prep
+                    #body
+                }
+            });
+            entry_scan = quote! { let from = positional_start(bytes, from)?; };
+        }
+    }
 
     // An empty selected body behaves like the default counter.
     let specialized_count = match count {

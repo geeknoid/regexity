@@ -772,6 +772,17 @@ fn emit_class_run(plan: &ClassRunCount, opts: &EmitContext) -> TokenStream {
                 quote! { tail_scanner().find_complement(bytes, tail_from).unwrap_or(bytes.len()) }
             }
         };
+        let count = if plan.first == plan.tail && class_run_ranges(&plan.first).is_some() {
+            quote! { first_scanner().count_runs(bytes, 1) }
+        } else {
+            quote! {
+                #rt::count_class_runs(
+                    bytes, #first_mask, #tail_mask,
+                    (|character| #first) as fn(char) -> bool,
+                    (|character| #tail) as fn(char) -> bool,
+                )
+            }
+        };
         quote! {
             let start = first_scanner().find(bytes, from)?;
             let tail_from = start + #rt::decode_char(bytes, start).1;
@@ -851,13 +862,7 @@ fn emit_class_run(plan: &ClassRunCount, opts: &EmitContext) -> TokenStream {
 
             #[inline]
             pub fn count(bytes: &[u8]) -> usize {
-                #rt::count_class_runs(
-                    bytes,
-                    #first_mask,
-                    #tail_mask,
-                    (|character| #first) as fn(char) -> bool,
-                    (|character| #tail) as fn(char) -> bool,
-                )
+                #count
             }
         }
 
@@ -35808,6 +35813,19 @@ fn class_run_count(root: &Node) -> Option<ClassRunCount> {
         }
     }
 
+    if let Node::SingleLoop {
+        unit: SingleUnit::Set(class),
+        min: 1,
+        max: INFINITE,
+        kind: LoopKind::Greedy | LoopKind::Atomic,
+    } = peel(root)
+        && class_run_ranges(class).is_some()
+    {
+        return Some(ClassRunCount {
+            first: class.clone(),
+            tail: class.clone(),
+        });
+    }
     let Node::Concatenate(nodes) = peel(root) else {
         return None;
     };
