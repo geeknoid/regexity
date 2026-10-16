@@ -199,7 +199,9 @@ fn every_emitted_initializer_is_a_single_constructor_call() {
                 continue;
             }
 
-            let direct_constructor = body.starts_with("#rt::") || body.starts_with("::std::vec![");
+            let direct_constructor = body.starts_with("#rt::")
+                || body.starts_with("::std::vec![")
+                || body == "[ #(#rt::Substring::new(#needles)),* ]";
             assert!(
                 direct_constructor,
                 "{}: an initializer must construct a runtime type directly, found `{body}`",
@@ -241,6 +243,14 @@ fn every_emitted_initializer_is_a_single_constructor_call() {
 /// This is the weaker test of the two -- it only sees the call sites these
 /// patterns happen to reach -- which is exactly why it is the *second* test and
 /// not the only one.
+// A floor on distinct constructors prevents vacuous generated coverage.
+assert!(
+    constructors.len() >= 4,
+    "the corpus reached only {constructors:?}; it must exercise several \
+     scanner families for this test to mean anything"
+);
+}
+
 #[test]
 fn every_generated_initializer_is_a_single_constructor_call() {
     // One pattern per shape that installs a cell: a class run, a trailing
@@ -341,14 +351,22 @@ fn every_generated_initializer_is_a_single_constructor_call() {
         }
     }
 
-    // A floor on *distinct* constructors, so a corpus that quietly stops
-    // reaching the scanner families cannot keep this green by checking one
-    // shape seven times.
-    assert!(
-        constructors.len() >= 4,
-        "the corpus reached only {constructors:?}; it must exercise several \
-         scanner families for this test to mean anything"
-    );
+#[test]
+fn greedy_chain_initializer_is_exactly_an_array_of_literal_constructors() {
+    let generated = RegexBuilder::new("PureChain", r".*ax.*long_marker")
+        .build()
+        .expect("greedy chain compiles")
+        .to_string();
+    let sites: Vec<_> = initializers(&generated)
+        .into_iter()
+        .filter(|site| site.cell == "GREEDY_CHAIN_FINDERS")
+        .collect();
+    assert_eq!(sites.len(), 1, "{generated}");
+    let expected = quote::quote! {
+        [::regexity::Substring::new(b"ax"), ::regexity::Substring::new(b"long_marker")]
+    }.to_string();
+    let flat = flatten(&sites[0].body);
+    assert_eq!(expression_body(flat.strip_prefix("|| ").expect("closure")), expected);
 }
 
 /// A guard on the guard: the source scan above is worthless if `initializers`
