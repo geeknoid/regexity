@@ -4142,7 +4142,7 @@ fn assert_nonquitting_dfa_count(
     assert_eq!(count_facts.plan.lowering, LoweringMode::SharedGenerated);
     assert_eq!(chosen_complexity(&count_facts.backends),
         ComplexityBound::PolynomialBytes { degree: 2 });
-    assert_eq!(count_facts.plan.per_byte_work, None);
+    assert_eq!(count_facts.work.worst_case_per_byte, None);
     assert!(crate::reduce::min_length(&builder.analyze().unwrap().root) > 0);
     let count = public_count_body(source, public_type);
     assert_literal_guard_before(&count, literal, ":: regexity :: helpers :: find_end");
