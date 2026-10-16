@@ -45188,17 +45188,44 @@ fn lower_primary_family(
                 CountPlanSpec::class(CountKernel::UnicodePairRuns),
             ),
         ),
-        PrimaryBody::PositionalClassSpan => (
-            emit_positional_class_span(root, opts),
-            early_codegen_facts(
-                opts,
-                root,
-                chosen,
-                &declines,
-                SearchStrategy::ReverseInner { precheck: false },
-                CountPlanSpec::linear_class(CountKernel::ClassRun),
-            ),
-        ),
+        PrimaryBody::PositionalClassSpan => {
+            let (_, _, literal) = super::prefilter::positional_class_literal(root)
+                .expect("the selected positional family contains a disjoint literal marker");
+            let operation_plan = OperationPlan {
+                candidate: CandidateSource::Literal,
+                validator: ValidatorPlan::Bidirectional,
+                extent: MatchExtent::Candidate,
+                captures: CapturePlan::Inline,
+                fallback: FallbackPlan::None,
+                backend: chosen,
+                lowering: chosen.lowering(),
+                required: RequiredFact {
+                    position: RequiredPosition::VariableOffset,
+                    content: RequiredContent::Literal {
+                        bytes: literal.len() as u32,
+                    },
+                    exactness: RequiredExactness::Superset,
+                    ..opts.required_facts.selected.fact()
+                },
+                ..reported_plans(opts, opts.required_facts.selected.fact()).find
+            };
+            let candidate = PlanCandidate::new(
+                operation_plan,
+                ComplexityBound::LinearBytes,
+                opts.required_facts.selection,
+            );
+            (
+                emit_positional_class_span(root, opts),
+                early_codegen_facts_from_candidate(
+                    opts,
+                    root,
+                    &declines,
+                    SearchStrategy::ReverseInner { precheck: false },
+                    &candidate,
+                    CountPlanSpec::linear_class(CountKernel::ClassRun),
+                ),
+            )
+        }
         PrimaryBody::ClassRun(plan) => {
             let mut operation_plan = reported_plans(opts, opts.required_facts.selected.fact()).find;
             operation_plan.backend = chosen;
