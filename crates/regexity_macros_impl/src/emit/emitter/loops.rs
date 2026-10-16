@@ -1429,6 +1429,7 @@ impl Emitter {
                     result
                 },
             );
+            let first = self.memo_point(&first);
             if min > 0 {
                 return self.emit_mandatory_copies(child, min - 1, kind, &first);
             }
