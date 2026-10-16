@@ -1,9 +1,11 @@
 {
   "schema": "regexity-all-expression-baseline-status-v1",
-  "status": "blocked_dependency_access",
+  "status": "partial_current_source_before_after_measured",
   "production_ref": "bcb848e4f06b6c977bd1299fe407b8ffb2359334",
   "production_fingerprint": "03722c2ebde3d7a6e7a75cd25b98e7227de7623b95191d5e522b54a455d5e3c1",
-  "production_changes": false,
+  "benchmark_worker_authored_production_changes": false,
+  "imported_candidate_source_ref": "229ece057d3179f364b1e89d8ec73a90fc1f0e26",
+  "imported_source": "Test engineer mirror bcb848e4..8a9f85f, 12 commits including P20, CI, envelope and independent tests; not benchmark-worker production edits.",
   "metric": "Gungraun named-region Ir only; no subtraction",
   "scope": {
     "expressions": 16728,
@@ -42,6 +44,56 @@
         "ratio": 79698.88157894737
       }
     },
+    "fresh_representative_evidence": {
+      "declared_cells": 56,
+      "distinct_patterns": 15,
+      "before_pairs": 54,
+      "before_wins_against_regex": 26,
+      "before_ties_against_regex": 0,
+      "before_losses_against_regex": 28,
+      "before_semantic_failures": 2,
+      "after_pairs": 56,
+      "after_wins_against_regex": 50,
+      "after_ties_against_regex": 0,
+      "after_losses_against_regex": 6,
+      "paired_before_after": 54,
+      "instruction_improvements": 36,
+      "instruction_ties": 14,
+      "instruction_regressions": 4,
+      "reference_instruction_drift_pairs": 0,
+      "semantic_repairs_without_speedup_claim": [
+        "representative/envelope-braces/completed-prefix-trailing-unicode/4096/count",
+        "representative/envelope-braces/completed-prefix-trailing-unicode/65536/count"
+      ],
+      "semantic_failure_detail": "Baseline Count returned 0 while regex returned 1 for a valid anchored prefix followed by Unicode beyond the completed match. Both candidate cases now match; no before instruction counter or speedup is invented.",
+      "comparisons": [
+        "benches/performance_runs/sswork_representative_comparison.json.gz",
+        "benches/performance_runs/sswork_extra_comparison.json.gz"
+      ],
+      "raw_profiles": [
+        "benches/performance_runs/sswork_before_raw_profiles.tar.gz",
+        "benches/performance_runs/sswork_after_raw_profiles.tar.gz"
+      ],
+      "scope_qualification": "Reviewer-selected training and structural controls over 15 patterns and three families, not a sealed statistical holdout and not the full 217464-cell all-expression baseline. The separate all-expression inventory remains wholly unmeasured. Raw instruction counters, profiles, hashes and source/tool/executable attestations are preserved; private ELF files remain local target artifacts, not a portable rebuild certificate.",
+      "remaining_deficits_to_regex": [
+        "P20 class-first no-class-start, 4096 and 65536: unchanged, approximately 2.06x regex Ir",
+        "Unicode envelope accepted runs, 4096 and 65536: approximately 2.26x regex Ir",
+        "CI inner-skiff prefix rejects, 256 and 1024: approximately 25.34x and 34.57x regex Ir"
+      ],
+      "worst_relative_regressions": {
+        "p20": null,
+        "ci-next-start": null,
+        "anchored-envelope": {
+          "id": "representative/envelope-independent-alphabet-strict/late-unicode-reject/65536/count",
+          "before_regexity_ir": 10333,
+          "after_regexity_ir": 32930,
+          "delta_ir": 22597,
+          "ratio": 3.18687699603213,
+          "regex_ir": 508282
+        }
+      },
+      "regression_qualification": "Four regressions, all envelope: two strict late-Unicode rejects worsen by approximately 3.02x and 3.19x; two Unicode accepted runs add exactly 84 Ir. They are retained explicitly, not rounded into ties."
+    },
     "partial_snapshot": {
       "source_ref": "a7f6c029b9ecd0fbd91a2a3084b9837a0275981d",
       "report": "benches/performance_runs/sswork_archived_snapshot_summary.json",
@@ -58,19 +110,19 @@
     "rustc": "rustc 1.97.1 (f4154c5f17 2026-09-01) (1.97.1-ms-20260901.3+f4154c5f17)",
     "cargo": "cargo 1.97.1 (1.97.1-ms-20260901.3+f4154c5f17)",
     "cargo_home": "/opt/cargo",
-    "cargo_registry_cache": "absent",
+    "cargo_registry_cache": "Initially absent; dependencies downloaded after network access recovered.",
     "required_valgrind": "3.26.0",
     "required_gungraun_runner": "0.19.4",
     "required_regex": "1.13.1",
-    "installed_valgrind": false,
-    "installed_gungraun_runner": false,
+    "installed_valgrind": true,
+    "installed_gungraun_runner": true,
     "installer": "benches/performance_runs/install_tools.sh",
     "network_probe_commands": [
       "curl -I --max-time 20 https://sourceware.org/pub/valgrind/valgrind-3.26.0.tar.bz2",
       "curl -I --max-time 20 https://index.crates.io/config.json"
     ],
-    "network_probe_result": "curl exit 56: CONNECT tunnel failed, response 403",
-    "authorization_requests_awaiting_human_decision": {
+    "network_probe_result": "Initially curl exit56 CONNECT403; retries subsequently returned HTTP200 and pinned installation completed.",
+    "initial_authorization_requests": {
       "sourceware.org": "01a146b0-29b9-7483-a57d-22b9f0503d41",
       "index.crates.io": "01a146b0-3156-761c-999c-9392a9b6173b",
       "static.crates.io": "01a146b0-40a3-7514-851e-6d7cf66dde4b"
@@ -78,6 +130,33 @@
     "constraint": "Do not run archived baseline mode against current production or weaken historical source guards. The new contracts use candidate mode and explicitly pinned current production."
   },
   "validation": [
+    {
+      "command": "RUSTC_WRAPPER= CARGO_BUILD_JOBS=1 cargo build --locked -p regexity",
+      "exit_code": 0,
+      "result": "Baseline runtime package build passed before candidate imports."
+    },
+    {
+      "command": "RUSTC_WRAPPER= CARGO_BUILD_JOBS=1 cargo build --workspace --locked",
+      "exit_code": null,
+      "result": "Stopped to bound resource cost after generated corpus multi-million-entry const evaluation; RE2 arm explicitly disabled for missing RE2/Abseil headers. No workspace build verdict claimed."
+    },
+    {
+      "command": "RUSTC_WRAPPER= CARGO_BUILD_JOBS=1 cargo test --locked -p regexity --lib",
+      "exit_code": null,
+      "result": "Stopped during dev-dependency compilation before source import; no unit test verdict claimed. Independent oracle tests are owned by test engineer."
+    },
+    {
+      "command": "RUSTC_WRAPPER= CARGO_BUILD_JOBS=1 cargo clippy --locked -p regexity -p regexity_macros_impl --lib -- -D warnings",
+      "exit_code": 101,
+      "result": "Candidate fails strict lint with 204 macro implementation diagnostics, including allow_attributes, default_trait_access and needless_pass_by_ref_mut. Baseline strict lint was initially dependency-blocked, so all 204 are not asserted pre-existing.",
+      "raw_log_archive": "benches/performance_runs/sswork_validation_diagnostics.tar.gz"
+    },
+    {
+      "command": "PATH=\"$PWD/target/tools/installed/bin:$PATH\" PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tools -p test_corpus_attested_resume.py -q",
+      "exit_code": 0,
+      "tests": 38,
+      "result": "All passed after installing pinned tools."
+    },
     {
       "command": "cargo build --workspace --locked --offline",
       "exit_code": 101,
@@ -134,6 +213,11 @@
     "after_committed_source_changes": "PYTHONDONTWRITEBYTECODE=1 python3 benches/performance_runs/all_expression_instructions.py collect --manifest benches/performance_runs/sswork_all_expression_contracts.json.gz --output target/all-after.json.gz --work target/all-after-work --target-dir target/instruction-shared-build",
     "summarize_current": "PYTHONDONTWRITEBYTECODE=1 python3 benches/performance_runs/all_expression_instructions.py summarize target/all-before.json.gz --output target/all-before-summary.json",
     "compare_current": "PYTHONDONTWRITEBYTECODE=1 python3 benches/performance_runs/all_expression_instructions.py compare target/all-before.json.gz target/all-after.json.gz --output target/all-before-after.json.gz",
+    "representative_fresh_each_source": "PATH=\"$PWD/target/tools/installed/bin:$PATH\" PYTHONDONTWRITEBYTECODE=1 python3 benches/performance_runs/representative_instructions.py --suite benches/performance_runs/sswork_representative_cases.json --output target/new-representative.json.gz --work target/new-representative-work --target-dir target/sswork-focused-build",
+    "additional_controls_fresh_each_source": "PATH=\"$PWD/target/tools/installed/bin:$PATH\" PYTHONDONTWRITEBYTECODE=1 python3 benches/performance_runs/representative_instructions.py --suite benches/performance_runs/sswork_additional_heldout_cases.json --output target/new-extra.json.gz --work target/new-extra-work --target-dir target/sswork-focused-build",
+    "freeze_contract": "Keep source and HEAD unchanged throughout each representative campaign: cached artifact identity includes production_ref. Use a fresh output/work pair for each stage, identical target path/environment/tool binaries, and the committed recipe files.",
+    "reproduce_committed_representative_comparison": "PYTHONDONTWRITEBYTECODE=1 python3 benches/performance_runs/all_expression_instructions.py compare benches/performance_runs/sswork_representative_before.json.gz benches/performance_runs/sswork_representative_after.json.gz --output target/reproduced-representative-diff.json.gz",
+    "reproduce_committed_extra_comparison": "PYTHONDONTWRITEBYTECODE=1 python3 benches/performance_runs/all_expression_instructions.py compare benches/performance_runs/sswork_extra_before.json.gz benches/performance_runs/sswork_extra_after.json.gz --output target/reproduced-extra-diff.json.gz",
     "summarize_archived_baseline": "PYTHONDONTWRITEBYTECODE=1 python3 benches/performance_runs/all_expression_instructions.py summarize benches/performance_runs/current_snapshot.json.gz --columns historical --output target/archived-baseline-summary.json",
     "summarize_archived_partial_snapshot": "PYTHONDONTWRITEBYTECODE=1 python3 benches/performance_runs/all_expression_instructions.py summarize benches/performance_runs/current_snapshot.json.gz --columns snapshot --output target/archived-snapshot-summary.json",
     "sharding": "Use identical --shard-count N and --shard-index I on before/after; execute every I in 0..N-1 for full scope. Ownership uses SHA256(pattern) modulo N. Diagnostic --expression-index subsets never establish full coverage.",
