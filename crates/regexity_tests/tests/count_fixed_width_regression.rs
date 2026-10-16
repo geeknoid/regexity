@@ -7,7 +7,7 @@ use std::ops::Range;
 
 use regexity::{Regex, regex};
 
-fn haystacks(field: &str, separator: &str, repeats: usize) -> Vec<String> {
+fn haystacks(field: &str, separator: &str, repeats: usize, extra: &[&str]) -> Vec<String> {
     let valid = vec![field; repeats + 1].join(separator);
     let mut texts = vec![
         String::new(),
@@ -20,6 +20,7 @@ fn haystacks(field: &str, separator: &str, repeats: usize) -> Vec<String> {
         format!("{valid}!{field}"),
         format!("{}{valid}", "!".repeat(4095)),
         format!("{}{valid}", "!".repeat(4096)),
+        format!("{}{valid}", "!".repeat(32 * 1024)),
     ];
     // Every shorter prefix and every one-character corruption is a near miss;
     // the oracle also covers unanchored matches that survive the corruption.
@@ -37,6 +38,7 @@ fn haystacks(field: &str, separator: &str, repeats: usize) -> Vec<String> {
             texts.push(format!("{}{valid}", separator.repeat(records)));
         }
     }
+    texts.extend(extra.iter().map(|text| (*text).to_owned()));
     texts
 }
 
@@ -45,6 +47,8 @@ fn check(
     texts: &[String],
     count: impl Fn(&str) -> usize,
     spans: impl Fn(&str) -> Vec<Range<usize>>,
+    find: impl Fn(&str) -> Option<Range<usize>>,
+    is_match: impl Fn(&str) -> bool,
 ) {
     let reference = regex::Regex::new(pattern).expect("shared Rust pattern must compile");
     let mut failures = Vec::new();
@@ -54,11 +58,18 @@ fn check(
         matching_texts += usize::from(!expected.is_empty());
         let actual_spans = spans(text);
         let actual_count = count(text);
-        if actual_spans != expected || actual_count != expected.len() {
+        let actual_find = find(text);
+        let actual_is_match = is_match(text);
+        if actual_spans != expected
+            || actual_count != expected.len()
+            || actual_find.as_ref() != expected.first()
+            || actual_is_match != !expected.is_empty()
+        {
             let preview: String = text.chars().take(80).collect();
             failures.push(format!(
                 "{pattern:?}, bytes={}, prefix={preview:?}: Count={actual_count}, \
-                 find_iter={actual_spans:?}, regex={expected:?}",
+                 find_iter={actual_spans:?}, Find={actual_find:?}, \
+                 IsMatch={actual_is_match}, regex={expected:?}",
                 text.len(),
             ));
         }
@@ -74,11 +85,13 @@ fn check(
 }
 
 macro_rules! fixed_fields {
-    ($name:ident, $pattern:literal, $field:literal, $separator:literal, $repeats:literal) => {
+    ($name:ident, $pattern:literal, $field:literal, $separator:literal, $repeats:literal
+        $(, [$($extra:expr),* $(,)?])? $(,)?
+    ) => {
         #[test]
         fn $name() {
             regex!(Matcher, $pattern, dialect = Rust);
-            let texts = haystacks($field, $separator, $repeats);
+            let texts = haystacks($field, $separator, $repeats, &[$($($extra),*)?]);
             let reference = regex::Regex::new($pattern).expect("valid matrix pattern");
             let valid = vec![$field; $repeats + 1].join($separator);
             assert_eq!(
@@ -91,6 +104,8 @@ macro_rules! fixed_fields {
                 &texts,
                 |text| Matcher.count(text),
                 |text| Matcher.find_iter(text).map(|m| m.range()).collect(),
+                |text| Matcher.find(text).map(|m| m.range()),
+                |text| Matcher.is_match(text),
             );
         }
     };
@@ -201,7 +216,16 @@ fixed_fields!(
     r"(?:[A-F0-9]{4}:){3}[A-F0-9]{4}",
     "A09F",
     ":",
-    3
+    3,
+    [" AB09:C1D2:E3F4:5678 ", "!A09F:09FC:9FC3:FC3E!"]
+);
+fixed_fields!(
+    original_mixed_hex_class_spelling,
+    r"(?:[0-9A-F]{4}:){3}[A-F0-9]{4}",
+    "AB09",
+    ":",
+    3,
+    [" AB09:C1D2:E3F4:5678 "]
 );
 fixed_fields!(
     captured_hex_three_by_four,
@@ -322,4 +346,33 @@ fixed_fields!(
     "ab",
     "\u{e9}",
     2
+);
+
+fixed_fields!(
+    segment_width_one_repeat_one_slash,
+    r"(?:[A-Z0-9]{1}/){1}[A-Z0-9]{1}",
+    "A",
+    "/",
+    1
+);
+fixed_fields!(
+    segment_width_four_repeat_three_colon,
+    r"(?:[A-Z0-9]{4}:){3}[A-Z0-9]{4}",
+    "A09Z",
+    ":",
+    3
+);
+fixed_fields!(
+    segment_width_six_repeat_four_underscore,
+    r"(?:[A-Z0-9]{6}_){4}[A-Z0-9]{6}",
+    "A09Z18",
+    "_",
+    4
+);
+fixed_fields!(
+    segment_width_eight_repeat_nine_hyphen,
+    r"(?:[A-Z0-9]{8}-){9}[A-Z0-9]{8}",
+    "A09Z18BY",
+    "-",
+    9
 );
