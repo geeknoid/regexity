@@ -770,6 +770,16 @@ impl RangeScanner {
     #[inline(never)]
     #[must_use]
     pub fn count_runs(&self, haystack: &[u8], min: usize) -> usize {
+        if min > 0 {
+            match self.path {
+                #[cfg(target_arch = "x86_64")]
+                Path::Avx2Nibble | Path::Avx2Ranges => {
+                    // SAFETY: both paths require AVX2 detection at construction.
+                    return unsafe { self.count_runs_avx2(haystack, min) };
+                }
+                _ => {}
+            }
+        }
         let mut count = 0;
         let mut run = 0;
         if self.nibble {
@@ -792,6 +802,96 @@ impl RangeScanner {
             }
         }
         count + usize::from(run >= min)
+    }
+
+    #[cfg(target_arch = "x86_64")]
+    #[target_feature(enable = "avx2")]
+    fn count_runs_avx2(&self, haystack: &[u8], min: usize) -> usize {
+        use core::arch::x86_64::*;
+
+        let mut count = 0usize;
+        let mut run = 0usize;
+        let mut at = 0usize;
+        while haystack.len() - at >= 32 {
+            // SAFETY: the loop condition proves that a full vector remains.
+            let value = unsafe { _mm256_loadu_si256(haystack.as_ptr().add(at).cast()) };
+            let members = self.member_mask_avx2(value, self.nibble);
+            if min == 1 {
+                let previous = usize::from(run != 0) as u32;
+                count += (members & !((members << 1) | previous)).count_ones() as usize;
+                run = (members >> 31) as usize;
+            } else {
+                let mut remaining = u64::from(members);
+                while remaining != 0 {
+                    let gap = remaining.trailing_zeros();
+                    if gap != 0 {
+                        count += usize::from(run >= min);
+                        run = 0;
+                        remaining >>= gap;
+                    }
+                    let width = remaining.trailing_ones();
+                    run += width as usize;
+                    remaining >>= width;
+                }
+                if members >> 31 == 0 {
+                    count += usize::from(run >= min);
+                    run = 0;
+                }
+            }
+            at += 32;
+        }
+        for &byte in &haystack[at..] {
+            if self.member(byte) {
+                if min == 1 {
+                    count += usize::from(run == 0);
+                }
+                run += 1;
+            } else {
+                if min != 1 {
+                    count += usize::from(run >= min);
+                }
+                run = 0;
+            }
+        }
+        count + usize::from(min != 1 && run >= min)
+    }
+
+    #[cfg(target_arch = "x86_64")]
+    #[inline]
+    #[target_feature(enable = "avx2")]
+    fn member_mask_avx2(&self, value: core::arch::x86_64::__m256i, nibble: bool) -> u32 {
+        use core::arch::x86_64::*;
+
+        let mut members = if nibble {
+            let low = _mm256_broadcastsi128_si256(load128(&self.nibble_lo));
+            let high = _mm256_broadcastsi128_si256(load128(&self.nibble_hi));
+            let nibble_mask = _mm256_set1_epi8(0x0F);
+            let selected = _mm256_and_si256(
+                _mm256_shuffle_epi8(low, _mm256_and_si256(value, nibble_mask)),
+                _mm256_shuffle_epi8(
+                    high,
+                    _mm256_and_si256(_mm256_srli_epi16(value, 4), nibble_mask),
+                ),
+            );
+            !(_mm256_movemask_epi8(_mm256_cmpeq_epi8(selected, _mm256_setzero_si256())) as u32)
+        } else {
+            let mut selected = _mm256_setzero_si256();
+            for &(lo, hi) in &self.ranges {
+                let ge = _mm256_cmpeq_epi8(_mm256_max_epu8(value, _mm256_set1_epi8(lo as i8)), value);
+                let le = _mm256_cmpeq_epi8(_mm256_min_epu8(value, _mm256_set1_epi8(hi as i8)), value);
+                selected = _mm256_or_si256(selected, _mm256_and_si256(ge, le));
+            }
+            _mm256_movemask_epi8(selected) as u32
+        };
+        if self.include_high {
+            members |= _mm256_movemask_epi8(value) as u32;
+        }
+        for &(lo, hi) in &self.high_ranges {
+            let ge = _mm256_cmpeq_epi8(_mm256_max_epu8(value, _mm256_set1_epi8(lo as i8)), value);
+            let le = _mm256_cmpeq_epi8(_mm256_min_epu8(value, _mm256_set1_epi8(hi as i8)), value);
+            members |= _mm256_movemask_epi8(_mm256_and_si256(ge, le)) as u32;
+        }
+        members
     }
 
     #[inline]
