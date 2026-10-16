@@ -13503,6 +13503,8 @@ fn lower_maximal_class_run(
         MaximalClassRunCount::Pure { class, min }
         | MaximalClassRunCount::Wrapped { class, min, .. } => (class, *min),
     };
+    let byte_countable =
+        class_run_ranges(class).is_some_and(|(_, include_high)| !include_high || min == 1);
     let min = Literal::usize_unsuffixed(min as usize);
     if matches!(plan, MaximalClassRunCount::Pure { .. })
         && (0u8..=127).all(|byte| !class.contains(byte as char))
@@ -13542,7 +13544,7 @@ fn lower_maximal_class_run(
         };
     }
     if matches!(plan, MaximalClassRunCount::Pure { .. })
-        && class_run_ranges(class).is_none_or(|(_, include_high)| include_high)
+        && !byte_countable
     {
         let read = em.read_char(&quote! { pos });
         let test = em.unit_test(&SingleUnit::Set(class.clone()), &quote! { ch });
