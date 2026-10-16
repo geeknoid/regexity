@@ -440,21 +440,141 @@
         "target": "tests/flat_final_count_heldouts.rs",
         "result": "ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.66s",
         "failures": []
+      },
+      {
+        "target": "tests/folded_prefix_bounded_fallback.rs",
+        "result": "ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.67s",
+        "failures": []
+      },
+      {
+        "target": "tests/frozen_kelvin_capture_witness.rs",
+        "result": "ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+        "failures": []
+      },
+      {
+        "target": "tests/frozen_runtime_boundary_oracles.rs",
+        "result": "ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.24s",
+        "failures": []
+      },
+      {
+        "target": "tests/general_class_run_heldout.rs",
+        "result": "ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.55s",
+        "failures": []
+      },
+      {
+        "target": "tests/generalization.rs",
+        "result": "ok. 45 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.47s",
+        "failures": []
+      },
+      {
+        "target": "tests/greedy_chain_count_heldout.rs",
+        "result": "ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.17s",
+        "failures": []
+      },
+      {
+        "target": "tests/indexed_frontier.rs",
+        "result": "ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s",
+        "failures": []
+      },
+      {
+        "target": "tests/indexed_priority.rs",
+        "result": "ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "failures": []
+      },
+      {
+        "target": "tests/keyword_phrase_local_fold_heldout.rs",
+        "result": "ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s",
+        "failures": []
+      },
+      {
+        "target": "tests/legion_v2_count_semantics.rs",
+        "result": "ok. 40 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.96s",
+        "failures": []
+      },
+      {
+        "target": "tests/literal_count_streams.rs",
+        "result": "ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.76s",
+        "failures": []
+      },
+      {
+        "target": "tests/mutants_config.rs",
+        "result": "ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+        "failures": []
+      },
+      {
+        "target": "tests/nullable_soft_end_regression.rs",
+        "result": "ok. 34 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 90.44s",
+        "failures": []
+      },
+      {
+        "target": "tests/numeric_count_simd_heldout.rs",
+        "result": "ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.60s",
+        "failures": []
+      },
+      {
+        "target": "tests/onepass_span_count_heldout.rs",
+        "result": "ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.96s",
+        "failures": []
+      },
+      {
+        "target": "tests/onepass_start_scan.rs",
+        "result": "ok. 29 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.39s",
+        "failures": []
+      },
+      {
+        "target": "tests/ordinary_dfa_byte_eoi.rs",
+        "result": "ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+        "failures": []
+      },
+      {
+        "target": "tests/ordinary_dfa_predicates.rs",
+        "result": "ok. 32 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 47.47s",
+        "failures": []
+      },
+      {
+        "target": "tests/p20_heldout_semantics.rs",
+        "result": "ok. 48 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.58s",
+        "failures": []
+      },
+      {
+        "target": "tests/p20_range_run_oracle.rs",
+        "result": "ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.76s",
+        "failures": []
+      },
+      {
+        "target": "tests/p20_tinker_independent.rs",
+        "result": "ok. 27 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.96s",
+        "failures": []
+      },
+      {
+        "target": "tests/p20_yuzu_nullable_anchors.rs",
+        "result": "ok. 31 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.83s",
+        "failures": []
+      },
+      {
+        "target": "tests/positional_class_marker_heldout.rs",
+        "result": "ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.49s",
+        "failures": []
+      },
+      {
+        "target": "tests/record_required_piece.rs",
+        "result": "ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.60s",
+        "failures": []
       }
     ],
     "active_target": {
-      "target": "tests/folded_prefix_bounded_fallback.rs",
-      "passed_so_far": 16,
+      "target": "tests/reverse_candidate_proofs.rs",
+      "passed_so_far": 22,
       "status": "running_no_outcome_yet"
     },
-    "checkpoint": "2026-10-16T12:34Z"
+    "checkpoint": "2026-10-16T12:40Z"
   },
   "causal_reviews": {
     "atomic_alternation_count": {
       "baseline_witness": "(?>aX|a)X on aX aXX aX: Find selects only aXX, but Count returned 3 instead of 1",
       "cause": "branch_keyword_phrase_count peeled Atomic before Cartesian phrase expansion, erasing branch commitment",
       "repair": "f9efb20 removes Atomic peeling from this admission family only; deterministic literal atomic proofs remain available",
-      "post_runtime_status": "pending"
+      "post_runtime_status": "passed: dfa_terminal_proofs_heldout 34/34 including unchanged commitment assertion"
     },
     "selected_nfa_span_admission::actual_public_span_binder_routes_find_is_match_captures_and_count": {
       "classification": "active_test_extractor_overload_mismatch",
