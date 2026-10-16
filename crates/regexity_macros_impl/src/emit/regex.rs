@@ -39823,7 +39823,7 @@ fn emit_exact_literal(literal: &str, opts: &EmitContext) -> TokenStream {
     } else if needle_bytes.len() >= 16 {
         quote! { finder().count_with_probe(bytes, #len) }
     } else {
-        initial_probe_count(true)
+        initial_probe_count(false)
     };
     let gen_attr = generated_code_attr();
     let derives = default_derives(attrs);
