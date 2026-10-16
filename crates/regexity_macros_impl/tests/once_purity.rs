@@ -310,7 +310,7 @@ fn every_generated_initializer_is_a_single_constructor_call() {
                 r#"b"\xC3\xA9x""#,
             ),
             (
-                r"(?i-u:(\xE9x|\xFFy|\x80z))",
+                r"(?i-u:(\x80x|\x81y|\x82z))",
                 true,
                 "AhoLiteralSet :: new_bytes",
                 ", true",
