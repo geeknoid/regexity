@@ -6,7 +6,8 @@
     "approved_snapshot": "f0075671f43a7e37d8a785d82d92c7d9cb240678",
     "tested_import_before_repair": "1d6cf5adf40ff971170fafc9da35979a8fe6ed37",
     "production_repair": "e84796fd4378ca9c2936b731b64634bc6815e252",
-    "tested_final_head": "3fbad489df534c3b9d43d8d86cef67f681b3815b",
+    "tested_final_head": "0e7ecbba0a224e998ee8df3351d73c24ac098070",
+    "integrated_production_head": "6d85914688ad0057714cb3f9300353975c3bfdc6",
     "branch": "sswork",
     "python": "3.12.15",
     "bytecode_generation": false,
@@ -139,8 +140,10 @@
     {
       "command": "PYTHONDONTWRITEBYTECODE=1 python -m unittest discover -s benches/performance_runs -p 'test*.py' -v",
       "exit_code": 0,
-      "methods_run": 86,
-      "methods_passed": 86,
+      "methods_run": 88,
+      "methods_passed": 88,
+      "source_head": "6d85914688ad0057714cb3f9300353975c3bfdc6",
+      "invocation_head": "0e7ecbba0a224e998ee8df3351d73c24ac098070",
       "failure_events": 0,
       "error_events": 0,
       "classes": {
@@ -149,11 +152,13 @@
         "CompactCellTests": 4,
         "SnapshotUpdateTests": 10,
         "FullInventoryTests": 1,
-        "SnapshotMergeTests": 50
+        "SnapshotMergeTests": 52
       }
     },
     {
       "command": "PYTHONDONTWRITEBYTECODE=1 python -m unittest discover -s tools -p 'test*.py' -v",
+      "source_head": "3fbad489df534c3b9d43d8d86cef67f681b3815b",
+      "final_integration_rerun": false,
       "exit_code": 1,
       "methods_run": 150,
       "methods_passed": 102,
@@ -189,6 +194,8 @@
     },
     {
       "command": "PYTHONDONTWRITEBYTECODE=1 python -m unittest discover -s tools/expression-bench -p 'test*.py' -v",
+      "source_head": "6d85914688ad0057714cb3f9300353975c3bfdc6",
+      "invocation_head": "20d754a06f969dfc0f2f3b4bab3de9558087c7d1",
       "exit_code": 0,
       "methods_run": 48,
       "methods_passed": 48,
@@ -198,13 +205,13 @@
     }
   ],
   "current_totals": {
-    "unique_test_methods_run": 284,
-    "methods_passed": 236,
+    "unique_test_methods_run": 286,
+    "methods_passed": 238,
     "methods_nonpassing": 48,
     "failure_events": 1,
     "error_events": 48,
     "new_nonpassing_methods_against_baseline": 0,
-    "counting_note": "The two tampering subtests produce two error events in one method. Thus 48 error events plus one failure event represent 48 nonpassing methods, not 49.",
+    "counting_note": "Mixed-source ledger: final integrated snapshot88 and expression48 plus inherited prior tools150 (not rerun). Recovery60 was separately rerun on integrated source and is already included in inherited tools150, so is not double counted. The two tampering subtests produce two error events in one method; 48 error events plus one failure event represent 48 nonpassing methods, not 49.",
     "all_green_claim": false
   },
   "new_regression_coverage": {
@@ -393,11 +400,45 @@
   },
   "integrated_final_validation": {
     "source_head": "6d85914688ad0057714cb3f9300353975c3bfdc6",
-    "status": "in_progress_snapshot_fixture_pin_blocked",
+    "status": "focused_matrix_passed_after_authorized_test_fixture_repin",
     "python": "3.12.15",
     "bytecode_generation": false,
     "snapshot_expected_methods": 88,
     "snapshot_command": "PYTHONDONTWRITEBYTECODE=1 python -m unittest discover -s benches/performance_runs -p 'test*.py' -v",
+    "fixture_repin": {
+      "commit": "0e7ecbba0a224e998ee8df3351d73c24ac098070",
+      "authorized_by": "Mayor Megatron",
+      "files": [
+        "benches/performance_runs/test_current_snapshot.py",
+        "tools/test_native_recovery.py"
+      ],
+      "change": "Only SOURCE and REFERENCE positive-fixture constants changed from a7f6c029 to exact integrated production6d859146; strict production_identity and all negative assertions preserved."
+    },
+    "snapshot": {
+      "invocation_head": "0e7ecbba0a224e998ee8df3351d73c24ac098070",
+      "command": "PYTHONDONTWRITEBYTECODE=1 python -m unittest discover -s benches/performance_runs -p 'test*.py' -v",
+      "exit_code": 0,
+      "methods_run": 88,
+      "methods_passed": 88,
+      "failure_events": 0,
+      "error_events": 0
+    },
+    "recovery": {
+      "invocation_head": "0e7ecbba0a224e998ee8df3351d73c24ac098070",
+      "command": "PYTHONDONTWRITEBYTECODE=1 python -m unittest discover -s tools -p 'test_native_recovery.py' -v",
+      "exit_code": 0,
+      "methods_run": 60,
+      "methods_passed": 60,
+      "failure_events": 0,
+      "error_events": 0
+    },
+    "focused_totals": {
+      "methods_run": 196,
+      "methods_passed": 196,
+      "failure_events": 0,
+      "error_events": 0,
+      "all_expected_methods_executed": true
+    },
     "snapshot_attempts": [
       {
         "exit_code": 1,
