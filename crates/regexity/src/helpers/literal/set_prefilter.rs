@@ -49,6 +49,7 @@ impl Marks for PatternBits {
 #[derive(Debug)]
 pub struct SetPrefilter {
     ac: aho_corasick::AhoCorasick,
+    small_presence: Option<Vec<memchr::memmem::Finder<'static>>>,
     /// Needle bytes, for the local-window soundness check.
     needles: Vec<Box<[u8]>>,
     /// Needle id -> owning pattern index.
@@ -84,6 +85,15 @@ impl SetPrefilter {
         );
         Self {
             ac,
+            small_presence: (!case_insensitive
+                && npatterns <= INLINE_PATTERNS
+                && needles.len() <= 8)
+                .then(|| {
+                    needles
+                        .iter()
+                        .map(|needle| memchr::memmem::Finder::new(needle.as_bytes()).into_owned())
+                        .collect()
+                }),
             needles: needles.iter().map(|s| s.as_bytes().into()).collect(),
             needle_pattern: needle_pattern.to_vec(),
             npatterns,
@@ -116,7 +126,9 @@ impl SetPrefilter {
     /// in tens of nanoseconds. That is the same reasoning, and now the same type,
     /// as the result the call returns.
     ///
-    /// Built from one SIMD-accelerated leftmost `find_iter` pass. Because
+    /// Small case-sensitive sets query reusable SIMD finders independently,
+    /// skipping needles belonging to patterns already present. Larger sets use
+    /// one SIMD-accelerated leftmost `find_iter` pass. Because
     /// non-overlapping iteration can skip a literal that *straddles* (starts inside)
     /// a reported match, each reported match's span is additionally checked locally
     /// for every needle — this restores soundness while keeping the scan a single
@@ -175,6 +187,16 @@ impl SetPrefilter {
             "a set of {} patterns does not fit one word",
             self.npatterns
         );
+        if let Some(finders) = &self.small_presence {
+            let mut out = 0u128;
+            for (index, finder) in finders.iter().enumerate() {
+                let bit = 1u128 << self.needle_pattern[index];
+                if out & bit == 0 && finder.find(bytes).is_some() {
+                    out |= bit;
+                }
+            }
+            return out;
+        }
         let mut seen = [false; INLINE_PATTERNS];
         self.scan(bytes, &mut seen[..]);
         let mut out = 0u128;

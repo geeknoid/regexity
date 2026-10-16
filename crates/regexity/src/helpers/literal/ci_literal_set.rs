@@ -22,10 +22,13 @@ pub fn count_folded_punctuated_literals(
 ) -> usize {
     fn folded_end(bytes: &[u8], start: usize, literal: &str) -> Option<usize> {
         let fixed_end = start.saturating_add(literal.len());
-        if fixed_end <= bytes.len()
-            && bytes[start..fixed_end].eq_ignore_ascii_case(literal.as_bytes())
-        {
-            return Some(fixed_end);
+        if let Some(window) = bytes.get(start..fixed_end) {
+            if window.eq_ignore_ascii_case(literal.as_bytes()) {
+                return Some(fixed_end);
+            }
+            if literal.is_ascii() && window.is_ascii() {
+                return None;
+            }
         }
         let mut at = start;
         for expected in literal.chars() {
@@ -325,10 +328,14 @@ pub fn count_folded_bare_suffix_literals(
     bare_literals: &[&str],
 ) -> usize {
     fn folded_prefix_matches(bytes: &[u8], end: usize, prefix: &str) -> bool {
-        if end >= prefix.len()
-            && bytes[end - prefix.len()..end].eq_ignore_ascii_case(prefix.as_bytes())
-        {
-            return true;
+        if end >= prefix.len() {
+            let window = &bytes[end - prefix.len()..end];
+            if window.eq_ignore_ascii_case(prefix.as_bytes()) {
+                return true;
+            }
+            if prefix.is_ascii() && window.is_ascii() {
+                return false;
+            }
         }
         let mut at = end;
         for expected in prefix.chars().rev() {
@@ -825,8 +832,13 @@ impl CiFoldedLiteralSet {
 
     fn folded_end(bytes: &[u8], start: usize, literal: &[u8]) -> Option<usize> {
         let fixed_end = start.saturating_add(literal.len());
-        if fixed_end <= bytes.len() && bytes[start..fixed_end].eq_ignore_ascii_case(literal) {
-            return Some(fixed_end);
+        if let Some(window) = bytes.get(start..fixed_end) {
+            if window.eq_ignore_ascii_case(literal) {
+                return Some(fixed_end);
+            }
+            if literal.is_ascii() && window.is_ascii() {
+                return None;
+            }
         }
         let literal = core::str::from_utf8(literal).ok()?;
         let mut at = start;
