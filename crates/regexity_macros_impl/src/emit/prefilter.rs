@@ -290,7 +290,21 @@ pub(super) fn positional_class_literal(root: &Node) -> Option<(&SingleUnit, u32,
 /// An exact span scan when the disjoint marker is followed only by an ASCII run.
 /// Each marker owns at most one maximal prefix, so failed suffixes never restart
 /// a verifier at every position inside that prefix.
-pub(super) fn positional_class_span(root: &Node, opts: &EmitContext) -> Option<TokenStream> {
+struct PositionalClassSpanPlan<'a> {
+    first: &'a SingleUnit,
+    first_min: u32,
+    tail_min: u32,
+    literal: String,
+    nodes: Vec<&'a Node>,
+    captures: Vec<(u32, usize, usize)>,
+    tail: CharClass,
+    tail_ranges: Vec<(u8, u8)>,
+}
+
+fn positional_class_span_plan<'a>(
+    root: &'a Node,
+    opts: &EmitContext,
+) -> Option<PositionalClassSpanPlan<'a>> {
     if !opts.heuristics || opts.bytes || opts.right_to_left {
         return None;
     }
@@ -315,6 +329,41 @@ pub(super) fn positional_class_span(root: &Node, opts: &EmitContext) -> Option<T
     if include_high {
         return None;
     }
+    if !nodes[1..nodes.len() - 1].iter().all(|node| match node {
+        Node::One(character) => character.is_ascii(),
+        Node::Multi(text) => text.is_ascii(),
+        _ => false,
+    }) {
+        return None;
+    }
+    let tail_min = *tail_min;
+    Some(PositionalClassSpanPlan {
+        first,
+        first_min,
+        tail_min,
+        literal,
+        nodes,
+        captures,
+        tail,
+        tail_ranges,
+    })
+}
+
+pub(super) fn has_positional_class_span(root: &Node, opts: &EmitContext) -> bool {
+    positional_class_span_plan(root, opts).is_some()
+}
+
+pub(super) fn positional_class_span(root: &Node, opts: &EmitContext) -> Option<TokenStream> {
+    let PositionalClassSpanPlan {
+        first,
+        first_min,
+        tail_min,
+        literal,
+        nodes,
+        captures,
+        tail,
+        tail_ranges,
+    } = positional_class_span_plan(root, opts)?;
     let mut offsets = vec![quote! { start }, quote! { marker_at }];
     let mut literal_len = 0usize;
     for node in &nodes[1..nodes.len() - 1] {
@@ -345,6 +394,11 @@ pub(super) fn positional_class_span(root: &Node, opts: &EmitContext) -> Option<T
         mask | (u128::from(tail.contains(byte as char)) << byte)
     });
     let tail_mask = Literal::u128_suffixed(tail_mask);
+    let first_mask = (0u8..=127).fold(0u128, |mask, byte| {
+        mask | (u128::from(class.contains(byte as char)) << byte)
+    });
+    let first_mask = Literal::u128_suffixed(first_mask);
+    let ascii_first = class_matches_no_non_ascii(&class);
     let (literal_defs, literal_prep, find_literal) = if let [byte] = literal.as_bytes() {
         let byte = Literal::u8_unsuffixed(*byte);
         (
@@ -411,7 +465,7 @@ pub(super) fn positional_class_span(root: &Node, opts: &EmitContext) -> Option<T
     Some(quote! {
         #literal_defs
         #[inline]
-        fn positional_bounds(
+        fn positional_bounds<const SPAN: bool>(
             bytes: &[u8],
             from: usize,
         ) -> ::core::option::Option<(usize, usize, usize)> {
@@ -426,6 +480,17 @@ pub(super) fn positional_class_span(root: &Node, opts: &EmitContext) -> Option<T
                 if bytes.get(tail_at).is_some_and(|&byte| {
                     byte < 128 && (#tail_mask >> byte) & 1 != 0
                 }) {
+                    // An existence query needs only the required adjacent
+                    // members, not the maximal span that Find must publish.
+                    if !SPAN && #ascii_first && #first_min == 1 && #tail_min == 1 {
+                        if marker_at > from && bytes.get(marker_at - 1).is_some_and(|&byte| {
+                            byte < 128 && (#first_mask >> byte) & 1 != 0
+                        }) {
+                            return ::core::option::Option::Some((marker_at - 1, marker_at, tail_at + 1));
+                        }
+                        at = marker_at + 1;
+                        continue;
+                    }
                     let stops = POSITIONAL_STOPS.get_or_init(|| {
                         #rt::RangeScanner::new(&[#(#stop_ranges),*], true)
                     });
@@ -449,7 +514,28 @@ pub(super) fn positional_class_span(root: &Node, opts: &EmitContext) -> Option<T
             bytes: &[u8],
             from: usize,
         ) -> ::core::option::Option<(usize, usize)> {
-            positional_bounds(bytes, from).map(|(start, _, end)| (start, end))
+            positional_bounds::<true>(bytes, from).map(|(start, _, end)| (start, end))
+        }
+
+        #[inline]
+        fn positional_contains(bytes: &[u8], from: usize) -> bool {
+            positional_bounds::<false>(bytes, from).is_some()
+        }
+
+        #[inline]
+        fn positional_count(bytes: &[u8]) -> usize {
+            let mut count = 0usize;
+            let mut from = 0usize;
+            while let ::core::option::Option::Some((_, _, end)) =
+                positional_bounds::<true>(bytes, from)
+            {
+                count += 1;
+                if end == bytes.len() {
+                    break;
+                }
+                from = end;
+            }
+            count
         }
 
         #[inline]
@@ -457,7 +543,7 @@ pub(super) fn positional_class_span(root: &Node, opts: &EmitContext) -> Option<T
             bytes: &[u8],
             from: usize,
         ) -> ::core::option::Option<(usize, usize, Caps)> {
-            let (start, marker_at, end) = positional_bounds(bytes, from)?;
+            let (start, marker_at, end) = positional_bounds::<true>(bytes, from)?;
             let mut caps: Caps = [::core::option::Option::None; NCAPS];
             caps[#whole] = ::core::option::Option::Some((start, end));
             #(#assignments)*

@@ -870,6 +870,98 @@ fn emit_class_run(plan: &ClassRunCount, opts: &EmitContext) -> TokenStream {
     }
 }
 
+fn emit_positional_class_span(root: &Node, opts: &EmitContext) -> TokenStream {
+    let type_ident = Ident::new(&opts.type_name, Span::call_site());
+    let module = Ident::new(
+        &format!("__regexity_{}", opts.type_name.to_lowercase()),
+        Span::call_site(),
+    );
+    let rt = &opts.runtime_path;
+    let vis = &opts.visibility;
+    let attrs = &opts.attributes;
+    let helpers = super::prefilter::positional_class_span(root, opts)
+        .expect("the selected positional span family has an exact structural proof");
+    let name_index = emit_name_index(&opts.capture_names);
+    let capture_names = capture_names_array(opts.capture_count, &opts.capture_names);
+    let ncaps = Literal::u32_unsuffixed(opts.capture_count + 1);
+    let static_ngroups = if let Some(count) = opts.pattern_facts.parsed.static_capture_count {
+        let count = Literal::usize_unsuffixed(count as usize + 1);
+        quote! { ::core::option::Option::Some(#count) }
+    } else {
+        quote! { ::core::option::Option::None }
+    };
+    let regex_impl = emit_regex_impl(
+        &type_ident,
+        rt,
+        &module,
+        RegexImplShape::ForwardOperationsCount,
+        false,
+        !opts.capture_names.is_empty(),
+    );
+    let push_type = emit_push_type(&type_ident, vis, rt, false, opts.push);
+    let pattern = &opts.pattern;
+    let gen_attr = generated_code_attr();
+    let derives = default_derives(attrs);
+    let doc = default_doc(attrs, &describe_pattern(pattern));
+    quote! {
+        #doc
+        #attrs
+        #derives
+        #vis struct #type_ident;
+
+        #gen_attr
+        mod #module {
+            pub const NCAPS: usize = #ncaps as usize;
+            pub const NGROUPS: usize = NCAPS;
+            pub const MIN_LEN: usize = 1;
+            pub const STATIC_NGROUPS: ::core::option::Option<usize> = #static_ngroups;
+            pub const PATTERN: &str = #pattern;
+            pub type Caps = [::core::option::Option<(usize, usize)>; NCAPS];
+            pub static CAPTURE_NAMES: &[::core::option::Option<&str>] = #capture_names;
+
+            #name_index
+            #helpers
+
+            #[inline]
+            pub fn run_from(
+                bytes: &[u8],
+                from: usize,
+            ) -> ::core::option::Option<(usize, usize, Caps)> {
+                positional_find_captures(bytes, from)
+            }
+
+            #[inline]
+            pub fn run_is_match(bytes: &[u8], from: usize) -> bool {
+                positional_contains(bytes, from)
+            }
+
+            #[inline]
+            pub fn run_find_from(
+                bytes: &[u8],
+                from: usize,
+            ) -> ::core::option::Option<(usize, usize, Caps)> {
+                positional_find_captures(bytes, from)
+            }
+
+            #[inline]
+            pub fn run_captures_from(
+                bytes: &[u8],
+                from: usize,
+            ) -> ::core::option::Option<(usize, usize, Caps)> {
+                positional_find_captures(bytes, from)
+            }
+
+            #[inline]
+            pub fn count(bytes: &[u8]) -> usize {
+                positional_count(bytes)
+            }
+        }
+
+        #regex_impl
+        #push_type
+    }
+}
+
 fn emit_word_punctuation_runs(plan: &WordPunctuationRuns, opts: &EmitContext) -> TokenStream {
     let type_ident = Ident::new(&opts.type_name, Span::call_site());
     let module = Ident::new(
@@ -42106,6 +42198,7 @@ enum PrimaryBody {
         pairs: u32,
         suffix: u8,
     },
+    PositionalClassSpan,
     ClassRun(Box<ClassRunCount>),
     WordPunctuationRuns(Box<WordPunctuationRuns>),
     WordSpaceLiteral(Box<WordSpaceLiteral>),
@@ -42187,6 +42280,7 @@ impl PrimaryBody {
             | Self::LazyAnySuffix(..)
             | Self::UnicodeWordRuns { .. }
             | Self::UnicodePairRun { .. }
+            | Self::PositionalClassSpan
             | Self::ClassRun(_)
             | Self::WordPunctuationRuns(_)
             | Self::WordSpaceLiteral(_)
@@ -42643,6 +42737,7 @@ impl PrimaryBody {
             // worth noting it stays within ~27% of `selected` at every
             // length here, among the mildest dead-band gaps measured this
             // session.)
+            Self::PositionalClassSpan => {}
             Self::ClassRun(_) => {
                 work.calibration = WorkCalibration::MeasuredHeldOut;
                 work.comparison_bias = 0;
@@ -44073,6 +44168,7 @@ impl PrimaryPortfolio {
                         | PrimaryBody::LazyAnySuffix(..)
                         | PrimaryBody::UnicodeWordRuns { .. }
                         | PrimaryBody::UnicodePairRun { .. }
+                        | PrimaryBody::PositionalClassSpan
                         | PrimaryBody::ClassRun(_)
                         | PrimaryBody::WordPunctuationRuns(_)
                         | PrimaryBody::WordSpaceLiteral(_)
@@ -44221,6 +44317,14 @@ fn select_primary_family(
     }
 
     let mut portfolio = PrimaryPortfolio::new(opts);
+    if super::prefilter::has_positional_class_span(root, opts) {
+        portfolio.offer_backend(
+            PrimaryBody::PositionalClassSpan,
+            PlanBackend::Span,
+            ComplexityBound::LinearBytes,
+            opts,
+        );
+    }
     let end_class_probe = end_class_probe_candidate(root, opts);
     let ci_exact_literal = opts.bytes
         && opts.capture_count == 0
@@ -45082,6 +45186,17 @@ fn lower_primary_family(
                 &declines,
                 SearchStrategy::UnicodePairRun,
                 CountPlanSpec::class(CountKernel::UnicodePairRuns),
+            ),
+        ),
+        PrimaryBody::PositionalClassSpan => (
+            emit_positional_class_span(root, opts),
+            early_codegen_facts(
+                opts,
+                root,
+                chosen,
+                &declines,
+                SearchStrategy::ReverseInner { precheck: false },
+                CountPlanSpec::linear_class(CountKernel::ClassRun),
             ),
         ),
         PrimaryBody::ClassRun(plan) => {

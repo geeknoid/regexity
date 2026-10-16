@@ -432,7 +432,7 @@ pub(super) fn emit_onepass(
         run_from_body
     };
     let is_match_body = if positional_span {
-        quote! { positional_find_span(bytes, from).is_some() }
+        quote! { positional_contains(bytes, from) }
     } else {
         is_match_body
     };
@@ -450,7 +450,7 @@ pub(super) fn emit_onepass(
         quote! {
             #[inline]
             pub fn count(bytes: &[u8]) -> usize {
-                #rt::count_spans(bytes, true, 1, positional_find_span)
+                positional_count(bytes)
             }
         }
     });

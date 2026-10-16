@@ -410,7 +410,14 @@ pub(super) fn emit_nfa(
             }
         }
     });
-    let count_body = if let Some(count) = specialized_count {
+    let count_body = if positional_span {
+        quote! {
+            #[inline]
+            pub fn count(bytes: &[u8]) -> usize {
+                positional_count(bytes)
+            }
+        }
+    } else if let Some(count) = specialized_count {
         count.clone()
     } else if erased_count {
         // Pike accepts only regular constructs, so no \K-specific cursor
