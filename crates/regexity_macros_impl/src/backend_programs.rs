@@ -190,11 +190,14 @@ impl BackendPrograms {
             if let Some(refusal) = inputs.forward_only() {
                 return (None, Some(refusal));
             }
-            Inputs::judge(dfa::compile(
+            match dfa::compile(
                 &inputs.root,
                 inputs.line_terminator,
                 inputs.bytes,
-            ))
+            ) {
+                Ok(program) => (Some(Box::new(program)), None),
+                Err(reason) => (None, Some(BackendDecline::from(reason))),
+            }
         })
     }
 
@@ -413,6 +416,12 @@ impl BackendPrograms {
     /// A small capture-erased table requested only by an independently
     /// emitted operation body.
     pub(crate) fn operation_dfa(&self) -> Option<&CompiledDfa> {
+        self.operation_dfa_with_fallback()
+            .filter(|program| !program.quit_non_ascii)
+    }
+
+    /// An operation table that may quit, for callers preserving a semantic fallback.
+    pub(crate) fn operation_dfa_with_fallback(&self) -> Option<&CompiledDfa> {
         self.operation_dfa_attempt().0.as_deref()
     }
 

@@ -5053,6 +5053,10 @@ impl EmitContext {
     }
 
     pub(crate) fn operation_dfa(&self) -> Option<&CompiledDfa> {
+        self.operation_dfa_program(false)
+    }
+
+    fn operation_dfa_program(&self, with_fallback: bool) -> Option<&CompiledDfa> {
         if !self.heuristics
             || matches!(
                 self.dfa_decline,
@@ -5063,7 +5067,11 @@ impl EmitContext {
         {
             return None;
         }
-        self.programs.operation_dfa()
+        if with_fallback {
+            self.programs.operation_dfa_with_fallback()
+        } else {
+            self.programs.operation_dfa()
+        }
     }
 
     /// The bounded lazy DFA's programs (F2), compiled on first demand.
@@ -9798,7 +9806,7 @@ fn single_result_count_dfa(
     let dfa = opts
         .dfa
         .as_deref()
-        .or_else(|| opts.operation_dfa())?;
+        .or_else(|| opts.operation_dfa_program(from_end))?;
     let rt = &opts.runtime_path;
     let terminator = Literal::u8_unsuffixed(dfa.terminator);
     if from_end && end_anchor_kind(cx.reverse_count_root) == Some(AnchorKind::End) {
