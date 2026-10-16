@@ -145,9 +145,8 @@ pub(super) fn emit_nfa(
             }
         )
     });
-    let direct_erased = opts.capture_count == 0
-        && direct_looks
-        && program.insts.len() <= DIRECT_STATE_THRESHOLD;
+    let direct_erased =
+        opts.capture_count == 0 && direct_looks && program.insts.len() <= DIRECT_STATE_THRESHOLD;
     let direct_tagged = opts.capture_count != 0
         && direct_looks
         && program.insts.len() <= DIRECT_TAGGED_STATE_THRESHOLD;
@@ -253,19 +252,21 @@ pub(super) fn emit_nfa(
             }
         }
     });
-    let empty_span_guard = epsilon.as_ref().filter(|_| opts.capture_count == 0).map(
-        |(accept, consuming)| {
-            quote! {
-                assert!(from <= bytes.len(), "search start past the end of the haystack");
-                let pos = from;
-                if (#accept) && !(#consuming) {
-                    return ::core::option::Option::Some(
-                        (from, from, [::core::option::Option::None; NCAPS])
-                    );
+    let empty_span_guard =
+        epsilon
+            .as_ref()
+            .filter(|_| opts.capture_count == 0)
+            .map(|(accept, consuming)| {
+                quote! {
+                    assert!(from <= bytes.len(), "search start past the end of the haystack");
+                    let pos = from;
+                    if (#accept) && !(#consuming) {
+                        return ::core::option::Option::Some(
+                            (from, from, [::core::option::Option::None; NCAPS])
+                        );
+                    }
                 }
-            }
-        },
-    );
+            });
     let regex_impl = emit_regex_impl(
         &type_ident,
         rt,
@@ -595,10 +596,7 @@ fn direct_look_holds(look: Look, rt: &TokenStream) -> TokenStream {
         Look::EndLineCrlf => quote! {
             #rt::is_eol_crlf(bytes, pos)
         },
-        Look::StartLineAny { .. }
-        | Look::EndLineAny { .. }
-        | Look::EndZ
-        | Look::EndZAny(_) => {
+        Look::StartLineAny { .. } | Look::EndLineAny { .. } | Look::EndZ | Look::EndZAny(_) => {
             unreachable!("position-dependent looks are emitted through the table driver")
         }
     }
@@ -1064,7 +1062,11 @@ fn emit_acyclic_span_walk(program: &PikeProgram, opts: &EmitContext) -> Option<T
             PikeInst::Byte { next, .. }
             | PikeInst::Look { next, .. }
             | PikeInst::Save { next, .. } => acyclic(program, next, marks),
-            PikeInst::Split { off, len, zero_progress_exit } => {
+            PikeInst::Split {
+                off,
+                len,
+                zero_progress_exit,
+            } => {
                 zero_progress_exit.is_none()
                     && program.splits[off as usize..(off + len) as usize]
                         .iter()
