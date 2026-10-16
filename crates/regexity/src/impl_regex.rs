@@ -130,7 +130,21 @@ macro_rules! impl_regex {
             $m::count($crate::Haystack::as_bytes(haystack))
         });
     };
+    (@ltr_span_operations $ty:ty, $m:ident, $hay:ty, $utf8:expr) => {
+        $crate::impl_regex!(@ltr_span_operations $ty, $m, $hay, $utf8, $crate::no_named_groups);
+    };
+    (@ltr_span_operations $ty:ty, $m:ident, $hay:ty, $utf8:expr, $names:expr) => {
+        $crate::impl_regex!(@common_span $ty, $m, $hay, $names,
+            $m::run_captures_from, $m::run_span_from_unfiltered,
+            |bytes, start| $m::run_span_from(bytes, start).is_some(), {}, haystack, {
+            $m::count($crate::Haystack::as_bytes(haystack))
+        });
+    };
     (@common_span $ty:ty, $m:ident, $hay:ty, $names:expr, $is_match_run:expr, { $($assoc:tt)* }, $h:ident, $count:block) => {
+        $crate::impl_regex!(@common_span $ty, $m, $hay, $names,
+            $m::run_from, $m::run_span_from, $is_match_run, { $($assoc)* }, $h, $count);
+    };
+    (@common_span $ty:ty, $m:ident, $hay:ty, $names:expr, $capture_run:path, $sum_run:path, $is_match_run:expr, { $($assoc:tt)* }, $h:ident, $count:block) => {
         #[allow(dead_code, clippy::all)]
         impl $crate::Regex<$hay> for $ty {
             $($assoc)*
@@ -181,7 +195,7 @@ macro_rules! impl_regex {
                 if $crate::too_short(haystack, start, $m::MIN_LEN) {
                     return ::core::option::Option::None;
                 }
-                let (s, e, caps) = $m::run_from($crate::Haystack::as_bytes(haystack), start)?;
+                let (s, e, caps) = $capture_run($crate::Haystack::as_bytes(haystack), start)?;
                 ::core::option::Option::Some($crate::build_captures(
                     s, e, &caps, $m::NGROUPS, $names, haystack,
                 ))
@@ -196,7 +210,7 @@ macro_rules! impl_regex {
                 if $crate::too_short(haystack, start, $m::MIN_LEN) {
                     return ::core::option::Option::None;
                 }
-                let (s, e, caps) = $m::run_from($crate::Haystack::as_bytes(haystack), start)?;
+                let (s, e, caps) = $capture_run($crate::Haystack::as_bytes(haystack), start)?;
                 $crate::fill_locations(locs, s, e, &caps, $m::NGROUPS);
                 ::core::option::Option::Some($crate::Match::new(haystack, s, e))
             }
@@ -210,7 +224,7 @@ macro_rules! impl_regex {
                     $crate::Haystack::as_bytes(haystack),
                     <$hay as $crate::Haystack>::UTF8,
                     $m::MIN_LEN,
-                    $m::run_span_from,
+                    $sum_run,
                 )
             }
         }

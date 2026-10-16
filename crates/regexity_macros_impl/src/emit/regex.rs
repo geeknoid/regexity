@@ -5373,6 +5373,9 @@ pub(super) fn emit_regex_impl(
         RegexImplShape::ForwardSpanMemo => {
             quote! { #rt::impl_regex!(@ltr_span_memo #type_ident, #module, #hay, #utf8 #names); }
         }
+        RegexImplShape::ForwardSpanOperations => {
+            quote! { #rt::impl_regex!(@ltr_span_operations #type_ident, #module, #hay, #utf8 #names); }
+        }
         RegexImplShape::Backward => {
             quote! { #rt::impl_regex!(@rtl #type_ident, #module, #hay, #utf8 #names); }
         }
@@ -5560,6 +5563,8 @@ pub(super) enum RegexImplShape {
     ForwardSpan,
     /// A large forward span engine whose count path retains failure memoization.
     ForwardSpanMemo,
+    /// A span engine with separate public capture and unfiltered count drivers.
+    ForwardSpanOperations,
     /// The general reverse engine, which also sets `Regex::RIGHT_TO_LEFT`.
     Backward,
     /// A pure literal alternation, which counts matches through its literal set.
@@ -50141,12 +50146,6 @@ fn emit_regex_selected(
         quote!(r_tables()),
         quote!(TERMINATOR),
     );
-    let dfa_capture_span_search = emit_start_search(
-        root,
-        opts,
-        dfa_span_search.clone(),
-        quote!(#rt::DfaSpanOutcome::NoMatch),
-    );
     let dfa_public_span_search = emit_start_search(
         root,
         opts,
@@ -50254,7 +50253,7 @@ fn emit_regex_selected(
                 #anchored_prefix_guard
                 #required_guard
                 #search_state_decl
-                let (start, expected_end) = match #dfa_capture_span_search {
+                let (start, expected_end) = match #dfa_span_search {
                     #rt::DfaSpanOutcome::Found(start, end) => (start, end),
                     #rt::DfaSpanOutcome::NoMatch => return ::core::option::Option::None,
                     #rt::DfaSpanOutcome::Quit => {
@@ -51709,7 +51708,24 @@ fn emit_regex_selected(
                 }
             }
         });
-    let run_captures_from = capture_prefilter.then(|| {
+    let run_captures_from = if hybrid_dfa.is_some() {
+        let search = emit_start_search(
+            root,
+            opts,
+            quote!(run_from(bytes, from)),
+            quote!(::core::option::Option::None),
+        );
+        Some(quote! {
+            #[inline]
+            pub fn run_captures_from(
+                bytes: &[u8],
+                from: usize,
+            ) -> ::core::option::Option<(usize, usize, Caps)> {
+                #search
+            }
+        })
+    } else {
+        capture_prefilter.then(|| {
         let candidate = if em.fuse_run_end && fused_entry.is_some() {
             quote! {
                 let (candidate, _) = scan(bytes, from)?;
@@ -51731,7 +51747,8 @@ fn emit_regex_selected(
                 run_from(bytes, candidate)
             }
         }
-    });
+        })
+    };
 
     let selected_runtime_shape = select_runtime_shape(RuntimeShapeInput {
         reverse: opts.right_to_left,
@@ -51743,6 +51760,15 @@ fn emit_regex_selected(
         capture_prefilter,
         resettable_start: has_k_reset,
     });
+    let dfa_count = (hybrid_dfa.is_some()
+        && matches!(selected_runtime_shape, SelectedRuntimeShape::ForwardSpan))
+    .then(|| {
+        quote! {
+            pub fn count(bytes: &[u8]) -> usize {
+                #rt::count_spans(bytes, #utf8_lit, MIN_LEN, run_span_from_unfiltered)
+            }
+        }
+    });
     let regex_impl = emit_regex_impl(
         &type_ident,
         rt,
@@ -51751,6 +51777,8 @@ fn emit_regex_selected(
             SelectedRuntimeShape::Forward => RegexImplShape::Forward,
             SelectedRuntimeShape::ForwardMemo => RegexImplShape::ForwardMemo,
             SelectedRuntimeShape::ForwardReset => RegexImplShape::ForwardReset,
+            SelectedRuntimeShape::ForwardSpan | SelectedRuntimeShape::ForwardSpanMemo
+                if hybrid_dfa.is_some() => RegexImplShape::ForwardSpanOperations,
             SelectedRuntimeShape::ForwardSpan => RegexImplShape::ForwardSpan,
             SelectedRuntimeShape::ForwardSpanMemo => RegexImplShape::ForwardSpanMemo,
             SelectedRuntimeShape::ForwardPrefilter => RegexImplShape::ForwardPrefilter,
@@ -51931,6 +51959,7 @@ fn emit_regex_selected(
             #run_from
             #run_captures_from
             #native_dfa_count_support
+            #dfa_count
             #count_fn
         }
 
