@@ -41,8 +41,21 @@ regex!(
 regex!(
     ReverseColon,
     r"(?:\w+:\w+|\w)+",
-    dialect = Rust,
+    dialect = DotNet,
     right_to_left
+);
+regex!(BareFirst, r#"(?:\w|\w=\w|\w="[^"]*")+"#, dialect = Rust);
+regex!(HexMarker, r"(?:[a-f]#[a-f]*|[a-f])+", dialect = Rust);
+regex!(WideMarker, r#"(?:[^;="]="[^"]*"|[^;="])+"#, dialect = Rust);
+regex!(
+    ResidualAnchor,
+    r"(?:[a-f]#(?:[a-f]*\z)|[a-f])+",
+    dialect = Rust
+);
+regex!(
+    RequiredQuoted,
+    r#"(?:\w="[^"]*"|\w=\w|\w)+"[^"]*""#,
+    dialect = Rust
 );
 
 type Groups = Vec<Option<Range<usize>>>;
@@ -348,6 +361,89 @@ fn leading_anchors_are_not_bypassed_by_class_candidates() {
     ];
     assert_small(&AnchoredAssignments, &haystacks);
     assert_small(&LineAssignments, &haystacks);
+}
+
+#[test]
+fn branch_order_and_distinct_markers_retain_leftmost_first_priority() {
+    assert_small(
+        &BareFirst,
+        &[
+            "",
+            "a=b",
+            "a=\"value\"tail",
+            "a=\"",
+            "abc",
+            "\u{e9}=\u{4e2d}",
+        ],
+    );
+    assert_small(
+        &HexMarker,
+        &[
+            "",
+            "#",
+            "a",
+            "a#",
+            "a#bc",
+            "abc#def",
+            "!a#b!c#!",
+            "a##b",
+            "\u{e9}a#f",
+        ],
+    );
+    assert_small(
+        &ResidualAnchor,
+        &["", "a#", "a#bc", "a#bc!", "abc#def", "!a#b!c#", "a##b"],
+    );
+    assert_small(
+        &WideMarker,
+        &[
+            "",
+            ";=\"",
+            "abc",
+            "a=\"\"",
+            "a=\"x;y\"tail",
+            "a=\"unclosed",
+            "\u{1f642}=\"\u{e9}\"",
+            "a=b;c=d",
+        ],
+    );
+}
+
+#[test]
+fn required_quoted_tail_must_close_even_after_a_long_class_run() {
+    assert_small(
+        &RequiredQuoted,
+        &[
+            "",
+            "abc",
+            "abc\"",
+            "abc\"closed\"",
+            "a=\"value\"",
+            "a=\"value\"\"tail\"",
+            "a=b\"unclosed",
+            "\u{e9}\"\u{1f642}\"",
+        ],
+    );
+    for size in [4095, 4096, 4097, 65_536] {
+        let prefix = "a".repeat(size);
+        for tail in ["", "\"", "\"\u{e9}", "\"\u{e9}\""] {
+            let haystack = format!("{prefix}{tail}");
+            assert_operations(
+                &RequiredQuoted,
+                &haystack,
+                &[0, size / 2, size, haystack.len()],
+            );
+        }
+        for tail in ["#", "#bc", "#!"] {
+            let haystack = format!("{prefix}{tail}");
+            assert_operations(&HexMarker, &haystack, &[0, size / 2, size, haystack.len()]);
+            assert_operations(
+                &ResidualAnchor,
+                &haystack,
+                &[0, size / 2, size, haystack.len()],
+            );
+        }
+    }
 }
 
 #[test]
