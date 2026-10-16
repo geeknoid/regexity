@@ -2819,6 +2819,35 @@ pub(super) fn fixed_byte_width(node: &Node, bytes_mode: bool) -> Option<u32> {
     }
 }
 
+/// Whether removing bytes after a confirmed match preserves capture verification.
+pub(super) fn capture_verification_can_truncate(node: &Node) -> bool {
+    match node {
+        Node::Empty
+        | Node::Nothing
+        | Node::One(_)
+        | Node::Notone(_)
+        | Node::Set(_)
+        | Node::Multi(_) => true,
+        Node::SingleLoop { kind, .. } => *kind != LoopKind::Atomic,
+        Node::Concatenate(nodes) | Node::Alternate(nodes) => {
+            nodes.iter().all(capture_verification_can_truncate)
+        }
+        Node::Capture { child, .. } => capture_verification_can_truncate(child),
+        Node::Loop { child, kind, .. } => {
+            *kind != LoopKind::Atomic && capture_verification_can_truncate(child)
+        }
+        Node::Anchor(_)
+        | Node::Boundary(_)
+        | Node::Atomic(_)
+        | Node::Lookaround { .. }
+        | Node::Backreference { .. }
+        | Node::BackreferenceConditional { .. }
+        | Node::ExpressionConditional { .. }
+        | Node::SubroutineCall { .. }
+        | Node::MatchStartReset => false,
+    }
+}
+
 /// The UTF-8 length shared by every character a class accepts, if there is one.
 fn class_fixed_utf8_width(cc: &CharClass) -> Option<u32> {
     // A negated class accepts almost everything, so it has no shared width.

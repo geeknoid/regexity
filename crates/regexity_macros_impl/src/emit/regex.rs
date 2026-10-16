@@ -51110,6 +51110,12 @@ fn emit_regex_selected(
             #dfa_public_span_search
         }
     };
+    let verification_bytes = if capture_verification_can_truncate(root) {
+        // Without contextual assertions, paths beyond the confirmed end cannot win.
+        quote! { &bytes[..expected_end] }
+    } else {
+        quote! { bytes }
+    };
     let run_from = if opts.right_to_left {
         let run_backward = quote! {
             #rt::run_backward_from::<NCAPS, _>(
@@ -51210,7 +51216,7 @@ fn emit_regex_selected(
                     }
                 };
                 let mut caps: Caps = [::core::option::Option::None; NCAPS];
-                if let ::core::option::Option::Some(end) = (#entry_arg)(bytes, &mut caps, start)
+                if let ::core::option::Option::Some(end) = (#entry_arg)(#verification_bytes, &mut caps, start)
                     && end == expected_end
                 {
                     return ::core::option::Option::Some((start, end, caps));
