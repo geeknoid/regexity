@@ -188,7 +188,11 @@ fn repeated_prefixes_and_utf8_across_search_regime_boundaries() {
 
 #[test]
 fn capture_location_reuse_and_named_replacement_templates() {
-    regex!(Matcher, r"(?<key>[ab]+)(?:=(?<value>[ab]+))?", dialect = Rust);
+    regex!(
+        Matcher,
+        r"(?<key>[ab]+)(?:=(?<value>[ab]+))?",
+        dialect = Rust
+    );
     let reference = regex::Regex::new(Matcher.as_str()).expect("capture oracle");
     let mut actual_locations = Matcher.capture_locations();
     let mut expected_locations = reference.capture_locations();
