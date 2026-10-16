@@ -129,6 +129,9 @@ def validate_profile_aliases(row, original):
             identities[engine] = identity
     if not identities:
         raise ValueError(f"current counters require per-engine profile headers: {row['id']}")
+    hash_aliases = [row["provenance"].get("profile_sha256")]
+    if "profile_sha256" in original:
+        hash_aliases.append(original["profile_sha256"])
     for field in ("provenance", "final_provenance"):
         if field not in original:
             continue
@@ -139,11 +142,7 @@ def validate_profile_aliases(row, original):
             if key in provenance and provenance[key] != row["provenance"].get(key):
                 raise ValueError(f"conflicting provenance {key}: {row['id']}")
         if "profile_sha256" in provenance:
-            hashes = provenance["profile_sha256"]
-            if (not isinstance(hashes, dict)
-                    or any(hashes.get(engine) != identity[0]
-                           for engine, identity in identities.items())):
-                raise ValueError(f"conflicting provenance profile hashes: {row['id']}")
+            hash_aliases.append(provenance["profile_sha256"])
         if "executables" in provenance:
             executables = provenance["executables"]
             expected = row["provenance"].get("executables", {})
@@ -153,6 +152,13 @@ def validate_profile_aliases(row, original):
                 require_hash(digest, f"executable hash: {row['id']}")
             if set(executables.values()) != set(expected.values()):
                 raise ValueError(f"conflicting provenance executables: {row['id']}")
+    for hashes in hash_aliases:
+        if (not isinstance(hashes, dict)
+                or any(hashes.get(engine) != identity[0]
+                       for engine, identity in identities.items())):
+            raise ValueError(f"conflicting provenance profile hashes: {row['id']}")
+        for digest in hashes.values():
+            require_hash(digest, f"profile hash: {row['id']}")
 
 
 def validate_report(report, reference):
