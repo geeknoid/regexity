@@ -7299,8 +7299,11 @@ where
                 .is_some_and(|candidate| candidate == prefix);
         if matched {
             count += 1;
+            from = suffix_end;
+        } else {
+            // A rejected suffix can overlap the next complete candidate.
+            from = suffix_start + 1;
         }
-        from = suffix_end;
     }
     count
 }
