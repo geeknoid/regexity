@@ -729,6 +729,62 @@ class SnapshotMergeTests(unittest.TestCase):
                 row["source_identity"] = report["source_identity"]
             self.reject_real(report)
 
+    def test_real_profile_executable_attestations_reject_hidden_invalid_and_conflicting_values(self):
+        for field in snapshot.PROFILE_FIELDS:
+            for engine in ("regexity", "reference"):
+                for key in ("executable_sha256", "identity_sha256"):
+                    for value in (None, "invalid", "b" * 64):
+                        with self.subTest(field=field, engine=engine, key=key, value=value):
+                            report = self.report()
+                            row = report["cells"][0]
+                            row["final_executable"] = {"sha256": HASH, "name": "fixture"}
+                            row[field] = copy.deepcopy(row["final_raw_profiles"])
+                            row[field][engine][key] = value
+                            self.reject_real(report)
+
+    def test_real_equivalent_profile_executable_attestations_accept_current_records(self):
+        report = self.report()
+        row = report["cells"][0]
+        record = {"sha256": HASH, "name": "paired"}
+        row["final_executable"] = record
+        row["executable_record"] = {"sha256": HASH, "name": "native"}
+        identity = fixtures.digest(json.dumps(record, sort_keys=True).encode())
+        for profile in row["final_raw_profiles"].values():
+            profile.update(executable_sha256=HASH, identity_sha256=identity)
+        for field in snapshot.PROFILE_FIELDS[1:]:
+            row[field] = copy.deepcopy(row["final_raw_profiles"])
+        before = copy.deepcopy(report)
+        snapshot.validate_report(report, SOURCE)
+        current = self.publish_real(report)["cells"][0]
+        self.assertEqual((current["final_regexity_ir"], current["current_regex_ir"]), (7, 11))
+        self.assertEqual(current["current_evidence"]["profiles"], row["final_raw_profiles"])
+        self.assertEqual(report, before)
+
+    def test_real_profile_executables_preserve_engine_specific_and_equivalent_labels(self):
+        for labels in (("regexity", "reference"), ("ours", "other")):
+            with self.subTest(labels=labels):
+                report = self.report()
+                row = report["cells"][0]
+                row.pop("final_executable_sha256")
+                row["provenance"] = {"executables": dict(zip(labels, (HASH, "b" * 64)))}
+                for engine, digest in (("regexity", HASH), ("reference", "b" * 64)):
+                    row["final_raw_profiles"][engine]["executable_sha256"] = digest
+                snapshot.validate_report(report, SOURCE)
+                current = self.publish_real(report)["cells"][0]
+                self.assertEqual(current["current_evidence"]["profiles"], row["final_raw_profiles"])
+        report = self.report()
+        row = report["cells"][0]
+        row.pop("final_executable_sha256")
+        row["provenance"] = {"executables": {"regexity": HASH, "reference": "b" * 64}}
+        row["final_raw_profiles"]["regexity"]["executable_sha256"] = "b" * 64
+        self.args.output.unlink()
+        self.reject_real(report)
+        row["provenance"]["executables"] = {"ours": HASH, "other": "b" * 64}
+        row["final_raw_profiles"]["regexity"]["executable_sha256"] = HASH
+        row["final_profiles"] = copy.deepcopy(row["final_raw_profiles"])
+        row["final_profiles"]["regexity"]["executable_sha256"] = "b" * 64
+        self.reject_real(report)
+
     def test_update_retains_metadata_baseline_and_history_without_duplicate_entries(self):
         self.args.update_expressions = True
         self.publish(self.report())
