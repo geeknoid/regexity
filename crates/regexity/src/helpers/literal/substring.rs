@@ -3532,6 +3532,40 @@ pub fn count_fixed_field_sequence(
     }
     let mut count = 0usize;
     let mut from: usize;
+    // A mandatory small ASCII field is necessary even when the neighboring
+    // greedy fields overlap. Reject its absence before exploring those splits.
+    if let Some(mut mask) = pieces
+        .iter()
+        .filter_map(|piece| match piece {
+            FixedFieldPiece::Run {
+                ascii_mask,
+                ascii_only: true,
+                min,
+                ..
+            } if *min > 0 && ascii_mask.count_ones() <= 3 => Some(*ascii_mask),
+            _ => None,
+        })
+        .min_by_key(|mask| mask.count_ones())
+    {
+        let mut candidates = [0u8; 3];
+        let mut len = 0;
+        while mask != 0 {
+            candidates[len] =
+                u8::try_from(mask.trailing_zeros()).expect("a u128 bit index fits in u8");
+            len += 1;
+            mask &= mask - 1;
+        }
+        let tail = &bytes[start + prefix.len()..];
+        let found = match &candidates[..len] {
+            [first] => memchr::memchr(*first, tail),
+            [first, second] => memchr::memchr2(*first, *second, tail),
+            [first, second, third] => memchr::memchr3(*first, *second, *third, tail),
+            _ => None,
+        };
+        if found.is_none() {
+            return 0;
+        }
+    }
     let mut failed_candidates = 0usize;
     let mut first_failure = 0usize;
     loop {
