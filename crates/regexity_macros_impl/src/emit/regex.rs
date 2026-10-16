@@ -7110,6 +7110,18 @@ struct RegexCountContext<'a> {
 
 impl<'a> CountLowering<RegexCountContext<'a>> for RegexCountBody {
     fn lower(self, context: &mut RegexCountContext<'a>) -> TokenStream {
+        if matches!(self, Self::ReverseEnd | Self::EndAnchoredReverse(_))
+            && end_anchor_kind(context.reverse_count_root) == Some(AnchorKind::End)
+            && matches_empty_with_anchor(context.reverse_count_root, Some(AnchorKind::End))
+        {
+            // All matches share EOF, and an unconditional empty path proves one exists.
+            return quote! {
+                #[inline]
+                pub fn count(_bytes: &[u8]) -> usize {
+                    1
+                }
+            };
+        }
         match self {
             Self::CapturedExactLiteralSet(literals, case_insensitive) => {
                 lower_captured_exact_literal_set(&literals, case_insensitive, context)
@@ -31101,12 +31113,23 @@ pub(super) fn nullable_nonempty_trigger_bytes(root: &Node, bytes: bool) -> Optio
 }
 
 fn matches_empty_everywhere(node: &Node) -> bool {
+    matches_empty_with_anchor(node, None)
+}
+
+fn matches_empty_with_anchor(node: &Node, allowed_anchor: Option<AnchorKind>) -> bool {
     match node {
         Node::Empty | Node::MatchStartReset => true,
-        Node::Capture { child, .. } | Node::Atomic(child) => matches_empty_everywhere(child),
+        Node::Anchor(anchor) => Some(*anchor) == allowed_anchor,
+        Node::Capture { child, .. } | Node::Atomic(child) => {
+            matches_empty_with_anchor(child, allowed_anchor)
+        }
         Node::Loop { min: 0, .. } | Node::SingleLoop { min: 0, .. } => true,
-        Node::Concatenate(children) => children.iter().all(matches_empty_everywhere),
-        Node::Alternate(children) => children.iter().any(matches_empty_everywhere),
+        Node::Concatenate(children) => children
+            .iter()
+            .all(|child| matches_empty_with_anchor(child, allowed_anchor)),
+        Node::Alternate(children) => children
+            .iter()
+            .any(|child| matches_empty_with_anchor(child, allowed_anchor)),
         _ => false,
     }
 }
