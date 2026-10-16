@@ -725,17 +725,30 @@ fn nfa_count_prunes_only_proven_absent_alternatives() {
     assert_eq!(facts.plans.count.backend, PlanBackend::Span);
     let output = tokens.to_string();
     let count = public_count_body(&output, "Selected");
-    assert!(count.contains("__regexity_selectedclassrunfallback :: count (bytes)"), "{count}");
+    assert!(
+        count.contains("__regexity_selectedclassrunfallback :: count (bytes)"),
+        "{count}"
+    );
     let module = public_module_source(&output, "Selected");
     let fallback = direct_item_body(&module, "mod", "__regexity_selectedclassrunfallback");
     let count = direct_item_body(&fallback, "fn", "count");
-    let absence = count.find("if ! :: regexity :: contains_byte (bytes , 0 , 61)").unwrap();
-    let pruned = count.find("return :: regexity :: count_class_runs").unwrap();
+    let absence = count
+        .find("if ! :: regexity :: contains_byte (bytes , 0 , 61)")
+        .unwrap();
+    let pruned = count
+        .find("return :: regexity :: count_class_runs")
+        .unwrap();
     let general = count.find("compact_count_spans").unwrap();
     assert!(absence < pruned && pruned < general, "{count}");
     let iterator = direct_item_body(&fallback, "fn", "compact_count_spans");
-    assert!(iterator.contains("count_spans (bytes , UTF8 , min_len"), "{iterator}");
-    assert!(iterator.contains("compact_find_span (bytes , from)"), "{iterator}");
+    assert!(
+        iterator.contains("count_spans (bytes , UTF8 , min_len"),
+        "{iterator}"
+    );
+    assert!(
+        iterator.contains("compact_find_span (bytes , from)"),
+        "{iterator}"
+    );
     let span = direct_item_body(&fallback, "fn", "compact_find_span");
     assert!(span.contains("find_class_run"), "{span}");
     assert!(span.contains("starts_with (b\"=\\\"\")"), "{span}");
@@ -762,10 +775,14 @@ fn nfa_count_prunes_only_proven_absent_alternatives() {
         assert!(count.contains("contains_byte"), "{pattern}");
         assert!(count.contains("count_class_runs"), "{pattern}");
         assert!(count.contains("compact_count_spans"), "{pattern}");
-        assert!(count.find("contains_byte").unwrap() < count.find("count_class_runs").unwrap(),
-            "{pattern}: {count}");
-        assert!(count.find("count_class_runs").unwrap() < count.find("compact_count_spans").unwrap(),
-            "{pattern}: {count}");
+        assert!(
+            count.find("contains_byte").unwrap() < count.find("count_class_runs").unwrap(),
+            "{pattern}: {count}"
+        );
+        assert!(
+            count.find("count_class_runs").unwrap() < count.find("compact_count_spans").unwrap(),
+            "{pattern}: {count}"
+        );
         let iterator = public_module_function_body(&output, "Pruned", "compact_count_spans");
         assert!(iterator.contains("count_spans"), "{pattern}: {iterator}");
         assert!(!count.contains("run_from"), "{count}");
@@ -805,25 +822,42 @@ fn indexed_count_shortcuts_require_a_shared_first_nonclass_marker() {
             .dialect(crate::dialect::Dialect::Rust)
             .force_backend(PlanBackend::Nfa);
         let analyzed = builder.analyze().unwrap();
-        let shortcut = crate::emit::regex::nfa_class_run_span_shortcut(&analyzed.root, &analyzed.ctx)
-            .expect("every alternative leaves the shared class only at '='").to_string();
-        assert!(shortcut.contains("bytes . get (end) == :: core :: option :: Option :: Some (& 61)"),
-            "{pattern}: {shortcut}");
+        let shortcut =
+            crate::emit::regex::nfa_class_run_span_shortcut(&analyzed.root, &analyzed.ctx)
+                .expect("every alternative leaves the shared class only at '='")
+                .to_string();
+        assert!(
+            shortcut.contains("bytes . get (end) == :: core :: option :: Option :: Some (& 61)"),
+            "{pattern}: {shortcut}"
+        );
         let (output, count) = emitted_count_proof(&builder, "Local");
         assert!(count.contains("compact_count_spans"), "{count}");
         let iterator = public_module_function_body(&output, "Local", "compact_count_spans");
         let span = public_module_function_body(&output, "Local", "compact_find_span");
         if pattern == r#"(?:\w|\w="[^"]*"|\w=\w)+"# {
-            assert!(iterator.contains("pike_count_spans_indexed_shortcut (& program ()"),
-                "{iterator}");
+            assert!(
+                iterator.contains("pike_count_spans_indexed_shortcut (& program ()"),
+                "{iterator}"
+            );
             assert!(iterator.contains(&shortcut), "{iterator}");
-            assert!(span.contains("pike_find_span_indexed (& program ()"), "{span}");
+            assert!(
+                span.contains("pike_find_span_indexed (& program ()"),
+                "{span}"
+            );
         } else {
-            assert!(iterator.contains("count_spans (bytes , UTF8 , min_len"), "{iterator}");
-            assert!(iterator.contains("compact_find_span (bytes , from)"), "{iterator}");
+            assert!(
+                iterator.contains("count_spans (bytes , UTF8 , min_len"),
+                "{iterator}"
+            );
+            assert!(
+                iterator.contains("compact_find_span (bytes , from)"),
+                "{iterator}"
+            );
             assert!(span.contains("find_class_run"), "{span}");
-            assert!(span.contains("starts_with (b\"=\")")
-                || span.contains("starts_with (b\"=\\\"\")"), "{span}");
+            assert!(
+                span.contains("starts_with (b\"=\")") || span.contains("starts_with (b\"=\\\"\")"),
+                "{span}"
+            );
             assert!(span.contains("end = next"), "{span}");
             assert!(span.contains("Some ((start , end))"), "{span}");
             assert!(!span.contains("pike_find_span"), "{span}");
@@ -852,8 +886,11 @@ fn indexed_count_shortcuts_require_a_shared_first_nonclass_marker() {
             .dialect(crate::dialect::Dialect::Rust)
             .force_backend(PlanBackend::Nfa);
         let analyzed = builder.analyze().unwrap();
-        assert!(crate::emit::regex::nfa_class_run_span_shortcut(&analyzed.root, &analyzed.ctx).is_none(),
-            "{pattern}: shared marker shortcut must decline");
+        assert!(
+            crate::emit::regex::nfa_class_run_span_shortcut(&analyzed.root, &analyzed.ctx)
+                .is_none(),
+            "{pattern}: shared marker shortcut must decline"
+        );
         let output = builder.build().unwrap().to_string();
         let count = public_count_body(&output, "Local");
         assert!(count.contains("compact_count_spans"), "{pattern}: {count}");
@@ -2551,8 +2588,8 @@ fn guarded_count_reports_its_callback_and_whole_iteration_bound() {
             assert_eq!(facts.backends.chosen, PlanBackend::Dfa, "{pattern}");
             let output = tokens.to_string();
             let count = public_count_body(&output, "GuardedCount");
-            let specialized = count.contains("suffix_segment_end")
-                || count.contains("unicode_suffix_tail_chars");
+            let specialized =
+                count.contains("suffix_segment_end") || count.contains("unicode_suffix_tail_chars");
             assert_eq!(
                 specialized,
                 !finite && forced != Some(PlanBackend::Dfa),
@@ -2573,16 +2610,23 @@ fn guarded_count_reports_its_callback_and_whole_iteration_bound() {
             assert_eq!(facts.operations.count().plan, facts.plans.count);
             assert_eq!(facts.plans.count.captures, CapturePlan::Erased);
             let forward_ends = matches!(pattern, r"(.*Z|a)" | r"(.*Z|[ab])" | r"(.{0,4}Z|a)")
-                && !specialized && !explicit_cps;
+                && !specialized
+                && !explicit_cps;
             if !explicit_cps && !specialized {
                 assert_eq!(
                     facts.plans.count.fallback,
-                    if forward_ends { FallbackPlan::None } else { FallbackPlan::CpsValidator },
+                    if forward_ends {
+                        FallbackPlan::None
+                    } else {
+                        FallbackPlan::CpsValidator
+                    },
                     "{pattern}"
                 );
                 if forward_ends {
-                    assert!(count.contains("match count_f_find_end (bytes , from , COUNT_TERMINATOR)"),
-                        "{pattern}: {count}");
+                    assert!(
+                        count.contains("match count_f_find_end (bytes , from , COUNT_TERMINATOR)"),
+                        "{pattern}: {count}"
+                    );
                     assert!(count.contains("debug_assert ! (end > from)"), "{count}");
                     assert!(count.contains("from = end"), "{count}");
                     assert!(count.contains("nonquitting DFA returned Quit"), "{count}");
@@ -2603,7 +2647,10 @@ fn guarded_count_reports_its_callback_and_whole_iteration_bound() {
                     }
                 } else {
                     assert!(count.contains("count_spans"), "{pattern}: {count}");
-                    assert!(count.contains("run_from (bytes , from) . map"), "{pattern}: {count}");
+                    assert!(
+                        count.contains("run_from (bytes , from) . map"),
+                        "{pattern}: {count}"
+                    );
                     let callback = public_module_function_body(&output, "GuardedCount", "run_from");
                     assert!(callback.contains("f_find_end"), "{callback}");
                     assert!(callback.contains("find_start (& r_tables ()"), "{callback}");
@@ -5183,8 +5230,14 @@ fn anchored_count_checks_the_first_character_before_scanning_required_bytes() {
     let walk = public_module_function_body(&out, "AnchoredCapture", "single_count_f_walk");
     assert!(walk.contains("single_count_f_tables"), "{walk}");
     let tables = public_module_function_body(&out, "AnchoredCapture", "single_count_f_tables");
-    assert!(tables.contains("trans : & SINGLE_COUNT_F_TRANS"), "{tables}");
-    assert!(tables.contains("eoi_match : & SINGLE_COUNT_F_EOI"), "{tables}");
+    assert!(
+        tables.contains("trans : & SINGLE_COUNT_F_TRANS"),
+        "{tables}"
+    );
+    assert!(
+        tables.contains("eoi_match : & SINGLE_COUNT_F_EOI"),
+        "{tables}"
+    );
     assert!(tables.contains("quit_non_ascii : false"), "{tables}");
     for body in [&count, &boolean, &early, &walk] {
         for forbidden in ["run_from", "run_span_from", "count_spans", "slots"] {
@@ -5841,20 +5894,36 @@ fn capture_free_count_rejects_when_a_required_inner_byte_is_absent() {
     let out = emit_rooted(&root, &ctx).to_string();
     let count = public_count_body(&out, "EmitRegexCountRequiredByte");
     assert_eq!(count, "positional_count (bytes)");
-    let iterator = public_module_function_body(&out, "EmitRegexCountRequiredByte", "positional_count");
-    assert!(iterator.contains("positional_bounds :: < true , false >"), "{iterator}");
+    let iterator =
+        public_module_function_body(&out, "EmitRegexCountRequiredByte", "positional_count");
+    assert!(
+        iterator.contains("positional_bounds :: < true , false >"),
+        "{iterator}"
+    );
     assert!(iterator.contains("from = end"), "{iterator}");
-    let bounds = public_module_function_body(&out, "EmitRegexCountRequiredByte", "positional_bounds");
+    let bounds =
+        public_module_function_body(&out, "EmitRegexCountRequiredByte", "positional_bounds");
     let marker = bounds
         .find("find_byte_set (bytes , at , & [46]) ?")
         .expect("missing dot rejects before either field is validated");
     let validation = bounds.find("let tail_at = marker_at + 1usize").unwrap();
     assert!(marker < validation, "{bounds}");
-    assert!(bounds.contains("marker_at - start >= 1u32 as usize"), "{bounds}");
-    assert!(bounds.contains("end - tail_at >= 1u32 as usize"), "{bounds}");
+    assert!(
+        bounds.contains("marker_at - start >= 1u32 as usize"),
+        "{bounds}"
+    );
+    assert!(
+        bounds.contains("end - tail_at >= 1u32 as usize"),
+        "{bounds}"
+    );
     assert!(bounds.contains("at = marker_at + 1"), "{bounds}");
     for body in [&count, &iterator, &bounds] {
-        for forbidden in ["positional_find_captures", "run_from", "count_spans", "let mut caps"] {
+        for forbidden in [
+            "positional_find_captures",
+            "run_from",
+            "count_spans",
+            "let mut caps",
+        ] {
             assert!(!body.contains(forbidden), "{body}");
         }
     }
@@ -8829,51 +8898,97 @@ fn fixed_opener_numeric_fields_emit_compact_runtime_counts() {
     let Node::Concatenate(parts) = &analyzed.root else {
         panic!("expected numeric fields: {:?}", analyzed.root);
     };
-    assert!(matches!(
-        parts.last(),
-        Some(Node::SingleLoop { min: 7, max: INFINITE, kind: LoopKind::Atomic, .. })
-    ), "{:?}", analyzed.root);
+    assert!(
+        matches!(
+            parts.last(),
+            Some(Node::SingleLoop {
+                min: 7,
+                max: INFINITE,
+                kind: LoopKind::Atomic,
+                ..
+            })
+        ),
+        "{:?}",
+        analyzed.root
+    );
     let (source, count) = emitted_count_proof(&builder, "Version");
     let facts = builder.codegen_facts().unwrap();
     assert_eq!(facts.plans.count.backend, PlanBackend::Span);
     assert_eq!(facts.plans.count.lowering, LoweringMode::SharedGenerated);
-    assert_eq!(facts.plans.count.advance, AdvancePlan::NonOverlappingForward);
+    assert_eq!(
+        facts.plans.count.advance,
+        AdvancePlan::NonOverlappingForward
+    );
     let required = count.find("Substring :: new (b\"-g\")").unwrap();
     let opener = count.find("contains_byte (bytes , 0 , 45)").unwrap();
     let entry = count.find("compact_count_spans (bytes , MIN_LEN").unwrap();
     assert!(required < entry && opener < entry, "{count}");
     assert!(count.contains("scan_to (bytes , from , & [45])"), "{count}");
     let iterator = public_module_function_body(&source, "Version", "compact_count_spans");
-    assert!(iterator.contains("count_spans (bytes , UTF8 , min_len"), "{iterator}");
+    assert!(
+        iterator.contains("count_spans (bytes , UTF8 , min_len"),
+        "{iterator}"
+    );
     assert!(iterator.contains("prepare (bytes , from) ?"), "{iterator}");
-    assert!(iterator.contains("compact_find_span (bytes , from)"), "{iterator}");
+    assert!(
+        iterator.contains("compact_find_span (bytes , from)"),
+        "{iterator}"
+    );
     let span = public_module_function_body(&source, "Version", "compact_find_span");
-    assert!(span.contains("pike_find_span (& program () , bytes , from)"), "{span}");
+    assert!(
+        span.contains("pike_find_span (& program () , bytes , from)"),
+        "{span}"
+    );
     for body in [&count, &iterator, &span] {
-        for forbidden in ["count_fixed_ascii_field_sequences", "run_from", "slots", "captures"] {
+        for forbidden in [
+            "count_fixed_ascii_field_sequences",
+            "run_from",
+            "slots",
+            "captures",
+        ] {
             assert!(!body.contains(forbidden), "{body}");
         }
     }
-    let program = analyzed.ctx.nfa().expect("selected capture-erased Pike program");
+    let program = analyzed
+        .ctx
+        .nfa()
+        .expect("selected capture-erased Pike program");
     let (tags, arg_a, arg_b, arg_c) = program.flat_arrays();
     let tables = crate::nfa_search::PikeTables {
-        tags: &tags, arg_a: &arg_a, arg_b: &arg_b, arg_c: &arg_c,
-        splits: &program.splits, start: program.start, terminator: b'\n', utf8: true,
+        tags: &tags,
+        arg_a: &arg_a,
+        arg_b: &arg_b,
+        arg_c: &arg_c,
+        splits: &program.splits,
+        start: program.start,
+        terminator: b'\n',
+        utf8: true,
     };
     for (haystack, first, total) in [
-        ("", None, 0), ("-1-gabcdef0", Some((0, 11)), 1),
+        ("", None, 0),
+        ("-1-gabcdef0", Some((0, 11)), 1),
         ("-123-g0123456789abcdef!", Some((0, 22)), 1),
         ("-1-gabcdef0 -22-g0123456", Some((0, 11)), 2),
-        ("-gabcdef0", None, 0), ("-1-abcdef0", None, 0),
-        ("-1-gabcdef", None, 0), ("-1-gabcdeg0", None, 0),
-        ("-١-gabcdef0", None, 0), ("é-1-gabcdef0", Some((2, 13)), 1),
+        ("-gabcdef0", None, 0),
+        ("-1-abcdef0", None, 0),
+        ("-1-gabcdef", None, 0),
+        ("-1-gabcdeg0", None, 0),
+        ("-١-gabcdef0", None, 0),
+        ("é-1-gabcdef0", Some((2, 13)), 1),
         ("-1-gabcdef0é", Some((0, 11)), 1),
     ] {
-        assert_eq!(crate::nfa_search::find_span(&tables, haystack.as_bytes(), 0),
-            first, "{haystack:?}");
-        assert_eq!(regexity::count_spans(haystack.as_bytes(), true, 11, |bytes, from| {
-            crate::nfa_search::find_span(&tables, bytes, from)
-        }), total, "{haystack:?}");
+        assert_eq!(
+            crate::nfa_search::find_span(&tables, haystack.as_bytes(), 0),
+            first,
+            "{haystack:?}"
+        );
+        assert_eq!(
+            regexity::count_spans(haystack.as_bytes(), true, 11, |bytes, from| {
+                crate::nfa_search::find_span(&tables, bytes, from)
+            }),
+            total,
+            "{haystack:?}"
+        );
     }
 }
 
@@ -9904,49 +10019,81 @@ fn end_z_and_end_z_any_tail_anchors_get_a_reverse_candidate() {
         assert_eq!(facts.backends.chosen, PlanBackend::Nfa);
         assert_eq!(facts.plans.count.backend, PlanBackend::Span);
         assert_eq!(facts.plans.count.captures, CapturePlan::Erased);
-        assert_eq!(facts.plans.count.advance, AdvancePlan::NonOverlappingForward);
+        assert_eq!(
+            facts.plans.count.advance,
+            AdvancePlan::NonOverlappingForward
+        );
         assert_eq!(facts.operations.count().plan, facts.plans.count);
         let source = tokens.to_string();
         let count = public_count_body(&source, name);
-        assert!(count.contains("compact_count_spans (bytes , MIN_LEN"), "{count}");
+        assert!(
+            count.contains("compact_count_spans (bytes , MIN_LEN"),
+            "{count}"
+        );
         let iterator = public_module_function_body(&source, name, "compact_count_spans");
-        assert!(iterator.contains("count_spans (bytes , UTF8 , min_len"), "{iterator}");
+        assert!(
+            iterator.contains("count_spans (bytes , UTF8 , min_len"),
+            "{iterator}"
+        );
         assert!(iterator.contains("prepare (bytes , from) ?"), "{iterator}");
-        assert!(iterator.contains("compact_find_span (bytes , from)"), "{iterator}");
+        assert!(
+            iterator.contains("compact_find_span (bytes , from)"),
+            "{iterator}"
+        );
         let find = public_module_function_body(&source, name, "run_span_from");
         assert!(find.contains("compact_find_span (bytes , from)"), "{find}");
         let span = public_module_function_body(&source, name, "compact_find_span");
-        assert!(span.contains("pike_find_span (& program () , bytes , from)"), "{span}");
+        assert!(
+            span.contains("pike_find_span (& program () , bytes , from)"),
+            "{span}"
+        );
         for body in [&count, &iterator, &find, &span] {
             for forbidden in ["find_start", "run_from", "slots", "captures"] {
                 assert!(!body.contains(forbidden), "{name}: {body}");
             }
         }
-        let forced = builder.clone().force_backend(PlanBackend::Reverse).codegen_facts().unwrap();
+        let forced = builder
+            .clone()
+            .force_backend(PlanBackend::Reverse)
+            .codegen_facts()
+            .unwrap();
         assert_eq!(
             forced.backends.decline_reason(PlanBackend::Reverse),
-            Some(BackendDecline::Other("final-terminator anchors require forward-ordered search"))
+            Some(BackendDecline::Other(
+                "final-terminator anchors require forward-ordered search"
+            ))
         );
         let program = analyzed.ctx.nfa().expect("selected forward Pike program");
         let (tags, arg_a, arg_b, arg_c) = program.flat_arrays();
         let tables = crate::nfa_search::PikeTables {
-            tags: &tags, arg_a: &arg_a, arg_b: &arg_b, arg_c: &arg_c,
-            splits: &program.splits, start: program.start, terminator: b'\n', utf8: true,
+            tags: &tags,
+            arg_a: &arg_a,
+            arg_b: &arg_b,
+            arg_c: &arg_c,
+            splits: &program.splits,
+            start: program.start,
+            terminator: b'\n',
+            utf8: true,
         };
         for (haystack, first, total) in [
-            ("", (0, 0), 1), ("abc", (0, 3), 1),
-            ("abc\n", (0, 3), 2), ("!\n", (1, 1), 2),
-            ("abc\n\n", (4, 4), 2), ("ABC", (3, 3), 1),
+            ("", (0, 0), 1),
+            ("abc", (0, 3), 1),
+            ("abc\n", (0, 3), 2),
+            ("!\n", (1, 1), 2),
+            ("abc\n\n", (4, 4), 2),
+            ("ABC", (3, 3), 1),
         ] {
             assert_eq!(
                 crate::nfa_search::find_span(&tables, haystack.as_bytes(), 0),
-                Some(first), "{name}: {haystack:?}"
+                Some(first),
+                "{name}: {haystack:?}"
             );
             assert_eq!(
                 regexity::count_spans(haystack.as_bytes(), true, 0, |bytes, from| {
                     crate::nfa_search::find_span(&tables, bytes, from)
                 }),
-                total, "{name}: {haystack:?}"
+                total,
+                "{name}: {haystack:?}"
             );
         }
     }
@@ -9977,15 +10124,20 @@ fn end_z_and_end_z_any_with_captures_still_confirm_through_the_reverse_backend()
         assert_eq!(facts.plans.count.captures, CapturePlan::Erased);
         let source = tokens.to_string();
         assert!(
-            source.contains(&format!("impl_regex ! (@ ltr_span_memo {name} , __regexity_{}",
-                name.to_lowercase())),
+            source.contains(&format!(
+                "impl_regex ! (@ ltr_span_memo {name} , __regexity_{}",
+                name.to_lowercase()
+            )),
             "{source}"
         );
         let run = public_module_function_body(&source, name, "run_from");
         assert!(run.contains("compact_find_span_captures"), "{run}");
         assert!(run.contains("slots"), "{run}");
         let confirm = public_module_function_body(&source, name, "compact_find_span_captures");
-        assert!(confirm.contains("pike_find_span_captures (& program () , bytes , from , slots)"), "{confirm}");
+        assert!(
+            confirm.contains("pike_find_span_captures (& program () , bytes , from , slots)"),
+            "{confirm}"
+        );
         assert!(!run.contains("find_start"), "{run}");
         let count = public_count_body(&source, name);
         assert!(count.contains("compact_count_spans"), "{count}");
@@ -9993,20 +10145,33 @@ fn end_z_and_end_z_any_with_captures_still_confirm_through_the_reverse_backend()
         let program = analyzed.ctx.nfa().expect("selected tagged forward program");
         let (tags, arg_a, arg_b, arg_c) = program.flat_arrays();
         let tables = crate::nfa_search::PikeTables {
-            tags: &tags, arg_a: &arg_a, arg_b: &arg_b, arg_c: &arg_c,
-            splits: &program.splits, start: program.start, terminator: b'\n', utf8: true,
+            tags: &tags,
+            arg_a: &arg_a,
+            arg_b: &arg_b,
+            arg_c: &arg_c,
+            splits: &program.splits,
+            start: program.start,
+            terminator: b'\n',
+            utf8: true,
         };
         for (haystack, span) in [
-            ("", (0, 0)), ("abc", (0, 3)), ("abc\n", (0, 3)),
-            ("!\n", (1, 1)), ("abc\n\n", (4, 4)),
+            ("", (0, 0)),
+            ("abc", (0, 3)),
+            ("abc\n", (0, 3)),
+            ("!\n", (1, 1)),
+            ("abc\n\n", (4, 4)),
         ] {
             let mut slots = [None; 4];
             assert_eq!(
                 crate::nfa_search::find_span_captures(&tables, haystack.as_bytes(), 0, &mut slots),
-                Some(span), "{name}: {haystack:?}"
+                Some(span),
+                "{name}: {haystack:?}"
             );
-            assert_eq!(slots, [Some(span.0), Some(span.1), Some(span.0), Some(span.1)],
-                "{name}: {haystack:?}");
+            assert_eq!(
+                slots,
+                [Some(span.0), Some(span.1), Some(span.0), Some(span.1)],
+                "{name}: {haystack:?}"
+            );
         }
     }
 }
@@ -10089,34 +10254,63 @@ fn end_anchored_unicode_count_has_an_independent_ascii_terminal_guard() {
     assert!(count.contains("terminal_byte . is_ascii ()"));
     assert!(count.contains("bytes . last ()"));
     let guard_start = count.find("terminal_byte").unwrap();
-    let entry = count.find("optional_separator_pair_hybrid (bytes)").unwrap();
+    let entry = count
+        .find("optional_separator_pair_hybrid (bytes)")
+        .unwrap();
     assert!(guard_start < entry);
     assert!(count.contains(">> terminal_byte"));
     let digit_mask = (b'0'..=b'9').fold(0u128, |mask, byte| mask | (1u128 << byte));
-    assert!(count.contains(&format!("{digit_mask}u128 >> terminal_byte")), "{count}");
+    assert!(
+        count.contains(&format!("{digit_mask}u128 >> terminal_byte")),
+        "{count}"
+    );
     assert!(!count[..guard_start].contains("decode_char"));
     assert_eq!(facts.plans.count.captures, CapturePlan::Erased);
     assert_eq!(facts.operations.count().plan, facts.plans.count);
-    let hybrid = public_module_function_body(&out, "OffsetTerminalGuard", "optional_separator_pair_hybrid");
-    assert!(hybrid.contains("bytes . len () < 1024 || bytes [bytes . len () - 1] >= 0x80"),
-        "{hybrid}");
-    assert!(hybrid.contains("return __optional_separator_reverse :: is_match (bytes)"), "{hybrid}");
-    assert!(hybrid.ends_with("optional_separator_pair_match (bytes)"), "{hybrid}");
+    let hybrid = public_module_function_body(
+        &out,
+        "OffsetTerminalGuard",
+        "optional_separator_pair_hybrid",
+    );
+    assert!(
+        hybrid.contains("bytes . len () < 1024 || bytes [bytes . len () - 1] >= 0x80"),
+        "{hybrid}"
+    );
+    assert!(
+        hybrid.contains("return __optional_separator_reverse :: is_match (bytes)"),
+        "{hybrid}"
+    );
+    assert!(
+        hybrid.ends_with("optional_separator_pair_match (bytes)"),
+        "{hybrid}"
+    );
     let nested = direct_item_body(&hybrid, "mod", "__optional_separator_reverse");
     let boolean = direct_item_body(&nested, "fn", "is_match");
-    assert!(boolean.contains("find_start (bytes , len , from) . is_some ()"), "{boolean}");
+    assert!(
+        boolean.contains("find_start (bytes , len , from) . is_some ()"),
+        "{boolean}"
+    );
     let reverse = direct_item_body(&nested, "fn", "find_start");
-    assert!(reverse.contains("dfa_find_any_start (& r_tables () , bytes , end , floor , TERMINATOR)"),
-        "{reverse}");
+    assert!(
+        reverse.contains("dfa_find_any_start (& r_tables () , bytes , end , floor , TERMINATOR)"),
+        "{reverse}"
+    );
     let tables = direct_item_body(&nested, "fn", "r_tables");
     assert!(tables.contains("trans : & R_TRANS"), "{tables}");
     assert!(tables.contains("quit_non_ascii : false"), "{tables}");
-    let parser = public_module_function_body(&out, "OffsetTerminalGuard", "optional_separator_pair_match");
+    let parser =
+        public_module_function_body(&out, "OffsetTerminalGuard", "optional_separator_pair_match");
     assert_eq!(parser.matches("if pos == end").count(), 2, "{parser}");
     assert!(parser.contains("bytes [pos - 1] == 58"), "{parser}");
-    assert!(parser.contains("prev_char_boundary (bytes , bytes . len ())"), "{parser}");
+    assert!(
+        parser.contains("prev_char_boundary (bytes , bytes . len ())"),
+        "{parser}"
+    );
     assert!(parser.contains("if first == pos"), "{parser}");
-    assert!(parser.contains("bytes [pos - 1] == 43 || bytes [pos - 1] == 45"), "{parser}");
+    assert!(
+        parser.contains("bytes [pos - 1] == 43 || bytes [pos - 1] == 45"),
+        "{parser}"
+    );
     assert!(parser.contains("is_digit (ch)"), "{parser}");
     for body in [&count, &hybrid, &boolean, &reverse, &parser] {
         for forbidden in ["run_from", "slots", "captures"] {
@@ -10127,41 +10321,82 @@ fn end_anchored_unicode_count_has_an_independent_ascii_terminal_guard() {
     let dfa = compile(&parsed.root, b'\n', false).unwrap();
     let reverse = &dfa.reverse;
     let tables = crate::dfa_search::DfaTables {
-        byte_classes: &reverse.byte_classes, class_count: reverse.class_count,
-        trans: &reverse.trans, eoi_match: &reverse.eoi_match, starts: &reverse.starts,
+        byte_classes: &reverse.byte_classes,
+        class_count: reverse.class_count,
+        trans: &reverse.trans,
+        eoi_match: &reverse.eoi_match,
+        starts: &reverse.starts,
         quit_non_ascii: dfa.quit_non_ascii,
     };
     for (haystack, accepted) in [
-        ("+12", true), ("-1:2", true), ("+١٢", true), ("x+12", true),
-        ("", false), ("+1", false), ("+1:", false), ("+:2", false),
-        ("+12x", false), ("+12\n", false),
+        ("+12", true),
+        ("-1:2", true),
+        ("+١٢", true),
+        ("x+12", true),
+        ("", false),
+        ("+1", false),
+        ("+1:", false),
+        ("+:2", false),
+        ("+12x", false),
+        ("+12\n", false),
     ] {
-        assert_eq!(matches!(
-            crate::dfa_search::find_any_start(&tables, haystack.as_bytes(), haystack.len(), 0, b'\n'),
-            crate::dfa_search::DfaOutcome::Found(_)
-        ), accepted, "{haystack:?}");
+        assert_eq!(
+            matches!(
+                crate::dfa_search::find_any_start(
+                    &tables,
+                    haystack.as_bytes(),
+                    haystack.len(),
+                    0,
+                    b'\n'
+                ),
+                crate::dfa_search::DfaOutcome::Found(_)
+            ),
+            accepted,
+            "{haystack:?}"
+        );
     }
     for (name, builder) in [
-        ("OffsetBytes", crate::RegexBuilder::new("OffsetBytes", r"[+-]\d+:?\d+$")
-            .dialect(crate::dialect::Dialect::Rust)
-            .bytes(true)),
-        ("OffsetLine", crate::RegexBuilder::new("OffsetLine", r"(?m)[+-]\d+:?\d+$")
-            .dialect(crate::dialect::Dialect::Rust)),
-        ("OffsetNullable", crate::RegexBuilder::new("OffsetNullable", r"(?:[+-]\d+:?\d+)?$")
-            .dialect(crate::dialect::Dialect::Rust)),
-        ("OffsetEndZ", crate::RegexBuilder::new("OffsetEndZ", r"[+-]\d+:?\d+$")
-            .dialect(crate::dialect::Dialect::DotNet)),
-        ("OffsetNoHeuristics", crate::RegexBuilder::new("OffsetNoHeuristics", r"[+-]\d+:?\d+$")
-            .dialect(crate::dialect::Dialect::Rust)
-            .heuristics(false)),
-        ("OffsetRtl", crate::RegexBuilder::new("OffsetRtl", r"[+-]\d+:?\d+\z")
-            .dialect(crate::dialect::Dialect::DotNet)
-            .right_to_left(true)),
+        (
+            "OffsetBytes",
+            crate::RegexBuilder::new("OffsetBytes", r"[+-]\d+:?\d+$")
+                .dialect(crate::dialect::Dialect::Rust)
+                .bytes(true),
+        ),
+        (
+            "OffsetLine",
+            crate::RegexBuilder::new("OffsetLine", r"(?m)[+-]\d+:?\d+$")
+                .dialect(crate::dialect::Dialect::Rust),
+        ),
+        (
+            "OffsetNullable",
+            crate::RegexBuilder::new("OffsetNullable", r"(?:[+-]\d+:?\d+)?$")
+                .dialect(crate::dialect::Dialect::Rust),
+        ),
+        (
+            "OffsetEndZ",
+            crate::RegexBuilder::new("OffsetEndZ", r"[+-]\d+:?\d+$")
+                .dialect(crate::dialect::Dialect::DotNet),
+        ),
+        (
+            "OffsetNoHeuristics",
+            crate::RegexBuilder::new("OffsetNoHeuristics", r"[+-]\d+:?\d+$")
+                .dialect(crate::dialect::Dialect::Rust)
+                .heuristics(false),
+        ),
+        (
+            "OffsetRtl",
+            crate::RegexBuilder::new("OffsetRtl", r"[+-]\d+:?\d+\z")
+                .dialect(crate::dialect::Dialect::DotNet)
+                .right_to_left(true),
+        ),
     ] {
         let (tokens, _) = builder.build_reporting().unwrap();
         let out = tokens.to_string();
         let count = if name == "OffsetRtl" {
-            assert!(out.contains("impl_regex ! (@ rtl OffsetRtl , __regexity_offsetrtl"), "{out}");
+            assert!(
+                out.contains("impl_regex ! (@ rtl OffsetRtl , __regexity_offsetrtl"),
+                "{out}"
+            );
             let module = direct_item_body(&out, "mod", "__regexity_offsetrtl");
             direct_item_body(&module, "fn", "run_from")
         } else {
@@ -10197,8 +10432,14 @@ fn anchored_count_reuses_absolute_terminal_proofs_after_cheap_guards() {
     let walk = public_module_function_body(&output, "Fields", "single_count_f_walk");
     assert!(walk.contains("single_count_f_tables"), "{walk}");
     let tables = public_module_function_body(&output, "Fields", "single_count_f_tables");
-    assert!(tables.contains("trans : & SINGLE_COUNT_F_TRANS"), "{tables}");
-    assert!(tables.contains("eoi_match : & SINGLE_COUNT_F_EOI"), "{tables}");
+    assert!(
+        tables.contains("trans : & SINGLE_COUNT_F_TRANS"),
+        "{tables}"
+    );
+    assert!(
+        tables.contains("eoi_match : & SINGLE_COUNT_F_EOI"),
+        "{tables}"
+    );
     assert!(tables.contains("quit_non_ascii : false"), "{tables}");
     assert_eq!(facts.plans.count.captures, CapturePlan::Erased);
     assert_eq!(facts.plans.count.advance, AdvancePlan::SingleResult);
@@ -10237,7 +10478,11 @@ fn end_anchored_count_owns_its_terminal_boundary_and_nullable_suffix_proofs() {
         let (tokens, facts) = builder.build_reporting().unwrap();
         assert_eq!(
             facts.plans.count.backend,
-            PlanBackend::CountKernel(if boundary { CountKernel::EndAnchored } else { CountKernel::Reverse }),
+            PlanBackend::CountKernel(if boundary {
+                CountKernel::EndAnchored
+            } else {
+                CountKernel::Reverse
+            }),
             "{pattern}"
         );
         assert_eq!(facts.plans.count.captures, CapturePlan::Erased);
@@ -10251,17 +10496,42 @@ fn end_anchored_count_owns_its_terminal_boundary_and_nullable_suffix_proofs() {
         };
         assert!(count.contains(marker), "{pattern}: {count}");
         if boundary {
-            let entry = count.find("dfa_find_any_start (& single_count_r_tables ()").unwrap();
+            let entry = count
+                .find("dfa_find_any_start (& single_count_r_tables ()")
+                .unwrap();
             assert!(count.find(marker).unwrap() < entry, "{count}");
-            assert!(count.contains("DfaOutcome :: Quit => run_from (bytes , 0) . is_some ()"), "{count}");
-            let tables = public_module_function_body(&output, "ProvenEndCount", "single_count_r_tables");
-            assert!(tables.contains("trans : & SINGLE_COUNT_R_TRANS"), "{tables}");
+            assert!(
+                count.contains("DfaOutcome :: Quit => run_from (bytes , 0) . is_some ()"),
+                "{count}"
+            );
+            let tables =
+                public_module_function_body(&output, "ProvenEndCount", "single_count_r_tables");
+            assert!(
+                tables.contains("trans : & SINGLE_COUNT_R_TRANS"),
+                "{tables}"
+            );
             let ascii = pattern.starts_with("(?-u:");
-            assert!(tables.contains(if ascii { "quit_non_ascii : false" } else { "quit_non_ascii : true" }),
-                "{tables}");
-            assert!(count.contains(if ascii { "is_word_end_ascii" } else { "is_word_end (" }), "{count}");
+            assert!(
+                tables.contains(if ascii {
+                    "quit_non_ascii : false"
+                } else {
+                    "quit_non_ascii : true"
+                }),
+                "{tables}"
+            );
+            assert!(
+                count.contains(if ascii {
+                    "is_word_end_ascii"
+                } else {
+                    "is_word_end ("
+                }),
+                "{count}"
+            );
             let fallback = public_module_function_body(&output, "ProvenEndCount", "run_from");
-            assert!(fallback.contains("compact_find_span (bytes , from)"), "{fallback}");
+            assert!(
+                fallback.contains("compact_find_span (bytes , from)"),
+                "{fallback}"
+            );
             let span = public_module_function_body(&output, "ProvenEndCount", "compact_find_span");
             assert!(span.contains("pike_find_span"), "{span}");
             assert!(!span.contains("captures"), "{span}");
@@ -10269,50 +10539,89 @@ fn end_anchored_count_owns_its_terminal_boundary_and_nullable_suffix_proofs() {
             let program = analyzed.ctx.nfa().unwrap();
             let (tags, arg_a, arg_b, arg_c) = program.flat_arrays();
             let tables = crate::nfa_search::PikeTables {
-                tags: &tags, arg_a: &arg_a, arg_b: &arg_b, arg_c: &arg_c,
-                splits: &program.splits, start: program.start, terminator: b'\n', utf8: true,
+                tags: &tags,
+                arg_a: &arg_a,
+                arg_b: &arg_b,
+                arg_c: &arg_c,
+                splits: &program.splits,
+                start: program.start,
+                terminator: b'\n',
+                utf8: true,
             };
             for (haystack, span) in [
-                ("", None), ("abc", Some((0, 3))), ("abc!", None),
-                ("abc\n", None), ("a[b", Some((2, 3))),
+                ("", None),
+                ("abc", Some((0, 3))),
+                ("abc!", None),
+                ("abc\n", None),
+                ("a[b", Some((2, 3))),
                 ("é", (!ascii).then_some((0, 2))),
                 ("éa", Some((if ascii { 2 } else { 0 }, 3))),
             ] {
-                assert_eq!(crate::nfa_search::find_span(&tables, haystack.as_bytes(), 0),
-                    span, "{pattern}: {haystack:?}");
+                assert_eq!(
+                    crate::nfa_search::find_span(&tables, haystack.as_bytes(), 0),
+                    span,
+                    "{pattern}: {haystack:?}"
+                );
             }
         } else {
             let entry = count.find("segmented_suffix_hybrid (bytes)").unwrap();
             assert!(count.find(marker).unwrap() < entry, "{count}");
-            let hybrid = public_module_function_body(&output, "ProvenEndCount", "segmented_suffix_hybrid");
-            assert!(hybrid.contains("bytes . len () < 1024 || bytes [bytes . len () - 1] >= 0x80"),
-                "{hybrid}");
-            assert!(hybrid.contains("return __segmented_suffix_reverse :: is_match (bytes)"), "{hybrid}");
-            assert!(hybrid.ends_with("segmented_suffix_match (bytes)"), "{hybrid}");
+            let hybrid =
+                public_module_function_body(&output, "ProvenEndCount", "segmented_suffix_hybrid");
+            assert!(
+                hybrid.contains("bytes . len () < 1024 || bytes [bytes . len () - 1] >= 0x80"),
+                "{hybrid}"
+            );
+            assert!(
+                hybrid.contains("return __segmented_suffix_reverse :: is_match (bytes)"),
+                "{hybrid}"
+            );
+            assert!(
+                hybrid.ends_with("segmented_suffix_match (bytes)"),
+                "{hybrid}"
+            );
             let nested = direct_item_body(&hybrid, "mod", "__segmented_suffix_reverse");
             let boolean = direct_item_body(&nested, "fn", "is_match");
-            assert!(boolean.contains("find_start (bytes , len , from) . is_some ()"), "{boolean}");
+            assert!(
+                boolean.contains("find_start (bytes , len , from) . is_some ()"),
+                "{boolean}"
+            );
             let reverse = direct_item_body(&nested, "fn", "find_start");
-            assert!(reverse.contains("dfa_find_any_start (& r_tables () , bytes , end , floor , TERMINATOR)"),
-                "{reverse}");
+            assert!(
+                reverse.contains(
+                    "dfa_find_any_start (& r_tables () , bytes , end , floor , TERMINATOR)"
+                ),
+                "{reverse}"
+            );
             let tables = direct_item_body(&nested, "fn", "r_tables");
             assert!(tables.contains("trans : & R_TRANS"), "{tables}");
             assert!(tables.contains("quit_non_ascii : false"), "{tables}");
-            let parser = public_module_function_body(&output, "ProvenEndCount", "segmented_suffix_match");
+            let parser =
+                public_module_function_body(&output, "ProvenEndCount", "segmented_suffix_match");
             assert!(parser.contains("segmented_suffix_base (bytes , bytes . len ()) || segmented_suffix_release (bytes , true) || segmented_suffix_release (bytes , false)"),
                 "{parser}");
-            let base = public_module_function_body(&output, "ProvenEndCount", "segmented_suffix_base");
+            let base =
+                public_module_function_body(&output, "ProvenEndCount", "segmented_suffix_base");
             assert!(base.contains("is_digit (ch)"), "{base}");
             assert!(base.contains("bytes [pos - 1] != 46"), "{base}");
             assert!(base.contains("bytes [pos - 1] == 118"), "{base}");
-            assert!(base.contains("bytes [pos - 1] == 45 || bytes [pos - 1] == 95"), "{base}");
-            let release = public_module_function_body(&output, "ProvenEndCount", "segmented_suffix_release");
+            assert!(
+                base.contains("bytes [pos - 1] == 45 || bytes [pos - 1] == 95"),
+                "{base}"
+            );
+            let release =
+                public_module_function_body(&output, "ProvenEndCount", "segmented_suffix_release");
             assert!(release.contains("if numeric_tail"), "{release}");
             assert!(release.contains("if pos == end"), "{release}");
             assert!(release.contains("bytes [pos - 1] != 46"), "{release}");
-            assert!(release.contains("bytes [pos - 1] == 45 && segmented_suffix_base (bytes , pos - 1)"),
-                "{release}");
-            for body in [&count, &hybrid, &boolean, &reverse, &parser, &base, &release] {
+            assert!(
+                release
+                    .contains("bytes [pos - 1] == 45 && segmented_suffix_base (bytes , pos - 1)"),
+                "{release}"
+            );
+            for body in [
+                &count, &hybrid, &boolean, &reverse, &parser, &base, &release,
+            ] {
                 for forbidden in ["run_from", "captures", "slots"] {
                     assert!(!body.contains(forbidden), "{body}");
                 }
@@ -10321,17 +10630,36 @@ fn end_anchored_count_owns_its_terminal_boundary_and_nullable_suffix_proofs() {
             let program = analyzed.ctx.nfa().unwrap();
             let (tags, arg_a, arg_b, arg_c) = program.flat_arrays();
             let tables = crate::nfa_search::PikeTables {
-                tags: &tags, arg_a: &arg_a, arg_b: &arg_b, arg_c: &arg_c,
-                splits: &program.splits, start: program.start, terminator: b'\n', utf8: true,
+                tags: &tags,
+                arg_a: &arg_a,
+                arg_b: &arg_b,
+                arg_c: &arg_c,
+                splits: &program.splits,
+                start: program.start,
+                terminator: b'\n',
+                utf8: true,
             };
             for (haystack, total) in [
-                ("-1", 1), ("_v1.2", 1), ("-1-beta", 1), ("-1-beta.2", 1),
-                ("-١", 1), ("-1-beta.٢", 1), ("", 0), ("-v", 0),
-                ("-1-", 0), ("-1-beta.", 0), ("-1-é", 0), ("-1\n", 0),
+                ("-1", 1),
+                ("_v1.2", 1),
+                ("-1-beta", 1),
+                ("-1-beta.2", 1),
+                ("-١", 1),
+                ("-1-beta.٢", 1),
+                ("", 0),
+                ("-v", 0),
+                ("-1-", 0),
+                ("-1-beta.", 0),
+                ("-1-é", 0),
+                ("-1\n", 0),
             ] {
-                assert_eq!(regexity::count_spans(haystack.as_bytes(), true, 2, |bytes, from| {
-                    crate::nfa_search::find_span(&tables, bytes, from)
-                }), total, "{pattern}: {haystack:?}");
+                assert_eq!(
+                    regexity::count_spans(haystack.as_bytes(), true, 2, |bytes, from| {
+                        crate::nfa_search::find_span(&tables, bytes, from)
+                    }),
+                    total,
+                    "{pattern}: {haystack:?}"
+                );
             }
         }
     }
@@ -10351,8 +10679,10 @@ fn end_anchored_count_owns_its_terminal_boundary_and_nullable_suffix_proofs() {
             let count = public_count_body(&output, "InternalOrLineBoundary");
             assert!(count.contains("dfa_find_any_start"), "{count}");
         }
-        assert!(!module.contains("bytes . last () . is_some_and (| byte | byte . is_ascii ())"),
-            "{pattern}: {module}");
+        assert!(
+            !module.contains("bytes . last () . is_some_and (| byte | byte . is_ascii ())"),
+            "{pattern}: {module}"
+        );
     }
 }
 
@@ -10366,7 +10696,10 @@ fn an_end_anchored_required_atom_is_not_a_single_match_start() {
         facts.plans.count.backend,
         PlanBackend::CountKernel(CountKernel::ReverseAutomaton)
     );
-    assert_eq!(facts.plans.count.candidate, CandidateSource::ReverseRequiredAtom);
+    assert_eq!(
+        facts.plans.count.candidate,
+        CandidateSource::ReverseRequiredAtom
+    );
     assert_eq!(facts.plans.count.advance, AdvancePlan::SingleResult);
     assert_eq!(facts.plans.count.anchor, AnchorPlan::End);
     assert_eq!(facts.plans.count.captures, CapturePlan::Erased);
@@ -10385,14 +10718,26 @@ fn an_end_anchored_required_atom_is_not_a_single_match_start() {
     let source = tokens.to_string();
     let count = public_count_body(&source, "ReleaseSuffixFloor");
     let nested = direct_item_body(&count, "mod", "__regexity_releasesuffixfloor_end_count");
-    assert!(count.contains("usize :: from (__regexity_releasesuffixfloor_end_count :: is_match (bytes))"),
-        "{count}");
+    assert!(
+        count.contains(
+            "usize :: from (__regexity_releasesuffixfloor_end_count :: is_match (bytes))"
+        ),
+        "{count}"
+    );
     let boolean = direct_item_body(&nested, "fn", "is_match");
-    assert!(boolean.contains("find_start (bytes , len , from) . is_some ()"), "{boolean}");
+    assert!(
+        boolean.contains("find_start (bytes , len , from) . is_some ()"),
+        "{boolean}"
+    );
     let reverse = direct_item_body(&nested, "fn", "find_start");
-    assert!(reverse.contains("end . checked_sub (6 as usize) ?"), "{reverse}");
-    assert!(reverse.contains("dfa_find_any_start (& r_tables () , bytes , end , floor , TERMINATOR)"),
-        "{reverse}");
+    assert!(
+        reverse.contains("end . checked_sub (6 as usize) ?"),
+        "{reverse}"
+    );
+    assert!(
+        reverse.contains("dfa_find_any_start (& r_tables () , bytes , end , floor , TERMINATOR)"),
+        "{reverse}"
+    );
     let tables = direct_item_body(&nested, "fn", "r_tables");
     assert!(tables.contains("trans : & R_TRANS"), "{tables}");
     assert!(tables.contains("quit_non_ascii : false"), "{tables}");
@@ -10405,19 +10750,37 @@ fn an_end_anchored_required_atom_is_not_a_single_match_start() {
     let dfa = compile(&analyzed.root, b'\n', false).unwrap();
     let reverse = &dfa.reverse;
     let tables = crate::dfa_search::DfaTables {
-        byte_classes: &reverse.byte_classes, class_count: reverse.class_count,
-        trans: &reverse.trans, eoi_match: &reverse.eoi_match, starts: &reverse.starts,
+        byte_classes: &reverse.byte_classes,
+        class_count: reverse.class_count,
+        trans: &reverse.trans,
+        eoi_match: &reverse.eoi_match,
+        starts: &reverse.starts,
         quit_non_ascii: dfa.quit_non_ascii,
     };
     for (haystack, accepted) in [
-        ("a-release", true), ("long_version", true), ("é-release", true),
-        ("", false), ("release", false), ("-release", false),
-        ("a-release!", false), ("a-version\n", false),
+        ("a-release", true),
+        ("long_version", true),
+        ("é-release", true),
+        ("", false),
+        ("release", false),
+        ("-release", false),
+        ("a-release!", false),
+        ("a-version\n", false),
     ] {
-        assert_eq!(matches!(
-            crate::dfa_search::find_any_start(&tables, haystack.as_bytes(), haystack.len(), 0, b'\n'),
-            crate::dfa_search::DfaOutcome::Found(_)
-        ), accepted, "{haystack:?}");
+        assert_eq!(
+            matches!(
+                crate::dfa_search::find_any_start(
+                    &tables,
+                    haystack.as_bytes(),
+                    haystack.len(),
+                    0,
+                    b'\n'
+                ),
+                crate::dfa_search::DfaOutcome::Found(_)
+            ),
+            accepted,
+            "{haystack:?}"
+        );
     }
 }
 
@@ -10782,15 +11145,27 @@ fn banded_anchored_count_keeps_the_long_nfa_arm_capture_free() {
     }
     assert!(count.contains("bytes . len () < MIN_LEN"), "{count}");
     assert!(count.contains("bytes . last () != Some (& 62)"), "{count}");
-    assert!(count.contains("bytes . len () > prefix . len () + 1"), "{count}");
-    assert!(count.contains("prev_char_boundary (bytes , anchored_terminal_end)"), "{count}");
+    assert!(
+        count.contains("bytes . len () > prefix . len () + 1"),
+        "{count}"
+    );
+    assert!(
+        count.contains("prev_char_boundary (bytes , anchored_terminal_end)"),
+        "{count}"
+    );
     assert!(count.contains("is_word_char (character)"), "{count}");
     assert!(count.contains(r"character == '\\'"), "{count}");
     assert!(
         count.contains("scan_to (bytes , prefix . len () , & [62]) == anchored_terminal_end"),
         "{count}"
     );
-    for forbidden in ["run_from", "run_span_from", "count_spans", "slots", "long ::"] {
+    for forbidden in [
+        "run_from",
+        "run_span_from",
+        "count_spans",
+        "slots",
+        "long ::",
+    ] {
         assert!(!count.contains(forbidden), "{count}");
     }
     assert!(out.contains("pub fn run_span_from"), "{out}");
@@ -10813,7 +11188,9 @@ fn anchored_literal_count_rejects_prefix_misses_before_global_literal_scans() {
     let prefix = count
         .find("bytes . starts_with (b\"automatic \")")
         .expect("mandatory prefix guard");
-    let entry = count.find("for prefix in").expect("finite anchored record parser");
+    let entry = count
+        .find("for prefix in")
+        .expect("finite anchored record parser");
     assert!(first < prefix && prefix < entry, "{count}");
     for prefix in [
         r#"automatic aggressive vacuum of table \""#,
@@ -10823,9 +11200,14 @@ fn anchored_literal_count_rejects_prefix_misses_before_global_literal_scans() {
     ] {
         assert!(count.contains(prefix), "{count}");
     }
-    assert!(count.contains("scan_to (bytes , prefix . len () , & [34])"), "{count}");
     assert!(
-        count.contains("anchored_record_end > prefix . len () && anchored_record_end < bytes . len ()"),
+        count.contains("scan_to (bytes , prefix . len () , & [34])"),
+        "{count}"
+    );
+    assert!(
+        count.contains(
+            "anchored_record_end > prefix . len () && anchored_record_end < bytes . len ()"
+        ),
         "{count}"
     );
     assert!(count.contains("return 1"), "{count}");
@@ -10910,9 +11292,7 @@ fn optional_count_prefixes_keep_consumed_and_skipped_paths() {
     ] {
         let builder = crate::RegexBuilder::new("OptionalPrefix", pattern)
             .dialect(crate::dialect::Dialect::Rust);
-        let analyzed = builder
-            .analyze()
-            .expect("pattern compiles");
+        let analyzed = builder.analyze().expect("pattern compiles");
         let parsed = parse(pattern, RegexOptions::NONE).unwrap();
         let mut prefixes = crate::emit::regex::optional_literal_count_prefixes(&parsed.root)
             .unwrap_or_else(|| panic!("finite mandatory prefixes: {pattern}: {:?}", parsed.root));
@@ -10931,18 +11311,30 @@ fn optional_count_prefixes_keep_consumed_and_skipped_paths() {
                 reduced_prefixes.sort();
                 assert_eq!(reduced_prefixes, expected);
             }
-            assert!(count.contains("single_count_f_is_match (bytes , 0"), "{count}");
-            let boolean = public_module_function_body(&out, "OptionalPrefix", "single_count_f_is_match");
+            assert!(
+                count.contains("single_count_f_is_match (bytes , 0"),
+                "{count}"
+            );
+            let boolean =
+                public_module_function_body(&out, "OptionalPrefix", "single_count_f_is_match");
             assert!(boolean.contains("single_count_f_find_any_end"), "{boolean}");
             assert!(boolean.contains("DfaOutcome :: Found"), "{boolean}");
-            let early = public_module_function_body(&out, "OptionalPrefix", "single_count_f_find_any_end");
+            let early =
+                public_module_function_body(&out, "OptionalPrefix", "single_count_f_find_any_end");
             assert!(early.contains("single_count_f_walk :: < true >"), "{early}");
             let walk = public_module_function_body(&out, "OptionalPrefix", "single_count_f_walk");
             assert!(walk.contains("single_count_f_tables"), "{walk}");
-            let tables = public_module_function_body(&out, "OptionalPrefix", "single_count_f_tables");
-            assert!(tables.contains("trans : & SINGLE_COUNT_F_TRANS"), "{tables}");
+            let tables =
+                public_module_function_body(&out, "OptionalPrefix", "single_count_f_tables");
+            assert!(
+                tables.contains("trans : & SINGLE_COUNT_F_TRANS"),
+                "{tables}"
+            );
             assert!(tables.contains("quit_non_ascii : false"), "{tables}");
-            let dfa = analyzed.ctx.dfa.as_deref()
+            let dfa = analyzed
+                .ctx
+                .dfa
+                .as_deref()
                 .or_else(|| analyzed.ctx.operation_dfa())
                 .expect("the emitted Boolean Count uses the compiled forward program");
             let forward = &dfa.forward;
@@ -10954,17 +11346,25 @@ fn optional_count_prefixes_keep_consumed_and_skipped_paths() {
                 starts: &forward.starts,
                 quit_non_ascii: dfa.quit_non_ascii,
             };
-            let positives = expected.iter().flat_map(|prefix| [
-                format!("{prefix}7"), format!("{prefix}123"),
-            ]);
-            let negatives = ["", "b7", "a7", "aaab7", "ab", "abx", "ab7\n", "zaab7",
-                "xy7", "xyab", "xyxyab7", "xyad7"];
-            for (haystack, accepted) in positives.map(|haystack| (haystack, true))
+            let positives = expected
+                .iter()
+                .flat_map(|prefix| [format!("{prefix}7"), format!("{prefix}123")]);
+            let negatives = [
+                "", "b7", "a7", "aaab7", "ab", "abx", "ab7\n", "zaab7", "xy7", "xyab", "xyxyab7",
+                "xyad7",
+            ];
+            for (haystack, accepted) in positives
+                .map(|haystack| (haystack, true))
                 .chain(negatives.map(|haystack| (haystack.to_owned(), false)))
             {
                 assert_eq!(
                     matches!(
-                        crate::dfa_search::find_any_end(&tables, haystack.as_bytes(), 0, dfa.terminator),
+                        crate::dfa_search::find_any_end(
+                            &tables,
+                            haystack.as_bytes(),
+                            0,
+                            dfa.terminator
+                        ),
                         crate::dfa_search::DfaOutcome::Found(_)
                     ),
                     accepted,
@@ -10973,7 +11373,9 @@ fn optional_count_prefixes_keep_consumed_and_skipped_paths() {
             }
         } else {
             assert!(
-                expected.iter().all(|prefix| count.contains(&format!("b\"{prefix}"))),
+                expected
+                    .iter()
+                    .all(|prefix| count.contains(&format!("b\"{prefix}"))),
                 "both consumed and skipped reduced paths must be validated: {pattern}: {count}"
             );
         }
@@ -11006,23 +11408,39 @@ fn nonabsolute_reverse_primary_preserves_count_iteration() {
     assert_eq!(facts.backends.chosen, PlanBackend::Cps);
     assert_eq!(facts.plans.count.backend, PlanBackend::Span);
     assert_eq!(facts.plans.count.lowering, LoweringMode::SharedGenerated);
-    assert_eq!(facts.plans.count.advance, AdvancePlan::NonOverlappingForward);
+    assert_eq!(
+        facts.plans.count.advance,
+        AdvancePlan::NonOverlappingForward
+    );
     assert_eq!(facts.plans.count.captures, CapturePlan::Erased);
     assert_eq!(facts.operations.count().plan, facts.plans.count);
     let out = tokens.to_string();
-    assert!(out.contains("impl_regex ! (@ ltr_memo ReverseEndZCount , __regexity_reverseendzcount"),
-        "{out}");
+    assert!(
+        out.contains("impl_regex ! (@ ltr_memo ReverseEndZCount , __regexity_reverseendzcount"),
+        "{out}"
+    );
     assert!(!out.contains("impl_regex ! (@ ltr_count "), "{out}");
     let count = public_count_body(&out, "ReverseEndZCount");
     assert!(count.contains("contains_byte (bytes , 0 , 61)"), "{count}");
-    assert!(count.contains("count_matches :: < NCAPS , _ > (bytes , true , MIN_LEN , run_from , true"),
-        "{count}");
-    assert!(count.find("contains_byte").unwrap() < count.find("count_matches").unwrap(), "{count}");
+    assert!(
+        count.contains("count_matches :: < NCAPS , _ > (bytes , true , MIN_LEN , run_from , true"),
+        "{count}"
+    );
+    assert!(
+        count.find("contains_byte").unwrap() < count.find("count_matches").unwrap(),
+        "{count}"
+    );
     assert!(!count.contains("usize :: from"), "{count}");
     let callback = public_module_function_body(&out, "ReverseEndZCount", "run_from");
-    assert!(callback.contains("contains_byte (bytes , from , 61u8)"), "{callback}");
+    assert!(
+        callback.contains("contains_byte (bytes , from , 61u8)"),
+        "{callback}"
+    );
     assert!(callback.contains("Memo :: new"), "{callback}");
-    assert!(callback.contains("run_forward_skip_run :: < NCAPS"), "{callback}");
+    assert!(
+        callback.contains("run_forward_skip_run :: < NCAPS"),
+        "{callback}"
+    );
     assert!(callback.contains("memo : & mut memo"), "{callback}");
     assert!(!callback.contains("find_start"), "{callback}");
     let analyzed = builder.analyze().unwrap();
@@ -11031,15 +11449,26 @@ fn nonabsolute_reverse_primary_preserves_count_iteration() {
     };
     assert_eq!(
         chosen_complexity(&facts.operations.count().backends),
-        ComplexityBound::PolynomialBytes { degree: degree.saturating_add(1) }
+        ComplexityBound::PolynomialBytes {
+            degree: degree.saturating_add(1)
+        }
     );
-    let forced = builder.force_operation_backend(
-        RegexOperation::Count, PlanBackend::CountKernel(CountKernel::Deterministic)
-    ).codegen_facts().unwrap();
+    let forced = builder
+        .force_operation_backend(
+            RegexOperation::Count,
+            PlanBackend::CountKernel(CountKernel::Deterministic),
+        )
+        .codegen_facts()
+        .unwrap();
     assert_eq!(forced.plans.count.backend, PlanBackend::Span);
-    assert!(forced.operations.count().backends.decline_reason(
-        PlanBackend::CountKernel(CountKernel::Deterministic)
-    ).is_some());
+    assert!(
+        forced
+            .operations
+            .count()
+            .backends
+            .decline_reason(PlanBackend::CountKernel(CountKernel::Deterministic))
+            .is_some()
+    );
 }
 
 /// The other half of gap 3: with the reverse candidate structurally
@@ -11076,7 +11505,10 @@ fn an_end_anchored_alternative_emits_a_constant_time_final_class_guard() {
         .expect("pattern compiles");
 
     assert_eq!(facts.plans.count.anchor, AnchorPlan::End);
-    assert_eq!(facts.plans.count.backend, PlanBackend::CountKernel(CountKernel::ReverseAutomaton));
+    assert_eq!(
+        facts.plans.count.backend,
+        PlanBackend::CountKernel(CountKernel::ReverseAutomaton)
+    );
     assert_eq!(facts.plans.count.advance, AdvancePlan::SingleResult);
     assert_eq!(facts.plans.count.captures, CapturePlan::Erased);
     assert_eq!(facts.operations.count().plan, facts.plans.count);
@@ -11090,15 +11522,20 @@ fn an_end_anchored_alternative_emits_a_constant_time_final_class_guard() {
     assert_eq!(end_count.complexity, ComplexityBound::LinearBytes);
     let out = tokens.to_string();
     assert!(
-        out.contains("impl_regex ! (@ ltr_span_operations ExtensionFilter , __regexity_extensionfilter"),
+        out.contains(
+            "impl_regex ! (@ ltr_span_operations ExtensionFilter , __regexity_extensionfilter"
+        ),
         "the public count method must call the selected count lowering: {out}"
     );
     let count = public_count_body(&out, "ExtensionFilter");
     let final_guard = count
         .find("bytes [bytes . len () - 1]")
         .expect("count checks the final byte");
-    let required_scan = count.find("contains_byte").expect("the required dot is checked");
-    let reverse_entry = count.rfind("__regexity_extensionfilter_end_count :: is_match (bytes)")
+    let required_scan = count
+        .find("contains_byte")
+        .expect("the required dot is checked");
+    let reverse_entry = count
+        .rfind("__regexity_extensionfilter_end_count :: is_match (bytes)")
         .expect("the full reverse language validates the suffix");
     assert!(
         final_guard < required_scan && required_scan < reverse_entry,
@@ -11106,11 +11543,19 @@ fn an_end_anchored_alternative_emits_a_constant_time_final_class_guard() {
     );
     let nested = direct_item_body(&count, "mod", "__regexity_extensionfilter_end_count");
     let boolean = direct_item_body(&nested, "fn", "is_match");
-    assert!(boolean.contains("find_start (bytes , len , from) . is_some ()"), "{boolean}");
+    assert!(
+        boolean.contains("find_start (bytes , len , from) . is_some ()"),
+        "{boolean}"
+    );
     let reverse = direct_item_body(&nested, "fn", "find_start");
-    assert!(reverse.contains("end . checked_sub (2 as usize) ?"), "{reverse}");
-    assert!(reverse.contains("dfa_find_any_start (& r_tables () , bytes , end , floor , TERMINATOR)"),
-        "{reverse}");
+    assert!(
+        reverse.contains("end . checked_sub (2 as usize) ?"),
+        "{reverse}"
+    );
+    assert!(
+        reverse.contains("dfa_find_any_start (& r_tables () , bytes , end , floor , TERMINATOR)"),
+        "{reverse}"
+    );
     let tables = direct_item_body(&nested, "fn", "r_tables");
     assert!(tables.contains("trans : & R_TRANS"), "{tables}");
     assert!(tables.contains("quit_non_ascii : false"), "{tables}");
@@ -11120,24 +11565,46 @@ fn an_end_anchored_alternative_emits_a_constant_time_final_class_guard() {
         }
     }
     let analyzed = crate::RegexBuilder::new("ExtensionFilter", r".+\.(yaml|md)$")
-        .dialect(crate::dialect::Dialect::Rust).bytes(true).unicode(false)
-        .analyze().unwrap();
+        .dialect(crate::dialect::Dialect::Rust)
+        .bytes(true)
+        .unicode(false)
+        .analyze()
+        .unwrap();
     let dfa = compile(&analyzed.root, b'\n', true).unwrap();
     let reverse = &dfa.reverse;
     let tables = crate::dfa_search::DfaTables {
-        byte_classes: &reverse.byte_classes, class_count: reverse.class_count,
-        trans: &reverse.trans, eoi_match: &reverse.eoi_match, starts: &reverse.starts,
+        byte_classes: &reverse.byte_classes,
+        class_count: reverse.class_count,
+        trans: &reverse.trans,
+        eoi_match: &reverse.eoi_match,
+        starts: &reverse.starts,
         quit_non_ascii: dfa.quit_non_ascii,
     };
     for (haystack, accepted) in [
-        ("a.yaml", true), ("a.md", true), ("x.y.yaml", true),
-        ("", false), (".md", false), ("yaml", false), ("a.yml", false),
-        ("a.md!", false), ("a.yaml\n", false),
+        ("a.yaml", true),
+        ("a.md", true),
+        ("x.y.yaml", true),
+        ("", false),
+        (".md", false),
+        ("yaml", false),
+        ("a.yml", false),
+        ("a.md!", false),
+        ("a.yaml\n", false),
     ] {
-        assert_eq!(matches!(
-            crate::dfa_search::find_any_start(&tables, haystack.as_bytes(), haystack.len(), 0, b'\n'),
-            crate::dfa_search::DfaOutcome::Found(_)
-        ), accepted, "{haystack:?}");
+        assert_eq!(
+            matches!(
+                crate::dfa_search::find_any_start(
+                    &tables,
+                    haystack.as_bytes(),
+                    haystack.len(),
+                    0,
+                    b'\n'
+                ),
+                crate::dfa_search::DfaOutcome::Found(_)
+            ),
+            accepted,
+            "{haystack:?}"
+        );
     }
 }
 
@@ -11210,7 +11677,9 @@ fn an_end_guard_does_not_cross_a_variable_width_captured_prefix() {
     assert!(run.contains("find_start (bytes , len , from)"), "{run}");
     assert!(run.contains("finish (bytes , start , len)"), "{run}");
     let probe = direct_item_body(&module, "fn", "find_start");
-    let offset = probe.find("end . checked_sub (1 as usize) ?").expect("one-byte terminal probe");
+    let offset = probe
+        .find("end . checked_sub (1 as usize) ?")
+        .expect("one-byte terminal probe");
     let byte = probe.find("let probe_byte = bytes [probe_at]").unwrap();
     let check = probe.find("(98 ..= 98) . contains (& probe_byte)").unwrap();
     let walk = probe.find("find_start (& r_tables").unwrap();
@@ -11394,17 +11863,32 @@ fn a_pike_floor_count_keeps_its_mandatory_content_guard() {
         let short_name = format!("__regexity_{}short", name.to_lowercase());
         let long_name = format!("__regexity_{}long", name.to_lowercase());
         assert!(iterator.contains("if bytes . len () <="), "{iterator}");
-        assert!(iterator.contains(&format!("{short_name} :: run_from (bytes , from)")), "{iterator}");
-        assert!(iterator.contains(". map (| (start , end , _) | (start , end))"), "{iterator}");
-        assert!(iterator.contains(&format!("{long_name} :: run_span_from (bytes , from)")), "{iterator}");
+        assert!(
+            iterator.contains(&format!("{short_name} :: run_from (bytes , from)")),
+            "{iterator}"
+        );
+        assert!(
+            iterator.contains(". map (| (start , end , _) | (start , end))"),
+            "{iterator}"
+        );
+        assert!(
+            iterator.contains(&format!("{long_name} :: run_span_from (bytes , from)")),
+            "{iterator}"
+        );
         let parent = public_module_source(&out, name);
         let short = direct_item_body(&parent, "mod", &short_name);
         let short_run = direct_item_body(&short, "fn", "run_from");
         assert!(short_run.contains("run_forward :: < NCAPS"), "{short_run}");
-        assert!(short_run.contains("bytes , true , from , next_start , capopen_"), "{short_run}");
+        assert!(
+            short_run.contains("bytes , true , from , next_start , capopen_"),
+            "{short_run}"
+        );
         let long = direct_item_body(&parent, "mod", &long_name);
         let long_run = direct_item_body(&long, "fn", "run_span_from");
-        assert!(long_run.contains("compact_find_span (bytes , from)"), "{long_run}");
+        assert!(
+            long_run.contains("compact_find_span (bytes , from)"),
+            "{long_run}"
+        );
         let span = direct_item_body(&long, "fn", "compact_find_span");
         assert!(span.contains("pike_find_span"), "{span}");
         for body in [&count, &delegated, &long_run, &span] {
