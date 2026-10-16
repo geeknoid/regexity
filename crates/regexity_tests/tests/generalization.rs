@@ -10,6 +10,7 @@ const REPL: &str = "<${0}|${1}>";
 #[expect(
     dead_code,
     unreachable_pub,
+    clippy::unused_peekable,
     reason = "reuse the private harness module; only the string snapshot oracle is needed"
 )]
 mod oracle;
