@@ -8730,13 +8730,56 @@ fn deterministic_numeric_sequences_emit_compact_runtime_counts() {
 fn fixed_opener_numeric_fields_emit_compact_runtime_counts() {
     let builder = crate::RegexBuilder::new("Version", r"-[0-9]+-g[0-9a-f]{7,}")
         .dialect(crate::dialect::Dialect::Go);
-    let reduced = builder.zz_reduced();
-    let out = builder.build().unwrap().to_string();
-    assert!(
-        out.contains("count_fixed_ascii_field_sequences"),
-        "{reduced:#?}\n{out}"
-    );
-    assert!(!out.contains("count_spans"), "{out}");
+    let analyzed = builder.analyze().unwrap();
+    let Node::Concatenate(parts) = &analyzed.root else {
+        panic!("expected numeric fields: {:?}", analyzed.root);
+    };
+    assert!(matches!(
+        parts.last(),
+        Some(Node::SingleLoop { min: 7, max: INFINITE, kind: LoopKind::Atomic, .. })
+    ), "{:?}", analyzed.root);
+    let (source, count) = emitted_count_proof(&builder, "Version");
+    let facts = builder.codegen_facts().unwrap();
+    assert_eq!(facts.plans.count.backend, PlanBackend::Span);
+    assert_eq!(facts.plans.count.lowering, LoweringMode::SharedGenerated);
+    assert_eq!(facts.plans.count.advance, AdvancePlan::NonOverlappingForward);
+    let required = count.find("Substring :: new (b\"-g\")").unwrap();
+    let opener = count.find("contains_byte (bytes , 0 , 45)").unwrap();
+    let entry = count.find("compact_count_spans (bytes , MIN_LEN").unwrap();
+    assert!(required < entry && opener < entry, "{count}");
+    assert!(count.contains("scan_to (bytes , from , & [45])"), "{count}");
+    let iterator = public_module_function_body(&source, "Version", "compact_count_spans");
+    assert!(iterator.contains("count_spans (bytes , UTF8 , min_len"), "{iterator}");
+    assert!(iterator.contains("prepare (bytes , from) ?"), "{iterator}");
+    assert!(iterator.contains("compact_find_span (bytes , from)"), "{iterator}");
+    let span = public_module_function_body(&source, "Version", "compact_find_span");
+    assert!(span.contains("pike_find_span (& program () , bytes , from)"), "{span}");
+    for body in [&count, &iterator, &span] {
+        for forbidden in ["count_fixed_ascii_field_sequences", "run_from", "slots", "captures"] {
+            assert!(!body.contains(forbidden), "{body}");
+        }
+    }
+    let program = analyzed.ctx.nfa().expect("selected capture-erased Pike program");
+    let (tags, arg_a, arg_b, arg_c) = program.flat_arrays();
+    let tables = crate::nfa_search::PikeTables {
+        tags: &tags, arg_a: &arg_a, arg_b: &arg_b, arg_c: &arg_c,
+        splits: &program.splits, start: program.start, terminator: b'\n', utf8: true,
+    };
+    for (haystack, first, total) in [
+        ("", None, 0), ("-1-gabcdef0", Some((0, 11)), 1),
+        ("-123-g0123456789abcdef!", Some((0, 22)), 1),
+        ("-1-gabcdef0 -22-g0123456", Some((0, 11)), 2),
+        ("-gabcdef0", None, 0), ("-1-abcdef0", None, 0),
+        ("-1-gabcdef", None, 0), ("-1-gabcdeg0", None, 0),
+        ("-١-gabcdef0", None, 0), ("é-1-gabcdef0", Some((2, 13)), 1),
+        ("-1-gabcdef0é", Some((0, 11)), 1),
+    ] {
+        assert_eq!(crate::nfa_search::find_span(&tables, haystack.as_bytes(), 0),
+            first, "{haystack:?}");
+        assert_eq!(regexity::count_spans(haystack.as_bytes(), true, 11, |bytes, from| {
+            crate::nfa_search::find_span(&tables, bytes, from)
+        }), total, "{haystack:?}");
+    }
 }
 
 #[test]
