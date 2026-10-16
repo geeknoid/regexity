@@ -1,0 +1,60 @@
+{
+  "schema": "regexity-reviewer-selected-instruction-controls-v1",
+  "selection": "Additional independent test-engineer structural controls, declared before candidate instruction collection; not a sealed statistical holdout.",
+  "patterns": [
+    {
+      "id": "p20-marker-alternation-first", "family": "p20", "partition": "structural_control",
+      "pattern": "(?:\\w|\\w~(?:ab|a)|\\w~'[^']*')+",
+      "inputs": [
+        {"id": "prefix-marker", "prefix": "", "unit": "a", "suffix": "~ab", "lengths": [4096, 65536]},
+        {"id": "unicode-marker", "prefix": "", "unit": "a", "suffix": "\u00e9~ab", "lengths": [4096]}
+      ]
+    },
+    {
+      "id": "p20-marker-alternation-middle", "family": "p20", "partition": "structural_control",
+      "pattern": "(?:\\w~(?:ab|a)|\\w|\\w~'[^']*')+",
+      "inputs": [
+        {"id": "prefix-marker", "prefix": "", "unit": "a", "suffix": "~ab", "lengths": [4096, 65536]}
+      ]
+    },
+    {
+      "id": "ci-seam-boundary", "family": "ci-next-start", "partition": "structural_control",
+      "pattern": "(?i:seam)[0-9]{2}\\b",
+      "inputs": [
+        {"id": "repeated-reject", "prefix": "", "unit": "seamX", "suffix": "", "lengths": [256, 1024]},
+        {"id": "exceptional-tail", "prefix": "", "unit": "seamX", "suffix": "\u017feam42", "lengths": [1024]}
+      ]
+    },
+    {
+      "id": "ci-kite-boundary", "family": "ci-next-start", "partition": "structural_control",
+      "pattern": "(?i:kite)[0-9]{2}\\b",
+      "inputs": [
+        {"id": "repeated-reject", "prefix": "", "unit": "kiteX", "suffix": "", "lengths": [256, 1024]},
+        {"id": "exceptional-tail", "prefix": "", "unit": "kiteX", "suffix": "\u212aite42", "lengths": [1024]}
+      ]
+    },
+    {
+      "id": "ci-inner-skiff", "family": "ci-next-start", "partition": "structural_control",
+      "pattern": "[ab]{2}(?i:skiff)[0-9]\\b",
+      "inputs": [
+        {"id": "prefix-reject", "prefix": "", "unit": "xxskiffX", "suffix": "abskiff7", "lengths": [256, 1024]}
+      ]
+    },
+    {
+      "id": "envelope-independent-alphabet", "family": "anchored-envelope", "partition": "structural_control",
+      "pattern": "^\\{[B-H][B-H0-8:._+-]*\\}",
+      "inputs": [
+        {"id": "first-field-miss", "prefix": "{0", "unit": "B", "suffix": "", "lengths": [4096, 65536]},
+        {"id": "full-run-hit", "prefix": "{", "unit": "B", "suffix": "}", "lengths": [65536]}
+      ]
+    },
+    {
+      "id": "envelope-independent-alphabet-strict", "family": "anchored-envelope", "partition": "structural_control",
+      "pattern": "^\\{[B-H][B-H0-8:._+-]*\\}$",
+      "inputs": [
+        {"id": "late-unicode-reject", "prefix": "{", "unit": "B", "suffix": "\u00e9}", "lengths": [4096, 65536]},
+        {"id": "full-run-hit", "prefix": "{", "unit": "B", "suffix": "}", "lengths": [65536]}
+      ]
+    }
+  ]
+}
