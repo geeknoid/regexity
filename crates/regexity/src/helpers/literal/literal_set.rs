@@ -755,7 +755,10 @@ impl CommonPrefixSet {
                 .iter()
                 .all(|pattern| pattern.len() == prefix_len + 1)
                 .then(|| {
-                    patterns.iter().map(|pattern| pattern.as_bytes()[prefix_len]).collect()
+                    patterns
+                        .iter()
+                        .map(|pattern| pattern.as_bytes()[prefix_len])
+                        .collect()
                 }),
             patterns: patterns
                 .iter()
