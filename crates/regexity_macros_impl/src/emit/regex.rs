@@ -92,6 +92,7 @@ struct GreedyClassSegmentCount {
 struct ClassSegmentsCount {
     class: CharClass,
     separator: CharClass,
+    paired: bool,
 }
 
 struct EndPrefixedCapturedClassRun {
@@ -4338,6 +4339,36 @@ fn emit_class_segments(plan: &ClassSegmentsCount, opts: &EmitContext) -> TokenSt
     };
     let class_mask = Literal::u128_suffixed(mask(&plan.class));
     let separator_mask = Literal::u128_suffixed(mask(&plan.separator));
+    let span = if plan.paired {
+        paired_class_segment_span(plan, opts)
+    } else {
+        quote! {
+            #rt::find_class_segments(
+                bytes,
+                from,
+                #class_mask,
+                #separator_mask,
+                (|character| #class) as fn(char) -> bool,
+                (|character| #separator) as fn(char) -> bool,
+            )
+        }
+    };
+    let count = if plan.paired {
+        paired_class_segment_count(plan, opts)
+    } else {
+        quote! {
+            #[inline]
+            pub fn count(bytes: &[u8]) -> usize {
+                #rt::count_class_segments(
+                    bytes,
+                    #class_mask,
+                    #separator_mask,
+                    (|character| #class) as fn(char) -> bool,
+                    (|character| #separator) as fn(char) -> bool,
+                )
+            }
+        }
+    };
     let pattern = &opts.pattern;
     let gen_attr = generated_code_attr();
     let derives = default_derives(attrs);
@@ -4375,14 +4406,7 @@ fn emit_class_segments(plan: &ClassSegmentsCount, opts: &EmitContext) -> TokenSt
                 bytes: &[u8],
                 from: usize,
             ) -> ::core::option::Option<(usize, usize)> {
-                #rt::find_class_segments(
-                    bytes,
-                    from,
-                    #class_mask,
-                    #separator_mask,
-                    (|character| #class) as fn(char) -> bool,
-                    (|character| #separator) as fn(char) -> bool,
-                )
+                #span
             }
 
             #[inline]
@@ -4411,23 +4435,69 @@ fn emit_class_segments(plan: &ClassSegmentsCount, opts: &EmitContext) -> TokenSt
                 run_find_from(bytes, from)
             }
 
-            #[inline]
-            pub fn count(bytes: &[u8]) -> usize {
-                #rt::count_class_segments(
-                    bytes,
-                    #class_mask,
-                    #separator_mask,
-                    (|character| #class) as fn(char) -> bool,
-                    (|character| #separator) as fn(char) -> bool,
-                )
-            }
+            #count
         }
 
         #rt::impl_regex!(@ltr_operations_count #type_ident, #module, str, true);
     }
 }
 
+fn paired_class_segment_span(plan: &ClassSegmentsCount, opts: &EmitContext) -> TokenStream {
+    let rt = &opts.runtime_path;
+    let emitter = Emitter::new(rt.clone(), Dir::Forward, 1);
+    let test = emitter.class_test(&plan.class, &quote! { character });
+    let separator = emitter.class_test(&plan.separator, &quote! { character });
+    let mask = (0u8..=127).fold(0u128, |mask, byte| {
+        mask | (u128::from(plan.class.contains(char::from(byte))) << byte)
+    });
+    let mask = Literal::u128_suffixed(mask);
+    quote! {
+        (|| {
+            let find_run = |from| #rt::find_class_run(
+                bytes,
+                from,
+                #mask,
+                #mask,
+                (|character| #test) as fn(char) -> bool,
+                (|character| #test) as fn(char) -> bool,
+            );
+            let (start, end) = find_run(from)?;
+            if end < bytes.len() {
+                let (character, width) = #rt::decode_char(bytes, end);
+                if #separator {
+                    let next = end + width;
+                    if let ::core::option::Option::Some((second, finish)) = find_run(next) {
+                        if second == next {
+                            return ::core::option::Option::Some((start, finish));
+                        }
+                    }
+                }
+            }
+            ::core::option::Option::Some((start, end))
+        })()
+    }
+}
+
+fn paired_class_segment_count(plan: &ClassSegmentsCount, opts: &EmitContext) -> TokenStream {
+    let span = paired_class_segment_span(plan, opts);
+    quote! {
+        #[inline]
+        pub fn count(bytes: &[u8]) -> usize {
+            let mut count = 0usize;
+            let mut from = 0usize;
+            while let ::core::option::Option::Some((_, end)) = #span {
+                count += 1;
+                from = end;
+            }
+            count
+        }
+    }
+}
+
 fn lower_class_segments(plan: ClassSegmentsCount, cx: &mut RegexCountContext<'_>) -> TokenStream {
+    if plan.paired {
+        return paired_class_segment_count(&plan, cx.opts);
+    }
     let rt = &cx.opts.runtime_path;
     let em = &mut *cx.emitter;
     let class = em.class_test(&plan.class, &quote! { character });
@@ -36325,7 +36395,62 @@ fn class_run_count(root: &Node) -> Option<ClassRunCount> {
     })
 }
 
+fn repeated_class_pairs(root: &Node) -> Option<ClassSegmentsCount> {
+    fn run(node: &Node) -> Option<&CharClass> {
+        match node {
+            Node::SingleLoop {
+                unit: SingleUnit::Set(class),
+                min: 1,
+                max: INFINITE,
+                kind: LoopKind::Greedy | LoopKind::Atomic,
+            } => Some(class),
+            _ => None,
+        }
+    }
+
+    let Node::Loop {
+        child,
+        min: 1,
+        max: INFINITE,
+        kind: LoopKind::Greedy,
+    } = root
+    else {
+        return None;
+    };
+    let Node::Alternate(branches) = child.as_ref() else {
+        return None;
+    };
+    let [Node::Concatenate(parts), Node::Set(class)] = branches.as_slice() else {
+        return None;
+    };
+    let [first, delimiter, last] = parts.as_slice() else {
+        return None;
+    };
+    if class.has_ops() || run(first) != Some(class) || run(last) != Some(class) {
+        return None;
+    }
+    let separator = match delimiter {
+        Node::One(character) if !class.contains(*character) => CharClass::single(*character),
+        Node::Set(separator)
+            if !separator.has_ops() && crate::reduce::classes_disjoint(class, separator) =>
+        {
+            separator.clone()
+        }
+        _ => return None,
+    };
+    // The first alternative greedily consumes both entire runs. The next
+    // iteration cannot begin at another delimiter: only one join is consumed.
+    Some(ClassSegmentsCount {
+        class: class.clone(),
+        separator,
+        paired: true,
+    })
+}
+
 fn class_segments_count(root: &Node) -> Option<ClassSegmentsCount> {
+    if let Some(plan) = repeated_class_pairs(root) {
+        return Some(plan);
+    }
     fn peel(node: &Node) -> &Node {
         match node {
             Node::Capture { child, .. } | Node::Atomic(child) => peel(child),
@@ -36385,6 +36510,7 @@ fn class_segments_count(root: &Node) -> Option<ClassSegmentsCount> {
     Some(ClassSegmentsCount {
         class: class.clone(),
         separator,
+        paired: false,
     })
 }
 
@@ -44114,7 +44240,7 @@ impl PrimaryBody {
                 work.early_termination_credit = 0;
                 work.limit_credit = 0;
             }
-            Self::ClassSegments(_) => {
+            Self::ClassSegments(plan) => {
                 // Measured via `primary-class-segments`
                 // (`[\p{L}\p{N}]+(?:['’\-][\p{L}\p{N}]+)*`, sample
                 // `"foo-bar's"`) across 256/512/1024/2048/4096/8192 bytes,
@@ -44152,6 +44278,9 @@ impl PrimaryBody {
                 work.operation_work = 0;
                 work.early_termination_credit = 0;
                 work.limit_credit = 0;
+                if plan.paired {
+                    work.calibration = WorkCalibration::LoweringDerived;
+                }
             }
             Self::AnchoredClassSegments(_) => {
                 // Measured via `primary-anchored-class-segments`
