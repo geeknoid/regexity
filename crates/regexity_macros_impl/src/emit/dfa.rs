@@ -499,6 +499,64 @@ pub(super) fn dfa_table_bytes(dfa: &CompiledDfa) -> usize {
 /// `prefix` is `F` or `R`; the statics are named from it so the two directions
 /// can sit in one module without a nested one, which would cost another item in
 /// every expansion.
+fn emit_transition_dispatch(d: &Dfa) -> Option<TokenStream> {
+    if d.eoi_match.len() > 16 {
+        return None;
+    }
+    let mut arms = Vec::new();
+    let mut range_count = 0;
+    for state in 1..d.eoi_match.len() {
+        let mut groups = std::collections::BTreeMap::<u16, Vec<(u8, u8)>>::new();
+        for byte in u8::MIN..=u8::MAX {
+            let entry = d.trans[
+                state * d.class_count + usize::from(d.byte_classes[usize::from(byte)])
+            ];
+            let ranges = groups.entry(entry).or_default();
+            if let Some((_, end)) = ranges.last_mut()
+                && end.checked_add(1) == Some(byte)
+            {
+                *end = byte;
+            } else {
+                ranges.push((byte, byte));
+            }
+        }
+        let default = *groups
+            .iter()
+            .max_by_key(|(_, ranges)| {
+                ranges
+                    .iter()
+                    .map(|&(start, end)| usize::from(end) - usize::from(start) + 1)
+                    .sum::<usize>()
+            })?
+            .0;
+        groups.remove(&default);
+        range_count += groups.values().map(Vec::len).sum::<usize>();
+        if range_count > 64 {
+            return None;
+        }
+        let cases = groups.into_iter().map(|(entry, ranges)| {
+            let entry = Literal::u16_suffixed(entry);
+            let starts = ranges.iter().map(|&(start, _)| Literal::u8_suffixed(start));
+            let ends = ranges.iter().map(|&(_, end)| Literal::u8_suffixed(end));
+            quote!(#(#starts..=#ends)|* => #entry,)
+        });
+        let state = Literal::usize_unsuffixed(state);
+        let default = Literal::u16_suffixed(default);
+        arms.push(quote! {
+            #state => match byte {
+                #(#cases)*
+                _ => #default,
+            },
+        });
+    }
+    Some(quote! {
+        |state, byte| match state {
+            #(#arms)*
+            _ => 0u16,
+        }
+    })
+}
+
 pub(super) fn emit_table(
     d: &Dfa,
     prefix: &str,
@@ -595,6 +653,12 @@ pub(super) fn emit_table(
             .collect();
         let ranges = if exits.len() > 4 {
             ascii_member_ranges(|byte| exits.binary_search(&byte).is_ok())
+        } else if let Some(transition) = emit_transition_dispatch(d) {
+            quote! {
+                #rt::helpers::find_end_dispatched::<EARLY>(
+                    &#tables(), bytes, from, terminator, #transition,
+                )
+            }
         } else {
             exits.iter().map(|&byte| (byte, byte)).collect()
         };

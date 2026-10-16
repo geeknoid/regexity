@@ -126,7 +126,14 @@ fn prev_index(b: u8, terminator: u8) -> usize {
 #[must_use]
 #[inline(always)]
 pub fn find_end(t: &DfaTables<'_>, haystack: &[u8], at: usize, terminator: u8) -> DfaOutcome {
-    find_end_impl::<false, false>(t, haystack, at, terminator, DFA_DEAD, |_, _| None)
+    find_end_impl::<false, false>(
+        t,
+        haystack,
+        at,
+        terminator,
+        (DFA_DEAD, |_, _| None),
+        |state, byte| transition(t, state, byte),
+    )
 }
 
 /// Find any accepting end, preserving a request to use the fallback matcher.
@@ -135,7 +142,45 @@ pub fn find_end(t: &DfaTables<'_>, haystack: &[u8], at: usize, terminator: u8) -
 #[must_use]
 #[inline]
 pub fn find_any_end(t: &DfaTables<'_>, haystack: &[u8], at: usize, terminator: u8) -> DfaOutcome {
-    find_end_impl::<true, false>(t, haystack, at, terminator, DFA_DEAD, |_, _| None)
+    find_end_impl::<true, false>(
+        t,
+        haystack,
+        at,
+        terminator,
+        (DFA_DEAD, |_, _| None),
+        |state, byte| transition(t, state, byte),
+    )
+}
+
+/// Walk using the compiler's equivalent transition predicates instead of a table lookup.
+#[doc(hidden)]
+#[must_use]
+#[expect(
+    clippy::inline_always,
+    reason = "specialize the walk for the emitted transition predicates"
+)]
+#[inline(always)]
+pub fn find_end_dispatched<const EARLY: bool>(
+    t: &DfaTables<'_>,
+    haystack: &[u8],
+    at: usize,
+    terminator: u8,
+    transition: impl FnMut(u16, u8) -> u16,
+) -> DfaOutcome {
+    find_end_impl::<EARLY, false>(
+        t,
+        haystack,
+        at,
+        terminator,
+        (DFA_DEAD, |_, _| None),
+        transition,
+    )
+}
+
+#[inline]
+fn transition(t: &DfaTables<'_>, state: u16, byte: u8) -> u16 {
+    let class = usize::from(t.byte_classes[usize::from(byte)]);
+    t.trans[usize::from(state) * t.class_count + class]
 }
 
 /// Walk a table while skipping unflagged self transitions of `accelerated_state`.
@@ -158,7 +203,14 @@ pub fn find_end_accelerated<const EARLY: bool>(
     accelerated_state: u16,
     next_exit: impl FnMut(&[u8], usize) -> Option<usize>,
 ) -> DfaOutcome {
-    find_end_impl::<EARLY, true>(t, haystack, at, terminator, accelerated_state, next_exit)
+    find_end_impl::<EARLY, true>(
+        t,
+        haystack,
+        at,
+        terminator,
+        (accelerated_state, next_exit),
+        |state, byte| transition(t, state, byte),
+    )
 }
 
 #[expect(
@@ -171,9 +223,10 @@ fn find_end_impl<const EARLY: bool, const ACCELERATE: bool>(
     haystack: &[u8],
     at: usize,
     terminator: u8,
-    accelerated_state: u16,
-    mut next_exit: impl FnMut(&[u8], usize) -> Option<usize>,
+    acceleration: (u16, impl FnMut(&[u8], usize) -> Option<usize>),
+    mut transition: impl FnMut(u16, u8) -> u16,
 ) -> DfaOutcome {
+    let (accelerated_state, mut next_exit) = acceleration;
     // `find_at` is public and its `start` is the caller's, so a start past the
     // end is a question to answer rather than a contract to assume.
     if at > haystack.len() {
@@ -197,8 +250,7 @@ fn find_end_impl<const EARLY: bool, const ACCELERATE: bool>(
             };
             i = exit;
         }
-        let class = usize::from(t.byte_classes[usize::from(haystack[i])]);
-        let entry = t.trans[state as usize * t.class_count + class];
+        let entry = transition(state, haystack[i]);
         if entry & DFA_MATCH_FLAG != 0 {
             if EARLY {
                 return DfaOutcome::Found(i);
