@@ -29007,14 +29007,21 @@ fn emit_class_start(class: &CharClass, opts: &EmitContext) -> TokenStream {
     let ranges = ascii_member_ranges(|byte| class.contains(char::from(byte)))
         .into_iter()
         .map(|(lo, hi)| quote! { (#lo, #hi) });
+    let mut prefixes = [0u64; 64];
+    for character in (0x80..=0x10_FFFF).filter_map(char::from_u32) {
+        if class.contains(character) {
+            let mut encoded = [0; 4];
+            let bytes = character.encode_utf8(&mut encoded).as_bytes();
+            prefixes[usize::from(bytes[0] & 0x3F)] |= 1u64 << (bytes[1] & 0x3F);
+        }
+    }
+    let prefixes = prefixes.map(Literal::u64_suffixed);
     quote! {
         |bytes: &[u8], mut at: usize| {
             while bytes.get(at).is_some_and(|byte| byte & 0xC0 == 0x80) {
                 at += 1;
             }
-            let mut rejected = 0u32;
-            let mut rejected_mask = 0u32;
-            let mut rejected_width = 0usize;
+            const PREFIXES: [u64; 64] = [#(#prefixes),*];
             loop {
                 // Resume short-gap scanning after a rejected Unicode candidate:
                 // repeatedly entering the SIMD scanner costs more than decoding.
@@ -29026,24 +29033,16 @@ fn emit_class_start(class: &CharClass, opts: &EmitContext) -> TokenStream {
                         }
                         at += 1;
                     } else {
-                        let encoded = bytes.get(at..).and_then(|tail| tail.first_chunk::<4>())
-                            .map(|chunk| u32::from_le_bytes(*chunk));
-                        if rejected_width != 0
-                            && encoded.is_some_and(|value| value & rejected_mask == rejected)
-                        {
-                            at += rejected_width;
+                        // A missing prefix excludes every scalar with these
+                        // first two UTF-8 bytes, without decoding or classifying.
+                        let second = *bytes.get(at + 1)?;
+                        if (PREFIXES[usize::from(byte & 0x3F)] >> (second & 0x3F)) & 1 == 0 {
+                            at += if byte < 0xE0 { 2 } else if byte < 0xF0 { 3 } else { 4 };
                             continue;
                         }
                         let (character, width) = #rt::decode_char(bytes, at);
                         if #test {
                             return ::core::option::Option::Some(at);
-                        }
-                        if let ::core::option::Option::Some(encoded) = encoded {
-                            // UTF-8 is prefix-free: comparing every byte of a
-                            // rejected scalar safely avoids decoding it again.
-                            rejected_mask = u32::MAX >> ((4 - width) * 8);
-                            rejected = encoded & rejected_mask;
-                            rejected_width = width;
                         }
                         at += width;
                     }
