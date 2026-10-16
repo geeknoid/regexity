@@ -1,0 +1,210 @@
+{
+  "schema": "regexity-finite-python-correctness-evidence-v1",
+  "status": "snapshot_passed_recovery_compatibility_delta_escalated",
+  "scope": {
+    "baseline": "69bf7760475e2caf3d37a66bc746b5c36df210fc",
+    "approved_snapshot": "f0075671f43a7e37d8a785d82d92c7d9cb240678",
+    "tested_import": "1d6cf5adf40ff971170fafc9da35979a8fe6ed37",
+    "branch": "sswork",
+    "python": "3.12.15",
+    "bytecode_generation": false,
+    "new_test_methods_written_by_matrix_worker": 0,
+    "approved_import_added_merge_test_methods": 28,
+    "native_measurements_executed": 0,
+    "aggregate_or_inventory_regeneration": false,
+    "performance_claim": null
+  },
+  "inventory": {
+    "snapshot_glob": "benches/performance_runs/**/test*.py",
+    "repository_glob": "**/test*.py",
+    "files": [
+      "benches/performance_runs/test_current_snapshot.py",
+      "benches/performance_runs/test_current_snapshot_merge.py",
+      "tools/test_native_provenance.py",
+      "tools/test_native_recovery.py",
+      "tools/test_corpus_attested_resume.py",
+      "tools/expression-bench/test_calibrate_plans.py",
+      "tools/expression-bench/test_corpus_gate.py",
+      "tools/expression-bench/test_inventory.py",
+      "tools/expression-bench/test_parsed_ast_families.py",
+      "tools/expression-bench/test_parsed_families.py",
+      "tools/expression-bench/test_reduce.py",
+      "tools/expression-bench/test_refresh_timeout_cases.py",
+      "tools/expression-bench/test_run.py"
+    ]
+  },
+  "current_runs": [
+    {
+      "command": "PYTHONDONTWRITEBYTECODE=1 python -m unittest discover -s benches/performance_runs -p 'test*.py' -v",
+      "exit_code": 0,
+      "methods_run": 81,
+      "methods_passed": 81,
+      "failure_events": 0,
+      "error_events": 0,
+      "classes": {
+        "ReportGuardTests": 14,
+        "PartitionTests": 7,
+        "CompactCellTests": 4,
+        "SnapshotUpdateTests": 10,
+        "FullInventoryTests": 1,
+        "SnapshotMergeTests": 45
+      }
+    },
+    {
+      "command": "PYTHONDONTWRITEBYTECODE=1 python -m unittest discover -s tools -p 'test*.py' -v",
+      "exit_code": 1,
+      "methods_run": 150,
+      "methods_passed": 75,
+      "methods_nonpassing": 75,
+      "failure_events": 50,
+      "error_events": 62,
+      "modules": {
+        "test_native_provenance": {
+          "methods_run": 52,
+          "methods_passed": 38,
+          "methods_with_failures": 1,
+          "methods_with_errors": 13,
+          "failure_events": 1,
+          "error_events": 14
+        },
+        "test_corpus_attested_resume": {
+          "methods_run": 38,
+          "methods_passed": 4,
+          "methods_with_failures": 0,
+          "methods_with_errors": 34,
+          "failure_events": 0,
+          "error_events": 34
+        },
+        "test_native_recovery": {
+          "methods_run": 60,
+          "methods_passed": 33,
+          "methods_with_failures": 13,
+          "methods_with_errors": 14,
+          "failure_events": 49,
+          "error_events": 14
+        }
+      }
+    },
+    {
+      "command": "PYTHONDONTWRITEBYTECODE=1 python -m unittest discover -s tools/expression-bench -p 'test*.py' -v",
+      "exit_code": 0,
+      "methods_run": 48,
+      "methods_passed": 48,
+      "failure_events": 0,
+      "error_events": 0,
+      "includes_inventory_methods": 7,
+      "external_measurement_calls": "Existing tests mock build/profile/runtime execution; no native benchmark run."
+    }
+  ],
+  "current_totals": {
+    "unique_test_methods_run": 279,
+    "methods_passed": 204,
+    "methods_nonpassing": 75,
+    "failure_events": 50,
+    "error_events": 62,
+    "counting_note": "unittest failure/error events include subtests; events must not be subtracted from method totals."
+  },
+  "baseline_comparison": {
+    "method": "Evaluate the committed baseline current_snapshot module in memory before discovering unchanged existing tests. No checkout changes or source copies.",
+    "recovery_command": "PYTHONDONTWRITEBYTECODE=1 python - <<'PY'\nimport subprocess\nimport sys\nimport unittest\nsys.path[:0] = ['benches/performance_runs', 'tools']\nimport current_snapshot\nbaseline = subprocess.check_output(['git', 'show', '69bf776:benches/performance_runs/current_snapshot.py'])\nexec(compile(baseline, current_snapshot.__file__, 'exec'), current_snapshot.__dict__)\nsuite = unittest.defaultTestLoader.discover('tools', pattern='test_native_recovery.py')\nresult = unittest.TextTestRunner(verbosity=1).run(suite)\nsys.exit(not result.wasSuccessful())\nPY",
+    "recovery": {
+      "methods_run": 60,
+      "methods_passed": 60,
+      "failure_events": 0,
+      "error_events": 0
+    },
+    "all_tools_command": "PYTHONDONTWRITEBYTECODE=1 python - <<'PY'\nimport subprocess\nimport sys\nimport unittest\nfrom collections import Counter\nsys.path[:0] = ['benches/performance_runs', 'tools']\nimport current_snapshot\nbaseline = subprocess.check_output(['git', 'show', '69bf776:benches/performance_runs/current_snapshot.py'])\nexec(compile(baseline, current_snapshot.__file__, 'exec'), current_snapshot.__dict__)\nclass Ledger(unittest.TextTestResult):\n    def __init__(self, *args):\n        super().__init__(*args)\n        self.passed = Counter()\n    def addSuccess(self, test):\n        self.passed[test.__class__.__module__] += 1\n        super().addSuccess(test)\nsuite = unittest.defaultTestLoader.discover('tools', pattern='test*.py')\nrunner = unittest.TextTestRunner(verbosity=0, resultclass=Ledger)\nwith open('/dev/null', 'w') as stream:\n    runner.stream = unittest.runner._WritelnDecorator(stream)\n    result = runner.run(suite)\nprint('BASELINE_IN_MEMORY', result.testsRun, 'passed', dict(result.passed), 'failure_events', len(result.failures), 'error_events', len(result.errors))\nprint('FAILURES', [(test.id(), text.splitlines()[-1]) for test, text in result.failures])\nprint('ERROR_CLASSES', dict(Counter((test.id().split('.')[0], text.splitlines()[-1]) for test, text in result.errors)))\nPY",
+    "all_tools": {
+      "methods_run": 150,
+      "methods_passed": 102,
+      "methods_nonpassing": 48,
+      "failure_events": 1,
+      "error_events": 48,
+      "native_provenance_methods_passed": 38,
+      "attested_resume_methods_passed": 4,
+      "native_recovery_methods_passed": 60
+    },
+    "pre_acc7ef2_fetch_native_run": {
+      "command": "PYTHONDONTWRITEBYTECODE=1 python -m unittest discover -s tools -p 'test_native_provenance.py' -v",
+      "methods_run": 52,
+      "failure_events": 1,
+      "error_events": 15,
+      "resolved_error": "Missing acc7ef2 produced CalledProcessError before the historical-source rejection assertion. The bounded commit fetch resolved this one error."
+    }
+  },
+  "remaining_issues": [
+    {
+      "classification": "unavailable_tool_preflight_not_matching_semantics",
+      "message": "required tool not found: valgrind",
+      "native_provenance_error_events": 13,
+      "attested_resume_error_events": 34,
+      "native_provenance_failure_events": 1,
+      "failure_test": "test_native_provenance.CorpusCollectorTests.test_source_mutation_during_profile_prevents_accepted_checkpoint",
+      "failure_reason": "Expected sources changed diagnostic is masked by earlier required-tool preflight.",
+      "unchanged_against_baseline": true,
+      "tool_installed_or_measurement_attempted": false
+    },
+    {
+      "classification": "historical_source_fixture_incompatible_with_current_checkout",
+      "test": "test_native_provenance.StageContractTests.test_original_baseline_source_is_admitted",
+      "message": "production source differs from frozen pin 1f46101dcaaa9fbea8a93d346768ffc6838b0c8c",
+      "error_events": 1,
+      "commit_available_after_bounded_fetch": true,
+      "unchanged_against_baseline": true,
+      "note": "Fetching history cannot make the current production tree equal to the old baseline. Source guard was not bypassed."
+    },
+    {
+      "classification": "new_existing_recovery_fixture_compatibility_delta",
+      "message": "missing or invalid recovery-contract/measured reference",
+      "baseline_methods_passed": 60,
+      "current_methods_passed": 33,
+      "affected_methods": 27,
+      "failure_events": 49,
+      "error_events": 14,
+      "root": "Existing recovery fixture uses evidence_contexts['old-context'] and provenance.context_ref='old-context'. New current_source_hashes.resolve requires a SHA-256 key on this collector context before recovery validation.",
+      "fixture_locations": "tools/test_native_recovery.py:84,94",
+      "validator_locations": "benches/performance_runs/current_snapshot.py:130,175-176",
+      "scope_note": "Real current collector compaction emits digest keys; owner must distinguish legacy opaque collector compatibility from strict explicit current-source identities.",
+      "escalated_to_supervisor_and_pm": true,
+      "production_owner": "01a145e4-117e-77a6-8da9-c1d1f0a02614",
+      "worker_changed_python_or_weakened_assertions": false
+    }
+  ],
+  "historical_fetches": [
+    "git fetch origin a7f6c029b9ecd0fbd91a2a3084b9837a0275981d --depth=50",
+    "git fetch origin 1f46101dcaaa9fbea8a93d346768ffc6838b0c8c --depth=50",
+    "git fetch origin acc7ef242646bb31ef705adf032d50e5cb063b5d --depth=50"
+  ],
+  "protected_files": {
+    "expressions.json": {
+      "bytes": 58365865,
+      "baseline_sha256": "414057bb61082145638a755c3f54d2b49352b1d64ac583eb63251078043ac031",
+      "observed_sha256": "414057bb61082145638a755c3f54d2b49352b1d64ac583eb63251078043ac031"
+    },
+    "benches/performance_runs/current_snapshot.json.gz": {
+      "baseline_sha256": "0fb160b01f58f3acfc7e6ee781f38d99a76b06950888a564ca30018e010014ca",
+      "observed_sha256": "0fb160b01f58f3acfc7e6ee781f38d99a76b06950888a564ca30018e010014ca"
+    },
+    "benches/performance_runs/expression_snapshot_refs.py": {
+      "baseline_sha256": "1cd15b9b6ed75d1f1277cec3bfeb2fc773f3aa6781cb4f04ed083491ac1355eb",
+      "observed_sha256": "1cd15b9b6ed75d1f1277cec3bfeb2fc773f3aa6781cb4f04ed083491ac1355eb"
+    },
+    "git_diff_command": "git diff --exit-code 69bf776 -- expressions.json benches/performance_runs/current_snapshot.json.gz benches/performance_runs/expression_snapshot_refs.py",
+    "git_diff_exit_code": 0
+  },
+  "read_only_reference_check": {
+    "command": "PYTHONDONTWRITEBYTECODE=1 python - <<'PY'\nimport copy\nimport json\nfrom pathlib import Path\nimport sys\nsys.path.insert(0, 'benches/performance_runs')\nimport expression_snapshot_refs as refs\npath = Path('expressions.json')\ncompact = refs.load_json(path)\noriginal = copy.deepcopy(compact)\ncache = {}\nreferences = 0\nfor index, expression in enumerate(compact):\n    current = expression.get('benchmark', {}).get('current_snapshot')\n    if isinstance(current, dict) and current.get('schema') == refs.REFERENCE_SCHEMA:\n        expanded = refs.resolve_reference(current, expression, index, cache)\n        assert expanded['schema'] == refs.SNAPSHOT_SCHEMA\n        assert expanded['pattern_sha256'] == refs.sha(expression['expression'].encode())\n        references += 1\nassert compact == original\nprint(json.dumps({'expressions': len(compact), 'references_resolved': references, 'verified_snapshot_files': len(cache), 'input_object_unchanged': compact == original, 'disk_writes': 0}, sort_keys=True))\nPY",
+    "expressions": 16728,
+    "references_resolved": 16728,
+    "verified_snapshot_files": 1,
+    "input_object_unchanged": true,
+    "disk_writes": 0
+  },
+  "tool_availability": {
+    "pytest": false,
+    "mypy": false,
+    "ruff": false,
+    "additional_tools_installed": false,
+    "note": "Existing unittest runner used as directed; unavailable pytest/mypy/ruff not installed."
+  }
+}
