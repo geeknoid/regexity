@@ -228,6 +228,29 @@ pub fn try_at(
     terminator: u8,
     slots: &mut [Option<usize>],
 ) -> Option<(usize, usize)> {
+    try_at_impl::<true>(t, haystack, at, terminator, slots)
+}
+
+/// Find the anchored span without initializing or writing capture slots.
+#[must_use]
+#[inline(always)]
+pub fn find_span(
+    t: &OnePassTables<'_>,
+    haystack: &[u8],
+    at: usize,
+    terminator: u8,
+) -> Option<(usize, usize)> {
+    try_at_impl::<false>(t, haystack, at, terminator, &mut [])
+}
+
+#[inline(always)]
+fn try_at_impl<const CAPTURES: bool>(
+    t: &OnePassTables<'_>,
+    haystack: &[u8],
+    at: usize,
+    terminator: u8,
+    slots: &mut [Option<usize>],
+) -> Option<(usize, usize)> {
     if at > haystack.len() {
         return None;
     }
@@ -242,7 +265,9 @@ pub fn try_at(
             let mut taken = false;
             for i in row_start..row_end {
                 if t.trans_lo[i] <= byte && byte <= t.trans_hi[i] {
-                    apply_writes(t, t.trans_writes_off[i], t.trans_writes_len[i], pos, slots);
+                    if CAPTURES {
+                        apply_writes(t, t.trans_writes_off[i], t.trans_writes_len[i], pos, slots);
+                    }
                     state = t.trans_next[i];
                     taken = true;
                     break;
@@ -256,14 +281,18 @@ pub fn try_at(
             if off == ONEPASS_ABSENT {
                 return None;
             }
-            apply_writes(t, off, t.state_accept_len[idx], pos, slots);
+            if CAPTURES {
+                apply_writes(t, off, t.state_accept_len[idx], pos, slots);
+            }
             return Some((at, pos));
         }
         let off = t.state_eoi_off[idx];
         if off == ONEPASS_ABSENT {
             return None;
         }
-        apply_writes(t, off, t.state_eoi_len[idx], pos, slots);
+        if CAPTURES {
+            apply_writes(t, off, t.state_eoi_len[idx], pos, slots);
+        }
         return Some((at, pos));
     }
 }

@@ -181,7 +181,7 @@ pub(super) fn emit_onepass(
         "operation-specific DFA helpers currently accompany direct one-pass programs only",
     );
     let walk_fn = if uses_direct_lowering(program) {
-        emit_onepass_direct_walk(program, opts, nslots)
+        emit_onepass_direct_walk(program, opts, nslots, true)
     } else {
         emit_onepass_compact_walk(program, opts, nslots)
     };
@@ -428,6 +428,64 @@ pub(super) fn emit_onepass(
                 }
                 search = #rt::onepass_next_start(bytes, at, UTF8);
             };
+            let fallback_count = opts.specialized_count
+                && specialized_count.is_none_or(TokenStream::is_empty);
+            let span_count = fallback_count.then(|| {
+                let walk = if uses_direct_lowering(program) {
+                    emit_onepass_direct_walk(program, opts, nslots, false)
+                } else {
+                    quote! {
+                        #[inline]
+                        fn walk_span(bytes: &[u8], at: usize) -> ::core::option::Option<(usize, usize)> {
+                            #rt::onepass_find_span(&tables(), bytes, at, TERMINATOR)
+                        }
+                    }
+                };
+                let body = if anchored {
+                    quote! { walk_span(bytes, from) }
+                } else if uses_candidate_start {
+                    quote! {
+                        #candidate_factory
+                        let mut search = from;
+                        loop {
+                            let at = #candidate_call;
+                            if let ::core::option::Option::Some(span) = walk_span(bytes, at) {
+                                return ::core::option::Option::Some(span);
+                            }
+                            if at >= bytes.len() {
+                                return ::core::option::Option::None;
+                            }
+                            search = #rt::onepass_next_start(bytes, at, UTF8);
+                        }
+                    }
+                } else {
+                    quote! {
+                        let mut at = from;
+                        loop {
+                            if let ::core::option::Option::Some(span) = walk_span(bytes, at) {
+                                return ::core::option::Option::Some(span);
+                            }
+                            if at >= bytes.len() {
+                                return ::core::option::Option::None;
+                            }
+                            at = #rt::onepass_next_start(bytes, at, UTF8);
+                        }
+                    }
+                };
+                quote! {
+                    #walk
+
+                    #[inline]
+                    fn run_span_from(bytes: &[u8], from: usize) -> ::core::option::Option<(usize, usize)> {
+                        #body
+                    }
+
+                    #[inline]
+                    pub fn count(bytes: &[u8]) -> usize {
+                        #rt::count_spans(bytes, UTF8, MIN_LEN, run_span_from)
+                    }
+                }
+            });
             #assemble
         }
     } else {
@@ -498,7 +556,7 @@ pub(super) fn emit_onepass(
         // shapes use, which would discard `run_is_match` entirely and
         // reintroduce the dead-store-elimination dependency this module's
         // `walk_is_match` exists to avoid.
-        if specialized_count.is_some_and(|tokens| !tokens.is_empty()) {
+        if fallback_count || specialized_count.is_some_and(|tokens| !tokens.is_empty()) {
             RegexImplShape::ForwardOperationsCount
         } else {
             RegexImplShape::ForwardOperations
@@ -578,6 +636,7 @@ pub(super) fn emit_onepass(
             }
 
             #specialized_count
+            #span_count
         }
 
         #regex_impl
@@ -592,11 +651,15 @@ fn emit_onepass_direct_walk(
     program: &OnePassProgram,
     opts: &EmitContext,
     nslots: u32,
+    captures: bool,
 ) -> TokenStream {
     let terminator = Literal::u8_unsuffixed(opts.line_terminator);
     let nslots_lit = Literal::usize_unsuffixed(nslots as usize);
 
     let write_stmts = |writes: &[u32]| -> Vec<TokenStream> {
+        if !captures {
+            return Vec::new();
+        }
         writes
             .iter()
             .map(|&slot| {
@@ -604,6 +667,11 @@ fn emit_onepass_direct_walk(
                 quote! { slots[#slot as usize] = ::core::option::Option::Some(pos); }
             })
             .collect::<Vec<_>>()
+    };
+    let result = if captures {
+        quote! { (at, pos, slots) }
+    } else {
+        quote! { (at, pos) }
     };
 
     let state_arms = program.states.iter().enumerate().map(|(id, state)| {
@@ -629,7 +697,7 @@ fn emit_onepass_direct_walk(
                 let writes = write_stmts(writes);
                 quote! {
                     #(#writes)*
-                    return ::core::option::Option::Some((at, pos, slots));
+                    return ::core::option::Option::Some(#result);
                 }
             },
         );
@@ -639,7 +707,7 @@ fn emit_onepass_direct_walk(
                 let writes = write_stmts(writes);
                 quote! {
                     #(#writes)*
-                    return ::core::option::Option::Some((at, pos, slots));
+                    return ::core::option::Option::Some(#result);
                 }
             },
         );
@@ -657,12 +725,24 @@ fn emit_onepass_direct_walk(
     });
 
     let starts = program.starts.map(Literal::u32_unsuffixed);
+    let (name, result_type, slots) = if captures {
+        (
+            quote! { walk },
+            quote! { (usize, usize, [::core::option::Option<usize>; NSLOTS]) },
+            quote! {
+                let mut slots: [::core::option::Option<usize>; #nslots_lit] =
+                    [::core::option::Option::None; #nslots_lit];
+            },
+        )
+    } else {
+        (quote! { walk_span }, quote! { (usize, usize) }, TokenStream::new())
+    };
 
     quote! {
-        fn walk(
+        fn #name(
             bytes: &[u8],
             at: usize,
-        ) -> ::core::option::Option<(usize, usize, [::core::option::Option<usize>; NSLOTS])> {
+        ) -> ::core::option::Option<#result_type> {
             const TERMINATOR: u8 = #terminator;
             const STARTS: [u32; 4] = [ #(#starts),* ];
             if at > bytes.len() {
@@ -682,8 +762,7 @@ fn emit_onepass_direct_walk(
             };
             let mut state: u32 = STARTS[prev_index];
             let mut pos = at;
-            let mut slots: [::core::option::Option<usize>; #nslots_lit] =
-                [::core::option::Option::None; #nslots_lit];
+            #slots
             'walk: loop {
                 match state {
                     #(#state_arms)*

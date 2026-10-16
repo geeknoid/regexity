@@ -47475,6 +47475,9 @@ fn lower_primary_family(
             }
         }
         PrimaryBody::OnePass => {
+            let selected_count = selected_count.filter(|count| {
+                !opts.specialized_count || !count.tokens.is_empty()
+            });
             let program = opts
                 .onepass()
                 .expect("the selected one-pass family retains its compiled program");
