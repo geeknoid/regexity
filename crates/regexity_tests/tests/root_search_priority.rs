@@ -82,12 +82,10 @@ fn check_declared_slots(
         &mut failures,
         ours.captures_iter(text)
             .map(|captures| {
-                declared_groups(
-                    captures
-                        .iter()
-                        .map(|m| m.map(|m| (m.start(), m.end())))
-                        .collect::<Groups>(),
-                )
+                captures
+                    .iter()
+                    .map(|m| m.map(|m| (m.start(), m.end())))
+                    .collect::<Groups>()
             })
             .collect::<Vec<_>>(),
         expected_captures,
@@ -107,10 +105,12 @@ fn check_declared_slots(
             &format!("FindAt {from}: {context}"),
         );
         let groups = reference.captures_at(text, from).map(|captures| {
-            captures
-                .iter()
-                .map(|m| m.map(|m| (m.start(), m.end())))
-                .collect::<Groups>()
+            declared_groups(
+                captures
+                    .iter()
+                    .map(|m| m.map(|m| (m.start(), m.end())))
+                    .collect::<Groups>(),
+            )
         });
         compare(
             &mut failures,
