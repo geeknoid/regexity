@@ -38938,8 +38938,7 @@ fn emit_literal_set_planned(literals: &[String], ci: bool, opts: &EmitContext) -
         && (literals.len() >= 5 || literals.iter().map(String::len).sum::<usize>() >= 24);
     let use_aho = !ci
         && literals.iter().any(|literal| !literal.is_ascii())
-        && (!(2..=128).contains(&literals.len())
-            || literals.iter().any(String::is_empty));
+        && (!(2..=128).contains(&literals.len()) || literals.iter().any(String::is_empty));
     let min_len = if ci {
         0
     } else {

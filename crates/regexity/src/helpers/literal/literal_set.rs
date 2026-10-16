@@ -293,7 +293,8 @@ impl LiteralSet {
                 patterns.len()
             )
         });
-        let ascii_count = if case_insensitive && !patterns.iter().any(|pattern| pattern.is_empty()) {
+        let ascii_count = if case_insensitive && !patterns.iter().any(|pattern| pattern.is_empty())
+        {
             let ascii_patterns = patterns
                 .iter()
                 .copied()

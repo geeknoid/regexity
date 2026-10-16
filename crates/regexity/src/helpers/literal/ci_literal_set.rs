@@ -277,8 +277,7 @@ impl CiLiteralSet {
             .iter()
             .all(|pattern| {
                 pattern.len() == first.len()
-                    && pattern.as_bytes()[..prefix.len()]
-                        .eq_ignore_ascii_case(prefix.as_bytes())
+                    && pattern.as_bytes()[..prefix.len()].eq_ignore_ascii_case(prefix.as_bytes())
             })
             .then_some(prefix)
     }
@@ -784,8 +783,9 @@ impl CiFoldedLiteralSet {
 
     fn fast_find_pattern(&self, bytes: &[u8], from: usize) -> Option<(usize, usize, usize)> {
         match &self.fast {
-            FoldedFastSet::Teddy(set)
-            | FoldedFastSet::PrefixCount { teddy: set, .. } => set.find_pattern(bytes, from),
+            FoldedFastSet::Teddy(set) | FoldedFastSet::PrefixCount { teddy: set, .. } => {
+                set.find_pattern(bytes, from)
+            }
             FoldedFastSet::Adaptive { teddy, literals } => {
                 if Self::adaptive_teddy(&bytes[from.min(bytes.len())..]) {
                     teddy.find_pattern(bytes, from)
@@ -897,8 +897,9 @@ impl CiFoldedLiteralSet {
                 }
                 state.finish()
             }
-            FoldedFastSet::Literals(set)
-            | FoldedFastSet::PrefixCount { literals: set, .. } => set.count(bytes),
+            FoldedFastSet::Literals(set) | FoldedFastSet::PrefixCount { literals: set, .. } => {
+                set.count(bytes)
+            }
         }
     }
 
