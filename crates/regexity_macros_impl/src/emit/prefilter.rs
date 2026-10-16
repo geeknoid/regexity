@@ -437,7 +437,7 @@ pub(super) fn positional_class_span(root: &Node, opts: &EmitContext) -> Option<T
                 if start == from {
                     break;
                 }
-                let previous = #rt::prev_char_boundary(bytes, start - 1);
+                let previous = #rt::prev_char_boundary(bytes, start);
                 let (character, _) = #rt::decode_char(bytes, previous);
                 if !(#test) {
                     break;
@@ -466,7 +466,7 @@ pub(super) fn positional_class_span(root: &Node, opts: &EmitContext) -> Option<T
     Some(quote! {
         #literal_defs
         #[inline]
-        fn positional_bounds<const SPAN: bool>(
+        fn positional_bounds<const SPAN: bool, const START: bool>(
             bytes: &[u8],
             from: usize,
         ) -> ::core::option::Option<(usize, usize, usize)> {
@@ -493,10 +493,17 @@ pub(super) fn positional_class_span(root: &Node, opts: &EmitContext) -> Option<T
                         at = marker_at + 1;
                         continue;
                     }
-                    let stops = POSITIONAL_STOPS.get_or_init(|| {
-                        #rt::RangeScanner::new(&[#(#stop_ranges),*], true)
-                    });
-                    #reconstruct
+                    let (start, enough) = if !START && #ascii_first && #first_min == 1 {
+                        (marker_at.saturating_sub(1), marker_at > from
+                            && bytes[marker_at - 1] < 128
+                            && (#first_mask >> bytes[marker_at - 1]) & 1 != 0)
+                    } else {
+                        let stops = POSITIONAL_STOPS.get_or_init(|| {
+                            #rt::RangeScanner::new(&[#(#stop_ranges),*], true)
+                        });
+                        #reconstruct
+                        (start, enough)
+                    };
                     if enough {
                         let tail = POSITIONAL_TAIL.get_or_init(|| {
                             #rt::RangeScanner::new(&[#(#tail_ranges),*], false)
@@ -519,12 +526,12 @@ pub(super) fn positional_class_span(root: &Node, opts: &EmitContext) -> Option<T
             bytes: &[u8],
             from: usize,
         ) -> ::core::option::Option<(usize, usize)> {
-            positional_bounds::<true>(bytes, from).map(|(start, _, end)| (start, end))
+            positional_bounds::<true, true>(bytes, from).map(|(start, _, end)| (start, end))
         }
 
         #[inline]
         fn positional_contains(bytes: &[u8], from: usize) -> bool {
-            positional_bounds::<false>(bytes, from).is_some()
+            positional_bounds::<false, false>(bytes, from).is_some()
         }
 
         #[inline]
@@ -532,7 +539,7 @@ pub(super) fn positional_class_span(root: &Node, opts: &EmitContext) -> Option<T
             let mut count = 0usize;
             let mut from = 0usize;
             while let ::core::option::Option::Some((_, _, end)) =
-                positional_bounds::<true>(bytes, from)
+                positional_bounds::<true, false>(bytes, from)
             {
                 count += 1;
                 if end == bytes.len() {
@@ -548,7 +555,7 @@ pub(super) fn positional_class_span(root: &Node, opts: &EmitContext) -> Option<T
             bytes: &[u8],
             from: usize,
         ) -> ::core::option::Option<(usize, usize, Caps)> {
-            let (start, marker_at, end) = positional_bounds::<true>(bytes, from)?;
+            let (start, marker_at, end) = positional_bounds::<true, true>(bytes, from)?;
             let mut caps: Caps = [::core::option::Option::None; NCAPS];
             caps[#whole] = ::core::option::Option::Some((start, end));
             #(#assignments)*
