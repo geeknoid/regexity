@@ -324,26 +324,25 @@ pub(super) fn emit_dfa(
     let push_type = emit_push_type(&type_ident, vis, rt, opts.bytes, opts.push);
     let pattern_lit = &opts.pattern;
     let capture_names = capture_names_array(opts.capture_count, &opts.capture_names);
-    let required_guard =
+    let required_guard = if let Some(limit) =
         emit_search_limit(root, opts, quote!(return ::core::option::Option::None;))
-            .map(|limit| {
-                quote! {
-                    #limit
-                    if from > bytes.len() {
-                        return ::core::option::Option::None;
-                    }
+    {
+        quote! {
+            #limit
+            if from > bytes.len() {
+                return ::core::option::Option::None;
+            }
+        }
+    } else {
+        required_byte.map_or_else(TokenStream::new, |byte| {
+            let byte = Literal::u8_suffixed(byte);
+            quote! {
+                if !#rt::contains_byte(bytes, from, #byte) {
+                    return ::core::option::Option::None;
                 }
-            })
-            .unwrap_or_else(|| {
-                required_byte.map_or_else(TokenStream::new, |byte| {
-                    let byte = Literal::u8_suffixed(byte);
-                    quote! {
-                        if !#rt::contains_byte(bytes, from, #byte) {
-                            return ::core::option::Option::None;
-                        }
-                    }
-                })
-            });
+            }
+        })
+    };
     let gen_attr = generated_code_attr();
     let boolean_search = emit_start_search(
         root,
