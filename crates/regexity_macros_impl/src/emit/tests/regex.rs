@@ -5385,10 +5385,10 @@ fn residual47_fixed_record_families_emit_compact_counts() {
     ] {
         let builder = crate::RegexBuilder::new(name, pattern).dialect(dialect);
         let reduced = builder.zz_reduced();
-        let out = builder.build().unwrap().to_string();
-        assert!(out.contains(helper), "{name}: {reduced:#?}\n{out}");
+        let (_, count) = emitted_count_proof(&builder, name);
+        assert!(count.contains(helper), "{name}: {reduced:#?}\n{count}");
         if name != "Siren" {
-            assert!(!out.contains("count_spans"), "{name}: {out}");
+            assert!(!count.contains("count_spans"), "{name}: {count}");
         }
     }
 }
@@ -5508,16 +5508,21 @@ fn boundary_prefixed_unbounded_class_tail_emits_candidate_count() {
         crate::RegexBuilder::new("BoundaryPrefixedClassTail", r"\bsk-proj-[A-Za-z0-9_-]+\b")
             .dialect(crate::dialect::Dialect::Rust);
     let reduced = builder.zz_reduced();
-    let out = builder.build().unwrap().to_string();
+    let (_, count) = emitted_count_proof(&builder, "BoundaryPrefixedClassTail");
     assert!(
-        out.contains("BOUNDARY_PREFIXED_CLASS_FINDER"),
-        "{reduced}\n{out}"
+        count.contains("BOUNDARY_PREFIXED_CLASS_FINDER"),
+        "{reduced}\n{count}"
     );
-    assert!(out.contains("Substring"), "{out}");
-    assert!(out.contains("find_with_byte_probe"), "{out}");
-    assert!(!out.contains("find_byte_set"), "{out}");
-    assert!(out.contains("candidate_end - tail_start"), "{out}");
-    assert!(!out.contains("count_spans"), "{out}");
+    assert!(count.contains("Substring"), "{count}");
+    assert!(count.contains("find_with_byte_probe"), "{count}");
+    assert!(!count.contains("find_byte_set"), "{count}");
+    assert!(count.contains("candidate_end - tail_start"), "{count}");
+    assert!(count.contains("is_boundary (bytes , start)"), "{count}");
+    assert!(count.contains("is_boundary (bytes , candidate_end)"), "{count}");
+    assert!(count.contains("candidate_end - tail_start < 1"), "{count}");
+    assert!(count.contains("from = candidate_end"), "{count}");
+    assert!(count.contains("from = start + 1"), "{count}");
+    assert!(!count.contains("count_spans"), "{count}");
 }
 
 #[test]
@@ -5589,13 +5594,13 @@ fn fixed_byte_run_final_class_ast_and_codegen_are_deterministic() {
             .into_iter()
             .all(|character| class.contains(character))
     );
-    let out = builder.build().unwrap().to_string();
+    let (_, count) = emitted_count_proof(&builder, "EscapedDirective");
     assert!(
-        out.contains("count_fixed_byte_run_class"),
-        "{root:#?}\n{out}"
+        count.contains("count_fixed_byte_run_class"),
+        "{root:#?}\n{count}"
     );
-    assert!(out.contains("FIXED_BYTE_RUN_CLASS_FINDER"), "{out}");
-    assert!(!out.contains("count_spans"), "{out}");
+    assert!(count.contains("FIXED_BYTE_RUN_CLASS_FINDER"), "{count}");
+    assert!(!count.contains("count_spans"), "{count}");
 }
 
 #[test]
@@ -5738,37 +5743,33 @@ fn delimited_fields_emit_compact_deterministic_counts() {
         let parsed = parse(pattern, RegexOptions::NONE).unwrap();
         let root = reduce(parsed.root, Dir::Forward);
         assert!(delimited_field_count(&root).is_some(), "{name}: {root:#?}");
-        let out = crate::RegexBuilder::new(name, pattern)
-            .dialect(crate::dialect::Dialect::Rust)
-            .build()
-            .unwrap()
-            .to_string();
+        let builder =
+            crate::RegexBuilder::new(name, pattern).dialect(crate::dialect::Dialect::Rust);
+        let (_, count) = emitted_count_proof(&builder, name);
         if name == "AdjacentDelimitedFields" {
-            assert!(out.contains("DELIMITED_FIELD_FINDER"), "{name}: {out}");
-            assert!(out.contains("count_two_delimited_fields"), "{name}: {out}");
+            assert!(count.contains("DELIMITED_FIELD_FINDER"), "{name}: {count}");
+            assert!(count.contains("count_two_delimited_fields"), "{name}: {count}");
         } else if name == "CommentIdentifier" {
             // A closing delimiter of two or more bytes with a class field in
             // between is the suffix-class shape, counted in a single pass.
-            assert!(out.contains("count_suffix_class_fields"), "{name}: {out}");
+            assert!(count.contains("count_suffix_class_fields"), "{name}: {count}");
         } else {
-            assert!(out.contains("DELIMITED_FIELD_FINDER"), "{name}: {out}");
-            assert!(out.contains("count_delimited_fields"), "{name}: {out}");
+            assert!(count.contains("DELIMITED_FIELD_FINDER"), "{name}: {count}");
+            assert!(count.contains("count_delimited_fields"), "{name}: {count}");
         }
-        assert!(!out.contains("count_spans"), "{name}: {out}");
-        assert!(!out.contains("PATH_OPENER_CANDIDATES"), "{name}: {out}");
+        assert!(!count.contains("count_spans"), "{name}: {count}");
+        assert!(!count.contains("PATH_OPENER_CANDIDATES"), "{name}: {count}");
     }
 
     let pattern = r"\[((?:\[.*\])|.+)\]";
     let parsed = parse(pattern, RegexOptions::NONE).unwrap();
     let root = reduce(parsed.root, Dir::Forward);
     assert!(nested_delimited_count(&root).is_some(), "{root:#?}");
-    let out = crate::RegexBuilder::new("NestedBracketField", pattern)
-        .dialect(crate::dialect::Dialect::Rust)
-        .build()
-        .unwrap()
-        .to_string();
-    assert!(out.contains("count_nested_delimited"), "{out}");
-    assert!(!out.contains("count_spans"), "{out}");
+    let builder = crate::RegexBuilder::new("NestedBracketField", pattern)
+        .dialect(crate::dialect::Dialect::Rust);
+    let (_, count) = emitted_count_proof(&builder, "NestedBracketField");
+    assert!(count.contains("count_nested_delimited"), "{count}");
+    assert!(!count.contains("count_spans"), "{count}");
 
     let out = crate::RegexBuilder::new("DelimitedLiteral", r"\{libc\}")
         .dialect(crate::dialect::Dialect::Rust)
@@ -5777,13 +5778,11 @@ fn delimited_fields_emit_compact_deterministic_counts() {
         .to_string();
     assert!(out.contains("count_with_byte_probe"), "{out}");
 
-    let out = crate::RegexBuilder::new("QuotedEscapes", r"`(?:[^`\n]|\\.)*`")
-        .dialect(crate::dialect::Dialect::Rust)
-        .build()
-        .unwrap()
-        .to_string();
-    assert!(out.contains("count_quoted_delimited"), "{out}");
-    assert!(!out.contains("count_spans"), "{out}");
+    let builder = crate::RegexBuilder::new("QuotedEscapes", r"`(?:[^`\n]|\\.)*`")
+        .dialect(crate::dialect::Dialect::Rust);
+    let (_, count) = emitted_count_proof(&builder, "QuotedEscapes");
+    assert!(count.contains("count_quoted_delimited"), "{count}");
+    assert!(!count.contains("count_spans"), "{count}");
 }
 
 #[test]
@@ -6117,13 +6116,13 @@ fn whitespace_delimited_suffix_emits_linear_count_parser() {
     let builder =
         crate::RegexBuilder::new("DelimitedSuffix", pattern).dialect(crate::dialect::Dialect::Go);
     let reduced = builder.zz_reduced();
-    let out = builder.build().unwrap().to_string();
+    let (out, count) = emitted_count_proof(&builder, "DelimitedSuffix");
 
     assert!(
-        out.contains("count_whitespace_delimited_suffix"),
-        "{reduced:#?}\n{out}"
+        count.contains("count_whitespace_delimited_suffix"),
+        "{reduced:#?}\n{count}"
     );
-    assert!(!out.contains("count_spans"), "{out}");
+    assert!(!count.contains("count_spans"), "{count}");
     assert!(out.len() < 20_000, "generated {} bytes\n{out}", out.len());
 }
 
@@ -6605,11 +6604,9 @@ fn selective_fixed_openers_drive_terminal_field_branches() {
 
 #[test]
 fn percentage_tail_uses_suffix_numeric_parser() {
-    let simple = crate::RegexBuilder::new("Percentage", r"\b(\d+(?:\.\d+)?)%")
-        .dialect(crate::dialect::Dialect::Rust)
-        .build()
-        .unwrap()
-        .to_string();
+    let builder = crate::RegexBuilder::new("Percentage", r"\b(\d+(?:\.\d+)?)%")
+        .dialect(crate::dialect::Dialect::Rust);
+    let (_, simple) = emitted_count_proof(&builder, "Percentage");
     assert!(
         simple.contains("count_suffix_decimal_fields_simple"),
         "{simple}"
@@ -6618,12 +6615,12 @@ fn percentage_tail_uses_suffix_numeric_parser() {
     let builder = crate::RegexBuilder::new("PercentageTail", r"\b\d+(?:\.\d+)?\s*%.*$")
         .dialect(crate::dialect::Dialect::Rust);
     let reduced = builder.zz_reduced();
-    let out = builder.build().unwrap().to_string();
+    let (_, count) = emitted_count_proof(&builder, "PercentageTail");
     assert!(
-        out.contains("count_suffix_decimal_fields"),
-        "{reduced:#?}\n{out}"
+        count.contains("count_suffix_decimal_fields"),
+        "{reduced:#?}\n{count}"
     );
-    assert!(!out.contains("count_spans"), "{out}");
+    assert!(!count.contains("count_spans"), "{count}");
 }
 
 #[test]
@@ -7508,12 +7505,12 @@ fn anchored_greedy_path_emits_compact_runtime_parser() {
         let builder =
             crate::RegexBuilder::new("GreedyPath", pattern).dialect(crate::dialect::Dialect::Rust);
         let reduced = builder.zz_reduced();
-        let out = builder.build().unwrap().to_string();
+        let (_, count) = emitted_count_proof(&builder, "GreedyPath");
         assert!(
-            out.contains("count_anchored_greedy_path"),
-            "{pattern}\n{reduced:#?}\n{out}"
+            count.contains("count_anchored_greedy_path"),
+            "{pattern}\n{reduced:#?}\n{count}"
         );
-        assert!(!out.contains("count_spans"), "{pattern}\n{out}");
+        assert!(!count.contains("count_spans"), "{pattern}\n{count}");
     }
 }
 
