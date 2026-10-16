@@ -663,7 +663,10 @@ fn build_next_start_uses_exact_byte_candidates_for_an_ascii_case_pair_class() {
         let upper = proc_macro2::Literal::u8_unsuffixed(first.to_ascii_uppercase() as u8);
         let lower = proc_macro2::Literal::u8_unsuffixed(first.to_ascii_lowercase() as u8);
         assert_eq!(scan.strategy, SearchStrategy::Literals);
-        assert_eq!(scan.required, RequiredFacts::analyze(&root, false, true).selected.fact());
+        assert_eq!(
+            scan.required,
+            RequiredFacts::analyze(&root, false, true).selected.fact()
+        );
         assert!(scan.defs.is_empty());
         assert!(scan.prep.is_empty());
         assert_eq!(
@@ -676,10 +679,9 @@ fn build_next_start_uses_exact_byte_candidates_for_an_ascii_case_pair_class() {
 #[test]
 fn ascii_fold_scanner_keeps_non_ascii_simple_fold_candidates() {
     let rt = quote! { ::regexity };
-    for (lower, upper, unicode, lead) in [
-        ('k', 'K', '\u{212a}', 0xe2),
-        ('s', 'S', '\u{017f}', 0xc5),
-    ] {
+    for (lower, upper, unicode, lead) in
+        [('k', 'K', '\u{212a}', 0xe2), ('s', 'S', '\u{017f}', 0xc5)]
+    {
         let root = Node::Set(cc(false, vec![range(lower, lower), range(upper, upper)]));
         let scan = build_next_start(&Emitter::new(rt.clone(), Dir::Forward, 1), &root, &rt);
         let upper_byte = proc_macro2::Literal::u8_unsuffixed(upper as u8);
@@ -690,7 +692,10 @@ fn ascii_fold_scanner_keeps_non_ascii_simple_fold_candidates() {
         // Construct the expected literal from its code point, not a lookalike K.
         let unicode = proc_macro2::Literal::character(unicode);
         assert_eq!(scan.strategy, SearchStrategy::Literals);
-        assert_eq!(scan.required, RequiredFacts::analyze(&root, false, true).selected.fact());
+        assert_eq!(
+            scan.required,
+            RequiredFacts::analyze(&root, false, true).selected.fact()
+        );
         assert!(scan.defs.is_empty());
         assert!(scan.prep.is_empty());
         assert_eq!(
@@ -737,7 +742,9 @@ fn case_pair_scanner_rejects_non_pairs_negation_and_set_operations() {
 
     let rt = quote! { ::regexity };
     let mut difference = cc(false, vec![range('a', 'a'), range('A', 'A')]);
-    difference.ops.push((SetOp::Difference, CharClass::single('a')));
+    difference
+        .ops
+        .push((SetOp::Difference, CharClass::single('a')));
     for class in [
         cc(true, vec![range('a', 'a'), range('A', 'A')]),
         cc(false, vec![range('a', 'z'), range('A', 'Z')]),
@@ -748,7 +755,10 @@ fn case_pair_scanner_rejects_non_pairs_negation_and_set_operations() {
     ] {
         assert_eq!(set_as_case_pair(&class), None);
         let root = Node::Set(class);
-        assert!(!matches!(compute_start_opt(&root, false), StartOpt::Literals { ci: true, .. }));
+        assert!(!matches!(
+            compute_start_opt(&root, false),
+            StartOpt::Literals { ci: true, .. }
+        ));
         let scan = build_next_start(&Emitter::new(rt.clone(), Dir::Forward, 1), &root, &rt);
         assert_ne!(scan.strategy, SearchStrategy::Literals);
     }
@@ -758,18 +768,30 @@ fn case_pair_scanner_rejects_non_pairs_negation_and_set_operations() {
 fn case_pair_scanner_preserves_multichar_folded_substring_guards() {
     let rt = quote! { ::regexity };
     for literal in ["ab", "sk"] {
-        let root = Node::Concatenate(literal.chars().map(|lower| {
-            let upper = lower.to_ascii_uppercase();
-            Node::Set(cc(false, vec![range(lower, lower), range(upper, upper)]))
-        }).collect());
+        let root = Node::Concatenate(
+            literal
+                .chars()
+                .map(|lower| {
+                    let upper = lower.to_ascii_uppercase();
+                    Node::Set(cc(false, vec![range(lower, lower), range(upper, upper)]))
+                })
+                .collect(),
+        );
         let scan = build_next_start(&Emitter::new(rt.clone(), Dir::Forward, 1), &root, &rt);
         assert_eq!(scan.strategy, SearchStrategy::Literals);
         let defs = scan.defs.to_string();
-        assert!(defs.contains("CiSubstring") && defs.contains("FoldedPrefilter"), "{defs}");
+        assert!(
+            defs.contains("CiSubstring") && defs.contains("FoldedPrefilter"),
+            "{defs}"
+        );
         let body = scan.body.to_string().replace(' ', "");
-        assert!(body.contains("contains_folded_ascii_lead(bytes.get(start..)?,"),
-            "{body}");
-        let mask = literal.bytes().fold(0u128, |mask, byte| mask | (1u128 << byte));
+        assert!(
+            body.contains("contains_folded_ascii_lead(bytes.get(start..)?,"),
+            "{body}"
+        );
+        let mask = literal
+            .bytes()
+            .fold(0u128, |mask, byte| mask | (1u128 << byte));
         assert!(body.contains(&format!("{mask}u128")), "{body}");
         assert!(body.contains("FoldedPrefilter::new"), "{body}");
         assert!(body.contains(".find(bytes,start)"), "{body}");
@@ -790,26 +812,34 @@ fn case_pair_scanner_does_not_skip_nullable_or_anchored_starts() {
     let scan = build_next_start(&Emitter::new(rt.clone(), Dir::Forward, 1), &nullable, &rt);
     assert_eq!(scan.strategy, SearchStrategy::None);
     assert_eq!(scan.required, RequiredFact::UNFILTERED);
-    assert_eq!(scan.body.to_string(), quote! {
-        if start <= bytes.len() {
-            ::core::option::Option::Some(start)
-        } else {
-            ::core::option::Option::None
+    assert_eq!(
+        scan.body.to_string(),
+        quote! {
+            if start <= bytes.len() {
+                ::core::option::Option::Some(start)
+            } else {
+                ::core::option::Option::None
+            }
         }
-    }.to_string());
+        .to_string()
+    );
     let anchored = Node::Concatenate(vec![
         Node::Anchor(crate::ast::AnchorKind::Beginning),
         Node::Set(pair),
     ]);
     let scan = build_next_start(&Emitter::new(rt.clone(), Dir::Forward, 1), &anchored, &rt);
     assert_eq!(scan.strategy, SearchStrategy::AnchoredStart);
-    assert_eq!(scan.body.to_string(), quote! {
-        if start == 0 {
-            ::core::option::Option::Some(0)
-        } else {
-            ::core::option::Option::None
+    assert_eq!(
+        scan.body.to_string(),
+        quote! {
+            if start == 0 {
+                ::core::option::Option::Some(0)
+            } else {
+                ::core::option::Option::None
+            }
         }
-    }.to_string());
+        .to_string()
+    );
 }
 
 #[test]
