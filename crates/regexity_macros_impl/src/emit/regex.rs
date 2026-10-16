@@ -28997,6 +28997,54 @@ fn class_run_alternative<'a>(root: &'a Node, opts: &EmitContext) -> Option<(&'a 
     Some((class, marker?))
 }
 
+fn emit_class_start(class: &CharClass, opts: &EmitContext) -> TokenStream {
+    let rt = &opts.runtime_path;
+    let emitter = Emitter::new(rt.clone(), Dir::Forward, 1);
+    let test = emitter.class_test(class, &quote! { character });
+    let mask = Literal::u128_suffixed((0u8..=127).fold(0u128, |mask, byte| {
+        mask | (u128::from(class.contains(char::from(byte))) << byte)
+    }));
+    let ranges = ascii_member_ranges(|byte| class.contains(char::from(byte)))
+        .into_iter()
+        .map(|(lo, hi)| quote! { (#lo, #hi) });
+    quote! {
+        |bytes: &[u8], mut at: usize| {
+            while bytes.get(at).is_some_and(|byte| byte & 0xC0 == 0x80) {
+                at += 1;
+            }
+            // Short gaps avoid scanner setup; long gaps reuse the SIMD class scan.
+            for _ in 0..16 {
+                let &byte = bytes.get(at)?;
+                if byte.is_ascii() {
+                    if (#mask >> byte) & 1 != 0 {
+                        return ::core::option::Option::Some(at);
+                    }
+                    at += 1;
+                } else {
+                    let (character, width) = #rt::decode_char(bytes, at);
+                    if #test {
+                        return ::core::option::Option::Some(at);
+                    }
+                    at += width;
+                }
+            }
+            static FIRST: #rt::OnceLock<#rt::RangeScanner> = #rt::OnceLock::new();
+            let first = FIRST.get_or_init(|| #rt::RangeScanner::new(&[#(#ranges),*], true));
+            while let ::core::option::Option::Some(candidate) = first.find(bytes, at) {
+                if bytes[candidate].is_ascii() {
+                    return ::core::option::Option::Some(candidate);
+                }
+                let (character, width) = #rt::decode_char(bytes, candidate);
+                if #test {
+                    return ::core::option::Option::Some(candidate);
+                }
+                at = candidate + width;
+            }
+            ::core::option::Option::None
+        }
+    }
+}
+
 pub(super) fn nfa_deterministic_repetition_span(
     root: &Node,
     opts: &EmitContext,
@@ -29148,13 +29196,12 @@ pub(super) fn nfa_deterministic_repetition_span(
         });
     }
     let (mask, test) = unit_test(&SingleUnit::Set(class.clone()), opts);
+    let first = emit_class_start(class, opts);
     Some(quote! {
-        |bytes: &[u8], mut from: usize| {
-            while bytes.get(from).is_some_and(|byte| byte & 0xC0 == 0x80) {
-                from += 1;
-            }
-            let (start, mut end) = #rt::find_class_run(
-                bytes, from, #mask, #mask,
+        |bytes: &[u8], from: usize| {
+            let start = (#first)(bytes, from)?;
+            let (_, mut end) = #rt::find_class_run(
+                bytes, start, #mask, #mask,
                 (|character| #test) as fn(char) -> bool,
                 (|character| #test) as fn(char) -> bool,
             )?;
@@ -29233,11 +29280,7 @@ fn emit_class_run_is_match(
     let gen_attr = generated_code_attr();
     let derives = default_derives(attrs);
     let doc = default_doc(attrs, &describe_pattern(&opts.pattern));
-    let emitter = Emitter::new(rt.clone(), Dir::Forward, 1);
-    let test = emitter.class_test(class, &quote! { character });
-    let mask = Literal::u128_suffixed((0u8..=127).fold(0u128, |mask, byte| {
-        mask | (u128::from(class.contains(byte as char)) << byte)
-    }));
+    let first = emit_class_start(class, opts);
     let find = if module_exports_function(&inner, inner_module, "run_find_from") {
         format_ident!("run_find_from")
     } else {
@@ -29272,22 +29315,8 @@ fn emit_class_run_is_match(
             };
 
             #[inline]
-            fn first(bytes: &[u8], mut at: usize) -> ::core::option::Option<usize> {
-                while let ::core::option::Option::Some(&byte) = bytes.get(at) {
-                    if byte.is_ascii() {
-                        if (#mask >> byte) & 1 != 0 {
-                            return ::core::option::Option::Some(at);
-                        }
-                        at += 1;
-                    } else {
-                        let (character, width) = #rt::decode_char(bytes, at);
-                        if #test {
-                            return ::core::option::Option::Some(at);
-                        }
-                        at += width;
-                    }
-                }
-                ::core::option::Option::None
+            fn first(bytes: &[u8], at: usize) -> ::core::option::Option<usize> {
+                (#first)(bytes, at)
             }
 
             #[inline]

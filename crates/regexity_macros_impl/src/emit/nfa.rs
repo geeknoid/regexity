@@ -142,18 +142,19 @@ pub(super) fn emit_nfa(
     } else {
         emit_entry_start_scan(program, rt)
     };
+    let deterministic_span = nfa_deterministic_repetition_span(root, opts);
     let mut program_defs = if direct_erased {
         emit_pike_direct_walk(program, opts)
     } else if direct_tagged {
         emit_pike_direct_tagged_walk(program, opts, slot_count(program, opts))
-    } else if let Some(span) = nfa_deterministic_repetition_span(root, opts) {
+    } else if let Some(span) = deterministic_span.as_ref() {
         emit_pike_tables_with_span(
             program,
             rt,
             opts.line_terminator,
             !opts.bytes,
             None,
-            Some(&span),
+            Some(span),
         )
     } else {
         emit_pike_tables(
@@ -173,11 +174,11 @@ pub(super) fn emit_nfa(
         _ => None,
     };
     let count_guard = match count {
-        NfaCount::Guarded(tokens) => Some(tokens),
+        NfaCount::Guarded(tokens) if deterministic_span.is_none() => Some(tokens),
         _ => None,
     };
-    let erased_count =
-        specialized_count.is_none() && (opts.capture_count != 0 || count_guard.is_some());
+    let erased_count = specialized_count.is_none()
+        && (deterministic_span.is_some() || opts.capture_count != 0 || count_guard.is_some());
     let span_selected = matches!(count, NfaCount::SpanSelected(_));
     if (erased_count || span_selected) && direct_tagged {
         program_defs.extend(emit_pike_direct_walk(program, opts));
