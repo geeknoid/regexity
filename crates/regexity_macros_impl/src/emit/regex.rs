@@ -301,68 +301,6 @@ fn lower_anchored_class_segments(
     };
     let first_mask = Literal::u128_suffixed(mask(&plan.first));
     let tail_mask = Literal::u128_suffixed(mask(&plan.tail));
-    let mut scan_defs = TokenStream::new();
-    let contains = if let Some((ranges, include_high)) = class_run_ranges(&plan.first) {
-        let ranges = ranges.iter().map(|&(lo, hi)| {
-            let lo = Literal::u8_unsuffixed(lo);
-            let hi = Literal::u8_unsuffixed(hi);
-            quote! { (#lo, #hi) }
-        });
-        scan_defs.extend(quote! {
-            fn first_scanner() -> &'static #rt::RangeScanner {
-                static FIRST: #rt::OnceLock<#rt::RangeScanner> = #rt::OnceLock::new();
-                FIRST.get_or_init(|| #rt::RangeScanner::new(&[#(#ranges),*], #include_high))
-            }
-        });
-        quote! { first_scanner().find(bytes, from).is_some() }
-    } else {
-        quote! {
-            #rt::contains_class_run(
-                bytes, from, #first_mask, (|character| #first) as fn(char) -> bool,
-            )
-        }
-    };
-    let span = if class_run_ranges(&plan.first).is_some()
-        && let Some((ranges, include_high)) = class_run_ranges(&plan.tail)
-    {
-        let end = match loop_scan(&SingleUnit::Set(plan.tail.clone())) {
-            Some(ScanKind::All) => quote! { bytes.len() },
-            Some(ScanKind::Stops(stops)) => {
-                let stops = Literal::byte_string(&stops);
-                quote! { #rt::scan_to(bytes, tail_from, #stops) }
-            }
-            _ => {
-                let ranges = ranges.iter().map(|&(lo, hi)| {
-                    let lo = Literal::u8_unsuffixed(lo);
-                    let hi = Literal::u8_unsuffixed(hi);
-                    quote! { (#lo, #hi) }
-                });
-                scan_defs.extend(quote! {
-                    fn tail_scanner() -> &'static #rt::RangeScanner {
-                        static TAIL: #rt::OnceLock<#rt::RangeScanner> = #rt::OnceLock::new();
-                        TAIL.get_or_init(|| #rt::RangeScanner::new(
-                            &[#(#ranges),*], #include_high
-                        ))
-                    }
-                });
-                quote! { tail_scanner().find_complement(bytes, tail_from).unwrap_or(bytes.len()) }
-            }
-        };
-        quote! {
-            let start = first_scanner().find(bytes, from)?;
-            let tail_from = start + #rt::decode_char(bytes, start).1;
-            let end = #end;
-            ::core::option::Option::Some((start, end))
-        }
-    } else {
-        quote! {
-            #rt::find_class_run(
-                bytes, from, #first_mask, #tail_mask,
-                (|character| #first) as fn(char) -> bool,
-                (|character| #tail) as fn(char) -> bool,
-            )
-        }
-    };
     let separator_mask = Literal::u128_suffixed(plan.separators.as_ref().map_or(0, &mask));
     let trailing_mask = Literal::u128_suffixed(plan.trailing.as_ref().map_or(0, &mask));
     let first = em.class_test(&plan.first, &quote! { character });
@@ -787,6 +725,68 @@ fn emit_class_run(plan: &ClassRunCount, opts: &EmitContext) -> TokenStream {
     let first_mask = Literal::u128_suffixed(mask(&plan.first));
     let tail_mask = Literal::u128_suffixed(mask(&plan.tail));
     let pattern = &opts.pattern;
+    let mut scan_defs = TokenStream::new();
+    let contains = if let Some((ranges, include_high)) = class_run_ranges(&plan.first) {
+        let ranges = ranges.iter().map(|&(lo, hi)| {
+            let lo = Literal::u8_unsuffixed(lo);
+            let hi = Literal::u8_unsuffixed(hi);
+            quote! { (#lo, #hi) }
+        });
+        scan_defs.extend(quote! {
+            fn first_scanner() -> &'static #rt::RangeScanner {
+                static FIRST: #rt::OnceLock<#rt::RangeScanner> = #rt::OnceLock::new();
+                FIRST.get_or_init(|| #rt::RangeScanner::new(&[#(#ranges),*], #include_high))
+            }
+        });
+        quote! { first_scanner().find(bytes, from).is_some() }
+    } else {
+        quote! {
+            #rt::contains_class_run(
+                bytes, from, #first_mask, (|character| #first) as fn(char) -> bool,
+            )
+        }
+    };
+    let span = if class_run_ranges(&plan.first).is_some()
+        && let Some((ranges, include_high)) = class_run_ranges(&plan.tail)
+    {
+        let end = match loop_scan(&SingleUnit::Set(plan.tail.clone())) {
+            Some(ScanKind::All) => quote! { bytes.len() },
+            Some(ScanKind::Stops(stops)) => {
+                let stops = Literal::byte_string(&stops);
+                quote! { #rt::scan_to(bytes, tail_from, #stops) }
+            }
+            _ => {
+                let ranges = ranges.iter().map(|&(lo, hi)| {
+                    let lo = Literal::u8_unsuffixed(lo);
+                    let hi = Literal::u8_unsuffixed(hi);
+                    quote! { (#lo, #hi) }
+                });
+                scan_defs.extend(quote! {
+                    fn tail_scanner() -> &'static #rt::RangeScanner {
+                        static TAIL: #rt::OnceLock<#rt::RangeScanner> = #rt::OnceLock::new();
+                        TAIL.get_or_init(|| #rt::RangeScanner::new(
+                            &[#(#ranges),*], #include_high
+                        ))
+                    }
+                });
+                quote! { tail_scanner().find_complement(bytes, tail_from).unwrap_or(bytes.len()) }
+            }
+        };
+        quote! {
+            let start = first_scanner().find(bytes, from)?;
+            let tail_from = start + #rt::decode_char(bytes, start).1;
+            let end = #end;
+            ::core::option::Option::Some((start, end))
+        }
+    } else {
+        quote! {
+            #rt::find_class_run(
+                bytes, from, #first_mask, #tail_mask,
+                (|character| #first) as fn(char) -> bool,
+                (|character| #tail) as fn(char) -> bool,
+            )
+        }
+    };
     let gen_attr = generated_code_attr();
     let derives = default_derives(attrs);
     let doc = default_doc(attrs, &describe_pattern(pattern));
