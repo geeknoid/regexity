@@ -30428,8 +30428,11 @@ fn absent_alternative_literal_count_guard(root: &Node, opts: &EmitContext) -> To
     if literals.is_empty() {
         return TokenStream::new();
     }
-    let Some(required) =
-        common.and_then(|bytes| bytes.into_iter().min_by_key(|&byte| (byte_rank(byte), byte)))
+    let Some(required) = common.and_then(|bytes| {
+        bytes
+            .into_iter()
+            .min_by_key(|&byte| (byte_rank(byte), byte))
+    })
     else {
         return TokenStream::new();
     };
