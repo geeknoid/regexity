@@ -462,7 +462,8 @@ class SnapshotMergeTests(unittest.TestCase):
         self.assertIsNone(current["final_regexity_ir"])
         self.assertIsNone(current["current_regex_ir"])
         self.assertIsNone(current["comparison"])
-        self.assertNotIn("current_evidence", current)
+        self.assertEqual((current["status"], current["parity"]), ("pending", "not_run"))
+        self.assertNotIn("profiles", current.get("current_evidence", {}))
 
     def test_real_all_six_executable_alias_conflict_pairs_reject(self):
         fields = ("final_executable_sha256", "executable_sha256",
