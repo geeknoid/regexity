@@ -6108,11 +6108,31 @@ fn reverse_end_anchored_class_fields_emit_validation() {
     ] {
         let builder = crate::RegexBuilder::new(name, pattern).dialect(dialect);
         let reduced = builder.zz_reduced();
-        let (_, out) = emitted_count_proof(&builder, name);
-        assert!(
-            out.contains("reverse_end_class_field_matches"),
-            "{reduced}\n{out}"
-        );
+        let (source, out) = emitted_count_proof(&builder, name);
+        if name == "ReversePrefixWhitespaceTail" {
+            assert!(out.contains("if bytes . len () < 1"), "{out}");
+            assert!(out.contains("usize :: from (reverse_count :: is_match (bytes))"), "{out}");
+            let module = public_module_source(&source, name);
+            let reverse = direct_item_body(&module, "mod", "reverse_count");
+            let entry = direct_item_body(&reverse, "fn", "is_match");
+            assert!(entry.contains("find_start (bytes , len , from)"), "{entry}");
+            assert!(entry.contains("let from = 0"), "{entry}");
+            assert!(entry.contains("let len = bytes . len ()"), "{entry}");
+            let find = direct_item_body(&reverse, "fn", "find_start");
+            assert!(find.contains("dfa_find_any_start (& r_tables ()"), "{find}");
+            let tables = direct_item_body(&reverse, "fn", "r_tables");
+            assert!(tables.contains("quit_non_ascii : false"), "{tables}");
+            for body in [&out, &entry, &find] {
+                assert!(!body.contains("count_spans"), "{body}");
+                assert!(!body.contains("run_from"), "{body}");
+                assert!(!body.contains("caps"), "{body}");
+            }
+        } else {
+            assert!(
+                out.contains("reverse_end_class_field_matches"),
+                "{reduced}\n{out}"
+            );
+        }
     }
 }
 
