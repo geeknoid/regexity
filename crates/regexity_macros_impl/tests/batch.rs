@@ -9,9 +9,7 @@
 use quote::quote;
 use regexity_macros_impl::dialect::Dialect;
 use regexity_macros_impl::proc_macro2::TokenStream;
-use regexity_macros_impl::{
-    CompileErrorKind, PlanBackend, PlanSizeEstimate, RegexBatchBuilder, RegexBuilder,
-};
+use regexity_macros_impl::{CompileErrorKind, PlanSizeEstimate, RegexBatchBuilder, RegexBuilder};
 
 /// The pattern used wherever the test needs a matcher that is compiled to a
 /// DFA whose tables are large enough to be worth sharing.
@@ -411,12 +409,12 @@ fn the_builder_accepts_members_one_at_a_time_or_all_at_once() {
 /// A pair of patterns that build the same 256-byte class membership table, so
 /// that the token-level pass has something to find that the plan-level one
 /// cannot.
-const TABLE_PATTERNS: [&str; 2] = [r"[0-9]{4}bar", r"[0-9]{4}qux"];
+const TABLE_PATTERNS: [&str; 2] = [r"[0-9]{4}(?=bar)", r"[0-9]{4}(?=qux)"];
 
 fn table_member(name: &str, pattern: &str) -> RegexBuilder {
-    // Keep this a relocation fixture even when automatic operation selection
-    // chooses an engine that does not need a class-run membership table.
-    RegexBuilder::new(name, pattern).force_backend(PlanBackend::Cps)
+    // Lookahead needs CPS while retaining the optional class-run start scan;
+    // forcing CPS instead would disable that scan and its membership table.
+    RegexBuilder::new(name, pattern).dialect(Dialect::Pcre)
 }
 
 /// The tokens of one member's module, as generated inside a batch.

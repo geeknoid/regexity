@@ -342,8 +342,6 @@ fn the_proc_macro2_re_export_is_the_same_type_the_builders_take() {
 /// a `build.rs`'s reach while leaving every in-crate test happy.
 #[test]
 fn the_batch_builder_and_its_facts_are_reachable_from_outside_the_crate() {
-    use regexity_macros_impl::PlanBackend;
-
     let batch: RegexBatchBuilder = RegexBatchBuilder::new()
         .member(RegexBuilder::new("First", r"(?:a|aa){16,32}b"))
         .members([
@@ -385,8 +383,8 @@ fn the_batch_builder_and_its_facts_are_reachable_from_outside_the_crate() {
     // tokens rather than in the plan, reported by the name it is imported
     // under.
     let table = RegexBatchBuilder::new()
-        .member(RegexBuilder::new("Left", r"[0-9]{4}bar").force_backend(PlanBackend::Cps))
-        .member(RegexBuilder::new("Right", r"[0-9]{4}qux").force_backend(PlanBackend::Cps))
+        .member(RegexBuilder::new("Left", r"[0-9]{4}(?=bar)").dialect(Dialect::Pcre))
+        .member(RegexBuilder::new("Right", r"[0-9]{4}(?=qux)").dialect(Dialect::Pcre))
         .codegen_facts()
         .expect("the fixtures compile");
     let shared_data: &[(usize, String)] = &table.member("Left").expect("Left").shared_data;
