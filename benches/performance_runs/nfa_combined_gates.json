@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "source_baseline": "f8c8470c004d625d7f8eeb2ad6f0c6da9f457659",
+  "environment": {
+    "RUSTC_WRAPPER": "",
+    "REGEXITY_MUTANTS": "1",
+    "CARGO_BUILD_JOBS": "1"
+  },
+  "baseline_runtime": {
+    "command": "cargo test -p regexity_tests --no-fail-fast",
+    "status": "running",
+    "completed_targets": {
+      "lib": {"passed": 1, "failed": 0},
+      "anchored_count_kernel_heldout": {"passed": 24, "failed": 0},
+      "bounded_field_count_heldout": {"passed": 44, "failed": 0},
+      "byte_encoding_count_heldouts": {"passed": 8, "failed": 0},
+      "ci_substring_heldout": {"passed": 16, "failed": 0},
+      "class_capitalized_unicode_heldout": {"passed": 22, "failed": 0},
+      "class_run_operations": {"passed": 13, "failed": 0},
+      "class_suffix_fixed_width_heldout": {"passed": 60, "failed": 0},
+      "common_prefix_capturefree_heldout": {"passed": 17, "failed": 0}
+    },
+    "active_target_at_checkpoint": "count_alternative_pruning_heldout",
+    "failures": []
+  },
+  "post_change": {"status": "not_started"},
+  "performance_acceptance": "Not measured; all 41154 combined-final records remain null."
+}
