@@ -422,6 +422,16 @@
     ],
     "fixture_restore_command": "git fetch origin a7f6c029b9ecd0fbd91a2a3084b9837a0275981d --depth=50",
     "fixture_restore_exit_code": 0,
+    "expression": {
+      "source_head": "6d85914688ad0057714cb3f9300353975c3bfdc6",
+      "invocation_head": "20d754a06f969dfc0f2f3b4bab3de9558087c7d1",
+      "command": "PYTHONDONTWRITEBYTECODE=1 python -m unittest discover -s tools/expression-bench -p 'test*.py' -v",
+      "exit_code": 0,
+      "methods_run": 48,
+      "methods_passed": 48,
+      "failure_events": 0,
+      "error_events": 0
+    },
     "broad_tools_suite_rerun": false,
     "native_measurements_executed": 0,
     "protected_files_modified": false
