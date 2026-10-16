@@ -1848,7 +1848,7 @@ fn operation_scoped_forcing_uses_the_existing_core_portfolios() {
 }
 
 #[test]
-fn single_count_families_are_reported_as_sole_eligible() {
+fn count_family_eligibility_distinguishes_real_comparisons_from_single_families() {
     for (name, pattern, dialect, bytes, expected) in [
         (
             "CountReverseAutomaton",
@@ -1901,18 +1901,19 @@ fn single_count_families_are_reported_as_sole_eligible() {
             .expect("count fixture compiles");
         let count = facts.operations.count();
         assert_eq!(count.backends.chosen, expected, "{name}");
-        assert!(
-            matches!(
-                count.selection,
-                OperationSelectionKind::SingleEligible { .. }
-            ),
-            "{name}"
-        );
-        assert_eq!(
-            count.work.calibration,
-            WorkCalibration::SoleEligible,
-            "{name}"
-        );
+        if name == "CountDfa" {
+            assert_eq!(count.selection, OperationSelectionKind::IndependentCandidates { eligible: 2 });
+            assert_eq!(count.work.calibration, WorkCalibration::LoweringDerived);
+            let attempts = count.backends.iter().collect::<Vec<_>>();
+            assert_eq!(attempts.len(), 2);
+            assert_eq!(attempts[0].backend, PlanBackend::Dfa);
+            assert!(attempts[0].outcome.is_ok());
+            assert_eq!(attempts[1].backend, PlanBackend::Cps);
+            assert_eq!(attempts[1].outcome, Err(BackendDecline::NotCompetitive));
+        } else {
+            assert_eq!(count.selection, OperationSelectionKind::SingleEligible { reason: SingleEligibility::CountFamilyOnly });
+            assert_eq!(count.work.calibration, WorkCalibration::SoleEligible, "{name}");
+        }
         let body = selected_count::body(tokens, name);
         if name == "CountDeterministic" {
             assert!(body.contains("GREEDY_CHAIN_FINDERS"), "{body}");

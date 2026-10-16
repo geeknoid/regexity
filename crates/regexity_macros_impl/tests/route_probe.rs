@@ -24,6 +24,13 @@ fn bodies(tokens: TokenStream, name: &str) -> Vec<String> {
 
 #[test]
 fn inspect_independent_count_and_forced_dfa() {
+    for pattern in [r"((abc|ab[cd]){5})!", r"((\x{3b1}\x{3b2}|\x{3b1}[\x{3b2}\x{3b3}]){4})!"] {
+        let (tokens, facts) = RegexBuilder::new("Probe", pattern)
+            .force_operation_backend(RegexOperation::Count, PlanBackend::Span)
+            .build_reporting().unwrap();
+        println!("FORCEDSPAN {pattern} {:?}", facts.plans.count.backend);
+        println!("SPANCOUNT {:?}", bodies(tokens, "count"));
+    }
     for pattern in [
         r"; {0,2}(?:Ideos |IDEOS )([^;/]{1,50}\s{0,5}|\s{0,5})Build",
         r"(foo|bar)[a-z]+",
