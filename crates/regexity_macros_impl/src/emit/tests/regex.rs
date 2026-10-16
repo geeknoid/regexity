@@ -3958,7 +3958,24 @@ fn direct_self_alias(scope: &str, alias: &str) -> Option<String> {
     matches.pop()
 }
 
-fn assert_banded_span_count(source: &str, public_type: &str, literal: &str) {
+fn assert_banded_span_count(
+    source: &str,
+    public_type: &str,
+    literal: &str,
+    builder: &crate::RegexBuilder,
+) {
+    let facts = builder.codegen_facts().unwrap();
+    let operation = facts.operations.count();
+    assert_eq!(operation.plan.backend, PlanBackend::Span);
+    assert_eq!(operation.backends.chosen, PlanBackend::Span);
+    assert_eq!(operation.plan.lowering, LoweringMode::SharedGenerated);
+    assert!(!operation.dispatch.banded);
+    assert_eq!(chosen_complexity(&operation.backends), ComplexityBound::PolynomialBytes { degree: 2 });
+    assert_eq!(operation.work.worst_case_per_byte, None);
+    let dispatch = facts.operations.find().dispatch;
+    assert!(dispatch.banded);
+    assert_eq!(dispatch.density_probe, None);
+    let threshold = dispatch.thresholds().next().unwrap();
     let count = public_count_body(source, public_type);
     assert!(count.ends_with("count_span_from (bytes)"), "{count}");
     assert!(count.find(&format!("Substring :: new (b\"{literal}\")")).unwrap()
@@ -3968,7 +3985,7 @@ fn assert_banded_span_count(source: &str, public_type: &str, literal: &str) {
     let span = public_module_function_body(source, public_type, "run_span_from");
     let short_name = format!("__regexity_{}short", public_type.to_lowercase());
     let long_name = format!("__regexity_{}long", public_type.to_lowercase());
-    assert!(span.contains("if bytes . len () <="), "{span}");
+    assert!(span.contains(&format!("if bytes . len () <= {threshold} || false")), "{span}");
     assert!(span.contains(&format!("{short_name} :: run_from (bytes , from)")), "{span}");
     assert!(span.contains(". map (| (start , end , _) | (start , end))"), "{span}");
     assert!(span.contains(&format!("{long_name} :: run_span_from (bytes , from)")), "{span}");
@@ -5821,7 +5838,7 @@ fn whitespace_and_quoted_fields_emit_fixed_field_counts() {
         let (source, out) = emitted_count_proof(&builder, name);
         if name == "SendRecord" {
             eprintln!("Send Count facts: {:#?}", builder.codegen_facts().unwrap().operations.count());
-            assert_banded_span_count(&source, name, "send");
+            assert_banded_span_count(&source, name, "send", &builder);
             continue;
         }
         // `return\s+200` is a literal/class/literal run and can use the
@@ -7198,7 +7215,7 @@ fn selective_fixed_openers_drive_terminal_field_branches() {
         .dialect(crate::dialect::Dialect::Rust);
     let (source, _) = emitted_count_proof(&builder, "AdrenoModel");
     eprintln!("Adreno Count facts: {:#?}", builder.codegen_facts().unwrap().operations.count());
-    assert_banded_span_count(&source, "AdrenoModel", "adreno");
+    assert_banded_span_count(&source, "AdrenoModel", "adreno", &builder);
 }
 
 #[test]

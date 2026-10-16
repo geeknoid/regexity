@@ -67,6 +67,7 @@ fn assert_banded_oracle(
 ) {
     let facts = RegexBuilder::new(name, pattern).dialect(dialect).codegen_facts().unwrap();
     assert!(facts.operations.find().dispatch.banded);
+    assert_eq!(facts.operations.find().dispatch.density_probe, None);
     let threshold = usize::try_from(facts.operations.find().dispatch.thresholds().next().unwrap()).unwrap();
     for sample in samples {
         assert_oracle(matcher, pattern, sample);
