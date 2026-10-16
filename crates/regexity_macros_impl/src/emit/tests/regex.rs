@@ -3729,15 +3729,37 @@ fn unconditional_nfa_anchored_count_keeps_guards_without_capture_confirmation() 
             PlanBackend::CountKernel(CountKernel::Anchored)
         );
         let source = tokens.to_string();
-        let count = source.split("pub fn count").last().unwrap();
+        let count = terminal_proof_body(tokens.clone(), "count");
         assert!(count.contains(&format!("bytes . len () > {maximum}")));
-        assert!(count.contains("dfa_is_match"), "{pattern}: {count}");
+        assert_eq!(facts.plans.count.advance, AdvancePlan::SingleResult);
+        assert_eq!(facts.plans.count.captures, CapturePlan::Erased);
         assert!(
-            count.contains("single_count_f_tables"),
+            source.contains(
+                "impl_regex ! (@ ltr_span_memo SpanAnchoredCount , __regexity_spananchoredcount"
+            ),
+            "{pattern}: {source}"
+        );
+        assert!(
+            count.contains("usize :: from (single_count_f_is_match (bytes , 0"),
             "{pattern}: {count}"
         );
-        assert!(!count.contains("run_span_from (bytes , 0)"));
-        assert!(!count.contains("run_from (bytes , 0)"));
+        let boolean = terminal_proof_body(tokens.clone(), "single_count_f_is_match");
+        assert!(boolean.contains("single_count_f_find_any_end"), "{boolean}");
+        assert!(boolean.contains("DfaOutcome :: Found"), "{boolean}");
+        let early = terminal_proof_body(tokens.clone(), "single_count_f_find_any_end");
+        assert!(early.contains("single_count_f_walk :: < true >"), "{early}");
+        let walk = terminal_proof_body(tokens.clone(), "single_count_f_walk");
+        assert!(walk.contains("single_count_f_tables"), "{walk}");
+        let tables = terminal_proof_body(tokens, "single_count_f_tables");
+        assert!(
+            tables.contains("trans : & SINGLE_COUNT_F_TRANS"),
+            "{tables}"
+        );
+        assert!(tables.contains("eoi_match : & SINGLE_COUNT_F_EOI"), "{tables}");
+        assert!(tables.contains("quit_non_ascii : false"), "{tables}");
+        for forbidden in ["run_span_from", "run_from", "captures", "slots"] {
+            assert!(!count.contains(forbidden), "{pattern}: {count}");
+        }
         assert!(source.contains("pike_find_span_captures"));
     }
 }
@@ -9606,6 +9628,7 @@ fn ascii_boundary_word_runs_preserve_greedy_minimum_and_use_the_linear_kernel() 
     }
 }
 
+#[cfg(feature = "unicode-script")]
 #[test]
 fn unicode_only_class_runs_scan_non_ascii_candidates() {
     for pattern in [r"\p{Greek}+", r"\p{Greek}{2,}"] {
@@ -9617,6 +9640,31 @@ fn unicode_only_class_runs_scan_non_ascii_candidates() {
         assert!(
             tokens.contains("NON_ASCII_RUN_SCANNER"),
             "{pattern}: {tokens}"
+        );
+    }
+}
+
+#[cfg(not(feature = "unicode-script"))]
+#[test]
+fn unicode_only_class_runs_require_the_script_feature() {
+    for pattern in [
+        r"\p{Greek}+",
+        r"\p{Greek}{2,}",
+        r"\p{Script=Greek}+",
+        r"\p{Script=Greek}{2,}",
+    ] {
+        let error = crate::RegexBuilder::new("GreekRuns", pattern)
+            .dialect(crate::dialect::Dialect::Rust)
+            .build()
+            .expect_err("a missing script table must not become an empty matcher");
+        let feature = if pattern.contains('=') || cfg!(feature = "unicode-bool") {
+            "unicode-script"
+        } else {
+            "unicode-properties"
+        };
+        assert!(
+            error.to_string().contains(feature),
+            "{pattern}: {error}"
         );
     }
 }

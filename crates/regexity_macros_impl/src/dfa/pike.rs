@@ -785,11 +785,31 @@ mod tests {
 
     #[test]
     fn an_empty_final_iteration_updates_its_capture() {
-        let program = compiled_tagged("(a|b|)+");
-        assert_eq!(
-            captures_at(&program, b"ab", 0),
-            Some(vec![Some((0, 2)), Some((2, 2))])
-        );
+        let parsed = crate::parser::parse("(a|b|)+", RegexOptions::NONE)
+            .expect("nullable capture fixture parses")
+            .root;
+        let program = compile_tagged_in(
+            &parsed,
+            b'\n',
+            false,
+            crate::dialect::Dialect::Pcre,
+        )
+        .expect("PCRE nullable capture fixture compiles");
+        for text in ["", "a", "ab", "abba"] {
+            let end = text.len();
+            assert_eq!(
+                captures_at(&program, text.as_bytes(), 0),
+                Some(vec![Some((0, end)), Some((end, end))]),
+                "{text:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn rust_nullable_loops_retain_the_last_consuming_capture() {
+        for pattern in ["(a|b|)+", "(a|b|)*", "(a?)+", "(a?)*"] {
+            groups_agree(pattern, &["", "a", "ab", "abba", "x", "xa", "éab"]);
+        }
     }
 
     #[test]
