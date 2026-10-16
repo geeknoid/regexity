@@ -445,19 +445,45 @@ pub(super) fn emit_table(
             ((high_count == 0 || include_high) && (1..=4).contains(&ascii_count))
                 .then(|| (state_id, exits[..ascii_count].to_vec(), include_high))
         })
-        .min_by_key(|(state, exits, high)| (exits.len(), *high, !d.starts.contains(state)));
+        .min_by_key(|(state, exits, high)| (exits.len(), *high, !d.starts.contains(state)))
+        .or_else(|| {
+            d.starts
+                .iter()
+                .copied()
+                .filter(|&state| state != 0)
+                .filter_map(|state| {
+                    let exits: Vec<u8> = (u8::MIN..=u8::MAX)
+                        .filter(|&byte| {
+                            d.trans[usize::from(state) * d.class_count
+                                + usize::from(d.byte_classes[usize::from(byte)])]
+                                != state
+                        })
+                        .collect();
+                    let ascii_count = exits.iter().take_while(|&&byte| byte < 128).count();
+                    // Stop at every high byte even when some would also loop.
+                    // Only the proven ASCII self transitions are skipped.
+                    (1..=16).contains(&ascii_count).then(|| {
+                        (
+                            state,
+                            exits[..ascii_count].to_vec(),
+                            exits.len() > ascii_count,
+                        )
+                    })
+                })
+                .min_by_key(|(_, exits, high)| (exits.len(), *high))
+        });
     let walk = if let Some((state, exits, include_high)) = acceleration {
         let state = Literal::u16_suffixed(state);
         let members: Vec<_> = exits
             .iter()
             .map(|&byte| Literal::u8_suffixed(byte))
             .collect();
-        let scan = if include_high {
+        let scan = if include_high || exits.len() > 4 {
             quote! {
                 {
                     static SCANNER: #rt::OnceLock<#rt::RangeScanner> = #rt::OnceLock::new();
                     SCANNER.get_or_init(|| {
-                        #rt::RangeScanner::new(&[#((#members, #members)),*], true)
+                        #rt::RangeScanner::new(&[#((#members, #members)),*], #include_high)
                     }).find(bytes, from)
                 }
             }

@@ -131,8 +131,8 @@ pub fn find_end(t: &DfaTables<'_>, haystack: &[u8], at: usize, terminator: u8) -
 
 /// Walk a table while skipping unflagged self transitions of `accelerated_state`.
 ///
-/// `next_exit` must return the first byte at or after its offset whose transition
-/// is not an unflagged self transition, or `None` if every remaining byte loops.
+/// `next_exit` must not skip any byte whose transition is not an unflagged self
+/// transition. It may stop earlier, or return `None` when every remaining byte loops.
 /// The compiler proves this contract from the emitted transition row.
 #[doc(hidden)]
 #[must_use]
