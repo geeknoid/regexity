@@ -439,10 +439,6 @@ impl MergedLiteralSet {
                 let mut cursor = LiteralCursor {
                     next: None,
                     probe,
-                    byte_suffixes: patterns
-                        .iter()
-                        .all(|pattern| pattern.len() == prefix_len + 1)
-                        .then(|| patterns.iter().map(|pattern| pattern.as_bytes()[prefix_len]).collect()),
                     candidates: 0,
                     previous: None,
                 };
@@ -452,21 +448,6 @@ impl MergedLiteralSet {
             .collect::<Vec<_>>();
         count_literal_streams(&self.finders, bytes, &mut cursors)
     }
-}
-
-#[inline]
-fn match_after_prefix(&self, bytes: &[u8], start: usize) -> Option<(usize, usize)> {
-    let prefix_len = self.prefix.needle().len();
-    let suffix = bytes.get(start + prefix_len..)?;
-    if let Some(suffixes) = &self.byte_suffixes {
-        let byte = *suffix.first()?;
-        let pattern = suffixes.iter().position(|&candidate| candidate == byte)?;
-        return Some((start + prefix_len + 1, pattern));
-    }
-    self.patterns
-        .iter()
-        .position(|literal| suffix.starts_with(&literal[prefix_len..]))
-        .map(|pattern| (start + self.patterns[pattern].len(), pattern))
 }
 
 #[inline]
@@ -770,6 +751,12 @@ impl CommonPrefixSet {
                 _ => None,
             },
             probe,
+            byte_suffixes: patterns
+                .iter()
+                .all(|pattern| pattern.len() == prefix_len + 1)
+                .then(|| {
+                    patterns.iter().map(|pattern| pattern.as_bytes()[prefix_len]).collect()
+                }),
             patterns: patterns
                 .iter()
                 .map(|pattern| Box::<[u8]>::from(pattern.as_bytes()))
@@ -793,6 +780,21 @@ impl CommonPrefixSet {
             .enumerate()
             .find(|(_, literal)| rest.starts_with(literal))
             .map(|(pattern, literal)| (start + literal.len(), pattern))
+    }
+
+    #[inline]
+    fn match_after_prefix(&self, bytes: &[u8], start: usize) -> Option<(usize, usize)> {
+        let prefix_len = self.prefix.needle().len();
+        let suffix = bytes.get(start + prefix_len..)?;
+        if let Some(suffixes) = &self.byte_suffixes {
+            let byte = *suffix.first()?;
+            let pattern = suffixes.iter().position(|&candidate| candidate == byte)?;
+            return Some((start + prefix_len + 1, pattern));
+        }
+        self.patterns
+            .iter()
+            .position(|literal| suffix.starts_with(&literal[prefix_len..]))
+            .map(|pattern| (start + self.patterns[pattern].len(), pattern))
     }
 
     #[inline]
