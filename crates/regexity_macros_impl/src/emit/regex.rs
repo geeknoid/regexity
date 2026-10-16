@@ -28885,7 +28885,7 @@ fn candidate_path_field_count(root: &Node) -> Option<CandidatePathFieldCount> {
     })
 }
 
-pub(super) fn nfa_class_run_span_shortcut(root: &Node, opts: &EmitContext) -> Option<TokenStream> {
+fn class_run_alternative<'a>(root: &'a Node, opts: &EmitContext) -> Option<(&'a CharClass, u8)> {
     fn peel(node: &Node) -> &Node {
         match node {
             Node::Capture { child, .. } => peel(child),
@@ -28939,7 +28939,12 @@ pub(super) fn nfa_class_run_span_shortcut(root: &Node, opts: &EmitContext) -> Op
         }
         marker = Some(byte);
     }
-    let marker = Literal::u8_unsuffixed(marker?);
+    Some((class, marker?))
+}
+
+pub(super) fn nfa_class_run_span_shortcut(root: &Node, opts: &EmitContext) -> Option<TokenStream> {
+    let (class, marker) = class_run_alternative(root, opts)?;
+    let marker = Literal::u8_unsuffixed(marker);
     let mask = (0u8..=127).fold(0u128, |mask, byte| {
         mask | (u128::from(class.contains(byte as char)) << byte)
     });
@@ -28965,6 +28970,143 @@ pub(super) fn nfa_class_run_span_shortcut(root: &Node, opts: &EmitContext) -> Op
             }
         }
     })
+}
+
+fn emit_class_run_operations(
+    class: &CharClass,
+    marker: u8,
+    opts: &EmitContext,
+    inner: TokenStream,
+    inner_module: &Ident,
+) -> TokenStream {
+    let type_ident = Ident::new(&opts.type_name, Span::call_site());
+    let module = format_ident!("__regexity_{}", opts.type_name.to_lowercase());
+    let rt = &opts.runtime_path;
+    let attrs = &opts.attributes;
+    let vis = &opts.visibility;
+    let gen_attr = generated_code_attr();
+    let derives = default_derives(attrs);
+    let doc = default_doc(attrs, &describe_pattern(&opts.pattern));
+    let emitter = Emitter::new(rt.clone(), Dir::Forward, 1);
+    let test = emitter.class_test(class, &quote! { character });
+    let mask = Literal::u128_suffixed((0u8..=127).fold(0u128, |mask, byte| {
+        mask | (u128::from(class.contains(byte as char)) << byte)
+    }));
+    let ranges = ascii_member_ranges(|byte| class.contains(byte as char))
+        .into_iter()
+        .map(|(lo, hi)| {
+            let lo = Literal::u8_unsuffixed(lo);
+            let hi = Literal::u8_unsuffixed(hi);
+            quote! { (#lo, #hi) }
+        })
+        .collect::<Vec<_>>();
+    let marker = Literal::u8_unsuffixed(marker);
+    let count = if module_exports_function(&inner, inner_module, "count") {
+        quote! { #inner_module::count(bytes) }
+    } else {
+        quote! {
+            #rt::count_matches::<1, _>(
+                bytes, true, MIN_LEN, #inner_module::run_from,
+            )
+        }
+    };
+    let push_type = emit_push_type(&type_ident, vis, rt, false, opts.push);
+    quote! {
+        #doc
+        #attrs
+        #derives
+        #vis struct #type_ident;
+
+        #gen_attr
+        mod #module {
+            #inner
+            pub use #inner_module::{
+                NCAPS, NGROUPS, MIN_LEN, STATIC_NGROUPS, PATTERN, Caps, CAPTURE_NAMES,
+            };
+            static ASCII_CLASS: #rt::OnceLock<#rt::RangeScanner> = #rt::OnceLock::new();
+
+            #[inline]
+            fn first(bytes: &[u8], mut at: usize) -> ::core::option::Option<usize> {
+                while let ::core::option::Option::Some(&byte) = bytes.get(at) {
+                    if byte.is_ascii() {
+                        if (#mask >> byte) & 1 != 0 {
+                            return ::core::option::Option::Some(at);
+                        }
+                        at += 1;
+                    } else {
+                        let (character, width) = #rt::decode_char(bytes, at);
+                        if #test {
+                            return ::core::option::Option::Some(at);
+                        }
+                        at += width;
+                    }
+                }
+                ::core::option::Option::None
+            }
+
+            #[inline]
+            pub fn run_is_match(bytes: &[u8], from: usize) -> bool {
+                // Every branch starts in C, and the bare C branch always accepts.
+                first(bytes, from).is_some()
+            }
+
+            #[inline]
+            pub fn run_from(
+                bytes: &[u8],
+                from: usize,
+            ) -> ::core::option::Option<(usize, usize, Caps)> {
+                let start = first(bytes, from)?;
+                let scanner = ASCII_CLASS.get_or_init(|| {
+                    #rt::RangeScanner::new(&[#(#ranges),*], false)
+                });
+                let mut end = start;
+                loop {
+                    end = scanner.find_complement(bytes, end).unwrap_or(bytes.len());
+                    let ::core::option::Option::Some(&byte) = bytes.get(end) else {
+                        break;
+                    };
+                    if byte.is_ascii() {
+                        break;
+                    }
+                    let (character, width) = #rt::decode_char(bytes, end);
+                    if !(#test) {
+                        break;
+                    }
+                    end += width;
+                }
+                // A marker may activate a higher-priority residual branch.
+                if bytes.get(end) == ::core::option::Option::Some(&#marker) {
+                    return #inner_module::run_from(bytes, from);
+                }
+                ::core::option::Option::Some((
+                    start, end, [::core::option::Option::None; NCAPS],
+                ))
+            }
+
+            #[inline]
+            pub fn run_find_from(
+                bytes: &[u8],
+                from: usize,
+            ) -> ::core::option::Option<(usize, usize, Caps)> {
+                run_from(bytes, from)
+            }
+
+            #[inline]
+            pub fn run_captures_from(
+                bytes: &[u8],
+                from: usize,
+            ) -> ::core::option::Option<(usize, usize, Caps)> {
+                run_from(bytes, from)
+            }
+
+            #[inline]
+            pub fn count(bytes: &[u8]) -> usize {
+                #count
+            }
+        }
+        #rt::impl_regex!(@ltr_operations_count #type_ident, #module, str, true);
+        #push_type
+    }
 }
 
 fn nfa_absent_alternative_count_guard(root: &Node, opts: &EmitContext) -> TokenStream {
@@ -46034,6 +46176,21 @@ pub(crate) fn emit_regex_reporting_with(
     opts: &EmitContext,
     tables: &DfaTableSource<'_>,
 ) -> (TokenStream, CodegenFacts) {
+    if opts.forced_backend.is_none()
+        && opts.forced_operation.is_none()
+        && let Some((class, marker)) = class_run_alternative(root, opts)
+    {
+        let inner_opts = opts.nested(format!("{}ClassRunFallback", opts.type_name), None);
+        let inner_module = format_ident!("__regexity_{}", inner_opts.type_name.to_lowercase());
+        let mut count_fn = None;
+        let selected = emit_regex_selected(root, &inner_opts, tables, &mut count_fn, false);
+        let (tokens, facts) =
+            bounded_floor(root, &inner_opts, &selected.1, count_fn.as_ref()).unwrap_or(selected);
+        return (
+            emit_class_run_operations(class, marker, opts, tokens, &inner_module),
+            facts,
+        );
+    }
     let mut count_fn = None;
     let selected = emit_regex_selected(root, opts, tables, &mut count_fn, false);
     bounded_floor(root, opts, &selected.1, count_fn.as_ref()).unwrap_or(selected)
