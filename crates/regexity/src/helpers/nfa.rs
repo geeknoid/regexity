@@ -636,12 +636,28 @@ macro_rules! span_walk {
             $seeds.clear();
         } else {
             $stack.clear();
-            // Pushed in reverse so they pop in priority order, exactly as
-            // `regexity_macros_impl::dfa::determinize::Determinizer::closure`
-            // does for the same reason.
-            $stack.extend($seeds.iter().rev().copied());
-            $seeds.clear();
-            while let Some((state, start)) = $stack.pop() {
+            if !$indexed {
+                // Pushed in reverse so they pop in priority order, exactly as
+                // `regexity_macros_impl::dfa::determinize::Determinizer::closure`
+                // does for the same reason.
+                $stack.extend($seeds.iter().rev().copied());
+                $seeds.clear();
+            }
+            let mut seed_index = 0;
+            loop {
+                let (state, start) = if let Some(thread) = $stack.pop() {
+                    thread
+                } else if $indexed {
+                    // Pending seeds are lower priority than every descendant
+                    // of the current seed, so finish its DFS before advancing.
+                    let Some(&thread) = $seeds.get(seed_index) else {
+                        break;
+                    };
+                    seed_index += 1;
+                    thread
+                } else {
+                    break;
+                };
                 let idx = state as usize;
                 if $visited[idx] == $epoch {
                     continue;
@@ -694,8 +710,12 @@ macro_rules! span_walk {
                         // beats every alternative that has not been popped yet.
                         best = Some((start, pos));
                         $stack.clear();
+                        break;
                     }
                 }
+            }
+            if $indexed {
+                $seeds.clear();
             }
         }
 
