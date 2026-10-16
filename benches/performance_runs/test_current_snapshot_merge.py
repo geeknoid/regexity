@@ -312,6 +312,71 @@ class SnapshotMergeTests(unittest.TestCase):
             self.publish(report)
         self.assertFalse(self.args.output.exists())
 
+    def test_every_profile_alias_rejects_conflicting_counters_and_identities(self):
+        for field in snapshot.PROFILE_FIELDS[1:]:
+            for engine in ("regexity", "reference"):
+                for key, value in (("Ir", 999), ("sha256", "b" * 64),
+                                   ("header_sha256", "c" * 64)):
+                    with self.subTest(field=field, engine=engine, key=key):
+                        report = self.report()
+                        row = report["cells"][0]
+                        row[field] = copy.deepcopy(row["final_raw_profiles"])
+                        row[field][engine][key] = value
+                        with self.assertRaises(ValueError):
+                            self.publish(report)
+                        self.assertFalse(self.args.output.exists())
+
+    def test_compatible_profile_aliases_preserve_raw_and_derived_metrics(self):
+        report = self.report()
+        row = report["cells"][0]
+        for field in snapshot.PROFILE_FIELDS[1:]:
+            row[field] = copy.deepcopy(row["final_raw_profiles"])
+            for profile in row[field].values():
+                profile["profile_sha256"] = profile.pop("sha256")
+        row["native_reduction"] = {"iterations": 4, "operation": "integer division"}
+        row["derived_metrics"] = {"regexity_ir_per_iteration": 1, "reference_ir_per_iteration": 2}
+        before = copy.deepcopy(report)
+        result = self.publish(report)
+        output = result["cells"][0]
+        self.assertEqual((output["final_regexity_ir"], output["current_regex_ir"]), (7, 11))
+        self.assertEqual(output["current_evidence"]["profiles"], row["final_raw_profiles"])
+        self.assertEqual(output["current_evidence"]["derived_metrics"], row["derived_metrics"])
+        self.assertEqual(report, before)
+
+    def test_profile_digest_spellings_cannot_contradict_each_other(self):
+        report = self.report()
+        report["cells"][0]["final_raw_profiles"]["regexity"]["profile_sha256"] = "b" * 64
+        with self.assertRaises(ValueError):
+            self.publish(report)
+        self.assertFalse(self.args.output.exists())
+
+    def test_normalization_cannot_replace_contradictory_provenance(self):
+        for field in ("provenance", "final_provenance"):
+            for key, value in (
+                    ("production_ref", snapshot.PIN),
+                    ("production_fingerprint", "b" * 64),
+                    ("source_identity_sha256", "b" * 64),
+                    ("profile_sha256", {"regexity": "b" * 64, "reference": HASH}),
+                    ("executables", {"native": "b" * 64})):
+                with self.subTest(field=field, key=key):
+                    report = self.report()
+                    report["cells"][0][field] = {key: value}
+                    with self.assertRaises(ValueError):
+                        self.publish(report)
+                    self.assertFalse(self.args.output.exists())
+
+    def test_compatible_provenance_preserves_equivalent_executable_names(self):
+        report = self.report()
+        row = report["cells"][0]
+        row["provenance"] = {
+            "production_ref": SOURCE,
+            "production_fingerprint": self.identity["production_fingerprint"],
+            "profile_sha256": {"regexity": HASH, "reference": HASH},
+            "executables": {"paired": HASH},
+        }
+        result = self.publish(report)
+        self.assertEqual(result["summary"]["comparisons"], {"win": 1})
+
     def test_update_retains_metadata_baseline_and_history_without_duplicate_entries(self):
         self.args.update_expressions = True
         self.publish(self.report())

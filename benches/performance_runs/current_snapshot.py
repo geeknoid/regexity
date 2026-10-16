@@ -22,6 +22,7 @@ from pike_native import PRODUCTION
 
 HERE = Path(__file__).resolve().parent
 HASH = re.compile(r"[0-9a-f]{64}")
+PROFILE_FIELDS = ("final_raw_profiles", "final_profiles", "engine_profiles", "native_profiles")
 CONTRACT_FIELDS = (
     "id", "family", "coverage", "grain", "pattern", "patterns", "pattern_sha256",
     "expression_index", "operation", "regime", "dialect", "flags", "iterations",
@@ -66,6 +67,57 @@ def require_hash(value, label):
         raise ValueError(f"missing or invalid {label}")
 
 
+def validate_profile_aliases(row, original):
+    """Check all raw evidence before normalization can hide conflicting aliases."""
+    identities = {}
+    for field in PROFILE_FIELDS:
+        if field not in row:
+            continue
+        profiles = row[field]
+        if not isinstance(profiles, dict):
+            raise ValueError(f"invalid {field}: {row['id']}")
+        for engine, metric in (("regexity", row["final_regexity_ir"]),
+                               ("reference", row["final_reference_ir"])):
+            profile = profiles.get(engine)
+            if (not isinstance(profile, dict) or type(profile.get("Ir")) is not int
+                    or profile["Ir"] != metric or metric is None):
+                raise ValueError(f"missing or mismatched {engine} profile Ir: {row['id']}")
+            digest = profile.get("sha256", profile.get("profile_sha256"))
+            require_hash(digest, f"{engine} profile hash: {row['id']}")
+            for key in ("sha256", "profile_sha256"):
+                if key in profile and profile[key] != digest:
+                    raise ValueError(f"conflicting {engine} profile hash: {row['id']}")
+            header = profile.get("header_sha256")
+            require_hash(header, f"{engine} profile header: {row['id']}")
+            identity = (digest, header)
+            if engine in identities and identities[engine] != identity:
+                raise ValueError(f"conflicting {engine} profile identity: {row['id']}")
+            identities[engine] = identity
+    if not identities:
+        raise ValueError(f"current counters require per-engine profile headers: {row['id']}")
+    for field in ("provenance", "final_provenance"):
+        if field not in original:
+            continue
+        provenance = original[field]
+        if not isinstance(provenance, dict):
+            raise ValueError(f"invalid {field}: {row['id']}")
+        for key in ("production_ref", "production_fingerprint", "source_identity_sha256"):
+            if key in provenance and provenance[key] != row["provenance"].get(key):
+                raise ValueError(f"conflicting provenance {key}: {row['id']}")
+        if "profile_sha256" in provenance:
+            hashes = provenance["profile_sha256"]
+            if (not isinstance(hashes, dict)
+                    or any(hashes.get(engine) != identity[0]
+                           for engine, identity in identities.items())):
+                raise ValueError(f"conflicting provenance profile hashes: {row['id']}")
+        if "executables" in provenance:
+            executables = provenance["executables"]
+            expected = row["provenance"].get("executables", {})
+            if (not isinstance(executables, dict) or not executables
+                    or set(executables.values()) != set(expected.values())):
+                raise ValueError(f"conflicting provenance executables: {row['id']}")
+
+
 def validate_report(report, reference):
     normalized = normalize_report(copy.deepcopy(report), reference)
     if normalized.get("stage") != "final":
@@ -81,7 +133,9 @@ def validate_report(report, reference):
         "measurement", "")).lower()
     if any(term not in description for term in ("gungraun", "warm", "no subtraction")):
         raise ValueError("measurement must be actual warmed Gungraun; no subtraction")
-    for row in normalized["cells"]:
+    originals = report["cells"]
+    originals = list(originals.values()) if isinstance(originals, dict) else originals
+    for original, row in zip(originals, normalized["cells"]):
         ours, other = row.get("final_regexity_ir"), row.get("final_reference_ir")
         if ours is None and other is None:
             if row.get("status") == "measured":
@@ -90,17 +144,7 @@ def validate_report(report, reference):
         if (row.get("status") != "measured" or row.get("parity") not in ("matched", "parity")
                 or not row.get("final_parity_evidence", row.get("parity_evidence"))):
             raise ValueError(f"current counters require measured oracle parity: {row['id']}")
-        profiles = row.get("final_raw_profiles", row.get(
-            "final_profiles", row.get("engine_profiles", row.get("native_profiles"))))
-        if not isinstance(profiles, dict):
-            raise ValueError(f"current counters require per-engine profile headers: {row['id']}")
-        for engine, metric in (("regexity", ours), ("reference", other)):
-            profile = profiles.get(engine)
-            if not isinstance(profile, dict) or profile.get("Ir") != metric or metric is None:
-                raise ValueError(f"missing or mismatched {engine} profile Ir: {row['id']}")
-            require_hash(profile.get("sha256", profile.get("profile_sha256")),
-                         f"{engine} profile hash: {row['id']}")
-            require_hash(profile.get("header_sha256"), f"{engine} profile header: {row['id']}")
+        validate_profile_aliases(row, original)
         for digest in row["provenance"].get("executables", {}).values():
             require_hash(digest, f"executable hash: {row['id']}")
         if not row["provenance"].get("executables"):
