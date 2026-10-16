@@ -151,6 +151,185 @@ nullable_loop_cases!(nullable_lazy, r"((a?)*?)b");
 nullable_loop_cases!(nullable_nested_outer, r"(((a?)*)*)b");
 nullable_loop_cases!(nullable_backtracking, r"((a?)*)(a)c");
 
+macro_rules! finite_nullable_cases {
+    ($name:ident, $pattern:literal) => {
+        mod $name {
+            use super::*;
+
+            crate::regex!(Automatic, $pattern, dialect = Rust);
+            crate::regex!(Cps, $pattern, dialect = Rust, force_backend = Cps);
+            crate::regex!(Nfa, $pattern, dialect = Rust, force_backend = Nfa);
+
+            const HAYSTACKS: &[&str] = &[
+                "",
+                "b",
+                "ab",
+                "aab",
+                "aaab",
+                "aaaab",
+                "aaaaab",
+                "a",
+                "aa",
+                "ac",
+                "abaabb",
+                "\u{e9}ab\u{1f600}b",
+            ];
+
+            #[test]
+            fn automatic_preserves_finite_empty_iterations() {
+                assert_oracle(&Automatic, $pattern, HAYSTACKS);
+            }
+
+            #[test]
+            fn forced_cps_preserves_finite_empty_iterations() {
+                assert_oracle(&Cps, $pattern, HAYSTACKS);
+            }
+
+            #[test]
+            fn forced_nfa_preserves_finite_empty_iterations() {
+                assert_oracle(&Nfa, $pattern, HAYSTACKS);
+            }
+        }
+    };
+}
+
+// Finite repeats may retain a final empty capture after a consuming iteration.
+finite_nullable_cases!(finite_nullable_one_to_two, r"(a?){1,2}b");
+finite_nullable_cases!(finite_nullable_zero_to_two, r"(a?){0,2}b");
+finite_nullable_cases!(finite_nullable_nested, r"((a?){1,2}){1,2}b");
+finite_nullable_cases!(finite_nullable_mandatory_empty, r"(a?){2,3}b");
+finite_nullable_cases!(finite_nullable_adjacent, r"(a?){1,2}(a?){1,2}b");
+
+macro_rules! finite_pcre_cases {
+    ($name:ident, $pattern:literal, $cases:expr) => {
+        mod $name {
+            use super::*;
+
+            crate::regex!(Automatic, $pattern, dialect = Pcre);
+            crate::regex!(Cps, $pattern, dialect = Pcre, force_backend = Cps);
+
+            fn check(matcher: &impl Regex) {
+                // Each row explicitly specifies (offset, final capture start, end).
+                for (haystack, start, end, captures_by_offset) in $cases {
+                    assert_eq!(matcher.count(haystack), 1, "{haystack:?}");
+                    assert_eq!(
+                        matcher
+                            .find_iter(haystack)
+                            .map(|matched| (matched.start(), matched.end()))
+                            .collect::<Vec<_>>(),
+                        alloc::vec![(start, end)],
+                        "{haystack:?}"
+                    );
+                    for from in
+                        (0..=haystack.len()).filter(|&from| haystack.is_char_boundary(from))
+                    {
+                        let expected = captures_by_offset.iter().find_map(
+                            |&(offset, capture_start, capture_end)| {
+                                (offset == from).then_some(alloc::vec![
+                                    Some((start.max(from), end)),
+                                    Some((capture_start, capture_end)),
+                                ])
+                            },
+                        );
+                        assert_eq!(
+                            matcher.is_match_at(haystack, from),
+                            expected.is_some(),
+                            "{haystack:?} from={from}"
+                        );
+                        assert_eq!(
+                            matcher
+                                .find_at(haystack, from)
+                                .map(|matched| (matched.start(), matched.end())),
+                            expected.as_ref().map(|captures| captures[0].unwrap()),
+                            "{haystack:?} from={from}"
+                        );
+                        assert_eq!(
+                            matcher.captures_at(haystack, from).map(|captures| captures
+                                .iter()
+                                .map(|matched| matched
+                                    .map(|matched| (matched.start(), matched.end())))
+                                .collect::<Vec<_>>()),
+                            expected,
+                            "{haystack:?} from={from}"
+                        );
+                    }
+                }
+                for haystack in ["", "a", "aa", "ac", "\u{e9}\u{1f600}"] {
+                    assert_eq!(matcher.count(haystack), 0, "{haystack:?}");
+                    assert!(matcher.find_iter(haystack).next().is_none());
+                    for from in
+                        (0..=haystack.len()).filter(|&from| haystack.is_char_boundary(from))
+                    {
+                        assert!(!matcher.is_match_at(haystack, from));
+                        assert!(matcher.find_at(haystack, from).is_none());
+                        assert!(matcher.captures_at(haystack, from).is_none());
+                    }
+                }
+            }
+
+            #[test]
+            fn automatic_retains_explicit_finite_captures() {
+                check(&Automatic);
+            }
+
+            #[test]
+            fn forced_cps_retains_explicit_finite_captures() {
+                check(&Cps);
+            }
+        }
+    };
+}
+
+macro_rules! finite_pcre_maximum_two {
+    ($name:ident, $pattern:literal) => {
+        finite_pcre_cases!(
+            $name,
+            $pattern,
+            [
+                ("b", 0, 1, &[(0, 0, 0)][..]),
+                ("ab", 0, 2, &[(0, 1, 1), (1, 1, 1)][..]),
+                ("aab", 0, 3, &[(0, 1, 2), (1, 2, 2), (2, 2, 2)][..]),
+                (
+                    "aaab",
+                    1,
+                    4,
+                    &[(0, 2, 3), (1, 2, 3), (2, 3, 3), (3, 3, 3)][..]
+                ),
+                (
+                    "\u{e9}ab",
+                    2,
+                    4,
+                    &[(0, 3, 3), (2, 3, 3), (3, 3, 3)][..]
+                ),
+            ]
+        );
+    };
+}
+
+finite_pcre_maximum_two!(finite_pcre_one_to_two, r"(a?){1,2}b");
+finite_pcre_maximum_two!(finite_pcre_zero_to_two, r"(a?){0,2}b");
+finite_pcre_cases!(
+    finite_pcre_mandatory_empty,
+    r"(a?){2,3}b",
+    [
+        ("b", 0, 1, &[(0, 0, 0)][..]),
+        ("ab", 0, 2, &[(0, 1, 1), (1, 1, 1)][..]),
+        ("aab", 0, 3, &[(0, 2, 2), (1, 2, 2), (2, 2, 2)][..]),
+        (
+            "aaab",
+            0,
+            4,
+            &[(0, 2, 3), (1, 3, 3), (2, 3, 3), (3, 3, 3)][..]
+        ),
+        (
+            "\u{e9}ab",
+            2,
+            4,
+            &[(0, 3, 3), (2, 3, 3), (3, 3, 3)][..]
+        ),
+    ]
+);
+
 #[test]
 fn nullable_pcre_routes_retain_final_empty_captures() {
     crate::regex!(Automatic, r"((a?)*)((b?)*)c", dialect = Pcre);
