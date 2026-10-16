@@ -12,9 +12,8 @@ mod selected_count;
 fn compiled_nonempty_deterministic_count_uses_forward_end_and_keeps_quit_replay() {
     // Keep the memoized primary matcher so the forced Count route retains its
     // Quit replay branch. The class prevents the exact-literal chain shortcut.
-    let (tokens, facts) = RegexBuilder::new("HeldoutSelected", r"(.*[ab].*c)")
+    let (tokens, facts) = RegexBuilder::new("HeldoutSelected", r"(xy.*[ab].*c)")
         .dialect(Dialect::Rust)
-        .force_backend(PlanBackend::Cps)
         .force_operation_backend(
             RegexOperation::Count,
             PlanBackend::CountKernel(CountKernel::Deterministic),
