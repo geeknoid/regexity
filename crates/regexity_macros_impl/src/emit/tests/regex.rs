@@ -2549,8 +2549,10 @@ fn guarded_count_reports_its_callback_and_whole_iteration_bound() {
             };
             let (tokens, facts) = builder.build_reporting().unwrap();
             assert_eq!(facts.backends.chosen, PlanBackend::Dfa, "{pattern}");
-            let specialized = tokens.to_string().contains("suffix_segment_end")
-                || tokens.to_string().contains("unicode_suffix_tail_chars");
+            let output = tokens.to_string();
+            let count = public_count_body(&output, "GuardedCount");
+            let specialized = count.contains("suffix_segment_end")
+                || count.contains("unicode_suffix_tail_chars");
             assert_eq!(
                 specialized,
                 !finite && forced != Some(PlanBackend::Dfa),
@@ -2568,25 +2570,59 @@ fn guarded_count_reports_its_callback_and_whole_iteration_bound() {
                 },
                 "{pattern}"
             );
-            let count = tokens.to_string();
-            let count = count.rsplit_once("pub fn count").unwrap().1;
+            assert_eq!(facts.operations.count().plan, facts.plans.count);
+            assert_eq!(facts.plans.count.captures, CapturePlan::Erased);
+            let forward_ends = matches!(pattern, r"(.*Z|a)" | r"(.*Z|[ab])" | r"(.{0,4}Z|a)")
+                && !specialized && !explicit_cps;
             if !explicit_cps && !specialized {
                 assert_eq!(
                     facts.plans.count.fallback,
-                    FallbackPlan::CpsValidator,
+                    if forward_ends { FallbackPlan::None } else { FallbackPlan::CpsValidator },
                     "{pattern}"
                 );
-                assert!(count.contains("count_spans"), "{pattern}");
-                assert!(count.contains("run_from"), "{pattern}");
+                if forward_ends {
+                    assert!(count.contains("match count_f_find_end (bytes , from , COUNT_TERMINATOR)"),
+                        "{pattern}: {count}");
+                    assert!(count.contains("debug_assert ! (end > from)"), "{count}");
+                    assert!(count.contains("from = end"), "{count}");
+                    assert!(count.contains("nonquitting DFA returned Quit"), "{count}");
+                    let find = public_module_function_body(&output, "GuardedCount", "count_f_find_end");
+                    assert!(find.contains("count_f_walk :: < false >"), "{find}");
+                    let walk = public_module_function_body(&output, "GuardedCount", "count_f_walk");
+                    assert!(walk.contains("count_f_tables"), "{walk}");
+                    let tables = public_module_function_body(&output, "GuardedCount", "count_f_tables");
+                    assert!(tables.contains("trans : & COUNT_F_TRANS"), "{tables}");
+                    assert!(tables.contains("quit_non_ascii : false"), "{tables}");
+                    for body in [&count, &find, &walk] {
+                        for forbidden in ["run_from", "run_forward", "count_spans", "captures"] {
+                            assert!(!body.contains(forbidden), "{body}");
+                        }
+                    }
+                } else {
+                    assert!(count.contains("count_spans"), "{pattern}: {count}");
+                    assert!(count.contains("run_from (bytes , from) . map"), "{pattern}: {count}");
+                    let callback = public_module_function_body(&output, "GuardedCount", "run_from");
+                    assert!(callback.contains("f_find_end"), "{callback}");
+                    assert!(callback.contains("find_start (& r_tables ()"), "{callback}");
+                    assert!(callback.contains("run_forward :: < NCAPS"), "{callback}");
+                    assert!(callback.contains("end == expected_end"), "{callback}");
+                }
+            } else if explicit_cps {
+                assert!(count.contains("count_spans"), "{count}");
+                assert!(count.contains("run_forward :: < NCAPS"), "{count}");
+                assert!(!count.contains("count_f_find_end"), "{count}");
+            } else {
+                assert!(!count.contains("run_from"), "{count}");
+                assert!(!count.contains("run_forward"), "{count}");
             }
             let complexity = chosen_complexity(&facts.operations.count().backends);
             if specialized {
                 assert_eq!(complexity, ComplexityBound::LinearBytes, "{pattern}");
-            } else if finite {
+            } else if finite || forward_ends {
                 assert_eq!(
                     complexity,
                     ComplexityBound::LinearWithRestart {
-                        max_validation_bytes: Some(20),
+                        max_validation_bytes: finite.then_some(20),
                         max_candidates: None,
                     },
                     "{pattern}"
@@ -2617,9 +2653,16 @@ fn guarded_count_reports_its_callback_and_whole_iteration_bound() {
             Some(backend) => builder.force_operation_backend(RegexOperation::Count, backend),
             None => builder,
         };
-        let facts = builder.codegen_facts().unwrap();
+        let (tokens, facts) = builder.build_reporting().unwrap();
         assert_eq!(facts.backends.chosen, PlanBackend::Dfa);
         assert_eq!(facts.plans.count.backend, PlanBackend::Cps);
+        let source = tokens.to_string();
+        let count = public_count_body(&source, "QuittingGuardedCount");
+        assert!(count.contains("count_spans"), "{count}");
+        assert!(count.contains("run_from (bytes , from)"), "{count}");
+        let callback = public_module_function_body(&source, "QuittingGuardedCount", "run_from");
+        assert!(callback.contains("run_forward :: < NCAPS"), "{callback}");
+        assert!(!callback.contains("find_start"), "{callback}");
         assert_eq!(
             chosen_complexity(&facts.operations.count().backends),
             ComplexityBound::PolynomialBytes { degree: 2 }
