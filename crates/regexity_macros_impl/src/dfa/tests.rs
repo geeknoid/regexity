@@ -430,8 +430,9 @@ fn an_oversized_pattern_is_declined() {
 }
 
 /// Prove exhaustion of the production work budget, not an unrelated size cap.
-/// Wider siblings retain the ceiling witness after corrected repeat stop edges
-/// made the original corpus rules hit the size cap before exhausting work.
+/// A wide leading run keeps every start live, retaining a genuine work witness
+/// after corrected repeat stop edges made the prefixed corpus rules hit the
+/// size cap first. ASCII keeps NFA construction below its separate size cap.
 fn declines_at_the_work_ceiling(pattern: &str) {
     let opts = crate::regex_options::RegexOptions::NONE;
     let parsed = parser::parse_with(pattern, opts, b'\n', Dialect::Pcre.profile())
@@ -484,7 +485,7 @@ fn a_wild_ua_parser_run_stops_at_the_work_ceiling() {
         "original ua-parser work before size decline: {}",
         budget.spent()
     );
-    declines_at_the_work_ceiling(r"Mozilla[\x00-\x09\x0b-\x7f]{1,16000}(DuckDuckGo)/([0-9]+)");
+    declines_at_the_work_ceiling(r"[\x00-\x09\x0b-\x7f]{1,16000}(DuckDuckGo)/([0-9]+)");
 }
 
 /// A YARA rule: the same shape, four hundred wide and over a negated class.
@@ -505,7 +506,7 @@ fn a_wild_yara_run_stops_at_the_work_ceiling() {
     assert!(!budget.exhausted());
     eprintln!("original YARA work before size decline: {}", budget.spent());
     declines_at_the_work_ceiling(
-        r"Email=autodiscover\/autodiscover\.json[\x00-\x09\x0b-\x7f]{1,16000}200 0 0",
+        r"[\x00-\x09\x0b-\x7f]{1,16000}200 0 0",
     );
 }
 
