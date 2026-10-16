@@ -665,6 +665,52 @@ class SnapshotMergeTests(unittest.TestCase):
                             row[location] = digest
                     self.reject_real(report)
 
+    def test_real_row_current_source_claims_reject_contradictions(self):
+        changes = (
+            ("production_ref", snapshot.PIN), ("frozen_production_ref", snapshot.PIN),
+            ("source_ref", snapshot.PIN), ("approved_combined_source_ref", snapshot.PIN),
+            ("production_fingerprint", "b" * 64),
+            ("source_fingerprint_sha256", "b" * 64),
+            ("expected_source_fingerprint", "b" * 64),
+            ("expected_source_fingerprint_sha256", "b" * 64),
+            ("stage", "baseline"), ("comparison_stage", "baseline"),
+            ("source_unchanged", False),
+            ("source_sha256", {next(iter(self.identity["source_sha256"])): "b" * 64}),
+            ("source_identity_sha256", HASH),
+        )
+        for pending in (False, True):
+            for key, value in changes:
+                with self.subTest(pending=pending, key=key):
+                    report = self.pending() if pending else self.report()
+                    report["cells"][0][key] = value
+                    self.reject_real(report)
+
+    def test_real_matching_row_source_claims_preserve_historical_fields(self):
+        report = self.report()
+        row = report["cells"][0]
+        row.update(
+            production_ref=SOURCE, frozen_production_ref=SOURCE, source_ref=SOURCE,
+            approved_combined_source_ref=SOURCE,
+            production_fingerprint=self.identity["production_fingerprint"],
+            source_fingerprint_sha256=self.identity["production_fingerprint"],
+            expected_source_fingerprint=self.identity["production_fingerprint"],
+            expected_source_fingerprint_sha256=self.identity["production_fingerprint"],
+            stage="final", comparison_stage="final", source_unchanged=True,
+            source_sha256="c" * 64, baseline_source_ref=snapshot.PIN,
+            historical_source_identity={"production_ref": snapshot.PIN},
+        )
+        before = copy.deepcopy(report)
+        normalized = snapshot.validate_report(report, SOURCE)
+        digest = fixtures.digest(json.dumps(report["source_identity"], sort_keys=True).encode())
+        self.assertEqual(normalized["cells"][0]["provenance"]["source_identity_sha256"], digest)
+        result = self.publish_real(report)
+        evidence = result["cells"][0]["current_evidence"]
+        self.assertEqual(evidence["provenance"]["source_identity_sha256"], digest)
+        self.assertEqual(result["evidence_contexts"][digest], report["source_identity"])
+        self.assertEqual(result["summary"]["comparisons"], {"win": 1})
+        self.assertEqual(result["cells"][0]["archived_baseline"]["source_ref"], snapshot.PIN)
+        self.assertEqual(report, before)
+
     def test_real_row_collector_identity_hashes_accept_inline_and_compacted_contexts(self):
         for compacted in (False, True):
             with self.subTest(compacted=compacted):
@@ -693,11 +739,67 @@ class SnapshotMergeTests(unittest.TestCase):
                 row["baseline_source_ref"] = snapshot.PIN
                 row["historical_source_identity"] = {"production_ref": snapshot.PIN}
                 before = copy.deepcopy(report)
-                snapshot.validate_report(report, SOURCE)
+                normalized = snapshot.validate_report(report, SOURCE)
+                self.assertEqual(normalized["cells"][0]["provenance"]
+                                 ["source_identity_sha256"], digest)
+                self.assertEqual(normalized["evidence_contexts"][digest], context)
+                self.args.update_expressions = True
                 result = self.publish_real(report)
                 self.assertEqual(result["summary"]["comparisons"], {"win": 1})
                 self.assertEqual(result["cells"][0]["archived_baseline"]["reference_ir"], 200)
+                for published in (result, snapshot.load(self.args.output)):
+                    evidence = published["cells"][0]["current_evidence"]
+                    self.assertEqual(evidence["provenance"]["source_identity_sha256"], digest)
+                    self.assertEqual(published["evidence_contexts"][digest], context)
+                    self.assertEqual(evidence["provenance"]["context_ref"], shared_digest)
+                    self.assertEqual(published["evidence_contexts"][shared_digest], shared)
+                    self.assertEqual(published["expressions"][0]["operations"][0]
+                                     ["current_evidence"], evidence)
                 self.assertEqual(report, before)
+
+    def test_real_equivalent_collectors_publish_each_verified_source_binding(self):
+        reports = []
+        expected = {}
+        for compacted in (False, True):
+            report = self.report()
+            context = dict(report["source_identity"], tools={"collector": str(compacted)})
+            digest = fixtures.digest(json.dumps(context, sort_keys=True).encode())
+            row = report["cells"][0]
+            row["provenance"] = {"source_identity_sha256": digest}
+            if compacted:
+                row["source_identity_ref"] = digest
+                report["evidence_contexts"] = {digest: context}
+            else:
+                row["source_identity"] = context
+            reports.append(report)
+            expected[digest] = context
+        before = copy.deepcopy(reports)
+        for ordered in (reports, list(reversed(reports))):
+            self.args.results = []
+            artifact_contexts = {}
+            for index, report in enumerate(ordered):
+                path = self.args.output.with_name(f"collector-{index}.json")
+                snapshot.save(path, report)
+                self.args.results.append(path)
+                digest = fixtures.digest(json.dumps(
+                    report["source_identity"], sort_keys=True).encode())
+                row = report["cells"][0]
+                row_digest = row["provenance"]["source_identity_sha256"]
+                artifact_contexts[fixtures.digest(path.read_bytes())] = row_digest
+                self.assertNotEqual(digest, row_digest)
+            result = snapshot.build_snapshot(self.args)
+            evidence = result["cells"][0]["current_evidence"]
+            bindings = [evidence, *evidence["equivalent_measurement_evidence"]]
+            self.assertEqual(len(bindings), 2)
+            for binding in bindings:
+                digest = binding["provenance"]["source_identity_sha256"]
+                self.assertEqual(digest, artifact_contexts[binding["source_sha256"]])
+                self.assertEqual(result["evidence_contexts"][digest], expected[digest])
+                self.assertEqual(binding["profiles"], reports[0]["cells"][0]["final_raw_profiles"])
+            self.assertEqual(result["summary"]["comparisons"], {"win": 1})
+            self.assertEqual(result["cells"][0]["final_regexity_ir"], 7)
+            self.assertEqual(result["cells"][0]["current_regex_ir"], 11)
+        self.assertEqual(reports, before)
 
     def test_real_current_source_references_reject_missing_modified_and_mixed_contexts(self):
         for location in ("source_identity_ref", "context_ref"):
