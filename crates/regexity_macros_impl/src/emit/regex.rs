@@ -18202,6 +18202,38 @@ fn lower_path_opener(plan: PathOpenerCount, cx: &mut RegexCountContext<'_>) -> T
     let opts = cx.opts;
     let rt = &cx.opts.runtime_path;
     let em = &mut *cx.emitter;
+    let terminal_mask = plan
+        .branches
+        .iter()
+        .try_fold(0u128, |mask, branch| {
+            let unit = match branch.atoms.last()? {
+                PathAtom::Unit(unit) => unit,
+                _ => return None,
+            };
+            let class = crate::reduce::unit_to_class(unit);
+            let (_, high) = class_run_ranges(&class)?;
+            (!high).then_some(mask | ascii_bitmap(&class)?)
+        })
+        .filter(|mask| (1..=4).contains(&mask.count_ones()));
+    let (terminal_setup, terminal_guard) = terminal_mask.map_or_else(
+        || (TokenStream::new(), TokenStream::new()),
+        |mask| {
+            let bytes = (0u8..0x80)
+                .filter(|byte| mask & (1u128 << byte) != 0)
+                .map(Literal::u8_unsuffixed);
+            (
+                quote! { let mut checked_terminal = false; },
+                quote! {
+                    if !checked_terminal {
+                        checked_terminal = true;
+                        if #rt::find_byte_set(bytes, 0, &[#(#bytes),*]).is_none() {
+                            return count;
+                        }
+                    }
+                },
+            )
+        },
+    );
     let candidates = plan
         .candidates
         .iter()
@@ -18473,12 +18505,14 @@ fn lower_path_opener(plan: PathOpenerCount, cx: &mut RegexCountContext<'_>) -> T
         pub fn count(bytes: &[u8]) -> usize {
             let mut count = 0usize;
             let mut from = 0usize;
+            #terminal_setup
             while from < bytes.len() {
                 let mut search_from = from;
                 let mut best_match: Option<(usize, usize, usize)> = None;
                 while let Some(candidate) =
                     #rt::find_byte_set(bytes, search_from, &PATH_OPENER_CANDIDATES)
                 {
+                    #terminal_guard
                     if best_match
                         .as_ref()
                         .is_some_and(|(start, _, _)| candidate > start + #max_offset)
