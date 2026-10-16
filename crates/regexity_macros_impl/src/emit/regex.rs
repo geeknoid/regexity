@@ -29012,35 +29012,43 @@ fn emit_class_start(class: &CharClass, opts: &EmitContext) -> TokenStream {
             while bytes.get(at).is_some_and(|byte| byte & 0xC0 == 0x80) {
                 at += 1;
             }
-            // Short gaps avoid scanner setup; long gaps reuse the SIMD class scan.
-            for _ in 0..16 {
-                let &byte = bytes.get(at)?;
-                if byte.is_ascii() {
-                    if (#mask >> byte) & 1 != 0 {
-                        return ::core::option::Option::Some(at);
+            let mut rejected = ::core::option::Option::None;
+            loop {
+                // Resume short-gap scanning after a rejected Unicode candidate:
+                // repeatedly entering the SIMD scanner costs more than decoding.
+                for _ in 0..16 {
+                    let &byte = bytes.get(at)?;
+                    if byte.is_ascii() {
+                        if (#mask >> byte) & 1 != 0 {
+                            return ::core::option::Option::Some(at);
+                        }
+                        at += 1;
+                    } else {
+                        let (character, width) = #rt::decode_char(bytes, at);
+                        if rejected != ::core::option::Option::Some(character) {
+                            if #test {
+                                return ::core::option::Option::Some(at);
+                            }
+                            rejected = ::core::option::Option::Some(character);
+                        }
+                        at += width;
                     }
-                    at += 1;
-                } else {
-                    let (character, width) = #rt::decode_char(bytes, at);
-                    if #test {
-                        return ::core::option::Option::Some(at);
-                    }
-                    at += width;
                 }
-            }
-            static FIRST: #rt::OnceLock<#rt::RangeScanner> = #rt::OnceLock::new();
-            let first = FIRST.get_or_init(|| #rt::RangeScanner::new(&[#(#ranges),*], true));
-            while let ::core::option::Option::Some(candidate) = first.find(bytes, at) {
+                static FIRST: #rt::OnceLock<#rt::RangeScanner> = #rt::OnceLock::new();
+                let first = FIRST.get_or_init(|| #rt::RangeScanner::new(&[#(#ranges),*], true));
+                let candidate = first.find(bytes, at)?;
                 if bytes[candidate].is_ascii() {
                     return ::core::option::Option::Some(candidate);
                 }
                 let (character, width) = #rt::decode_char(bytes, candidate);
-                if #test {
-                    return ::core::option::Option::Some(candidate);
+                if rejected != ::core::option::Option::Some(character) {
+                    if #test {
+                        return ::core::option::Option::Some(candidate);
+                    }
+                    rejected = ::core::option::Option::Some(character);
                 }
                 at = candidate + width;
             }
-            ::core::option::Option::None
         }
     }
 }
