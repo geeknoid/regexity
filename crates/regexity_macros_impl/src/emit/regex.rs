@@ -6420,6 +6420,11 @@ struct GreedyAnyLiteralCount {
     literal: String,
 }
 
+struct GreedyAnyLiteralChainCount {
+    literals: Vec<String>,
+    terminator: Option<u8>,
+}
+
 struct NullableGreedySuffixCount {
     suffix: u8,
     terminator: Option<u8>,
@@ -10055,6 +10060,13 @@ fn guarded_dfa_count_plan(
 }
 
 fn lower_guarded_dfa(required: Option<u8>, cx: &mut RegexCountContext<'_>) -> TokenStream {
+    if !cx.opts.bytes
+        && !cx.opts.right_to_left
+        && let Some(plan) =
+            greedy_any_literal_chain_count(cx.reverse_count_root, cx.opts.line_terminator)
+    {
+        return emit_greedy_any_literal_chain_count(plan, cx.opts);
+    }
     let rt = &cx.opts.runtime_path;
     let utf8 = !cx.opts.bytes;
     let required_search_guard = cx.required_search_guard;
@@ -10177,6 +10189,13 @@ fn lower_guarded_dfa(required: Option<u8>, cx: &mut RegexCountContext<'_>) -> To
 }
 
 fn lower_guarded_deterministic(cx: &mut RegexCountContext<'_>) -> TokenStream {
+    if !cx.opts.bytes
+        && !cx.opts.right_to_left
+        && let Some(plan) =
+            greedy_any_literal_chain_count(cx.reverse_count_root, cx.opts.line_terminator)
+    {
+        return emit_greedy_any_literal_chain_count(plan, cx.opts);
+    }
     let rt = &cx.opts.runtime_path;
     let utf8 = !cx.opts.bytes;
     let required_count_guard = cx.required_count_guard;
@@ -16574,6 +16593,62 @@ fn lower_prefix_any_end(plan: PrefixAnyEndCount, cx: &mut RegexCountContext<'_>)
         pub fn count(bytes: &[u8]) -> usize {
             let finder = PREFIX_ANY_END.get_or_init(|| #rt::Substring::new(#first));
             #count
+        }
+    }
+}
+
+fn emit_greedy_any_literal_chain_count(
+    plan: GreedyAnyLiteralChainCount,
+    opts: &EmitContext,
+) -> TokenStream {
+    let rt = &opts.runtime_path;
+    let needles = plan
+        .literals
+        .iter()
+        .map(|literal| Literal::byte_string(literal.as_bytes()));
+    let count = plan.literals.len();
+    let first_len = plan.literals[0].len();
+    let lengths = plan.literals.iter().map(String::len);
+    let line_end = plan.terminator.map_or_else(
+        || quote! { bytes.len() },
+        |terminator| {
+            quote! {
+                #rt::find_byte_set(bytes, first, &[#terminator]).unwrap_or(bytes.len())
+            }
+        },
+    );
+    quote! {
+        static GREEDY_CHAIN_FINDERS: #rt::OnceLock<[#rt::Substring; #count]> =
+            #rt::OnceLock::new();
+
+        #[inline]
+        pub fn count(bytes: &[u8]) -> usize {
+            let finders = GREEDY_CHAIN_FINDERS.get_or_init(|| [
+                #(#rt::Substring::new(#needles)),*
+            ]);
+            let lengths = [#(#lengths),*];
+            let mut count = 0usize;
+            let mut from = 0usize;
+            while let ::core::option::Option::Some(first) = finders[0].find(bytes, from) {
+                let line_end = #line_end;
+                let mut at = first + #first_len;
+                let mut matched = true;
+                for (finder, length) in finders[1..].iter().zip(&lengths[1..]) {
+                    let ::core::option::Option::Some(found) =
+                        finder.find(&bytes[..line_end], at)
+                    else {
+                        matched = false;
+                        break;
+                    };
+                    at = found + length;
+                }
+                count += usize::from(matched);
+                if line_end == bytes.len() {
+                    break;
+                }
+                from = line_end + 1;
+            }
+            count
         }
     }
 }
@@ -40945,6 +41020,93 @@ fn prefix_any_end_count(root: &Node) -> Option<PrefixAnyEndCount> {
         prefix: prefix_pieces,
         tail: tail(tail_node)?,
         anchor: anchor.clone(),
+    })
+}
+
+fn greedy_any_literal_chain_count(
+    root: &Node,
+    terminator: u8,
+) -> Option<GreedyAnyLiteralChainCount> {
+    fn parts<'a>(node: &'a Node, out: &mut Vec<&'a Node>) {
+        match node {
+            Node::Capture { child, .. } => parts(child, out),
+            Node::Concatenate(children) => {
+                for child in children {
+                    parts(child, out);
+                }
+            }
+            Node::Empty => {}
+            node => out.push(node),
+        }
+    }
+
+    fn gap(node: &Node, terminator: u8) -> Option<Option<u8>> {
+        match node {
+            Node::SingleLoop {
+                unit: SingleUnit::Set(class),
+                min: 0,
+                max: INFINITE,
+                kind: LoopKind::Greedy,
+            } if class_is_any(class) => Some(None),
+            Node::SingleLoop {
+                unit: SingleUnit::Notone(character),
+                min: 0,
+                max: INFINITE,
+                kind: LoopKind::Greedy,
+            } if terminator.is_ascii() && u32::from(terminator) == *character as u32 => {
+                Some(Some(terminator))
+            }
+            Node::Loop {
+                child,
+                min: 0,
+                max: INFINITE,
+                kind: LoopKind::Greedy,
+            } => match child.as_ref() {
+                Node::Set(class) if class_is_any(class) => Some(None),
+                Node::Notone(character)
+                    if terminator.is_ascii() && u32::from(terminator) == *character as u32 =>
+                {
+                    Some(Some(terminator))
+                }
+                _ => None,
+            },
+            _ => None,
+        }
+    }
+
+    let mut nodes = Vec::new();
+    parts(root, &mut nodes);
+    let (&first, rest) = nodes.split_first()?;
+    let terminator = gap(first, terminator)?;
+    let mut literals = Vec::new();
+    let mut literal = String::new();
+    for node in rest {
+        if let Some(boundary) = gap(node, terminator.unwrap_or(b'\n')) {
+            if boundary != terminator || literal.is_empty() {
+                return None;
+            }
+            literals.push(std::mem::take(&mut literal));
+        } else {
+            match node {
+                Node::One(character) => literal.push(*character),
+                Node::Multi(text) => literal.push_str(text),
+                _ => return None,
+            }
+        }
+    }
+    if !literal.is_empty() {
+        literals.push(literal);
+    }
+    if literals.len() < 2
+        || terminator.is_some_and(|byte| literals.iter().any(|s| s.as_bytes().contains(&byte)))
+    {
+        return None;
+    }
+    // A greedy leading gap selects the last feasible chain on its line.
+    // Hence ordered existence proves exactly one match, without finding its span.
+    Some(GreedyAnyLiteralChainCount {
+        literals,
+        terminator,
     })
 }
 
