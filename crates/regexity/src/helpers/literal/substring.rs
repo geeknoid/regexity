@@ -8344,7 +8344,15 @@ pub fn find_folded_prefix(
     let mut best = None;
     for (branch, scanner) in &prefixes.branches {
         let mut search = from;
-        while let Some(anchor_at) = scanner.find(bytes, search) {
+        // An earlier start puts its anchor at most four bytes per leading
+        // scalar later. Only candidate scanning is bounded, not confirmation.
+        let limit = best.map_or(bytes.len(), |(start, _): (usize, usize)| {
+            start
+                .saturating_add(branch.leading_chars.saturating_mul(4))
+                .saturating_add(branch.anchor.len())
+                .min(bytes.len())
+        });
+        while let Some(anchor_at) = scanner.find(&bytes[..limit], search) {
             if let Some((start, end)) = confirm(bytes, from, anchor_at, *branch, tail_mask, tail) {
                 if best.is_none_or(|(earlier, _)| start < earlier) {
                     best = Some((start, end));
