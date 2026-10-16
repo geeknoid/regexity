@@ -7,7 +7,11 @@ const REPL: &str = "<${0}|${1}>";
 
 // Reuse the existing seventeen-observation oracle without widening the library API.
 #[path = "../src/harness.rs"]
-#[allow(dead_code, reason = "only the string snapshot oracle is needed here")]
+#[allow(
+    dead_code,
+    unreachable_pub,
+    reason = "reuse the private harness module; only the string snapshot oracle is needed"
+)]
 mod oracle;
 
 fn haystacks() -> Vec<String> {
