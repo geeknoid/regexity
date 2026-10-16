@@ -21,12 +21,7 @@ fn has_fixed_segments_scanner(tokens: &str) -> bool {
         && tokens.contains("find_byte_set(bytes,at,&[")
 }
 
-fn assert_admitted(
-    builder: &RegexBuilder,
-    width: usize,
-    repetitions: usize,
-    delimiter: u8,
-) {
+fn assert_admitted(builder: &RegexBuilder, width: usize, repetitions: usize, delimiter: u8) {
     let (tokens, facts) = reporting(builder);
     assert!(has_fixed_segments_scanner(&tokens), "{builder:?}");
     assert_eq!(facts.backends.chosen, PlanBackend::Span, "{builder:?}");
@@ -38,9 +33,7 @@ fn assert_admitted(
         "{builder:?}"
     );
     assert!(
-        tokens.contains(&format!(
-            "letfinal_start=({segments}-1)*({width}+1);"
-        )),
+        tokens.contains(&format!("letfinal_start=({segments}-1)*({width}+1);")),
         "{builder:?}"
     );
     for segment in 1..segments {
@@ -102,8 +95,10 @@ fn equivalent_class_spellings_are_structural_not_pattern_string_whitelists() {
             assert_admitted(&builder, 3, 4, b'/');
         }
     }
-    let equivalent_measured =
-        RegexBuilder::new("EquivalentMeasuredSegments", r"(?:[0-9A-F]{8}-){9}[0-9A-F]{8}");
+    let equivalent_measured = RegexBuilder::new(
+        "EquivalentMeasuredSegments",
+        r"(?:[0-9A-F]{8}-){9}[0-9A-F]{8}",
+    );
     assert_admitted(&equivalent_measured, 8, 9, b'-');
 }
 
@@ -170,7 +165,5 @@ fn bytes_right_to_left_and_disabled_heuristics_do_not_select_the_scanner() {
             .dialect(Dialect::DotNet)
             .right_to_left(true),
     );
-    assert_declined(
-        &RegexBuilder::new("UnoptimizedFixedSegments", expression).heuristics(false),
-    );
+    assert_declined(&RegexBuilder::new("UnoptimizedFixedSegments", expression).heuristics(false));
 }
