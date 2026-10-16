@@ -40,7 +40,7 @@ regex!(
 );
 regex!(
     ReverseColon,
-    r"(?:\w:\w|\w){1,8}",
+    r"(?:[a-z]|[0-9]|:)+",
     dialect = DotNet,
     right_to_left
 );
@@ -553,7 +553,7 @@ fn offsets_past_end_do_not_report_early_existence() {
 
 #[test]
 fn reverse_search_keeps_rightmost_selection_and_end_limits() {
-    // Unbounded ambiguous RTL loops are rejected; use the supported bounded form.
+    // Ambiguous RTL alternatives are rejected; use disjoint alternatives instead.
     // No Rust regex RTL oracle exists; these spans follow the documented direction.
     let haystack = "!ab:cd!xy!";
     assert!(ReverseColon::RIGHT_TO_LEFT);
