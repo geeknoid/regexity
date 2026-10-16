@@ -88,6 +88,49 @@
     {"ordinal": 97, "id": "selected_nfa_span_admission.rs::actual_public_span_binder_routes_find_is_match_captures_and_count", "evidence": "Actual public macro overload resolved by name/arity with supplied capture/sum/existence/count/assoc substitution; all public routes and four inspector regressions retained"},
     {"ordinal": 98, "id": "tagged_arena_routes.rs::unoptimized_baseline_cannot_be_silently_replaced_by_nfa", "evidence": "Independent simple heuristics-off CPS control retained alongside original ambiguous mandatory NFA floor/no optional prefilter; not an NFA-versus-NFA comparison"}
   ],
+  "integrated_final_validation": {
+    "source_head": "6d85914688ad0057714cb3f9300353975c3bfdc6",
+    "status": "library_complete_all_41_integrations_pending",
+    "environment": {
+      "RUSTC_WRAPPER": "",
+      "CARGO_BUILD_JOBS": "1",
+      "REGEXITY_MUTANTS": "1",
+      "rustc": "rustc 1.97.1 (f4154c5f17 2026-09-01) (1.97.1-ms-20260901.3+f4154c5f17)"
+    },
+    "target_enumeration_command": "cargo metadata --locked --no-deps --format-version 1 | jq -r '.packages[] | select(.name == \"regexity_macros_impl\") | .targets[] | select(.kind == [\"test\"]) | .name'",
+    "enumerated_integration_targets": 41,
+    "baseline_library": {"total": 965, "passed": 897, "failed": 68},
+    "library": {
+      "invocation_head": "6d85914688ad0057714cb3f9300353975c3bfdc6",
+      "command": "env RUSTC_WRAPPER= CARGO_BUILD_JOBS=1 REGEXITY_MUTANTS=1 cargo test --locked -p regexity_macros_impl --lib",
+      "exit_code": 101,
+      "compiled": true,
+      "total": 984,
+      "passed": 983,
+      "failed": 1,
+      "ignored": 0,
+      "measured": 0,
+      "filtered_out": 0,
+      "duration_seconds": 667.65,
+      "raw_log_sha256": "2e46f406f1deda46f4b9650cde379b33f2c36420cc518a50921566001ddf85c2",
+      "failures": [
+        {
+          "test": "emit::tests::regex::delimiter_line_emits_compact_count_parser",
+          "location": "crates/regexity_macros_impl/src/emit/tests/regex.rs:7851:5",
+          "diagnostic": "generated 21442 bytes",
+          "assertion": "generated size < 20000",
+          "classification": "known_unchanged_non_correctness_size_acceptance_failure",
+          "assertion_preserved": true,
+          "optimization_attempted": false
+        }
+      ],
+      "unexpected_failures": 0,
+      "full_integration_run_not_short_circuited_by_library_failure": true
+    },
+    "root_generated_benchmark_or_fuzz_ctfe_invoked": false,
+    "canonical_runtime_library_pass_claimed": false,
+    "performance_measurements_executed": 0
+  },
   "remaining_owned_integration_failures": 0,
   "remaining_scope_notes": [
     "Other 68 archived library failures are separately owned; no all-99 closure claim",
