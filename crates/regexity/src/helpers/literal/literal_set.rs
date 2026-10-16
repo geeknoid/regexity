@@ -982,9 +982,8 @@ impl WordSet {
                     .take_while(|(left, right)| left == right)
                     .count()
             });
-            (suffix_len > min_len / 2).then(|| {
-                memchr::memmem::Finder::new(&first[min_len - suffix_len..]).into_owned()
-            })
+            (suffix_len > min_len / 2)
+                .then(|| memchr::memmem::Finder::new(&first[min_len - suffix_len..]).into_owned())
         } else {
             None
         };
@@ -1048,8 +1047,8 @@ impl WordSet {
             let end = suffix_start + suffix.needle().len();
             let start = end - self.min_len;
             // Equal widths make suffix order identical to leftmost-start order.
-            let input = aho_corasick::Input::new(&bytes[start..end])
-                .anchored(aho_corasick::Anchored::Yes);
+            let input =
+                aho_corasick::Input::new(&bytes[start..end]).anchored(aho_corasick::Anchored::Yes);
             if let Some(matched) = self
                 .matcher
                 .try_find(&input)
