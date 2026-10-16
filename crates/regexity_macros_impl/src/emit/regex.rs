@@ -48937,24 +48937,23 @@ fn bounded_floor(
             .map(|count| &count.tokens)
             .or(Some(&generic_count))
     };
-    let count_metadata = if let Some(count) =
-        selected_count.filter(|count| count.span_guard.is_none())
-    {
-        if count.plan.backend == PlanBackend::CountKernel(CountKernel::EndAnchored) {
-            let mut backends = count.backends;
-            backends.set_chosen_complexity(nfa_candidate.complexity);
-            (
-                backends,
-                RegimeDispatch::single(count.plan.backend, nfa_candidate.complexity),
-                PlanCandidate::new(count.plan, nfa_candidate.complexity, nfa_candidate.cost)
-                    .work_equation(),
-            )
+    let count_metadata =
+        if let Some(count) = selected_count.filter(|count| count.span_guard.is_none()) {
+            if count.plan.backend == PlanBackend::CountKernel(CountKernel::EndAnchored) {
+                let mut backends = count.backends;
+                backends.set_chosen_complexity(nfa_candidate.complexity);
+                (
+                    backends,
+                    RegimeDispatch::single(count.plan.backend, nfa_candidate.complexity),
+                    PlanCandidate::new(count.plan, nfa_candidate.complexity, nfa_candidate.cost)
+                        .work_equation(),
+                )
+            } else {
+                (count.backends, count.dispatch, count.work)
+            }
         } else {
-            (count.backends, count.dispatch, count.work)
-        }
-    } else {
-        nfa_span_count_metadata(root, opts, program)
-    };
+            nfa_span_count_metadata(root, opts, program)
+        };
     // P13: a bounded polynomial degree may still be worth keeping over a
     // *bounded* haystack band, when the band planner proves that band's
     // maximum length bounds this candidate's total work no worse than the
