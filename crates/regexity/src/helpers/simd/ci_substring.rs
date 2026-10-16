@@ -89,7 +89,9 @@ impl CiSubstring {
     #[inline]
     fn matches_at(&self, hay: &[u8], s: usize) -> bool {
         let nl = self.needle.len();
-        s + nl <= hay.len() && hay[s..s + nl].eq_ignore_ascii_case(&self.needle)
+        nl <= hay.len()
+            && s <= hay.len() - nl
+            && hay[s..s + nl].eq_ignore_ascii_case(&self.needle)
     }
 
     /// The byte offset of the next case-insensitive occurrence at or after `from`.
@@ -100,7 +102,7 @@ impl CiSubstring {
         if nl == 0 {
             return (from <= hay.len()).then_some(from);
         }
-        if from + nl > hay.len() {
+        if nl > hay.len() || from > hay.len() - nl {
             return None;
         }
         if !self.p1_raw.is_ascii_alphanumeric() && !self.p1_raw.is_ascii_whitespace() {
@@ -150,18 +152,18 @@ impl CiSubstring {
     fn find_sse2(&self, hay: &[u8], from: usize) -> Option<usize> {
         use core::arch::x86_64::*;
         const LANES: usize = 16;
-        let hn = hay.len();
-        let max_off = self.off1.max(self.off2);
+        let starts = hay.len() - self.needle.len() + 1;
+        if starts - from < LANES {
+            return self.find_scalar(hay, from);
+        }
+        let last = starts - LANES;
         let mut base = from;
         let p1 = _mm_set1_epi8(self.p1_fold as i8);
         let p2 = _mm_set1_epi8(self.p2_fold as i8);
         let case = _mm_set1_epi8(0x20);
-        while base + max_off + LANES <= hn
-            && let (Some(c1), Some(c2)) = (
-                chunk::<LANES>(hay, base + self.off1),
-                chunk::<LANES>(hay, base + self.off2),
-            )
-        {
+        loop {
+            let c1 = chunk::<LANES>(hay, base + self.off1)?;
+            let c2 = chunk::<LANES>(hay, base + self.off2)?;
             let v1 = load128(c1);
             let v2 = load128(c2);
             let m1 = _mm_cmpeq_epi8(_mm_or_si128(v1, case), p1);
@@ -175,9 +177,12 @@ impl CiSubstring {
                 }
                 mask &= mask - 1;
             }
-            base += LANES;
+            if base == last {
+                return None;
+            }
+            // Recheck an overlapping final vector instead of a scalar tail.
+            base = (base + LANES).min(last);
         }
-        self.find_scalar(hay, base)
     }
 
     #[cfg(target_arch = "x86_64")]
@@ -185,18 +190,57 @@ impl CiSubstring {
     fn find_avx2(&self, hay: &[u8], from: usize) -> Option<usize> {
         use core::arch::x86_64::*;
         const LANES: usize = 32;
-        let hn = hay.len();
-        let max_off = self.off1.max(self.off2);
+        let starts = hay.len() - self.needle.len() + 1;
+        if starts - from < LANES {
+            return self.find_sse2(hay, from);
+        }
+        let last = starts - LANES;
         let mut base = from;
         let p1 = _mm256_set1_epi8(self.p1_fold as i8);
         let p2 = _mm256_set1_epi8(self.p2_fold as i8);
         let case = _mm256_set1_epi8(0x20);
-        while base + max_off + LANES <= hn
-            && let (Some(c1), Some(c2)) = (
-                chunk::<LANES>(hay, base + self.off1),
-                chunk::<LANES>(hay, base + self.off2),
-            )
-        {
+        let pair = |left: &[u8; LANES], right: &[u8; LANES]| {
+            let m1 = _mm256_cmpeq_epi8(_mm256_or_si256(load256(left), case), p1);
+            let m2 = _mm256_cmpeq_epi8(_mm256_or_si256(load256(right), case), p2);
+            _mm256_and_si256(m1, m2)
+        };
+        while last - base >= 3 * LANES {
+            let c1 = chunk::<128>(hay, base + self.off1)?;
+            let c2 = chunk::<128>(hay, base + self.off2)?;
+            let (left, _) = c1.as_chunks::<LANES>();
+            let (right, _) = c2.as_chunks::<LANES>();
+            let masks = [
+                pair(&left[0], &right[0]),
+                pair(&left[1], &right[1]),
+                pair(&left[2], &right[2]),
+                pair(&left[3], &right[3]),
+            ];
+            let any = _mm256_or_si256(
+                _mm256_or_si256(masks[0], masks[1]),
+                _mm256_or_si256(masks[2], masks[3]),
+            );
+            // Most blocks contain no pair; share their scalar mask extraction.
+            if _mm256_movemask_epi8(any) != 0 {
+                for (block, vector) in masks.into_iter().enumerate() {
+                    let mut mask = _mm256_movemask_epi8(vector) as u32;
+                    while mask != 0 {
+                        let s = base + block * LANES + mask.trailing_zeros() as usize;
+                        if self.matches_at(hay, s) {
+                            return Some(s);
+                        }
+                        mask &= mask - 1;
+                    }
+                }
+            }
+            base += 4 * LANES;
+            if base > last {
+                base = last;
+                break;
+            }
+        }
+        loop {
+            let c1 = chunk::<LANES>(hay, base + self.off1)?;
+            let c2 = chunk::<LANES>(hay, base + self.off2)?;
             let v1 = load256(c1);
             let v2 = load256(c2);
             let m1 = _mm256_cmpeq_epi8(_mm256_or_si256(v1, case), p1);
@@ -210,10 +254,11 @@ impl CiSubstring {
                 }
                 mask &= mask - 1;
             }
-            base += LANES;
+            if base == last {
+                return None;
+            }
+            base = (base + LANES).min(last);
         }
-        // Tail (< 32 bytes of probe room): an SSE2 pass then scalar.
-        self.find_sse2(hay, base)
     }
 
     #[cfg(target_arch = "aarch64")]
@@ -221,18 +266,18 @@ impl CiSubstring {
     fn find_neon(&self, hay: &[u8], from: usize) -> Option<usize> {
         use core::arch::aarch64::*;
         const LANES: usize = 16;
-        let hn = hay.len();
-        let max_off = self.off1.max(self.off2);
+        let starts = hay.len() - self.needle.len() + 1;
+        if starts - from < LANES {
+            return self.find_scalar(hay, from);
+        }
+        let last = starts - LANES;
         let mut base = from;
         let p1 = vdupq_n_u8(self.p1_fold);
         let p2 = vdupq_n_u8(self.p2_fold);
         let case = vdupq_n_u8(0x20);
-        while base + max_off + LANES <= hn
-            && let (Some(c1), Some(c2)) = (
-                chunk::<LANES>(hay, base + self.off1),
-                chunk::<LANES>(hay, base + self.off2),
-            )
-        {
+        loop {
+            let c1 = chunk::<LANES>(hay, base + self.off1)?;
+            let c2 = chunk::<LANES>(hay, base + self.off2)?;
             let v1 = load_neon(c1);
             let v2 = load_neon(c2);
             let m1 = vceqq_u8(vorrq_u8(v1, case), p1);
@@ -247,9 +292,11 @@ impl CiSubstring {
                 // Clear this lane's whole nibble before probing the next.
                 mask &= !(0xFu64 << (k << 2));
             }
-            base += LANES;
+            if base == last {
+                return None;
+            }
+            base = (base + LANES).min(last);
         }
-        self.find_scalar(hay, base)
     }
 }
 
