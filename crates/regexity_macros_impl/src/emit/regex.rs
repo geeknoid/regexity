@@ -6806,6 +6806,7 @@ enum RegexCountBody {
     BoundaryPrefixedClassTail(Box<BoundaryPrefixedClassTailCount>),
     FixedByteRunClass(Box<FixedByteRunClassCount>),
     MaximalClassRun(Box<MaximalClassRunCount>),
+    FixedClassRun(Box<CharClass>, u32),
     SmallAsciiRun(Vec<u8>, u32),
     SingleClass(Box<CharClass>),
     DeterministicNumericSequence(Box<DeterministicNumericSequenceCount>),
@@ -7011,6 +7012,7 @@ impl<'a> CountLowering<RegexCountContext<'a>> for RegexCountBody {
             }
             Self::FixedByteRunClass(plan) => lower_fixed_byte_run_class(*plan, context),
             Self::MaximalClassRun(plan) => lower_maximal_class_run(*plan, context),
+            Self::FixedClassRun(class, width) => lower_fixed_class_run(&class, width, context),
             Self::SmallAsciiRun(needles, min) => lower_small_ascii_run(&needles, min, context),
             Self::SingleClass(class) => lower_single_class(*class, context),
             Self::DeterministicNumericSequence(plan) => {
@@ -13667,6 +13669,41 @@ fn lower_maximal_class_run(
         #[inline]
         pub fn count(bytes: &[u8]) -> usize {
             #count
+        }
+    }
+}
+
+fn lower_fixed_class_run(
+    class: &CharClass,
+    width: u32,
+    cx: &RegexCountContext<'_>,
+) -> TokenStream {
+    let rt = &cx.opts.runtime_path;
+    let width = Literal::usize_unsuffixed(width as usize);
+    let (ranges, include_high) =
+        class_run_ranges(class).expect("fixed class run recognizer requires ASCII membership");
+    debug_assert!(!include_high);
+    let ranges = ranges.iter().map(|(lo, hi)| {
+        let lo = Literal::u8_unsuffixed(*lo);
+        let hi = Literal::u8_unsuffixed(*hi);
+        quote! { (#lo, #hi) }
+    });
+    quote! {
+        static FIXED_CLASS_RUN_SCANNER: #rt::OnceLock<#rt::RangeScanner> =
+            #rt::OnceLock::new();
+
+        #[inline]
+        pub fn count(bytes: &[u8]) -> usize {
+            let scanner = FIXED_CLASS_RUN_SCANNER
+                .get_or_init(|| #rt::RangeScanner::new(&[#(#ranges),*], false));
+            let mut count = 0usize;
+            let mut from = 0usize;
+            while let ::core::option::Option::Some(start) = scanner.find_run(bytes, from, #width) {
+                let end = scanner.find_complement(bytes, start + #width).unwrap_or(bytes.len());
+                count += (end - start) / #width;
+                from = end;
+            }
+            count
         }
     }
 }
@@ -29801,6 +29838,20 @@ fn nfa_absent_alternative_count_guard(root: &Node, opts: &EmitContext) -> TokenS
                 (|character| #test) as fn(char) -> bool,
             );
         }
+    }
+}
+
+fn fixed_class_run_count(root: &Node) -> Option<(CharClass, u32)> {
+    match root {
+        Node::Capture { child, .. } | Node::Atomic(child) => fixed_class_run_count(child),
+        Node::SingleLoop { unit, min, max, .. }
+            if *min > 0 && min == max && *max != INFINITE =>
+        {
+            let class = crate::reduce::unit_to_class(unit);
+            let (_, include_high) = class_run_ranges(&class)?;
+            (!include_high).then_some((class, *min))
+        }
+        _ => None,
     }
 }
 
@@ -48137,6 +48188,11 @@ fn emit_regex_selected(
         (opts.heuristics && !opts.right_to_left && !opts.bytes && !k_reset)
             .then(|| erased_for_count.as_ref().map_or(root, |erased| erased))
             .and_then(maximal_class_run_count);
+    let fixed_class_run_count =
+        (opts.heuristics && !opts.right_to_left && !opts.bytes && !k_reset)
+            .then(|| erased_for_count.as_ref().map_or(root, |erased| erased))
+            .and_then(fixed_class_run_count)
+            .map(|(class, width)| RegexCountBody::FixedClassRun(Box::new(class), width));
     let capitalized_token_sequence_count = (opts.heuristics && !opts.right_to_left && !k_reset)
         .then(|| erased_for_count.as_ref().map_or(root, |erased| erased))
         .and_then(capitalized_token_sequence_count);
@@ -50454,6 +50510,7 @@ fn emit_regex_selected(
         CountPlanSpec::linear_class(CountKernel::ClassRun) => [
             deterministic_numeric_sequence_count,
             maximal_class_run_count,
+            fixed_class_run_count,
             class_run_count,
             class_segments_count,
             boundary_fixed_class_count,
@@ -50728,6 +50785,7 @@ fn emit_regex_selected(
         path_opener_count,
         capitalized_token_sequence_count,
         maximal_class_run_count,
+        fixed_class_run_count,
         class_run_count,
         class_segments_count,
         command_token_grammar_count,
