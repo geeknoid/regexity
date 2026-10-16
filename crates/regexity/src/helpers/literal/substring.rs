@@ -8883,21 +8883,22 @@ pub fn contains_class_run(
     first_mask: u128,
     first: fn(char) -> bool,
 ) -> bool {
-    if bytes.is_ascii() {
-        bytes[from..]
-            .iter()
-            .any(|byte| (first_mask >> *byte) & 1 != 0)
-    } else {
-        let mut at = from;
-        while at < bytes.len() {
+    let mut at = from;
+    while let Some(&byte) = bytes.get(at) {
+        if byte.is_ascii() {
+            if (first_mask >> byte) & 1 != 0 {
+                return true;
+            }
+            at += 1;
+        } else {
             let (character, width) = crate::helpers::decode_char(bytes, at);
             if first(character) {
                 return true;
             }
             at += width;
         }
-        false
     }
+    false
 }
 
 /// Count class runs joined by separators when each separator is followed by

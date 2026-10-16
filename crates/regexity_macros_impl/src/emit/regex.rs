@@ -37233,13 +37233,14 @@ fn class_run_count(root: &Node) -> Option<ClassRunCount> {
         }
     }
 
+    let root = peel(root);
     if let Node::SingleLoop {
         unit: SingleUnit::Set(class),
         min: 1,
         max: INFINITE,
         kind: LoopKind::Greedy | LoopKind::Atomic,
-    } = peel(root)
-        && class_run_ranges(class).is_some()
+    } = root
+        && !class.has_ops()
     {
         return Some(ClassRunCount {
             first: class.clone(),
@@ -37247,7 +37248,7 @@ fn class_run_count(root: &Node) -> Option<ClassRunCount> {
             tail_min: 0,
         });
     }
-    let Node::Concatenate(nodes) = peel(root) else {
+    let Node::Concatenate(nodes) = root else {
         return None;
     };
     let [first, tail] = nodes.as_slice() else {
