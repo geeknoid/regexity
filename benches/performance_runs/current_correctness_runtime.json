@@ -357,7 +357,24 @@
       "escalation": "Supervisor notified immediately. Finite owner Ensign Bandit adjudicating contradictory documentation and whether finite PolynomialBytes degree 2 forcing intentionally bypasses automatic per-byte floor. No production changes solely to force passing tests; assertions unchanged pending exact policy decision.",
       "portfolio_diagnostic_run": {"source_ref": "1135028", "total": 4, "passed": 2, "failed": 2, "ignored": 0, "log": "target/runtime-library-validation/heuristics-portfolio.log"}
     },
-    "result": null
+    "result": {
+      "source_ref": "f5db956",
+      "total": 4,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "exit_code": 0,
+      "log": "target/runtime-library-validation/heuristics-adjudicated.log",
+      "semantic_fixture_count": 8,
+      "test_ids": [
+        "pcre_ambiguous_auto_floor_and_polynomial_forcing_contract",
+        "pcre_bounded_heuristics_off_uses_cps",
+        "rust_ambiguous_auto_floor_and_polynomial_forcing_contract",
+        "rust_bounded_heuristics_off_uses_cps"
+      ],
+      "facts": "Both dialects: bounded automatic/forced CPS use Disabled search. Ambiguous automatic uses Nfa/None, CPS refusal UnboundedWorstCase, proven per-byte bound. Explicit ambiguous forced CPS is intentionally PolynomialBytes degree 2, Disabled search, no CPS refusal, no claimed per-byte bound. Count/find_iter/find_at/is_match_at/captures_at semantics all pass.",
+      "policy_review": "Independent final review pending; four tests passed after documented Supervisor/finite-owner contract adjudication, not a runtime policy change."
+    }
   },
   "build_validation": {
     "command": "RUSTC_WRAPPER= CARGO_BUILD_JOBS=1 REGEXITY_MUTANTS=1 cargo build --locked -p regexity --lib --features unicode-properties",
