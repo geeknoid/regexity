@@ -1,7 +1,9 @@
 //! Actual selected Count facts and the nonempty forward-only lowering boundary.
 
 use regexity_macros_impl::dialect::Dialect;
-use regexity_macros_impl::{CountKernel, PlanBackend, RegexBuilder, RegexOperation};
+use regexity_macros_impl::{
+    ComplexityBound, CountKernel, LoweringMode, PlanBackend, RegexBuilder, RegexOperation,
+};
 
 #[path = "support/selected_count.rs"]
 mod selected_count;
@@ -22,7 +24,19 @@ fn compiled_nonempty_deterministic_count_uses_forward_end_and_keeps_quit_replay(
     assert_eq!(facts.backends.chosen, PlanBackend::Dfa);
     assert_eq!(
         facts.operations.count().backends.chosen,
-        PlanBackend::CountKernel(CountKernel::Deterministic)
+        PlanBackend::Dfa
+    );
+    assert_eq!(facts.plans.count.lowering, LoweringMode::SharedGenerated);
+    assert_eq!(
+        facts
+            .operations
+            .count()
+            .backends
+            .iter()
+            .find(|attempt| attempt.backend == PlanBackend::Dfa)
+            .expect("selected DFA attempt")
+            .complexity,
+        ComplexityBound::PolynomialBytes { degree: 2 }
     );
     assert_eq!(
         facts.plans.count.backend,
@@ -49,7 +63,31 @@ fn forced_deterministic_without_compiled_dfa_keeps_original_fallback() {
         .expect("Unicode-boundary deterministic candidate is eligible");
     assert_eq!(
         facts.operations.count().backends.chosen,
-        PlanBackend::CountKernel(CountKernel::Deterministic)
+        PlanBackend::Span
+    );
+    assert_eq!(facts.backends.chosen, PlanBackend::Cps);
+    assert_eq!(facts.plans.count.backend, PlanBackend::Span);
+    assert_eq!(facts.plans.count.lowering, LoweringMode::SharedGenerated);
+    let search_degree = facts
+        .backends
+        .iter()
+        .find(|attempt| attempt.backend == PlanBackend::Cps)
+        .expect("selected CPS search")
+        .complexity
+        .proven_degree()
+        .expect("bounded CPS search");
+    assert_eq!(
+        facts
+            .operations
+            .count()
+            .backends
+            .iter()
+            .find(|attempt| attempt.backend == PlanBackend::Span)
+            .expect("selected Span attempt")
+            .complexity,
+        ComplexityBound::PolynomialBytes {
+            degree: search_degree + 1
+        }
     );
     let body = selected_count::body(tokens, "HeldoutForced");
     assert!(body.contains("count_matches"), "{body}");

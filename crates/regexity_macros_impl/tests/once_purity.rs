@@ -24,6 +24,7 @@ use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use regexity_macros_impl::proc_macro2::{Delimiter, TokenStream, TokenTree};
 use regexity_macros_impl::{CountKernel, PlanBackend, RegexBuilder, RegexOperation};
 
 #[path = "support/selected_count.rs"]
@@ -93,72 +94,57 @@ struct Initializer {
     /// memoization cells can be told apart from the ones it generates. See
     /// [`COMPILER_CELLS`].
     cell: String,
-    /// The text between `get_or_init(` and its matching `)`.
+    /// The tokens between `get_or_init(` and its matching `)`.
     body: String,
 }
 
-/// The cell a `get_or_init` at `end` is called on: the identifier immediately
-/// before it, with the `#` of a `quote!` interpolation kept.
-fn receiver(before: &str) -> String {
-    let head = before.trim_end().trim_end_matches('.').trim_end();
-    let start = head
-        .rfind(|c: char| !c.is_alphanumeric() && c != '_')
-        .map_or(0, |at| {
-            at + head[at..].chars().next().map_or(0, char::len_utf8)
-        });
-    let name = &head[start..];
-    if head[..start].ends_with('#') {
-        format!("#{name}")
-    } else {
-        name.to_string()
-    }
+fn token_text(src: &str) -> String {
+    src.parse::<TokenStream>()
+        .expect("valid Rust tokens")
+        .to_string()
 }
 
-/// Every `get_or_init(` occurrence, with its receiver and its paren-balanced
-/// initializer.
-///
-/// Paren-balanced rather than line-based: `emit/set.rs` spells its initializer
-/// across five lines, and a line-based scan would silently see only the first.
+/// Visit real calls, including inside `quote!`, but not comments or literals.
 fn initializers(src: &str) -> Vec<Initializer> {
     let mut out = Vec::new();
-    let mut consumed = 0usize;
-    let mut rest = src;
-    while let Some(at) = rest.find("get_or_init") {
-        let cell = receiver(&src[..consumed + at]);
-        // `TokenStream::to_string` writes `get_or_init (||`, with a space; the
-        // hand-written `quote!` sources write `get_or_init(||` without one.
-        let skipped = at + "get_or_init".len();
-        let after = rest[skipped..].trim_start();
-        let Some(body) = after.strip_prefix('(') else {
-            consumed += skipped;
-            rest = &rest[skipped..];
-            continue;
-        };
-        let body_at = src.len() - body.len();
-        let mut depth = 1usize;
-        let mut end = None;
-        for (i, c) in body.char_indices() {
-            match c {
-                '(' => depth += 1,
-                ')' => {
-                    depth -= 1;
-                    if depth == 0 {
-                        end = Some(i);
-                        break;
-                    }
-                }
-                _ => {}
-            }
-        }
-        let end = end.unwrap_or_else(|| panic!("unbalanced get_or_init( in:\n{body}"));
-        out.push(Initializer {
-            cell,
-            body: body[..end].to_string(),
-        });
-        consumed = body_at + end;
-        rest = &body[end..];
-    }
+    collect_initializers(
+        src.parse::<TokenStream>().expect("valid Rust source tokens"),
+        &mut out,
+    );
     out
+}
+
+fn collect_initializers(stream: TokenStream, out: &mut Vec<Initializer>) {
+    let tokens = stream.into_iter().collect::<Vec<_>>();
+    for (index, window) in tokens.windows(4).enumerate() {
+        if let [
+            TokenTree::Ident(cell),
+            TokenTree::Punct(dot),
+            TokenTree::Ident(method),
+            TokenTree::Group(arguments),
+        ] = window
+            && dot.as_char() == '.'
+            && method == "get_or_init"
+            && arguments.delimiter() == Delimiter::Parenthesis
+        {
+            let interpolated = index.checked_sub(1).is_some_and(
+                |before| matches!(&tokens[before], TokenTree::Punct(mark) if mark.as_char() == '#'),
+            );
+            out.push(Initializer {
+                cell: if interpolated {
+                    format!("#{cell}")
+                } else {
+                    cell.to_string()
+                },
+                body: arguments.stream().to_string(),
+            });
+        }
+    }
+    for token in tokens {
+        if let TokenTree::Group(group) = token {
+            collect_initializers(group.stream(), out);
+        }
+    }
 }
 
 /// Collapses whitespace so a multi-line `quote!` compares as one expression.
@@ -198,20 +184,20 @@ fn every_emitted_initializer_is_a_single_constructor_call() {
                 .trim();
             let body = expression_body(body);
 
-            if INDIRECT.contains(&body) {
+            if INDIRECT.iter().any(|indirect| token_text(indirect) == body) {
                 continue;
             }
 
-            let direct_constructor = body.starts_with("#rt::")
-                || body.starts_with("::std::vec![")
-                || body == "[ #(#rt::Substring::new(#needles)),* ]";
+            let direct_constructor = body.starts_with("# rt ::")
+                || body.starts_with(":: std :: vec !")
+                || body == token_text("[ #(#rt::Substring::new(#needles)),* ]");
             assert!(
                 direct_constructor,
                 "{}: an initializer must construct a runtime type directly, found `{body}`",
                 path.display()
             );
             assert!(
-                body.contains("::new") || body.starts_with("::std::vec!["),
+                body.contains(":: new") || body.starts_with(":: std :: vec !"),
                 "{}: an initializer must be a constructor call, found `{body}`",
                 path.display()
             );
@@ -389,7 +375,10 @@ fn the_scanner_reads_whole_multi_line_initializers() {
     let found = initializers(src);
     assert_eq!(found.len(), 1);
     assert_eq!(found[0].cell, "a");
-    assert_eq!(flatten(&found[0].body), "|| #rt::X::new( 1, (2, 3), )");
+    assert_eq!(
+        flatten(&found[0].body),
+        token_text("|| #rt::X::new( 1, (2, 3), )")
+    );
     assert!(initializers("nothing here").is_empty());
 
     // The receiver is what tells an emitted cell from one of the emitter's
@@ -410,4 +399,38 @@ fn the_scanner_reads_whole_multi_line_initializers() {
     assert_eq!(pair.len(), 2);
     assert_eq!(pair[0].cell, "A");
     assert_eq!(pair[1].cell, "B");
+}
+
+#[test]
+fn the_scanner_distinguishes_source_literals_from_quoted_code() {
+    let src = r###"
+        // FAKE.get_or_init(|| side_effect())
+        /* OUTER /* NESTED.get_or_init(|| side_effect()) */ */
+        let ordinary = "FAKE.get_or_init(|| ::regexity::LiteralSet::new(&[\"*\"], false))";
+        let raw = r#"FAKE.get_or_init(|| side_effect())"#;
+        let bytes = b"FAKE.get_or_init(|| side_effect())";
+        let character = ')';
+        longer_get_or_init(|| side_effect());
+        quote! {
+            #cell.get_or_init(|| #rt::X::new(")", r#"("#, b")", '('));
+            BAD.get_or_init(|| { side_effect(); #rt::X::new(1) });
+            OTHER.get_or_init(|| { state = 1; #rt::X::new(2) });
+            LOCAL.get_or_init(|| { let value = 1; #rt::X::new(value) });
+        }
+    "###;
+    let found = initializers(src);
+    assert_eq!(found.len(), 4, "{found:?}");
+    assert_eq!(found[0].cell, "#cell");
+    assert_eq!(
+        found[0].body,
+        token_text(r###"|| #rt::X::new(")", r#"("#, b")", '(')"###)
+    );
+    for (site, cell, forbidden) in [
+        (&found[1], "BAD", ";"),
+        (&found[2], "OTHER", " = "),
+        (&found[3], "LOCAL", "let "),
+    ] {
+        assert_eq!(site.cell, cell);
+        assert!(site.body.contains(forbidden), "{site:?}");
+    }
 }

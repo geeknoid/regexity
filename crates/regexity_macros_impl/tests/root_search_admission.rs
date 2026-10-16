@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use regexity_macros_impl::dialect::Dialect;
 use regexity_macros_impl::proc_macro2::{Delimiter, TokenStream, TokenTree};
-use regexity_macros_impl::{CountKernel, PlanBackend, RegexBuilder};
+use regexity_macros_impl::{ComplexityBound, LoweringMode, PlanBackend, RegexBuilder};
 
 fn ident(token: &TokenTree, expected: &str) -> bool {
     matches!(token, TokenTree::Ident(name) if name == expected)
@@ -154,7 +154,30 @@ fn unicode_boundary_public_count_is_cps_not_advisory_dfa() {
     assert_eq!(facts.backends.chosen, PlanBackend::Cps);
     assert_eq!(
         facts.plans.count.backend,
-        PlanBackend::CountKernel(CountKernel::Deterministic)
+        PlanBackend::Span
+    );
+    assert_eq!(facts.operations.count().backends.chosen, PlanBackend::Span);
+    assert_eq!(facts.plans.count.lowering, LoweringMode::SharedGenerated);
+    let search_degree = facts
+        .backends
+        .iter()
+        .find(|attempt| attempt.backend == PlanBackend::Cps)
+        .expect("selected CPS search")
+        .complexity
+        .proven_degree()
+        .expect("bounded CPS search");
+    assert_eq!(
+        facts
+            .operations
+            .count()
+            .backends
+            .iter()
+            .find(|attempt| attempt.backend == PlanBackend::Span)
+            .expect("selected Span attempt")
+            .complexity,
+        ComplexityBound::PolynomialBytes {
+            degree: search_degree + 1
+        }
     );
     let calls = count_driver(tokens);
     assert!(calls.contains("count_matches"), "{calls:?}");
