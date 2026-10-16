@@ -255,7 +255,12 @@ macro_rules! impl_regex {
     (@set $ty:ty, $m:ident, $hay:ty) => {
         $crate::impl_regex!(@common $ty, $m, $hay, $crate::no_named_groups, $m::run_from, $m::run_from,
             |bytes, start| $m::run_from(bytes, start).is_some(), {}, haystack, {
-            $m::set().count($crate::Haystack::as_bytes(haystack))
+            let bytes = $crate::Haystack::as_bytes(haystack);
+            if bytes.len() < $m::MIN_LEN {
+                0
+            } else {
+                $m::set().count(bytes)
+            }
         });
     };
     (@ltr_operations $ty:ty, $m:ident, $hay:ty, $utf8:expr) => {
