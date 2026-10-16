@@ -648,8 +648,14 @@ macro_rules! span_walk {
                 }
                 $visited[idx] = $epoch;
                 if $indexed && $prog.tags[idx] == PIKE_BYTE_SPLIT {
-                    for &target in byte_split_targets($prog, idx, byte).iter().rev() {
-                        $stack.push((target, start));
+                    // Indexed targets already match this byte. Consume them in
+                    // priority order without another stack round trip.
+                    for &target in byte_split_targets($prog, idx, byte) {
+                        let target = target as usize;
+                        if $visited[target] != $epoch {
+                            $visited[target] = $epoch;
+                            $next_seeds.push(($prog.arg_c[target], start));
+                        }
                     }
                     continue;
                 }
