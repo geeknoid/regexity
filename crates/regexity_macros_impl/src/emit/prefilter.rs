@@ -5,6 +5,7 @@ use proc_macro2::{Literal, TokenStream};
 use quote::{format_ident, quote};
 
 use crate::ast::{BoundaryKind, Node, SingleUnit};
+use crate::char_class::CharClass;
 
 use super::plan::{ELIGIBILITY_DENSITY_CEILING, run_density};
 use super::*;
