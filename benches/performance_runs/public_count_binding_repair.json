@@ -1,0 +1,77 @@
+{
+  "scope": "General public Count binding and explicit Count backend configuration",
+  "base": "f8c8470c004d625d7f8eeb2ad6f0c6da9f457659",
+  "branch": "main",
+  "own_source_commits": ["2003ca6", "65ede580315f78b9f0a8b1469be06f236532f897"],
+  "own_binding_fixture_commit": "cd05dd82d5f1462a28df7e943a803355c42deb0f",
+  "foreign_test_imports": ["b37cdd7", "489470f", "d99de78", "2c24ae3", "2929855", "8190469"],
+  "integration": "Pick own commits after Mayor test imports; do not double-pick the six foreign test imports. Supervisor owns consolidation and delivery.",
+  "production_file": "crates/regexity_macros_impl/src/emit/regex.rs",
+  "production_sha256": {
+    "base": "9f338df1e82078680af6096983d7ace8a964dc0aac61a34a02ecee0e85eff70c",
+    "repaired": "ea0ba8d635386a06bf28d40059dc5419810d52aea936b042886493445824baf9"
+  },
+  "causes_and_repairs": [
+    {
+      "cause": "Postselection portable guarded Span rewriting overwrote an explicitly forced CPS Count plan, dispatch and body.",
+      "repair": "Exclude explicitly forced Count=Cps from this rewrite; keep the actual CPS counter and required-content guard."
+    },
+    {
+      "cause": "General selected Count lowering received only the required-content guard, omitting the existing absent-alternative proof under retained Count wrappers.",
+      "repair": "Compose the existing absent-alternative proof into the selected Count lowering context before lowering. Root-empty and disjoint-byte proofs now execute in the actual public Count body."
+    },
+    {
+      "cause": "Retained binding extractors did not recognize ltr_span_operations; the bounded-prefix negative control assumed Span although its actual guarded count_spans(run_forward) route is Cps.",
+      "repair": "Recognize the actual forwarding wrapper and require exact Cps plus its bound guard and counter. All twelve cached-constructor admissions and active root-empty proof assertions remain intact."
+    }
+  ],
+  "environment": "RUSTC_WRAPPER= REGEXITY_MUTANTS=1 CARGO_BUILD_JOBS=1",
+  "validation": {
+    "build": {
+      "command": "cargo build -p regexity_macros_impl",
+      "result": "pass"
+    },
+    "lint": {
+      "command": "cargo clippy -p regexity_macros_impl -- -D warnings",
+      "result": "fail",
+      "diagnostics": 204,
+      "note": "Existing ALL19 union diagnostics match the independently reported baseline; no broad lint changes or suppressions."
+    },
+    "compiler_tests": {
+      "common_prefix_capturefree_admission_heldout": {"passed": 6, "failed": 0},
+      "frozen_count_public_binding": {"passed": 8, "failed": 0},
+      "legion_v2_count_binding": {"passed": 14, "failed": 0},
+      "selected_cps_proofs_admission": {"passed": 9, "failed": 0},
+      "count_alternative_pruning_admission": {"passed": 5, "failed": 2}
+    },
+    "runtime_tests": {
+      "common_prefix_capturefree_heldout": {"passed": 17, "failed": 0},
+      "count_alternative_pruning_heldout": {"passed": 17, "failed": 0, "duration_seconds": 507.76},
+      "legion_v2_count_semantics": {"passed": 40, "failed": 0},
+      "selected_cps_proofs_heldout": {"passed": 65, "failed": 0}
+    }
+  },
+  "remaining_deficits": [
+    {
+      "test": "count_alternative_pruning_admission::general_mandatory_ascii_absence_returns_zero_in_live_count",
+      "observation": "Forced NFA [a-z]+/[0-9]+ binds positional_count without the expected contains_byte/return-zero guard."
+    },
+    {
+      "test": "count_alternative_pruning_admission::existing_class_run_guard_is_still_called_from_count",
+      "observation": "Forced NFA (?:[a-z]=[0-9]|[a-z])+ loses the existing bound class-run absence guard."
+    }
+  ],
+  "remaining_deficit_owner": "Cadet Tarragon; actual NFA positional/deterministic Count guard bypass was communicated without editing emit/nfa.rs.",
+  "preserved": [
+    "Six-argument selected-CPS lowering and retryable failed-run/assertion/Atomic/greedy-dotall semantics",
+    "Independent portable Count late facts, work and dispatch",
+    "Heuristics opt-out and explicit operation forcing",
+    "Mandatory intake and performance inventory",
+    "All active assertions and oracle expected outputs"
+  ],
+  "acceptance": {
+    "full_union_gates": "Owned by Cadet Tarragon; not claimed here",
+    "performance": null,
+    "gungraun": null
+  }
+}
