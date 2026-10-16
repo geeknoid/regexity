@@ -844,11 +844,18 @@ pub(super) fn anchor_start_candidate(
             }
         })
         .collect::<Vec<_>>();
-    if let [candidate] = candidates.as_slice() {
-        Some(candidate.clone())
+    let candidate = if let [candidate] = candidates.as_slice() {
+        candidate.clone()
     } else {
-        Some(quote! { [#(#candidates),*].into_iter().flatten().min() })
-    }
+        quote! { [#(#candidates),*].into_iter().flatten().min() }
+    };
+    Some(quote! {
+        if #start > bytes.len() {
+            ::core::option::Option::None
+        } else {
+            #candidate
+        }
+    })
 }
 
 fn fixed_offset_anchor_frontier(program: &PikeProgram) -> Option<Vec<(Look, usize)>> {
@@ -876,7 +883,7 @@ fn fixed_offset_anchor_frontier(program: &PikeProgram) -> Option<Vec<(Look, usiz
             } => anchors.push((look, offset)),
             PikeInst::Byte { next, .. } => pending.push((next, offset.checked_add(1)?)),
             PikeInst::Save { next, .. } | PikeInst::Look { next, .. } => {
-                pending.push((next, offset))
+                pending.push((next, offset));
             }
             PikeInst::Split {
                 off,
@@ -960,7 +967,9 @@ fn emit_entry_start_scan(program: &PikeProgram, rt: &TokenStream) -> TokenStream
 /// epsilon edge that can be pushed while each state is expanded at most once
 /// in an epoch.
 fn emit_pike_direct_walk(program: &PikeProgram, opts: &EmitContext) -> TokenStream {
-    if let Some(walk) = emit_acyclic_span_walk(program, opts) {
+    if program.positional_look
+        && let Some(walk) = emit_acyclic_span_walk(program, opts)
+    {
         return walk;
     }
     let rt = &opts.runtime_path;
