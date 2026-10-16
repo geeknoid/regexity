@@ -2,7 +2,10 @@
 
 use proc_macro2::{Delimiter, TokenStream, TokenTree};
 use regexity_macros_impl::dialect::Dialect;
-use regexity_macros_impl::{PlanBackend, RegexBuilder, RegexOperation};
+use regexity_macros_impl::{CountKernel, PlanBackend, RegexBuilder, RegexOperation};
+
+#[path = "support/selected_count.rs"]
+mod selected_count;
 
 fn functions(tokens: TokenStream, name: &str) -> Vec<String> {
     let trees: Vec<_> = tokens.into_iter().collect();
@@ -75,14 +78,42 @@ fn fallback(pattern: &str, forced: bool, compact: bool) {
 }
 
 #[test]
-fn automatically_selected_direct_fallback_entries_are_span_not_dfa() {
-    for (pattern, compact) in [
-        (r"(?m)^", false),
-        (r#"[^ -~]|[&"]"#, true),
-        (r"^[0-9]|[^a-zA-Z0-9$_]", true),
-        (r"(?:^|, )", false),
+fn automatic_onepass_captures_do_not_override_independent_count_entries() {
+    for (pattern, backend) in [
+        (r"(?m)^", PlanBackend::CountKernel(CountKernel::Literal)),
+        (r#"[^ -~]|[&"]"#, PlanBackend::CountKernel(CountKernel::ClassRun)),
+        (r"^[0-9]|[^a-zA-Z0-9$_]", PlanBackend::Span),
+        (r"(?:^|, )", PlanBackend::CountKernel(CountKernel::LiteralSet)),
     ] {
-        fallback(pattern, false, compact);
+        let (tokens, facts) = RegexBuilder::new("AutomaticOnepassCount", pattern)
+            .dialect(Dialect::Rust)
+            .build_reporting()
+            .expect("automatic fixture compiles");
+        assert_eq!(facts.backends.chosen, PlanBackend::OnePass, "{pattern}");
+        assert_eq!(facts.plans.captures.backend, PlanBackend::OnePass, "{pattern}");
+        assert_eq!(facts.plans.count.backend, backend, "{pattern}");
+        assert_eq!(facts.operations.count().backends.chosen, backend, "{pattern}");
+        let body = selected_count::body(tokens, "AutomaticOnepassCount");
+        match pattern {
+            r"(?m)^" => assert_eq!(body, ":: regexity :: count_byte (bytes , 10u8) + 1"),
+            r#"[^ -~]|[&"]"# => {
+                assert!(body.contains("byte . is_ascii ()"), "{body}");
+                assert!(body.contains("decode_char (bytes , at)"), "{body}");
+                assert!(body.contains("at += width"), "{body}");
+                assert!(!body.contains("run_from") && !body.contains("count_spans"), "{body}");
+            }
+            r"^[0-9]|[^a-zA-Z0-9$_]" => {
+                assert!(body.contains("count_spans (bytes , true , MIN_LEN"), "{body}");
+                assert!(body.contains("run_from (bytes , from) . map"), "{body}");
+            }
+            r"(?:^|, )" => {
+                assert!(body.contains("if bytes . is_empty () { return 1 ; }"), "{body}");
+                assert!(body.contains("onepass_next_start (bytes , 0 , true)"), "{body}");
+                assert!(body.contains(r#"LiteralSet :: new (& [", "] , false)"#), "{body}");
+                assert!(body.contains("1 + LITERALS"), "{body}");
+            }
+            _ => unreachable!("fixture matrix is exhaustive"),
+        }
     }
 }
 
@@ -137,18 +168,37 @@ fn operation_specific_dfa_request_is_not_misreported_as_onepass_span() {
         .expect("operation request compiles");
     assert_eq!(facts.plans.count.backend, PlanBackend::Dfa);
     assert_eq!(facts.operations.count().backends.chosen, PlanBackend::Dfa);
-    let counts = functions(tokens.clone(), "count");
-    let searches = functions(tokens, "run_from");
-    assert!(
-        counts.iter().any(|body| body.contains("dfa"))
-            || (counts.iter().any(|body| body.contains("run_from"))
-                && searches.iter().any(|body| body.contains("dfa"))),
-        "forced operation must reach a callable DFA Count entry: {counts:?}, {searches:?}"
-    );
+    let source = tokens.to_string();
+    let body = selected_count::body(tokens, "ForcedCountOperation");
+    assert!(body.contains("count_f_find_end (bytes , from , COUNT_TERMINATOR)"), "{body}");
+    assert!(body.contains("DfaOutcome :: Found (end)"), "{body}");
+    assert!(body.contains("from = end"), "{body}");
+    assert!(body.contains("DfaOutcome :: NoMatch => break"), "{body}");
+    assert!(body.contains(r#"unreachable ! ("nonquitting DFA returned Quit")"#), "{body}");
+    assert!(!body.contains("find_start") && !body.contains("count_matches"), "{body}");
+    assert!(source.contains("f_find_end as count_f_find_end"), "{source}");
+    assert!(source.contains("fn f_tables"), "{source}");
+    assert!(source.contains("DfaTables"), "{source}");
 }
 
 #[test]
-fn exact_literal_set_wrapper_count_has_no_redundant_required_scan() {
+fn exact_literal_count_has_no_redundant_required_scan_and_large_sets_use_dfa() {
+    for pattern in [
+        r"((abc|ab[cd]){2})!",
+        r"((\x{3b1}\x{3b2}|\x{3b1}[\x{3b2}\x{3b3}]){2})!",
+    ] {
+        let (tokens, facts) = RegexBuilder::new("ExactLiteralCount", pattern)
+            .dialect(Dialect::Rust)
+            .build_reporting()
+            .expect("exact literal alternatives compile");
+        assert_eq!(facts.plans.count.backend, PlanBackend::CountKernel(CountKernel::LiteralSet));
+        let body = selected_count::body(tokens, "ExactLiteralCount");
+        assert!(body.contains("COUNT_LITERALS . get_or_init"), "{pattern}: {body}");
+        assert!(body.contains(". count (bytes)"), "{pattern}: {body}");
+        for redundant in ["contains_byte", "REQUIRED", "find_byte", "return 0"] {
+            assert!(!body.contains(redundant), "{pattern}: {body}");
+        }
+    }
     for pattern in [
         r"((abc|ab[cd]){5})!",
         r"((\x{3b1}\x{3b2}|\x{3b1}[\x{3b2}\x{3b3}]){4})!",
@@ -157,19 +207,15 @@ fn exact_literal_set_wrapper_count_has_no_redundant_required_scan() {
             .dialect(Dialect::Rust)
             .build_reporting()
             .expect("exact literal alternatives compile");
-        assert_eq!(facts.plans.count.backend, PlanBackend::Span);
-        let counts = functions(tokens.clone(), "count");
-        let outer = counts.last().expect("outer callable Count");
-        assert!(
-            outer.contains("spanonly :: count (bytes)"),
-            "{pattern}: {outer}"
-        );
-        for redundant in ["contains_byte", "REQUIRED", "find_byte", "return 0"] {
-            assert!(!outer.contains(redundant), "{pattern}: {outer}");
-        }
-        assert!(
-            counts.iter().any(|body| body.contains(". count (bytes)")),
-            "{pattern}: {counts:?}"
-        );
+        assert_eq!(facts.plans.count.backend, PlanBackend::Dfa);
+        let source = tokens.to_string();
+        let body = selected_count::body(tokens, "CountSpanLiteralSet");
+        assert!(body.contains("count_f_find_end (bytes , from , COUNT_TERMINATOR)"), "{pattern}: {body}");
+        assert!(body.contains("DfaOutcome :: Found (end)") && body.contains("from = end"), "{pattern}: {body}");
+        assert!(body.contains("DfaOutcome :: NoMatch => break"), "{pattern}: {body}");
+        assert!(body.contains(r#"unreachable ! ("nonquitting DFA returned Quit")"#), "{pattern}: {body}");
+        assert!(!body.contains("count_matches") && !body.contains("find_start"), "{pattern}: {body}");
+        assert!(source.contains("f_find_end as count_f_find_end"), "{source}");
+        assert!(source.contains("fn f_tables") && source.contains("DfaTables"), "{source}");
     }
 }
