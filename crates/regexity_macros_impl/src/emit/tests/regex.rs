@@ -9838,7 +9838,48 @@ fn ascii_boundary_word_runs_preserve_greedy_minimum_and_use_the_linear_kernel() 
 #[cfg(feature = "unicode-script")]
 #[test]
 fn unicode_only_class_runs_scan_non_ascii_candidates() {
-    for pattern in [r"\p{Greek}+", r"\p{Greek}{2,}"] {
+    for (pattern, min) in [(r"\p{Greek}+", 1), (r"\p{Greek}{2,}", 2)] {
+        let builder = crate::RegexBuilder::new("GreekRuns", pattern)
+            .dialect(crate::dialect::Dialect::Rust);
+        let (_, count) = emitted_count_proof(&builder, "GreekRuns");
+        assert!(!count.contains("count_spans"), "{pattern}: {count}");
+        assert!(!count.contains("run_from"), "{pattern}: {count}");
+        if min == 1 {
+            let parsed = parse(pattern, RegexOptions::NONE).unwrap();
+            let root = reduce(parsed.root, Dir::Forward);
+            let Node::SingleLoop {
+                unit: SingleUnit::Set(class),
+                ..
+            } = root
+            else {
+                panic!("expected a resolved script class: {root:?}");
+            };
+            let emitter = Emitter::new(quote! { ::regexity }, Dir::Forward, 1);
+            let predicate = emitter
+                .class_test(&class, &quote! { character })
+                .to_string();
+            assert!(count.contains("count_class_runs"), "{count}");
+            assert!(count.contains("bytes , 0u128 , 0u128"), "{count}");
+            assert_eq!(count.matches(&predicate).count(), 2, "{count}");
+            for scalar in ['\u{3b1}', '\u{10140}', '\u{1d200}'] {
+                assert!(class.contains(scalar), "{scalar:?}");
+            }
+            for scalar in ['A', '0', '\u{416}', '\u{1f600}'] {
+                assert!(!class.contains(scalar), "{scalar:?}");
+            }
+        } else {
+            assert!(count.contains("let classify ="), "{count}");
+            assert!(count.contains("let (member , clen) = classify"), "{count}");
+            assert_eq!(count.matches("run >= 2").count(), 2, "{count}");
+            assert!(count.contains("pos += clen"), "{count}");
+        }
+    }
+}
+
+#[cfg(feature = "unicode-script")]
+#[test]
+fn unicode_only_class_runs_keep_the_forced_cps_scalar_loop() {
+    for (pattern, min) in [(r"\p{Greek}+", 1), (r"\p{Greek}{2,}", 2)] {
         let (tokens, facts) = crate::RegexBuilder::new("GreekRuns", pattern)
             .dialect(crate::dialect::Dialect::Rust)
             .force_backend(PlanBackend::Cps)
@@ -9846,10 +9887,10 @@ fn unicode_only_class_runs_scan_non_ascii_candidates() {
             .expect("pattern compiles");
         assert_eq!(facts.backends.chosen, PlanBackend::Cps);
         let tokens = tokens.to_string();
-        assert!(
-            tokens.contains("NON_ASCII_RUN_SCANNER"),
-            "{pattern}: {tokens}"
-        );
+        let scalar_loop = terminal_proof_body(&tokens, "sloop_1");
+        assert!(scalar_loop.contains("decode_char (bytes , end)"), "{tokens}");
+        assert!(scalar_loop.contains(&format!("count < {min}")), "{tokens}");
+        assert!(scalar_loop.contains("end += clen"), "{tokens}");
     }
 }
 
