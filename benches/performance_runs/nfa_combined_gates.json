@@ -9,20 +9,219 @@
   "baseline_runtime": {
     "command": "cargo test -p regexity_tests --no-fail-fast",
     "status": "running",
-    "completed_targets": {
-      "lib": {"passed": 1, "failed": 0},
-      "anchored_count_kernel_heldout": {"passed": 24, "failed": 0},
-      "bounded_field_count_heldout": {"passed": 44, "failed": 0},
-      "byte_encoding_count_heldouts": {"passed": 8, "failed": 0},
-      "ci_substring_heldout": {"passed": 16, "failed": 0},
-      "class_capitalized_unicode_heldout": {"passed": 22, "failed": 0},
-      "class_run_operations": {"passed": 13, "failed": 0},
-      "class_suffix_fixed_width_heldout": {"passed": 60, "failed": 0},
-      "common_prefix_capturefree_heldout": {"passed": 17, "failed": 0}
-    },
-    "active_target_at_checkpoint": "count_alternative_pruning_heldout",
-    "failures": []
+    "compiled_source": "f8c8470c004d625d7f8eeb2ad6f0c6da9f457659",
+    "targets": [
+      {
+        "target": "unittests src/lib.rs",
+        "result": "ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "failures": []
+      },
+      {
+        "target": "tests/anchored_count_kernel_heldout.rs",
+        "result": "ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.31s",
+        "failures": []
+      },
+      {
+        "target": "tests/bounded_field_count_heldout.rs",
+        "result": "ok. 44 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.45s",
+        "failures": []
+      },
+      {
+        "target": "tests/byte_encoding_count_heldouts.rs",
+        "result": "ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.83s",
+        "failures": []
+      },
+      {
+        "target": "tests/ci_substring_heldout.rs",
+        "result": "ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.26s",
+        "failures": []
+      },
+      {
+        "target": "tests/class_capitalized_unicode_heldout.rs",
+        "result": "ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.39s",
+        "failures": []
+      },
+      {
+        "target": "tests/class_run_operations.rs",
+        "result": "ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 18.35s",
+        "failures": []
+      },
+      {
+        "target": "tests/class_suffix_fixed_width_heldout.rs",
+        "result": "ok. 60 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 164.23s",
+        "failures": []
+      },
+      {
+        "target": "tests/common_prefix_capturefree_heldout.rs",
+        "result": "ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.83s",
+        "failures": []
+      },
+      {
+        "target": "tests/count_alternative_pruning_heldout.rs",
+        "result": "resource_bound_SIGTERM_after_over_600_seconds",
+        "failures": [],
+        "passed_before_bound": 16,
+        "active_test": "dense_sparse_miss_and_proof_present_cross_dispatch_boundaries",
+        "witness": {
+          "len": [
+            0,
+            1,
+            31,
+            32,
+            63,
+            64,
+            191,
+            192,
+            193,
+            511,
+            512,
+            513,
+            4095,
+            4096,
+            4097,
+            8190
+          ],
+          "inputs": [
+            "all repeated len",
+            "x repeated len",
+            "x repeated len + all + space repeated len + all",
+            "all repeated len + x/y all"
+          ],
+          "operations": [
+            "find_iter",
+            "count",
+            "count_span_bytes",
+            "captures_iter"
+          ],
+          "status": "active_not_semantic_failure"
+        }
+      },
+      {
+        "target": "tests/count_fixed_width_regression.rs",
+        "result": "ok. 50 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s",
+        "failures": []
+      },
+      {
+        "target": "tests/deterministic_record_count_heldout.rs",
+        "result": "ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.56s",
+        "failures": []
+      },
+      {
+        "target": "tests/dfa_runtime_acceleration.rs",
+        "result": "ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 19.25s",
+        "failures": []
+      },
+      {
+        "target": "tests/dfa_span_operation_routing.rs",
+        "result": "ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "failures": []
+      },
+      {
+        "target": "tests/dfa_terminal_proofs_heldout.rs",
+        "result": "FAILED. 33 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.96s",
+        "failures": [
+          "atomic_alternation_does_not_reconsider_a_committed_branch"
+        ],
+        "failure_details": [
+          "crates/regexity_tests/tests/dfa_terminal_proofs_heldout.rs:382:5:\nassertion `left == right` failed\n  left: 3\n right: 1\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace"
+        ]
+      },
+      {
+        "target": "tests/end_anchored_reverse_count_heldout.rs",
+        "result": "ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 48.84s",
+        "failures": []
+      },
+      {
+        "target": "tests/filtered_literal_ci_count_heldout.rs",
+        "result": "ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.66s",
+        "failures": []
+      },
+      {
+        "target": "tests/filtered_literal_public_regressions.rs",
+        "result": "ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "failures": []
+      },
+      {
+        "target": "tests/fixed_capture_proof_heldout.rs",
+        "result": "ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.53s",
+        "failures": []
+      },
+      {
+        "target": "tests/flat_final_count_heldouts.rs",
+        "result": "ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.40s",
+        "failures": []
+      },
+      {
+        "target": "tests/folded_prefix_bounded_fallback.rs",
+        "result": "ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.87s",
+        "failures": []
+      },
+      {
+        "target": "tests/frozen_kelvin_capture_witness.rs",
+        "result": "ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s",
+        "failures": []
+      },
+      {
+        "target": "tests/frozen_runtime_boundary_oracles.rs",
+        "result": "ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.33s",
+        "failures": []
+      },
+      {
+        "target": "tests/general_class_run_heldout.rs",
+        "result": "ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.71s",
+        "failures": []
+      },
+      {
+        "target": "tests/generalization.rs",
+        "result": "ok. 45 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 18.16s",
+        "failures": []
+      },
+      {
+        "target": "tests/greedy_chain_count_heldout.rs",
+        "result": "ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.93s",
+        "failures": []
+      },
+      {
+        "target": "tests/indexed_frontier.rs",
+        "result": "FAILED. 10 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s",
+        "failures": [
+          "indexed_find_rejects_out_of_bounds_start - should panic"
+        ]
+      },
+      {
+        "target": "tests/indexed_priority.rs",
+        "result": "ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "failures": []
+      },
+      {
+        "target": "tests/keyword_phrase_local_fold_heldout.rs",
+        "result": "ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s",
+        "failures": []
+      },
+      {
+        "target": "tests/legion_v2_count_semantics.rs",
+        "result": "ok. 40 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.26s",
+        "failures": []
+      },
+      {
+        "target": "tests/literal_count_streams.rs",
+        "result": "ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.90s",
+        "failures": []
+      },
+      {
+        "target": "tests/mutants_config.rs",
+        "result": "ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+        "failures": []
+      },
+      {
+        "target": "tests/nullable_soft_end_regression.rs",
+        "result": "running",
+        "failures": []
+      }
+    ]
   },
-  "post_change": {"status": "not_started"},
+  "post_change": {
+    "status": "not_started"
+  },
   "performance_acceptance": "Not measured; all 41154 combined-final records remain null."
 }
