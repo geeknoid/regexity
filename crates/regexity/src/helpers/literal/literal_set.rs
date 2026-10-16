@@ -320,6 +320,10 @@ impl LiteralSet {
 
     /// Count all non-overlapping leftmost-first matches.
     ///
+    /// This byte-oriented helper permits empty matches at every byte boundary,
+    /// including inside UTF-8 characters. An empty match immediately following
+    /// a nonempty match is skipped, as in the shared match iteration driver.
+    ///
     /// Driving `find` directly saves about ten retired instructions per match
     /// over Aho-Corasick's iterator on the rebar literal-alternation cases.
     #[inline(never)]
@@ -327,6 +331,11 @@ impl LiteralSet {
     pub fn count(&self, bytes: &[u8]) -> usize {
         match &self.matcher {
             Matcher::Single(finder) => {
+                if finder.needle().is_empty() {
+                    return super::super::search::count_spans(bytes, false, 0, |bytes, from| {
+                        self.find(bytes, from)
+                    });
+                }
                 let mut state = super::super::count_kernel::ForwardCount::new();
                 while let Some(relative) = finder.find(&bytes[state.from()..]) {
                     let start = state.from() + relative;
@@ -335,6 +344,11 @@ impl LiteralSet {
                 state.finish()
             }
             Matcher::Aho(ac) => {
+                if ac.min_pattern_len() == 0 {
+                    return super::super::search::count_spans(bytes, false, 0, |bytes, from| {
+                        self.find(bytes, from)
+                    });
+                }
                 let mut state = super::super::count_kernel::ForwardCount::new();
                 while let Some(matched) = ac.find(&bytes[state.from()..]) {
                     let start = state.from() + matched.start();
