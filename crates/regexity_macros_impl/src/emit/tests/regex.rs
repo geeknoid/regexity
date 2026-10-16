@@ -4088,6 +4088,84 @@ fn assert_finite_cps_suffix_count(
     assert!(!count.contains("count_f_find_end"), "{count}");
 }
 
+fn assert_finite_onepass_span_count(
+    builder: &crate::RegexBuilder,
+    source: &str,
+    public_type: &str,
+    literal: &str,
+    conservative_bound: u32,
+) {
+    assert_span_count_facts(builder, ComplexityBound::LinearWithRestart {
+        max_validation_bytes: Some(conservative_bound), max_candidates: None,
+    });
+    assert!(crate::reduce::min_length(&builder.analyze().unwrap().root) > 0);
+    assert_eq!(builder.codegen_facts().unwrap().backends.chosen, PlanBackend::OnePass);
+    let count = public_count_body(source, public_type);
+    assert_literal_guard_before(&count, literal, ":: regexity :: count_spans");
+    assert!(count.contains("run_from (bytes , from) . map (| (start , end , _) | (start , end))"), "{count}");
+    assert_eq!(count.matches("run_from (bytes , from)").count(), 1);
+    let run = public_module_function_body(source, public_type, "run_from");
+    for required in [
+        "let at = next_candidate (bytes , search) ?",
+        "walk (bytes , at)",
+        "if at >= bytes . len ()",
+        "search = :: regexity :: onepass_next_start (bytes , at , UTF8)",
+    ] {
+        assert!(run.contains(required), "{run}");
+    }
+    let candidate = public_module_function_body(source, public_type, "next_candidate");
+    assert!(candidate.contains(&format!("Substring :: new ({})",
+        proc_macro2::Literal::byte_string(literal.as_bytes()))), "{candidate}");
+    assert!(candidate.contains("f . find (bytes , start)"), "{candidate}");
+    let walk = public_module_function_body(source, public_type, "walk");
+    assert!(walk.contains(":: regexity :: onepass_find (& tables () , bytes , at , TERMINATOR , & mut slots) ?"), "{walk}");
+    let tables = public_module_function_body(source, public_type, "tables");
+    assert!(tables.contains("OnePassTables"), "{tables}");
+    assert!(tables.contains("utf8 : TABLE_UTF8"), "{tables}");
+    let scope = public_module_source(source, public_type);
+    assert!(scope.contains("const TABLE_UTF8 : bool = true"), "{scope}");
+    for body in [&count, &run, &walk] {
+        assert!(!body.contains("find_span_captures"), "{body}");
+        assert!(!body.contains("dfa_find_span"), "{body}");
+    }
+}
+
+fn assert_nonquitting_deterministic_count(
+    builder: &crate::RegexBuilder,
+    source: &str,
+    public_type: &str,
+    literal: &str,
+) {
+    let facts = builder.codegen_facts().unwrap();
+    let count_facts = facts.operations.count();
+    assert_eq!(count_facts.plan.backend, PlanBackend::CountKernel(CountKernel::Deterministic));
+    assert_eq!(count_facts.plan.lowering, LoweringMode::RuntimeDescriptor);
+    assert_eq!(chosen_complexity(&count_facts.backends),
+        ComplexityBound::LinearWithRestart { max_validation_bytes: None, max_candidates: None });
+    assert!(crate::reduce::min_length(&builder.analyze().unwrap().root) > 0);
+    let count = public_count_body(source, public_type);
+    assert_literal_guard_before(&count, literal, ":: regexity :: helpers :: find_end");
+    for required in [
+        ":: regexity :: helpers :: find_end (& count_f_tables () , bytes , from , COUNT_TERMINATOR)",
+        "DfaOutcome :: Found (end) => end",
+        "DfaOutcome :: NoMatch => break",
+        "DfaOutcome :: Quit =>",
+        "run_from (bytes , from)",
+        "debug_assert ! (end > from)",
+        "count += 1",
+        "from = end",
+    ] {
+        assert!(count.contains(required), "{count}");
+    }
+    assert!(!count.contains("count_matches"), "{count}");
+    let tables = public_module_function_body(source, public_type, "count_f_tables");
+    assert!(tables.contains("quit_non_ascii : false"), "{tables}");
+    // The generated compatibility fallback is unreachable with these tables.
+    let fallback = public_module_function_body(source, public_type, "run_from");
+    assert_literal_guard_before(&fallback, literal, ":: regexity :: run_forward");
+    assert!(fallback.contains(":: regexity :: run_forward :: < NCAPS"), "{fallback}");
+}
+
 #[test]
 fn nonempty_hybrid_dfa_count_uses_forward_ends_without_capture_confirmation() {
     let builder = crate::RegexBuilder::new(
@@ -7122,21 +7200,6 @@ fn fixed_opener_field_sequences_emit_compact_parser() {
         ),
     ];
     for (name, pattern, dialect) in fixtures {
-        if !matches!(name, "PartUuid" | "SlackRelease" | "InfoRecord" | "OnHandler") {
-            continue;
-        }
-        let builder = crate::RegexBuilder::new(name, pattern).dialect(dialect);
-        let source = builder.build().unwrap().to_string();
-        eprintln!("PENDING {name} RUN {}", public_module_function_body(&source, name, "run_from"));
-        if name == "SlackRelease" {
-            eprintln!("PENDING {name} SCOPE {}", public_module_source(&source, name));
-        } else if name == "InfoRecord" || name == "OnHandler" {
-            let scope = public_module_source(&source, name);
-            let table = direct_self_alias(&scope, "count_f_tables").unwrap_or("count_f_tables".to_owned());
-            eprintln!("PENDING {name} TABLE {}", direct_item_body(&scope, "fn", &table));
-        }
-    }
-    for (name, pattern, dialect) in fixtures {
         let builder = crate::RegexBuilder::new(name, pattern).dialect(dialect);
         let reduced = builder.zz_reduced();
         let (source, out) = emitted_count_proof(&builder, name);
@@ -7207,11 +7270,68 @@ fn fixed_opener_field_sequences_emit_compact_parser() {
             assert_banded_span_count(&source, name, literal, &builder);
             continue;
         }
-        if name == "GitlabToken" || name == "PartUuid" || name == "SlackRelease"
-            || name == "InfoRecord" || name == "OnHandler" {
-            let run = public_module_function_body(&source, name, "run_from");
-            eprintln!("REMAINING {name} RUN {run}");
-            assert!(out.contains("count_fixed_field_sequence"), "{name}: {out}");
+        if name == "GitlabToken" || name == "PartUuid" {
+            let (literal, bound) = if name == "GitlabToken" { ("glcbt-", 128) } else { ("PARTUUID=", 180) };
+            assert_finite_onepass_span_count(&builder, &source, name, literal, bound);
+            continue;
+        }
+        if name == "InfoRecord" || name == "OnHandler" {
+            let literal = if name == "InfoRecord" { "INFO" } else { "on" };
+            assert_nonquitting_deterministic_count(&builder, &source, name, literal);
+            continue;
+        }
+        if name == "SlackRelease" {
+            assert_span_count_facts(&builder, ComplexityBound::LinearBytes);
+            assert_literal_guard_before(&out, " about the latest release in ",
+                "__regexity_slackreleasespanonly :: count (bytes)");
+            let erased = suffix_count_scope(&source, name);
+            let count = direct_item_body(&erased, "fn", "count");
+            assert_literal_guard_before(&count, " about the latest release in ",
+                ":: regexity :: count_spans");
+            assert!(count.contains(":: regexity :: run_forward :: < NCAPS , _ , _ > (bytes , true , from , next_start () , multi_11 ,) . map (| (start , end , _) | (start , end))"), "{count}");
+            assert_eq!(count.matches(":: regexity :: run_forward").count(), 1);
+            let candidate = direct_item_body(&erased, "fn", "next_start");
+            assert!(candidate.contains("Substring :: new (b\"notify slack channel \")"), "{candidate}");
+            assert!(candidate.contains("f . find (bytes , start)"), "{candidate}");
+            for (function, literal, next) in [
+                ("multi_11", "notify slack channel ", "vloop_10"),
+                ("multi_8", " about the latest release in ", "vloop_7"),
+                ("multi_2", " with marker ", "sloop_1"),
+            ] {
+                let body = direct_item_body(&erased, "fn", function);
+                let literal = proc_macro2::Literal::byte_string(literal.as_bytes());
+                assert!(body.contains(&format!("== {literal}")), "{body}");
+                assert_eq!(body.matches(&format!("{next} (bytes , caps , pos +")).count(), 1);
+            }
+            for (function, scanner, next) in [
+                ("vloop_10", "scanner_9", "multi_8"),
+                ("vloop_7", "scanner_6", "one_5"),
+                ("vloop_4", "scanner_3", "multi_2"),
+            ] {
+                let body = direct_item_body(&erased, "fn", function);
+                assert!(body.contains(&format!("{scanner} () . find_complement (bytes , pos)")), "{body}");
+                assert!(body.contains("if end - pos < 1"), "{body}");
+                assert!(body.ends_with(&format!("{next} (bytes , caps , end)")), "{body}");
+                assert!(!body.contains("loop"), "{body}");
+            }
+            for scanner in ["scanner_3", "scanner_6"] {
+                let body = direct_item_body(&erased, "fn", scanner);
+                assert!(body.contains("RangeScanner :: new (& [(45u8 , 46u8) , (48u8 , 57u8) , (65u8 , 90u8) , (95u8 , 95u8) , (97u8 , 122u8)] , false)"), "{body}");
+            }
+            let channel = direct_item_body(&erased, "fn", "scanner_9");
+            assert!(channel.contains("RangeScanner :: new (& [(48u8 , 57u8) , (65u8 , 90u8)] , false)"), "{channel}");
+            let slash = direct_item_body(&erased, "fn", "one_5");
+            assert!(slash.contains("if ch == '/'"), "{slash}");
+            assert!(slash.contains("vloop_4 (bytes , caps , pos + 1)"), "{slash}");
+            let terminal = direct_item_body(&erased, "fn", "sloop_1");
+            for required in ["end += clen", "is_space_python (ch)", "if count < 1", "accept_0 (bytes , caps , end)"] {
+                assert!(terminal.contains(required), "{terminal}");
+            }
+            assert_eq!(terminal.matches("loop {").count(), 1);
+            let accept = direct_item_body(&erased, "fn", "accept_0");
+            assert_eq!(accept, ":: core :: option :: Option :: Some (pos)");
+            assert!(!count.contains("run_from"), "{count}");
+            assert!(!count.contains("find_span_captures"), "{count}");
             continue;
         }
         assert!(
