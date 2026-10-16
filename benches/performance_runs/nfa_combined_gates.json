@@ -621,7 +621,7 @@
       }
     ],
     "active_target": null,
-    "checkpoint": "2026-10-16T12:48Z",
+    "checkpoint": "2026-10-16T12:54:38.552846+00:00",
     "exit_code": 101,
     "doc_tests": {
       "passed": 0,
@@ -1538,5 +1538,486 @@
       "crates/regexity_macros_impl/src"
     ],
     "method": "sha256 of git ls-tree -r HEAD -- listed paths; includes blob ids and paths"
+  },
+  "final_compiler_lib": {
+    "command": "cargo test -p regexity_macros_impl --lib --no-fail-fast",
+    "source_head_at_start": "752a9b428ce93c4a7ce6c421db53701e731be8fa",
+    "compiled_production_source": "f9efb202de30fd2fe41a1ff5ec22eaf46ce19c1f",
+    "atomic_repair_present": true,
+    "exit_code": 101,
+    "result": "FAILED. 897 passed; 68 failed; 0 ignored; 0 measured; 0 filtered out; finished in 563.62s",
+    "failures": [
+      {
+        "test": "dfa::pike::tests::an_empty_final_iteration_updates_its_capture",
+        "location": "crates/regexity_macros_impl/src/dfa/pike.rs:789:9",
+        "observation": "thread 'dfa::pike::tests::an_empty_final_iteration_updates_its_capture' (7927) panicked at crates/regexity_macros_impl/src/dfa/pike.rs:789:9: assertion `left == right` failed left: Some([Some((0, 2)), Some((1, 2))]) right: Some([Some((0, 2)), Some((2, 2))]) note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+        "classification": "active_not_assumed_inherited"
+      },
+      {
+        "test": "emit::tests::emitter::ascii_fold_scanner_keeps_non_ascii_simple_fold_candidates",
+        "location": "crates/regexity_macros_impl/src/emit/tests/emitter.rs:681:5",
+        "observation": "thread 'emit::tests::emitter::ascii_fold_scanner_keeps_non_ascii_simple_fold_candidates' (8541) panicked at crates/regexity_macros_impl/src/emit/tests/emitter.rs:681:5: let mut probe = start ; loop { let p = :: regexity :: find_byte_set (bytes , probe , & [75 , 107 , 226]) ? ; let (ch , clen) = :: regexity :: decode_char (bytes , p) ; if matches ! (ch , 'K' | 'k' | '\u212a') { return :: core :: option :: Option :: Some (p) ; } probe = p + clen ; }",
+        "classification": "active_not_assumed_inherited"
+      },
+      {
+        "test": "emit::tests::emitter::build_next_start_uses_a_ci_substring_for_a_case_pair_class",
+        "location": "crates/regexity_macros_impl/src/emit/tests/emitter.rs:665:5",
+        "observation": "thread 'emit::tests::emitter::build_next_start_uses_a_ci_substring_for_a_case_pair_class' (8546) panicked at crates/regexity_macros_impl/src/emit/tests/emitter.rs:665:5: :: regexity :: find_byte_set (bytes , start , & [65 , 97])",
+        "classification": "active_not_assumed_inherited"
+      },
+      {
+        "test": "emit::tests::regex::a_hybrid_dfa_count_uses_a_rare_mandatory_byte_guard",
+        "location": "crates/regexity_macros_impl/src/emit/tests/regex.rs:9434:5",
+        "observation": "thread 'emit::tests::regex::a_hybrid_dfa_count_uses_a_rare_mandatory_byte_guard' (8619) panicked at crates/regexity_macros_impl/src/emit/tests/regex.rs:9434:5: the public count method must call the guarded count lowering: # [doc = \"Matches `; {0,2}(?:Ideos |IDEOS )([^;/]{1,50}\\\\s{0,5}|\\\\s{0\u2026`.\"] # [derive (Debug)] pub struct CandidateDense ; # [allow (warnings , clippy :: all , clippy :: pedantic , clippy :: nursery , clippy :: restriction)] mod __regexity_candidatedense { pub const NCAPS : usize = 2 ; pub const MIN_LEN : usize = 12 ; pub const NGROUPS : usize = 2 ; pub const STATIC_NGROUPS : :: core :: option :: Option < usize > = :: core :: option :: Option :: Some (2) ; pub const PATTERN : & str = \"; {0,2}(?:Ideos |IDEOS )([^;/]{1,50}\\\\s{0,5}|\\\\s{0,5})Build\" ; pub type Caps = [:: core :: option :: Option < (usize , usize) > ; NCAPS] ; pub static CAPTURE_NAMES : & [:: core :: option :: Option < & str >] = & [:: core :: option :: Option :: None , :: core :: option :: Option :: None] ; const TERMINATOR : u8 = 10u8 ; static F_CLASSES : [u8 ; 256] = :: regexity :: decode_classes (b\"\\0\\0\\0\\0\\0\\0\\0\\0\\0\\x01\\x02\\x01\\x01\\x01\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\x03\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\x04\\x05\\x05\\x05\\x05\\x05\\x05\\x05\\x05\\x05\\x05\\x06\\x07\\x08\\x08\\x08\\x08\\x08\\t\\n\\t\\x0B\\x0C\\t\\t\\t\\r\\t\\t\\t\\t\\t\\x0E\\t\\t\\t\\x0F\\t\\t\\t\\t\\t\\t\\t\\x08\\x08\\x08\\x08\\t\\x08\\t\\t\\t\\x10\\x11\\t\\t\\t\\x12\\t\\t\\x13\\t\\t\\x14\\t\\",
+        "classification": "active_not_assumed_inherited"
+      },
+      {
+        "test": "emit::tests::regex::a_pike_floor_count_keeps_its_mandatory_content_guard",
+        "location": "crates/regexity_macros_impl/src/emit/tests/regex.rs:9492:14",
+        "observation": "thread 'emit::tests::regex::a_pike_floor_count_keeps_its_mandatory_content_guard' (8622) panicked at crates/regexity_macros_impl/src/emit/tests/regex.rs:9492:14: count falls through to the Pike span finder",
+        "classification": "active_not_assumed_inherited"
+      },
+      {
+        "test": "emit::tests::regex::an_end_anchored_alternative_emits_a_constant_time_final_class_guard",
+        "location": "crates/regexity_macros_impl/src/emit/tests/regex.rs:9250:10",
+        "observation": "thread 'emit::tests::regex::an_end_anchored_alternative_emits_a_constant_time_final_class_guard' (8683) panicked at crates/regexity_macros_impl/src/emit/tests/regex.rs:9250:10: the selected end-count lowering is reported",
+        "classification": "active_not_assumed_inherited"
+      },
+      {
+        "test": "emit::tests::regex::an_end_anchored_required_atom_is_not_a_single_match_start",
+        "location": "crates/regexity_macros_impl/src/emit/tests/regex.rs:8697:5",
+        "observation": "thread 'emit::tests::regex::an_end_anchored_required_atom_is_not_a_single_match_start' (8686) panicked at crates/regexity_macros_impl/src/emit/tests/regex.rs:8697:5: assertion `left == right` failed left: Cps right: Nfa",
+        "classification": "active_not_assumed_inherited"
+      },
+      {
+        "test": "emit::tests::regex::an_end_guard_does_not_cross_a_variable_width_captured_prefix",
+        "location": "crates/regexity_macros_impl/src/emit/tests/regex.rs:9329:5",
+        "observation": "thread 'emit::tests::regex::an_end_guard_does_not_cross_a_variable_width_captured_prefix' (8711) panicked at crates/regexity_macros_impl/src/emit/tests/regex.rs:9329:5: the reverse probe must check only the proven final byte: # [doc = \"Matches `X(a*b)$`.\"] # [derive (Debug)] pub struct CapturedSuffix ; # [allow (warnings , clippy :: all , clippy :: pedantic , clippy :: nursery , clippy :: restriction)] mod __regexity_capturedsuffix { pub const NCAPS : usize = 2 as usize ; pub const NGROUPS : usize = NCAPS ; pub const MIN_LEN : usize = 0 ; pub const STATIC_NGROUPS : :: core :: option :: Option < usize > = :: core :: option :: Option :: Some (NGROUPS) ; pub const PATTERN : & str = \"X(a*b)$\" ; pub type Caps = [:: core :: option :: Option < (usize , usize) > ; NCAPS] ; pub static CAPTURE_NAMES : & [:: core :: option :: Option < & str >] = & [:: core :: option :: Option :: None , :: core :: option :: Option :: None] ; const TERMINATOR : u8 = 10u8 ; static R_CLASSES : [u8 ; 256] = :: regexity :: decode_classes (b\"\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\x01\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\x02\\x02\\x02\\x02\\x02\\x02\\x02\\x02\\x02\\x02\\0\\0\\0\\0\\0\\0\\0\\x02\\x02\\x02\\x02\\x02\\x02\\x02\\x02\\x02\\x02\\x02\\x02\\x02\\x02\\x02\\x02\\x02\\x02\\x02\\x02\\x02\\x02\\x02\\x03\\x02\\x02\\0\\0\\0\\0\\x02\\0\\x04\\x05\\x02\\x02\\x02\\x02\\x02\\x02\\x02\\x02\\x02\\x02\\x02\\x02\\x02\\x02\\x02\\x02\\x02\\x02\\x02\\x02\\x02\\x02\\x02\\x02\\0\\",
+        "classification": "active_not_assumed_inherited"
+      },
+      {
+        "test": "emit::tests::regex::anchored_count_checks_the_first_character_before_scanning_required_bytes",
+        "location": "crates/regexity_macros_impl/src/emit/tests/regex.rs:4064:44",
+        "observation": "thread 'emit::tests::regex::anchored_count_checks_the_first_character_before_scanning_required_bytes' (8727) panicked at crates/regexity_macros_impl/src/emit/tests/regex.rs:4064:44: required byte guard",
+        "classification": "active_not_assumed_inherited"
+      },
+      {
+        "test": "emit::tests::regex::anchored_count_reuses_absolute_terminal_proofs_after_cheap_guards",
+        "location": "crates/regexity_macros_impl/src/emit/tests/regex.rs:8634:51",
+        "observation": "thread 'emit::tests::regex::anchored_count_reuses_absolute_terminal_proofs_after_cheap_guards' (8729) panicked at crates/regexity_macros_impl/src/emit/tests/regex.rs:8634:51: called `Option::unwrap()` on a `None` value",
+        "classification": "active_not_assumed_inherited"
+      },
+      {
+        "test": "emit::tests::regex::anchored_field_validators_emit_compact_runtime_counts",
+        "location": "crates/regexity_macros_impl/src/emit/tests/regex.rs:7260:9",
+        "observation": "thread 'emit::tests::regex::anchored_field_validators_emit_compact_runtime_counts' (8732) panicked at crates/regexity_macros_impl/src/emit/tests/regex.rs:7260:9: # [doc = \"Matches `^(?P<loopexpr>[a-zA-Z_]\\\\w*(\\\\s*,\\\\s*[a-zA-Z_]\\\\w*)*\u2026`.\"] # [derive (Debug)] pub struct LoopExpr ; # [allow (warnings , clippy :: all , clippy :: pedantic , clippy :: nursery , clippy :: restriction)] mod __regexity_loopexpr { pub const NCAPS : usize = 4 as usize ; pub const NGROUPS : usize = NCAPS ; pub const MIN_LEN : usize = 0 ; pub const STATIC_NGROUPS : :: core :: option :: Option < usize > = :: core :: option :: Option :: None ; pub const PATTERN : & str = \"^(?P<loopexpr>[a-zA-Z_]\\\\w*(\\\\s*,\\\\s*[a-zA-Z_]\\\\w*)*)\\\\s+in\\\\s+(?P<iter>.+)$\" ; pub type Caps = [:: core :: option :: Option < (usize , usize) > ; NCAPS] ; pub static CAPTURE_NAMES : & [:: core :: option :: Option < & str >] = & [:: core :: option :: Option :: None , :: core :: option :: Option :: Some (\"loopexpr\") , :: core :: option :: Option :: None , :: core :: option :: Option :: Some (\"iter\")] ; # [allow (dead_code , reason = \"unused by the capture-erased lowering\")] const NSLOTS : usize = 8 as usize ; # [doc = r\" Resolve a capture-group name to its group index.\"] # [inline] pub fn name_index (name : & str) -> :: core :: option :: Option < usize > { match name { \"loopexpr\" => :: core :: option :: Option :: Some (1) , \"iter\" => :: core ",
+        "classification": "active_not_assumed_inherited"
+      },
+      {
+        "test": "emit::tests::regex::anchored_greedy_path_emits_compact_runtime_parser",
+        "location": "crates/regexity_macros_impl/src/emit/tests/regex.rs:7292:9",
+        "observation": "thread 'emit::tests::regex::anchored_greedy_path_emits_compact_runtime_parser' (8733) panicked at crates/regexity_macros_impl/src/emit/tests/regex.rs:7292:9: (/apis/scope.grafana.app/v0alpha1/namespaces/.*/)find/(.*)$ # [doc = \"Matches `(/apis/scope.grafana.app/v0alpha1/namespaces/.*/\u2026`.\"] # [derive (Debug)] pub struct GreedyPath ; # [allow (warnings , clippy :: all , clippy :: pedantic , clippy :: nursery , clippy :: restriction)] mod __regexity_greedypath { pub const NCAPS : usize = 3 as usize ; pub const NGROUPS : usize = NCAPS ; pub const MIN_LEN : usize = 0 ; pub const STATIC_NGROUPS : :: core :: option :: Option < usize > = :: core :: option :: Option :: Some (3) ; pub const PATTERN : & str = \"(/apis/scope.grafana.app/v0alpha1/namespaces/.*/)find/(.*)$\" ; pub type Caps = [:: core :: option :: Option < (usize , usize) > ; NCAPS] ; pub static CAPTURE_NAMES : & [:: core :: option :: Option < & str >] = & [:: core :: option :: Option :: None , :: core :: option :: Option :: None , :: core :: option :: Option :: None] ; # [allow (dead_code , reason = \"unused by the capture-erased lowering\")] const NSLOTS : usize = 6 as usize ; static TAGS : [u8 ; 172] = * b\"\\x03\\x02\\x04\\x01\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\x01\\x04\\0\\0\\0\\0\\0\\x04\\0\\x01\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\x01\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\",
+        "classification": "active_not_assumed_inherited"
+      },
+      {
+        "test": "emit::tests::regex::anchored_literal_count_rejects_prefix_misses_before_global_literal_scans",
+        "location": "crates/regexity_macros_impl/src/emit/tests/regex.rs:9092:10",
+        "observation": "thread 'emit::tests::regex::anchored_literal_count_rejects_prefix_misses_before_global_literal_scans' (8755) panicked at crates/regexity_macros_impl/src/emit/tests/regex.rs:9092:10: global scan",
+        "classification": "active_not_assumed_inherited"
+      },
+      {
+        "test": "emit::tests::regex::anchored_patterns_reuse_complete_boolean_count_dfa_without_span_tables",
+        "location": "crates/regexity_macros_impl/src/emit/tests/regex.rs:8093:5",
+        "observation": "thread 'emit::tests::regex::anchored_patterns_reuse_complete_boolean_count_dfa_without_span_tables' (8776) panicked at crates/regexity_macros_impl/src/emit/tests/regex.rs:8093:5: (bytes : & [u8]) -> usize { if bytes . len () < MIN_LEN { return 0 ; } if bytes . is_empty () { return 0 ; } let (ch , clen) = :: regexity :: decode_char (bytes , 0) ; if ! (((ch as u32) < 128 && ((10633823807823001954701781295154855936u128 >> (ch as u32)) & 1) != 0)) { return 0 ; } if ! :: regexity :: contains_byte (bytes , 0 , 120) { return 0 ; } if ! bytes . is_empty () { let (ch , _) = :: regexity :: decode_char (bytes , 0) ; if ((ch as u32) < 128 && ((10633823807823001954701781295154855936u128 >> (ch as u32)) & 1) != 0) { if ! :: regexity :: contains_byte (bytes , 0 , 120u8) { return 0 ; } static REQUIRED_LITERAL : :: regexity :: OnceLock < :: regexity :: Substring > = :: regexity :: OnceLock :: new () ; if REQUIRED_LITERAL . get_or_init (|| :: regexity :: Substring :: new (b\"==\")) . find (bytes , 0) . is_none () { return 0 ; } } } usize :: from (single_count_f_is_match (bytes , 0 , 10)) } } :: regexity :: impl_regex ! (@ ltr_memo AnchoredDfaCount , __regexity_anchoreddfacount , str , true) ;",
+        "classification": "active_not_assumed_inherited"
+      },
+      {
+        "test": "emit::tests::regex::anchored_segmented_path_emits_whole_path_validation",
+        "location": "crates/regexity_macros_impl/src/emit/tests/regex.rs:7275:5",
+        "observation": "thread 'emit::tests::regex::anchored_segmented_path_emits_whole_path_validation' (8779) panicked at crates/regexity_macros_impl/src/emit/tests/regex.rs:7275:5: # [doc = \"Matches `^/?([\\\\w\\\\.-]+/)*(bash|zsh|fish)$`.\"] # [derive (Debug)] pub struct ShellPath ; # [allow (warnings , clippy :: all , clippy :: pedantic , clippy :: nursery , clippy :: restriction)] mod __regexity_shellpath { pub const NCAPS : usize = 3 as usize ; pub const NGROUPS : usize = NCAPS ; pub const MIN_LEN : usize = 0 ; pub const STATIC_NGROUPS : :: core :: option :: Option < usize > = :: core :: option :: Option :: None ; pub const PATTERN : & str = \"^/?([\\\\w\\\\.-]+/)*(bash|zsh|fish)$\" ; pub type Caps = [:: core :: option :: Option < (usize , usize) > ; NCAPS] ; pub static CAPTURE_NAMES : & [:: core :: option :: Option < & str >] = & [:: core :: option :: Option :: None , :: core :: option :: Option :: None , :: core :: option :: Option :: None] ; # [allow (dead_code , reason = \"unused by the capture-erased lowering\")] const NSLOTS : usize = 6 as usize ; const _ : () = assert ! (:: regexity :: helpers :: PIKE_BYTE_SPLIT == 5u8) ; static TAGS : [u8 ; 3284] = * b\"\\x03\\x02\\x04\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\x01\\x04\\x01\\x04\\0\\x01\\0\\0\\0\\0\\0\\0\\0\\0\\x01\\0\\0\\0\\0\\0\\0\\x01\\0\\0\\0\\0\\0\\0\\x01\\0\\0\\0\\0\\0\\0\\x01\\0\\0\\0\\0\\0\\x01\\0\\0\\0\\0\\0\\0\\x01\\0\\0\\0\\0\\0\\x01\\0\\0\\0\\0\\0\\x01\\0\\0\\0\\x01\\0\\0\\0\\0\\0\\0\\x01\\0\\0\\0\\0\\0\\x01\\0\\0\\0\\0\\0\\0\\0\\x01\\0\\0\\0\\0\\0\\",
+        "classification": "active_not_assumed_inherited"
+      },
+      {
+        "test": "emit::tests::regex::banded_anchored_count_keeps_the_long_nfa_arm_capture_free",
+        "location": "crates/regexity_macros_impl/src/emit/tests/regex.rs:9068:5",
+        "observation": "thread 'emit::tests::regex::banded_anchored_count_keeps_the_long_nfa_arm_capture_free' (9000) panicked at crates/regexity_macros_impl/src/emit/tests/regex.rs:9068:5: (bytes : & [u8]) -> usize { if bytes . len () < MIN_LEN { return 0 ; } if bytes . is_empty () { return 0 ; } let (ch , clen) = :: regexity :: decode_char (bytes , 0) ; if ! ((ch == 'n') || (ch == 'l') || (ch == 'a')) { return 0 ; } if ! (bytes . starts_with (b\"non-empty-list\") || bytes . starts_with (b\"non-empty-array\") || bytes . starts_with (b\"list\") || bytes . starts_with (b\"array\")) { return 0 ; } if bytes . last () != Some (& 62) { return 0 ; } for prefix in [b\"non-empty-list<\" as & [u8] , b\"non-empty-array<\" as & [u8] , b\"list<\" as & [u8] , b\"array<\" as & [u8]] { if bytes . len () > prefix . len () + 1 && bytes . starts_with (prefix) { let anchored_terminal_end = bytes . len () - 1 ; let final_at = :: regexity :: prev_char_boundary (bytes , anchored_terminal_end) ; let (character , _) = :: regexity :: decode_char (bytes , final_at) ; if ((:: regexity :: is_word_char (character)) || (character == '\\\\')) && :: regexity :: scan_to (bytes , prefix . len () , & [62]) == anchored_terminal_end { return 1 ; } } } 0 } } :: regexity :: impl_regex ! (@ ltr_memo BandedArrayCount , __regexity_bandedarraycount , str , true) ;",
+        "classification": "active_not_assumed_inherited"
+      },
+      {
+        "test": "emit::tests::regex::boundary_identifier_runs_select_the_linear_class_kernel",
+        "location": "crates/regexity_macros_impl/src/emit/tests/regex.rs:9539:5",
+        "observation": "thread 'emit::tests::regex::boundary_identifier_runs_select_the_linear_class_kernel' (9038) panicked at crates/regexity_macros_impl/src/emit/tests/regex.rs:9539:5: # [doc = \"Matches `\\\\b([A-Za-z_]\\\\w*)\\\\b`.\"] # [derive (Debug)] pub struct BoundaryIdentifier ; # [allow (warnings , clippy :: all , clippy :: pedantic , clippy :: nursery , clippy :: restriction)] mod __regexity_boundaryidentifier { # [doc = \"Matches `\\\\b([A-Za-z_]\\\\w*)\\\\b`.\"] # [derive (Debug)] pub struct BoundaryIdentifierShort ; # [allow (warnings , clippy :: all , clippy :: pedantic , clippy :: nursery , clippy :: restriction)] mod __regexity_boundaryidentifiershort { pub const NCAPS : usize = 2 ; pub const MIN_LEN : usize = 1 ; pub const NGROUPS : usize = 2 ; pub const STATIC_NGROUPS : :: core :: option :: Option < usize > = :: core :: option :: Option :: Some (2) ; pub const PATTERN : & str = \"\\\\b([A-Za-z_]\\\\w*)\\\\b\" ; pub type Caps = [:: core :: option :: Option < (usize , usize) > ; NCAPS] ; pub static CAPTURE_NAMES : & [:: core :: option :: Option < & str >] = & [:: core :: option :: Option :: None , :: core :: option :: Option :: None] ; # [inline] fn accept_0 (_bytes : & [u8] , caps : & mut Caps , pos : usize) -> :: core :: option :: Option < usize > { :: core :: option :: Option :: Some (pos) } # [inline] fn boundary_1 (bytes : & [u8] , caps : & mut Caps , pos : usize) -> :: core :: option :: Option < usi",
+        "classification": "active_not_assumed_inherited"
+      },
+      {
+        "test": "emit::tests::regex::boundary_prefixed_unbounded_class_tail_emits_candidate_count",
+        "location": "crates/regexity_macros_impl/src/emit/tests/regex.rs:5296:5",
+        "observation": "thread 'emit::tests::regex::boundary_prefixed_unbounded_class_tail_emits_candidate_count' (9048) panicked at crates/regexity_macros_impl/src/emit/tests/regex.rs:5296:5: # [doc = \"Matches `\\\\bsk-proj-[A-Za-z0-9_-]+\\\\b`.\"] # [derive (Debug)] pub struct BoundaryPrefixedClassTail ; # [allow (warnings , clippy :: all , clippy :: pedantic , clippy :: nursery , clippy :: restriction)] mod __regexity_boundaryprefixedclasstail { pub const NCAPS : usize = 1 as usize ; pub const NGROUPS : usize = NCAPS ; pub const MIN_LEN : usize = 0 ; pub const STATIC_NGROUPS : :: core :: option :: Option < usize > = :: core :: option :: Option :: Some (1) ; pub const PATTERN : & str = \"\\\\bsk-proj-[A-Za-z0-9_-]+\\\\b\" ; pub type Caps = [:: core :: option :: Option < (usize , usize) > ; NCAPS] ; pub static CAPTURE_NAMES : & [:: core :: option :: Option < & str >] = & [:: core :: option :: Option :: None] ; # [allow (dead_code , reason = \"unused by the capture-erased lowering\")] const NSLOTS : usize = 2 as usize ; static TAGS : [u8 ; 24] = * b\"\\x03\\x02\\x01\\0\\0\\0\\0\\0\\x01\\0\\0\\0\\0\\0\\x01\\0\\0\\0\\0\\0\\0\\0\\0\\x02\" ; # [allow (long_running_const_eval)] static ARG_A : [u32 ; 24] = :: regexity :: decode_u32s (b\"\\0\\0\\0\\0\\x0E\\0\\0\\0\\0\\0\\0\\0-\\0\\0\\x000\\0\\0\\0A\\0\\0\\0_\\0\\0\\0a\\0\\0\\0\\x02\\0\\0\\0-\\0\\0\\x000\\0\\0\\0A\\0\\0\\0_\\0\\0\\0a\\0\\0\\0\\x07\\0\\0\\0-\\0\\0\\0j\\0\\0\\0o\\0\\0\\0r\\0\\0\\0p\\0\\0\\0-\\0\\0\\0k\\0\\0\\0s\\0\\0\\0\\x0E\\0\\0\\0\") ; # [allow (long_running",
+        "classification": "active_not_assumed_inherited"
+      },
+      {
+        "test": "emit::tests::regex::bounded_capitalized_tokens_emit_linear_sequence_counts",
+        "location": "crates/regexity_macros_impl/src/emit/tests/regex.rs:7548:9",
+        "observation": "thread 'emit::tests::regex::bounded_capitalized_tokens_emit_linear_sequence_counts' (9059) panicked at crates/regexity_macros_impl/src/emit/tests/regex.rs:7548:9: # [doc = \"Matches `(?:[A-Z][a-z]+\\\\s*){2,10}`.\"] # [derive (Debug)] pub struct CapitalizedTokens ; # [allow (warnings , clippy :: all , clippy :: pedantic , clippy :: nursery , clippy :: restriction)] mod __regexity_capitalizedtokens { pub const NCAPS : usize = 1 as usize ; pub const NGROUPS : usize = NCAPS ; pub const MIN_LEN : usize = 0 ; pub const STATIC_NGROUPS : :: core :: option :: Option < usize > = :: core :: option :: Option :: Some (1) ; pub const PATTERN : & str = \"(?:[A-Z][a-z]+\\\\s*){2,10}\" ; pub type Caps = [:: core :: option :: Option < (usize , usize) > ; NCAPS] ; pub static CAPTURE_NAMES : & [:: core :: option :: Option < & str >] = & [:: core :: option :: Option :: None] ; # [allow (dead_code , reason = \"unused by the capture-erased lowering\")] const NSLOTS : usize = 2 as usize ; static TAGS : [u8 ; 119] = * b\"\\x03\\x01\\0\\0\\x01\\x01\\0\\x01\\0\\x01\\0\\x01\\x01\\x01\\0\\0\\x01\\x01\\0\\x01\\0\\x01\\0\\x01\\x01\\x01\\0\\0\\x01\\x01\\0\\x01\\0\\x01\\0\\x01\\x01\\x01\\0\\0\\x01\\x01\\0\\x01\\0\\x01\\0\\x01\\x01\\x01\\0\\0\\x01\\x01\\0\\x01\\0\\x01\\0\\x01\\x01\\x01\\0\\0\\x01\\x01\\0\\x01\\0\\x01\\0\\x01\\x01\\x01\\0\\0\\x01\\x01\\0\\x01\\0\\x01\\0\\x01\\x01\\x01\\0\\0\\x01\\x01\\0\\x01\\0\\x01\\0\\x01\\x01\\x01\\0\\0\\x01\\x01\\0\\x01\\0\\x01\\0\\x01\\x01\\0\\0\\x01\\x01\\0\\x01\\0\\x01\\0\\x01\" ; # [allow (long_run",
+        "classification": "active_not_assumed_inherited"
+      },
+      {
+        "test": "emit::tests::regex::bounded_guarded_count_keeps_its_direct_cps_entry",
+        "location": "crates/regexity_macros_impl/src/emit/tests/regex.rs:3442:5",
+        "observation": "thread 'emit::tests::regex::bounded_guarded_count_keeps_its_direct_cps_entry' (9063) panicked at crates/regexity_macros_impl/src/emit/tests/regex.rs:3442:5: assertion `left == right` failed left: CountKernel(Record) right: Cps",
+        "classification": "active_not_assumed_inherited"
+      },
+      {
+        "test": "emit::tests::regex::capture_free_count_rejects_when_a_required_inner_byte_is_absent",
+        "location": "crates/regexity_macros_impl/src/emit/tests/regex.rs:4714:5",
+        "observation": "thread 'emit::tests::regex::capture_free_count_rejects_when_a_required_inner_byte_is_absent' (9092) panicked at crates/regexity_macros_impl/src/emit/tests/regex.rs:4714:5: # [doc = \"Matches `EmitRegexCountRequiredByte`.\"] # [derive (Debug)] pub struct EmitRegexCountRequiredByte ; # [allow (warnings , clippy :: all , clippy :: pedantic , clippy :: nursery , clippy :: restriction)] mod __regexity_emitregexcountrequiredbyte { pub const NCAPS : usize = 17 as usize ; pub const NGROUPS : usize = NCAPS ; pub const MIN_LEN : usize = 1 ; pub const STATIC_NGROUPS : :: core :: option :: Option < usize > = :: core :: option :: Option :: Some (2) ; pub const PATTERN : & str = \"EmitRegexCountRequiredByte\" ; pub type Caps = [:: core :: option :: Option < (usize , usize) > ; NCAPS] ; pub static CAPTURE_NAMES : & [:: core :: option :: Option < & str >] = & [:: core :: option :: Option :: None , :: core :: option :: Option :: None , :: core :: option :: Option :: None , :: core :: option :: Option :: None , :: core :: option :: Option :: None , :: core :: option :: Option :: None , :: core :: option :: Option :: None , :: core :: option :: Option :: None , :: core :: option :: Option :: None , :: core :: option :: Option :: None , :: core :: option :: Option :: None , :: core :: option :: Option :: None , :: core :: option :: Option :: None , :: core :: option :: Option :: None , :: core :: opti",
+        "classification": "active_not_assumed_inherited"
+      },
+      {
+        "test": "emit::tests::regex::delimited_fields_emit_compact_deterministic_counts",
+        "location": "crates/regexity_macros_impl/src/emit/tests/regex.rs:5533:9",
+        "observation": "thread 'emit::tests::regex::delimited_fields_emit_compact_deterministic_counts' (9232) panicked at crates/regexity_macros_impl/src/emit/tests/regex.rs:5533:9: CommentIdentifier: # [doc = \"Matches `/\\\\*([A-Z_]+)\\\\*/`.\"] # [derive (Debug)] pub struct CommentIdentifier ; # [allow (warnings , clippy :: all , clippy :: pedantic , clippy :: nursery , clippy :: restriction)] mod __regexity_commentidentifier { pub const NCAPS : usize = 2 as usize ; pub const NGROUPS : usize = NCAPS ; pub const MIN_LEN : usize = 0 ; pub const STATIC_NGROUPS : :: core :: option :: Option < usize > = :: core :: option :: Option :: Some (2) ; pub const PATTERN : & str = \"/\\\\*([A-Z_]+)\\\\*/\" ; pub type Caps = [:: core :: option :: Option < (usize , usize) > ; NCAPS] ; pub static CAPTURE_NAMES : & [:: core :: option :: Option < & str >] = & [:: core :: option :: Option :: None , :: core :: option :: Option :: None] ; # [allow (dead_code , reason = \"unused by the capture-erased lowering\")] const NSLOTS : usize = 4 as usize ; static TAGS : [u8 ; 14] = * b\"\\x03\\0\\0\\x04\\x01\\0\\0\\x01\\0\\0\\x01\\x04\\0\\0\" ; # [allow (long_running_const_eval)] static ARG_A : [u32 ; 14] = :: regexity :: decode_u32s (b\"\\0\\0\\0\\0/\\0\\0\\0*\\0\\0\\0\\x03\\0\\0\\0\\0\\0\\0\\0A\\0\\0\\0_\\0\\0\\0\\x02\\0\\0\\0A\\0\\0\\0_\\0\\0\\0\\x04\\0\\0\\0\\x02\\0\\0\\0*\\0\\0\\0/\\0\\0\\0\") ; # [allow (long_running_const_eval)] static ARG_B : [u32 ; 14] = :: regexity :: decode_u32s (b\"\\0\\0\\0\\0/\\0\\0",
+        "classification": "active_not_assumed_inherited"
+      },
+      {
+        "test": "emit::tests::regex::delimiter_line_emits_compact_count_parser",
+        "location": "crates/regexity_macros_impl/src/emit/tests/regex.rs:6415:5",
+        "observation": "thread 'emit::tests::regex::delimiter_line_emits_compact_count_parser' (9241) panicked at crates/regexity_macros_impl/src/emit/tests/regex.rs:6415:5: generated 21442 bytes # [doc = \"Matches `([^:]+):(.*)\\\\n`.\"] # [derive (Debug)] pub struct DelimiterLine ; # [allow (warnings , clippy :: all , clippy :: pedantic , clippy :: nursery , clippy :: restriction)] mod __regexity_delimiterline { pub const NCAPS : usize = 3 ; pub const MIN_LEN : usize = 3 ; pub const NGROUPS : usize = 3 ; pub const STATIC_NGROUPS : :: core :: option :: Option < usize > = :: core :: option :: Option :: Some (3) ; pub const PATTERN : & str = \"([^:]+):(.*)\\\\n\" ; pub type Caps = [:: core :: option :: Option < (usize , usize) > ; NCAPS] ; pub static CAPTURE_NAMES : & [:: core :: option :: Option < & str >] = & [:: core :: option :: Option :: None , :: core :: option :: Option :: None , :: core :: option :: Option :: None] ; const TERMINATOR : u8 = 10u8 ; static F_CLASSES : [u8 ; 256] = :: regexity :: decode_classes (b\"\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\x01\\x02\\x02\\x02\\x02\\x02\\x02\\x02\\x02\\x02\\x02\\x02\\x02\\x02\\x02\\x02\\x02\\x02\\x02\\x02\\x02\\x02\\x02\\x02\\x02\\x02\\x02\\x02\\x02\\x02\\x02\\x02\\x02\\x02\\x02\\x02\\x02\\x02\\x03\\x03\\x03\\x03\\x03\\x03\\x03\\x03\\x03\\x03\\x04\\x05\\x05\\x05\\x05\\x05\\x05\\x06\\x06\\x06\\x06\\x06\\x06\\x06\\x06\\x06\\x06\\x06\\x06\\x06\\x06\\x06\\x06\\x06\\x06\\x06\\x06\\x06\\x06\\x06\\x06\\x06\\x06\\x05\\x05\\x05\\x05\\x06\\x05\\x06\\x06\\x06\\x06\\x06\\x06\\x06\\x",
+        "classification": "active_not_assumed_inherited"
+      },
+      {
+        "test": "emit::tests::regex::deterministic_record_residuals_emit_specialized_counts",
+        "location": "crates/regexity_macros_impl/src/emit/tests/regex.rs:5448:9",
+        "observation": "thread 'emit::tests::regex::deterministic_record_residuals_emit_specialized_counts' (9275) panicked at crates/regexity_macros_impl/src/emit/tests/regex.rs:5448:9: Bibliography: # [doc = \"Matches `#\\\\s*bibliography\\\\s*\\\\(`.\"] # [derive (Debug)] pub struct Bibliography ; # [allow (warnings , clippy :: all , clippy :: pedantic , clippy :: nursery , clippy :: restriction)] mod __regexity_bibliography { pub const NCAPS : usize = 1 as usize ; pub const NGROUPS : usize = NCAPS ; pub const MIN_LEN : usize = 0 ; pub const STATIC_NGROUPS : :: core :: option :: Option < usize > = :: core :: option :: Option :: Some (1) ; pub const PATTERN : & str = \"#\\\\s*bibliography\\\\s*\\\\(\" ; pub type Caps = [:: core :: option :: Option < (usize , usize) > ; NCAPS] ; pub static CAPTURE_NAMES : & [:: core :: option :: Option < & str >] = & [:: core :: option :: Option :: None] ; # [allow (dead_code , reason = \"unused by the capture-erased lowering\")] const NSLOTS : usize = 2 as usize ; static TAGS : [u8 ; 67] = * b\"\\x03\\0\\x01\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\x01\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\x01\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\x01\\0\" ; # [allow (long_running_const_eval)] static ARG_A : [u32 ; 67] = :: regexity :: decode_u32s (b\"\\0\\0\\0\\0(\\0\\0\\0\\0\\0\\0\\0\\t\\0\\0\\0 \\0\\0\\0\\x85\\0\\0\\0\\xC2\\0\\0\\0\\xA0\\0\\0\\0\\xC2\\0\\0\\0\\x80\\0\\0\\0\\x9A\\0\\0\\0\\xE1\\0\\0\\0\\x80\\0\\0\\0\\x80\\0\\0\\0\\xE2\\0\\0\\0\\xA8\\0\\0\\0\\x80\\0\\",
+        "classification": "active_not_assumed_inherited"
+      },
+      {
+        "test": "emit::tests::regex::deterministic_numeric_sequences_emit_compact_runtime_counts",
+        "location": "crates/regexity_macros_impl/src/emit/tests/regex.rs:7446:9",
+        "observation": "thread 'emit::tests::regex::deterministic_numeric_sequences_emit_compact_runtime_counts' (9273) panicked at crates/regexity_macros_impl/src/emit/tests/regex.rs:7446:9: # [doc = \"Matches `:\\\\d+(?::\\\\d+)?(?:[-\u2013]\\\\d+(?::\\\\d+)?)?$`.\"] # [derive (Debug)] pub struct OptionalRangeFields ; # [allow (warnings , clippy :: all , clippy :: pedantic , clippy :: nursery , clippy :: restriction)] mod __regexity_optionalrangefields { # [doc = \"Matches `:\\\\d+(?::\\\\d+)?(?:[-\u2013]\\\\d+(?::\\\\d+)?)?$`.\"] # [derive (Debug)] pub struct OptionalRangeFieldsShort ; # [allow (warnings , clippy :: all , clippy :: pedantic , clippy :: nursery , clippy :: restriction)] mod __regexity_optionalrangefieldsshort { pub const NCAPS : usize = 1 ; pub const MIN_LEN : usize = 2 ; pub const NGROUPS : usize = 1 ; pub const STATIC_NGROUPS : :: core :: option :: Option < usize > = :: core :: option :: Option :: Some (1) ; pub const PATTERN : & str = \":\\\\d+(?::\\\\d+)?(?:[-\u2013]\\\\d+(?::\\\\d+)?)?$\" ; pub type Caps = [:: core :: option :: Option < (usize , usize) > ; NCAPS] ; pub static CAPTURE_NAMES : & [:: core :: option :: Option < & str >] = & [:: core :: option :: Option :: None] ; # [inline] fn accept_0 (_bytes : & [u8] , caps : & mut Caps , pos : usize) -> :: core :: option :: Option < usize > { :: core :: option :: Option :: Some (pos) } # [inline] fn anchor_1 (bytes : & [u8] , caps : & mut Caps , pos : usize) -> :: core :: ",
+        "classification": "active_not_assumed_inherited"
+      },
+      {
+        "test": "emit::tests::regex::eager_dfa_rejects_terminal_ascii_class_before_span_search",
+        "location": "crates/regexity_macros_impl/src/emit/tests/regex.rs:584:87",
+        "observation": "thread 'emit::tests::regex::eager_dfa_rejects_terminal_ascii_class_before_span_search' (9281) panicked at crates/regexity_macros_impl/src/emit/tests/regex.rs:584:87: called `Option::unwrap()` on a `None` value",
+        "classification": "active_not_assumed_inherited"
+      },
+      {
+        "test": "emit::tests::regex::end_anchored_count_owns_its_terminal_boundary_and_nullable_suffix_proofs",
+        "location": "crates/regexity_macros_impl/src/emit/tests/regex.rs:8663:9",
+        "observation": "thread 'emit::tests::regex::end_anchored_count_owns_its_terminal_boundary_and_nullable_suffix_proofs' (9300) panicked at crates/regexity_macros_impl/src/emit/tests/regex.rs:8663:9: assertion `left == right` failed: [-_]v?\\d+(\\.\\d+)*(-[a-zA-Z0-9]+(\\.\\d+)?)?$ left: CountKernel(Reverse) right: CountKernel(EndAnchored)",
+        "classification": "active_not_assumed_inherited"
+      },
+      {
+        "test": "emit::tests::regex::end_anchored_unicode_count_has_an_independent_ascii_terminal_guard",
+        "location": "crates/regexity_macros_impl/src/emit/tests/regex.rs:8579:5",
+        "observation": "thread 'emit::tests::regex::end_anchored_unicode_count_has_an_independent_ascii_terminal_guard' (9371) panicked at crates/regexity_macros_impl/src/emit/tests/regex.rs:8579:5: assertion `left == right` failed left: CountKernel(Reverse) right: CountKernel(EndAnchored)",
+        "classification": "active_not_assumed_inherited"
+      },
+      {
+        "test": "emit::tests::regex::end_z_and_end_z_any_tail_anchors_get_a_reverse_candidate",
+        "location": "crates/regexity_macros_impl/src/emit/tests/regex.rs:8470:9",
+        "observation": "thread 'emit::tests::regex::end_z_and_end_z_any_tail_anchors_get_a_reverse_candidate' (9418) panicked at crates/regexity_macros_impl/src/emit/tests/regex.rs:8470:9: EndZBackslashCapZ: [a-z]*\\Z under DotNet must have a bounded reverse candidate",
+        "classification": "active_not_assumed_inherited"
+      },
+      {
+        "test": "emit::tests::regex::end_z_and_end_z_any_with_captures_still_confirm_through_the_reverse_backend",
+        "location": "crates/regexity_macros_impl/src/emit/tests/regex.rs:8502:32",
+        "observation": "thread 'emit::tests::regex::end_z_and_end_z_any_with_captures_still_confirm_through_the_reverse_backend' (9419) panicked at crates/regexity_macros_impl/src/emit/tests/regex.rs:8502:32: EndZCapture: ([a-z]*)\\Z must have a reverse candidate",
+        "classification": "active_not_assumed_inherited"
+      },
+      {
+        "test": "emit::tests::regex::finite_exact_labeled_numeric_identifiers_emit_literal_set_parser",
+        "location": "crates/regexity_macros_impl/src/emit/tests/regex.rs:6025:5",
+        "observation": "thread 'emit::tests::regex::finite_exact_labeled_numeric_identifiers_emit_literal_set_parser' (9426) panicked at crates/regexity_macros_impl/src/emit/tests/regex.rs:6025:5: # [doc = \"Matches `USt[- ]?IdNr\\\\.?\\\\s*:?\\\\s*DE\\\\d{9}`.\"] # [derive (Debug)] pub struct GermanVatIdentifier ; # [allow (warnings , clippy :: all , clippy :: pedantic , clippy :: nursery , clippy :: restriction)] mod __regexity_germanvatidentifier { # [doc = \"Matches `USt[- ]?IdNr\\\\.?\\\\s*:?\\\\s*DE\\\\d{9}`.\"] # [derive (Debug)] pub struct GermanVatIdentifierShort ; # [allow (warnings , clippy :: all , clippy :: pedantic , clippy :: nursery , clippy :: restriction)] mod __regexity_germanvatidentifiershort { pub const NCAPS : usize = 1 ; pub const MIN_LEN : usize = 18 ; pub const NGROUPS : usize = 1 ; pub const STATIC_NGROUPS : :: core :: option :: Option < usize > = :: core :: option :: Option :: Some (1) ; pub const PATTERN : & str = \"USt[- ]?IdNr\\\\.?\\\\s*:?\\\\s*DE\\\\d{9}\" ; pub type Caps = [:: core :: option :: Option < (usize , usize) > ; NCAPS] ; pub static CAPTURE_NAMES : & [:: core :: option :: Option < & str >] = & [:: core :: option :: Option :: None] ; # [inline] fn accept_0 (_bytes : & [u8] , caps : & mut Caps , pos : usize) -> :: core :: option :: Option < usize > { :: core :: option :: Option :: Some (pos) } # [inline] fn sloop_1 (bytes : & [u8] , caps : & mut Caps , pos : usize) -> :: core :: option :: ",
+        "classification": "active_not_assumed_inherited"
+      },
+      {
+        "test": "emit::tests::regex::finite_hybrid_count_cps_alternative_keeps_the_primary_and_local_entry",
+        "location": "crates/regexity_macros_impl/src/emit/tests/regex.rs:3298:9",
+        "observation": "thread 'emit::tests::regex::finite_hybrid_count_cps_alternative_keeps_the_primary_and_local_entry' (9428) panicked at crates/regexity_macros_impl/src/emit/tests/regex.rs:3298:9: assertion `left == right` failed left: CountKernel(Record) right: Dfa",
+        "classification": "active_not_assumed_inherited"
+      },
+      {
+        "test": "emit::tests::regex::fixed_byte_run_final_class_ast_and_codegen_are_deterministic",
+        "location": "crates/regexity_macros_impl/src/emit/tests/regex.rs:5374:5",
+        "observation": "thread 'emit::tests::regex::fixed_byte_run_final_class_ast_and_codegen_are_deterministic' (9474) panicked at crates/regexity_macros_impl/src/emit/tests/regex.rs:5374:5: # [doc = \"Matches `(\\\\})\\\\\\\\(\\\\\\\\*)([$#@])`.\"] # [derive (Debug)] pub struct EscapedDirective ; # [allow (warnings , clippy :: all , clippy :: pedantic , clippy :: nursery , clippy :: restriction)] mod __regexity_escapeddirective { pub const NCAPS : usize = 4 as usize ; pub const NGROUPS : usize = NCAPS ; pub const MIN_LEN : usize = 0 ; pub const STATIC_NGROUPS : :: core :: option :: Option < usize > = :: core :: option :: Option :: Some (4) ; pub const PATTERN : & str = \"(\\\\})\\\\\\\\(\\\\\\\\*)([$#@])\" ; pub type Caps = [:: core :: option :: Option < (usize , usize) > ; NCAPS] ; pub static CAPTURE_NAMES : & [:: core :: option :: Option < & str >] = & [:: core :: option :: Option :: None , :: core :: option :: Option :: None , :: core :: option :: Option :: None , :: core :: option :: Option :: None] ; # [allow (dead_code , reason = \"unused by the capture-erased lowering\")] const NSLOTS : usize = 8 as usize ; static TAGS : [u8 ; 14] = * b\"\\x03\\x04\\0\\0\\x01\\x04\\x04\\x01\\0\\x04\\0\\x04\\0\\x04\" ; # [allow (long_running_const_eval)] static ARG_A : [u32 ; 14] = :: regexity :: decode_u32s (b\"\\0\\0\\0\\0\\x07\\0\\0\\0#\\0\\0\\0@\\0\\0\\0\\0\\0\\0\\0\\x06\\0\\0\\0\\x05\\0\\0\\0\\x02\\0\\0\\0\\\\\\0\\0\\0\\x04\\0\\0\\0\\\\\\0\\0\\0\\x03\\0\\0\\0}\\0\\0\\0\\x02\\0\\0\\0\") ; # [allow (lon",
+        "classification": "active_not_assumed_inherited"
+      },
+      {
+        "test": "emit::tests::regex::fixed_opener_field_sequences_emit_compact_parser",
+        "location": "crates/regexity_macros_impl/src/emit/tests/regex.rs:6269:9",
+        "observation": "thread 'emit::tests::regex::fixed_opener_field_sequences_emit_compact_parser' (9494) panicked at crates/regexity_macros_impl/src/emit/tests/regex.rs:6269:9: :([A-Za-z][A-Za-z0-9_]*)|\\* \"Alternate(\\n [\\n Concatenate(\\n [\\n One(\\n ':',\\n ),\\n Capture {\\n number: 1,\\n name: None,\\n child: Concatenate(\\n [\\n Set(\\n CharClass {\\n negated: false,\\n items: [\\n Range(\\n 'A',\\n 'Z',\\n ),\\n Range(\\n 'a',\\n 'z',\\n ),\\n ],\\n ops: [],\\n },\\n ),\\n SingleLoop {\\n unit: Set(\\n CharClass {\\n negated: false,\\n items: [\\n Range(\\n 'A',\\n 'Z',\\n ),\\n Range(\\n 'a',\\n 'z',\\n ),\\n Range(\\n '0',\\n '9',\\n ),\\n Range(\\n '_',\\n '_',\\n ),\\n ],\\n ops: [],\\n },\\n ),\\n min: 0,\\n max: 4294967295,\\n kind: Atomic,\\n },\\n ],\\n ),\\n },\\n ],\\n ),\\n One(\\n '*',\\n ),\\n ],\\n)\" # [doc = \"Matches `:([A-Za-z][A-Za-z0-9_]*)|\\\\*`.\"] # [derive (Debug)] pub struct ColonIdentifier ; # [allow (warnings , clippy :: all , clippy :: pedantic , clippy :: nursery , clippy :: restriction)] mod __regexity_colonidentifier { pub const NCAPS : usize = 2 ; pub const MIN_LEN : usize = 1 ; pub const NGROUPS : usize = 2 ; pub const STATIC_NGROUPS : :: core :: option :: Option < usize > = :: core :: option :: Option :: None ; pub const PATTERN : & str = \":([A-Za-z][A-Za-z0-9_]*)|\\\\*\" ; pub type Caps = [:: core :: option :: Option < (usize , usize) > ; NCAPS] ; pub static CAPTURE_NAMES : & [:: core :: option :: Option < & str >] = & [:: core",
+        "classification": "active_not_assumed_inherited"
+      },
+      {
+        "test": "emit::tests::regex::fixed_opener_numeric_fields_emit_compact_runtime_counts",
+        "location": "crates/regexity_macros_impl/src/emit/tests/regex.rs:7456:5",
+        "observation": "thread 'emit::tests::regex::fixed_opener_numeric_fields_emit_compact_runtime_counts' (9495) panicked at crates/regexity_macros_impl/src/emit/tests/regex.rs:7456:5: \"Concatenate(\\n [\\n One(\\n '-',\\n ),\\n SingleLoop {\\n unit: Set(\\n CharClass {\\n negated: false,\\n items: [\\n Range(\\n '0',\\n '9',\\n ),\\n ],\\n ops: [],\\n },\\n ),\\n min: 1,\\n max: 4294967295,\\n kind: Atomic,\\n },\\n Multi(\\n \\\"-g\\\",\\n ),\\n SingleLoop {\\n unit: Set(\\n CharClass {\\n negated: false,\\n items: [\\n Range(\\n '0',\\n '9',\\n ),\\n Range(\\n 'a',\\n 'f',\\n ),\\n ],\\n ops: [],\\n },\\n ),\\n min: 7,\\n max: 4294967295,\\n kind: Atomic,\\n },\\n ],\\n)\" # [doc = \"Matches `-[0-9]+-g[0-9a-f]{7,}`.\"] # [derive (Debug)] pub struct Version ; # [allow (warnings , clippy :: all , clippy :: pedantic , clippy :: nursery , clippy :: restriction)] mod __regexity_version { pub const NCAPS : usize = 1 as usize ; pub const NGROUPS : usize = NCAPS ; pub const MIN_LEN : usize = 0 ; pub const STATIC_NGROUPS : :: core :: option :: Option < usize > = :: core :: option :: Option :: Some (1) ; pub const PATTERN : & str = \"-[0-9]+-g[0-9a-f]{7,}\" ; pub type Caps = [:: core :: option :: Option < (usize , usize) > ; NCAPS] ; pub static CAPTURE_NAMES : & [:: core :: option :: Option < & str >] = & [:: core :: option :: Option :: None] ; # [allow (dead_code , reason = \"unused by the capture-erased lowering\")] const NSLOTS : usize = 2 as usize ; static T",
+        "classification": "active_not_assumed_inherited"
+      },
+      {
+        "test": "emit::tests::regex::guarded_count_reports_its_callback_and_whole_iteration_bound",
+        "location": "crates/regexity_macros_impl/src/emit/tests/regex.rs:2084:17",
+        "observation": "thread 'emit::tests::regex::guarded_count_reports_its_callback_and_whole_iteration_bound' (9523) panicked at crates/regexity_macros_impl/src/emit/tests/regex.rs:2084:17: assertion `left == right` failed: (.*Z|a) left: None right: CpsValidator",
+        "classification": "active_not_assumed_inherited"
+      },
+      {
+        "test": "emit::tests::regex::gettext_tokenizer_span_count_prices_nfa_state_width",
+        "location": "crates/regexity_macros_impl/src/emit/tests/regex.rs:10325:18",
+        "observation": "thread 'emit::tests::regex::gettext_tokenizer_span_count_prices_nfa_state_width' (9519) panicked at crates/regexity_macros_impl/src/emit/tests/regex.rs:10325:18: expected a state-width-scaled bound for this Nfa-backed span count family, got PolynomialBytes { degree: 2 } (would silently underprice this route again)",
+        "classification": "active_not_assumed_inherited"
+      },
+      {
+        "test": "emit::tests::regex::heterogeneous_literal_space_gap_emits_compact_candidates",
+        "location": "crates/regexity_macros_impl/src/emit/tests/regex.rs:7206:5",
+        "observation": "thread 'emit::tests::regex::heterogeneous_literal_space_gap_emits_compact_candidates' (9544) panicked at crates/regexity_macros_impl/src/emit/tests/regex.rs:7206:5: # [doc = \"Matches `// *no-check-names|#error`.\"] # [derive (Debug)] pub struct DirectiveAlternation ; # [allow (warnings , clippy :: all , clippy :: pedantic , clippy :: nursery , clippy :: restriction)] mod __regexity_directivealternation { pub const NCAPS : usize = 1 as usize ; pub const NGROUPS : usize = NCAPS ; pub const MIN_LEN : usize = 0 ; pub const STATIC_NGROUPS : :: core :: option :: Option < usize > = :: core :: option :: Option :: Some (1) ; pub const PATTERN : & str = \"// *no-check-names|#error\" ; pub type Caps = [:: core :: option :: Option < (usize , usize) > ; NCAPS] ; pub static CAPTURE_NAMES : & [:: core :: option :: Option < & str >] = & [:: core :: option :: Option :: None] ; # [allow (dead_code , reason = \"unused by the capture-erased lowering\")] const NSLOTS : usize = 2 as usize ; static TAGS : [u8 ; 26] = * b\"\\x03\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\x01\\0\\0\\0\\0\\0\\0\\0\\0\\0\\x01\" ; # [allow (long_running_const_eval)] static ARG_A : [u32 ; 26] = :: regexity :: decode_u32s (b\"\\0\\0\\0\\0s\\0\\0\\0e\\0\\0\\0m\\0\\0\\0a\\0\\0\\0n\\0\\0\\0-\\0\\0\\0k\\0\\0\\0c\\0\\0\\0e\\0\\0\\0h\\0\\0\\0c\\0\\0\\0-\\0\\0\\0o\\0\\0\\0n\\0\\0\\0\\0\\0\\0\\0 \\0\\0\\0/\\0\\0\\0/\\0\\0\\0r\\0\\0\\0o\\0\\0\\0r\\0\\0\\0r\\0\\0\\0e\\0\\0\\0#\\0\\0\\0\\x02\\0\\0\\0\") ; # [allow (long_running_const_eval)] static ",
+        "classification": "active_not_assumed_inherited"
+      },
+      {
+        "test": "emit::tests::regex::indexed_count_shortcuts_require_a_shared_first_nonclass_marker",
+        "location": "crates/regexity_macros_impl/src/emit/tests/regex.rs:533:9",
+        "observation": "thread 'emit::tests::regex::indexed_count_shortcuts_require_a_shared_first_nonclass_marker' (9566) panicked at crates/regexity_macros_impl/src/emit/tests/regex.rs:533:9: (?:\\w=\"[^\"]*\"|\\w=\\w|\\w)+",
+        "classification": "active_not_assumed_inherited"
+      },
+      {
+        "test": "emit::tests::regex::large_structured_literal_alternation_uses_compact_count_set",
+        "location": "crates/regexity_macros_impl/src/emit/tests/regex.rs:7817:5",
+        "observation": "thread 'emit::tests::regex::large_structured_literal_alternation_uses_compact_count_set' (9604) panicked at crates/regexity_macros_impl/src/emit/tests/regex.rs:7817:5: # [doc = \"Matches `\\\\b(go (test|build|vet|run|mod|get|install|genera\u2026`.\"] # [derive (Debug)] pub struct LargeCommands ; # [allow (warnings , clippy :: all , clippy :: pedantic , clippy :: nursery , clippy :: restriction)] mod __regexity_largecommands { pub const NCAPS : usize = 9 ; pub const NGROUPS : usize = 9 ; pub const MIN_LEN : usize = 1 ; pub const STATIC_NGROUPS : :: core :: option :: Option < usize > = :: core :: option :: Option :: None ; pub const PATTERN : & str = \"\\\\b(go (test|build|vet|run|mod|get|install|generate|work|clean)|brew (install|upgrade|uninstall|reinstall|tap)|golangci-lint|gofmt|pytest|python3? -m|uv (run|pip)|pip install|ruff|mypy|npm|npx|pnpm|yarn|bun |cargo |make\\\\b|cmake|ctest|ninja|meson|bazel|buck2|gh (pr|run|release|issue|workflow|api)|git [a-z-]+|docker|kubectl|helm|terraform|psql|mysql|latexmk|mvn|gradle|dotnet|swift (build|test)|bundle exec|rails|rake|rspec|phpunit|composer (install|update|require)|tox|nox|jest|vitest|playwright|cypress|deno|tsc|sbt|stack (build|test|run|exec)|cabal|ghc|dune|zig|nix|rustc|clang\\\\+\\\\+|clang|g\\\\+\\\\+|gcc|pdm run|poetry run|deja )\" ; pub type Caps = [:: core :: option :: Option < (usize , usize) > ; NCAPS] ; pub static CAPTURE_NAMES : & [:: core ::",
+        "classification": "active_not_assumed_inherited"
+      },
+      {
+        "test": "emit::tests::regex::markup_residuals_emit_deterministic_count_routes",
+        "location": "crates/regexity_macros_impl/src/emit/tests/regex.rs:5415:9",
+        "observation": "thread 'emit::tests::regex::markup_residuals_emit_deterministic_count_routes' (9644) panicked at crates/regexity_macros_impl/src/emit/tests/regex.rs:5415:9: MainStereoscopicPicture: # [doc = \"Matches `<(?:[\\\\w-]+:)?MainStereoscopicPicture(?:\\\\s[^>]*)?\u2026`.\"] # [derive (Debug)] pub struct MainStereoscopicPicture ; # [allow (warnings , clippy :: all , clippy :: pedantic , clippy :: nursery , clippy :: restriction)] mod __regexity_mainstereoscopicpicture { # [doc = \"Matches `<(?:[\\\\w-]+:)?MainStereoscopicPicture(?:\\\\s[^>]*)?\u2026`.\"] # [derive (Debug)] pub struct MainStereoscopicPictureShort ; # [allow (warnings , clippy :: all , clippy :: pedantic , clippy :: nursery , clippy :: restriction)] mod __regexity_mainstereoscopicpictureshort { pub const NCAPS : usize = 2 ; pub const MIN_LEN : usize = 51 ; pub const NGROUPS : usize = 2 ; pub const STATIC_NGROUPS : :: core :: option :: Option < usize > = :: core :: option :: Option :: Some (2) ; pub const PATTERN : & str = \"<(?:[\\\\w-]+:)?MainStereoscopicPicture(?:\\\\s[^>]*)?>([\\\\s\\\\S]*?)</(?:[\\\\w-]+:)?MainStereoscopicPicture>\" ; pub type Caps = [:: core :: option :: Option < (usize , usize) > ; NCAPS] ; pub static CAPTURE_NAMES : & [:: core :: option :: Option < & str >] = & [:: core :: option :: Option :: None , :: core :: option :: Option :: None] ; # [inline] fn accept_0 (_bytes : & [u8] , caps : & mut Caps , pos : usize) -> :: core :: optio",
+        "classification": "active_not_assumed_inherited"
+      },
+      {
+        "test": "emit::tests::regex::nested_finite_field_alternatives_use_suffix_anchored_parser",
+        "location": "crates/regexity_macros_impl/src/emit/tests/regex.rs:6298:5",
+        "observation": "thread 'emit::tests::regex::nested_finite_field_alternatives_use_suffix_anchored_parser' (9670) panicked at crates/regexity_macros_impl/src/emit/tests/regex.rs:6298:5: # [doc = \"Matches `\\\\(lines (\\\\d+)-(\\\\d+|end)\\\\)`.\"] # [derive (Debug)] pub struct LineRange ; # [allow (warnings , clippy :: all , clippy :: pedantic , clippy :: nursery , clippy :: restriction)] mod __regexity_linerange { # [doc = \"Matches `\\\\(lines (\\\\d+)-(\\\\d+|end)\\\\)`.\"] # [derive (Debug)] pub struct LineRangeShort ; # [allow (warnings , clippy :: all , clippy :: pedantic , clippy :: nursery , clippy :: restriction)] mod __regexity_linerangeshort { pub const NCAPS : usize = 3 ; pub const MIN_LEN : usize = 11 ; pub const NGROUPS : usize = 3 ; pub const STATIC_NGROUPS : :: core :: option :: Option < usize > = :: core :: option :: Option :: Some (3) ; pub const PATTERN : & str = \"\\\\(lines (\\\\d+)-(\\\\d+|end)\\\\)\" ; pub type Caps = [:: core :: option :: Option < (usize , usize) > ; NCAPS] ; pub static CAPTURE_NAMES : & [:: core :: option :: Option < & str >] = & [:: core :: option :: Option :: None , :: core :: option :: Option :: None , :: core :: option :: Option :: None] ; # [inline] fn accept_0 (_bytes : & [u8] , caps : & mut Caps , pos : usize) -> :: core :: option :: Option < usize > { :: core :: option :: Option :: Some (pos) } # [inline] fn one_1 (bytes : & [u8] , caps : & mut Caps , pos : usize) -> :: core",
+        "classification": "active_not_assumed_inherited"
+      },
+      {
+        "test": "emit::tests::regex::newline_candidate_parsers_emit_compact_runtime_counts",
+        "location": "crates/regexity_macros_impl/src/emit/tests/regex.rs:7230:9",
+        "observation": "thread 'emit::tests::regex::newline_candidate_parsers_emit_compact_runtime_counts' (9673) panicked at crates/regexity_macros_impl/src/emit/tests/regex.rs:7230:9: # [doc = \"Matches `(?m)^>> begin log \\\\d+ <<\\\\n`.\"] # [derive (Debug)] pub struct LineDigitRecord ; # [allow (warnings , clippy :: all , clippy :: pedantic , clippy :: nursery , clippy :: restriction)] mod __regexity_linedigitrecord { # [doc = \"Matches `(?m)^>> begin log \\\\d+ <<\\\\n`.\"] # [derive (Debug)] pub struct LineDigitRecordShort ; # [allow (warnings , clippy :: all , clippy :: pedantic , clippy :: nursery , clippy :: restriction)] mod __regexity_linedigitrecordshort { pub const NCAPS : usize = 1 ; pub const MIN_LEN : usize = 18 ; pub const NGROUPS : usize = 1 ; pub const STATIC_NGROUPS : :: core :: option :: Option < usize > = :: core :: option :: Option :: Some (1) ; pub const PATTERN : & str = \"(?m)^>> begin log \\\\d+ <<\\\\n\" ; pub type Caps = [:: core :: option :: Option < (usize , usize) > ; NCAPS] ; pub static CAPTURE_NAMES : & [:: core :: option :: Option < & str >] = & [:: core :: option :: Option :: None] ; # [inline] fn accept_0 (_bytes : & [u8] , caps : & mut Caps , pos : usize) -> :: core :: option :: Option < usize > { :: core :: option :: Option :: Some (pos) } # [inline] fn multi_1 (bytes : & [u8] , caps : & mut Caps , pos : usize) -> :: core :: option :: Option < usize > { if pos + 4 <= bytes . len ",
+        "classification": "active_not_assumed_inherited"
+      },
+      {
+        "test": "emit::tests::regex::nonabsolute_reverse_primary_preserves_count_iteration",
+        "location": "crates/regexity_macros_impl/src/emit/tests/regex.rs:9204:5",
+        "observation": "thread 'emit::tests::regex::nonabsolute_reverse_primary_preserves_count_iteration' (9676) panicked at crates/regexity_macros_impl/src/emit/tests/regex.rs:9204:5: assertion `left == right` failed left: Cps right: Reverse",
+        "classification": "active_not_assumed_inherited"
+      },
+      {
+        "test": "emit::tests::regex::nonempty_hybrid_dfa_count_uses_forward_ends_without_capture_confirmation",
+        "location": "crates/regexity_macros_impl/src/emit/tests/regex.rs:3400:5",
+        "observation": "thread 'emit::tests::regex::nonempty_hybrid_dfa_count_uses_forward_ends_without_capture_confirmation' (9684) panicked at crates/regexity_macros_impl/src/emit/tests/regex.rs:3400:5: assertion `left == right` failed left: CountKernel(Record) right: Dfa",
+        "classification": "active_not_assumed_inherited"
+      },
+      {
+        "test": "emit::tests::regex::numeric_keyword_suffixes_require_deterministic_reverse_boundaries",
+        "location": "crates/regexity_macros_impl/src/emit/tests/regex.rs:1721:9",
+        "observation": "thread 'emit::tests::regex::numeric_keyword_suffixes_require_deterministic_reverse_boundaries' (9694) panicked at crates/regexity_macros_impl/src/emit/tests/regex.rs:1721:9: assertion `left == right` failed left: LinearWithRestart { max_validation_bytes: None, max_candidates: None } right: LinearBytes",
+        "classification": "active_not_assumed_inherited"
+      },
+      {
+        "test": "emit::tests::regex::optional_count_prefixes_keep_consumed_and_skipped_paths",
+        "location": "crates/regexity_macros_impl/src/emit/tests/regex.rs:9174:14",
+        "observation": "thread 'emit::tests::regex::optional_count_prefixes_keep_consumed_and_skipped_paths' (9709) panicked at crates/regexity_macros_impl/src/emit/tests/regex.rs:9174:14: finite mandatory prefixes",
+        "classification": "active_not_assumed_inherited"
+      },
+      {
+        "test": "emit::tests::regex::optional_separator_pairs_require_safe_merged_runs",
+        "location": "crates/regexity_macros_impl/src/emit/tests/regex.rs:1501:9",
+        "observation": "thread 'emit::tests::regex::optional_separator_pairs_require_safe_merged_runs' (9711) panicked at crates/regexity_macros_impl/src/emit/tests/regex.rs:1501:9: assertion `left == right` failed left: LinearWithRestart { max_validation_bytes: None, max_candidates: None } right: LinearBytes",
+        "classification": "active_not_assumed_inherited"
+      },
+      {
+        "test": "emit::tests::regex::nfa_count_prunes_only_proven_absent_alternatives",
+        "location": "crates/regexity_macros_impl/src/emit/tests/regex.rs:475:5",
+        "observation": "thread 'emit::tests::regex::nfa_count_prunes_only_proven_absent_alternatives' (9674) panicked at crates/regexity_macros_impl/src/emit/tests/regex.rs:475:5: assertion failed: tokens.to_string().contains(\"pike_count_spans_indexed\")",
+        "classification": "active_not_assumed_inherited"
+      },
+      {
+        "test": "emit::tests::regex::percentage_tail_uses_suffix_numeric_parser",
+        "location": "crates/regexity_macros_impl/src/emit/tests/regex.rs:6402:5",
+        "observation": "thread 'emit::tests::regex::percentage_tail_uses_suffix_numeric_parser' (9734) panicked at crates/regexity_macros_impl/src/emit/tests/regex.rs:6402:5: # [doc = \"Matches `\\\\b\\\\d+(?:\\\\.\\\\d+)?\\\\s*%.*$`.\"] # [derive (Debug)] pub struct PercentageTail ; # [allow (warnings , clippy :: all , clippy :: pedantic , clippy :: nursery , clippy :: restriction)] mod __regexity_percentagetail { # [doc = \"Matches `\\\\b\\\\d+(?:\\\\.\\\\d+)?\\\\s*%.*$`.\"] # [derive (Debug)] pub struct PercentageTailShort ; # [allow (warnings , clippy :: all , clippy :: pedantic , clippy :: nursery , clippy :: restriction)] mod __regexity_percentagetailshort { pub const NCAPS : usize = 1 ; pub const MIN_LEN : usize = 2 ; pub const NGROUPS : usize = 1 ; pub const STATIC_NGROUPS : :: core :: option :: Option < usize > = :: core :: option :: Option :: Some (1) ; pub const PATTERN : & str = \"\\\\b\\\\d+(?:\\\\.\\\\d+)?\\\\s*%.*$\" ; pub type Caps = [:: core :: option :: Option < (usize , usize) > ; NCAPS] ; pub static CAPTURE_NAMES : & [:: core :: option :: Option < & str >] = & [:: core :: option :: Option :: None] ; # [inline] fn accept_0 (_bytes : & [u8] , caps : & mut Caps , pos : usize) -> :: core :: option :: Option < usize > { :: core :: option :: Option :: Some (pos) } # [inline] fn anchor_1 (bytes : & [u8] , caps : & mut Caps , pos : usize) -> :: core :: option :: Option < usize > { if pos == bytes . len () { accept_0 (bytes ,",
+        "classification": "active_not_assumed_inherited"
+      },
+      {
+        "test": "emit::tests::regex::portable_nfa_span_count_prices_replay_after_guards_pass",
+        "location": "crates/regexity_macros_impl/src/emit/tests/regex.rs:2354:17",
+        "observation": "thread 'emit::tests::regex::portable_nfa_span_count_prices_replay_after_guards_pass' (9743) panicked at crates/regexity_macros_impl/src/emit/tests/regex.rs:2354:17: [^\u00e9]*Z|",
+        "classification": "active_not_assumed_inherited"
+      },
+      {
+        "test": "emit::tests::regex::repeated_suffix_count_requires_a_single_disjoint_terminal_group",
+        "location": "crates/regexity_macros_impl/src/emit/tests/regex.rs:1644:9",
+        "observation": "thread 'emit::tests::regex::repeated_suffix_count_requires_a_single_disjoint_terminal_group' (9762) panicked at crates/regexity_macros_impl/src/emit/tests/regex.rs:1644:9: assertion `left == right` failed left: LinearWithRestart { max_validation_bytes: None, max_candidates: None } right: LinearBytes",
+        "classification": "active_not_assumed_inherited"
+      },
+      {
+        "test": "emit::tests::regex::reverse_end_anchored_class_fields_emit_validation",
+        "location": "crates/regexity_macros_impl/src/emit/tests/regex.rs:5687:9",
+        "observation": "thread 'emit::tests::regex::reverse_end_anchored_class_fields_emit_validation' (9785) panicked at crates/regexity_macros_impl/src/emit/tests/regex.rs:5687:9: Concatenate( [ Set( CharClass { negated: false, items: [ Range( '.', '.', ), Range( '!', '!', ), Range( '?', '?', ), ], ops: [], }, ), SingleLoop { unit: Set( CharClass { negated: false, items: [ Builtin( Space, ), ], ops: [], }, ), min: 0, max: 4294967295, kind: Greedy, }, Anchor( End, ), ], ) # [doc = \"Matches `[.!?]\\\\s*$`.\"] # [derive (Debug)] pub struct ReversePrefixWhitespaceTail ; # [allow (warnings , clippy :: all , clippy :: pedantic , clippy :: nursery , clippy :: restriction)] mod __regexity_reverseprefixwhitespacetail { pub const NCAPS : usize = 1 as usize ; pub const NGROUPS : usize = NCAPS ; pub const MIN_LEN : usize = 0 ; pub const STATIC_NGROUPS : :: core :: option :: Option < usize > = :: core :: option :: Option :: Some (1) ; pub const PATTERN : & str = \"[.!?]\\\\s*$\" ; pub type Caps = [:: core :: option :: Option < (usize , usize) > ; NCAPS] ; pub static CAPTURE_NAMES : & [:: core :: option :: Option < & str >] = & [:: core :: option :: Option :: None] ; # [allow (dead_code , reason = \"unused by the capture-erased lowering\")] const NSLOTS : usize = 2 as usize ; static TAGS : [u8 ; 32] = * b\"\\x03\\x02\\x01\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\x01\\0\\0\\0\\x01\" ; # [allow (long_running_const_eval)] stat",
+        "classification": "active_not_assumed_inherited"
+      },
+      {
+        "test": "emit::tests::regex::reverse_end_finite_shapes_emit_direct_validation",
+        "location": "crates/regexity_macros_impl/src/emit/tests/regex.rs:6065:9",
+        "observation": "thread 'emit::tests::regex::reverse_end_finite_shapes_emit_direct_validation' (9786) panicked at crates/regexity_macros_impl/src/emit/tests/regex.rs:6065:9: (detail|internal)s?$ # [doc = \"Matches `(detail|internal)s?$`.\"] # [derive (Debug)] pub struct OptionalPlural ; # [allow (warnings , clippy :: all , clippy :: pedantic , clippy :: nursery , clippy :: restriction)] mod __regexity_optionalplural { pub const NCAPS : usize = 2 ; pub const MIN_LEN : usize = 6 ; pub const NGROUPS : usize = 2 ; pub const STATIC_NGROUPS : :: core :: option :: Option < usize > = :: core :: option :: Option :: Some (2) ; pub const PATTERN : & str = \"(detail|internal)s?$\" ; pub type Caps = [:: core :: option :: Option < (usize , usize) > ; NCAPS] ; pub static CAPTURE_NAMES : & [:: core :: option :: Option < & str >] = & [:: core :: option :: Option :: None , :: core :: option :: Option :: None] ; # [inline] fn accept_0 (_bytes : & [u8] , caps : & mut Caps , pos : usize) -> :: core :: option :: Option < usize > { :: core :: option :: Option :: Some (pos) } # [inline] fn anchor_1 (bytes : & [u8] , caps : & mut Caps , pos : usize) -> :: core :: option :: Option < usize > { if :: regexity :: is_end_z (bytes , pos , 10) { accept_0 (bytes , caps , pos) } else { :: core :: option :: Option :: None } } # [inline] fn vloop_2 (bytes : & [u8] , caps : & mut Caps , pos : usize) -> :: core :: option :: Option < us",
+        "classification": "active_not_assumed_inherited"
+      },
+      {
+        "test": "emit::tests::regex::residual47_fixed_record_families_emit_compact_counts",
+        "location": "crates/regexity_macros_impl/src/emit/tests/regex.rs:5167:13",
+        "observation": "thread 'emit::tests::regex::residual47_fixed_record_families_emit_compact_counts' (9772) panicked at crates/regexity_macros_impl/src/emit/tests/regex.rs:5167:13: AccessTier: # [doc = \"Matches `\\\\\\\\textbf\\\\{Access tier\\\\.\\\\}\\\\s*(\\\\w+)`.\"] # [derive (Debug)] pub struct AccessTier ; # [allow (warnings , clippy :: all , clippy :: pedantic , clippy :: nursery , clippy :: restriction)] mod __regexity_accesstier { # [doc = \"Matches `\\\\\\\\textbf\\\\{Access tier\\\\.\\\\}\\\\s*(\\\\w+)`.\"] # [derive (Debug)] pub struct AccessTierShort ; # [allow (warnings , clippy :: all , clippy :: pedantic , clippy :: nursery , clippy :: restriction)] mod __regexity_accesstiershort { pub const NCAPS : usize = 2 ; pub const MIN_LEN : usize = 22 ; pub const NGROUPS : usize = 2 ; pub const STATIC_NGROUPS : :: core :: option :: Option < usize > = :: core :: option :: Option :: Some (2) ; pub const PATTERN : & str = \"\\\\\\\\textbf\\\\{Access tier\\\\.\\\\}\\\\s*(\\\\w+)\" ; pub type Caps = [:: core :: option :: Option < (usize , usize) > ; NCAPS] ; pub static CAPTURE_NAMES : & [:: core :: option :: Option < & str >] = & [:: core :: option :: Option :: None , :: core :: option :: Option :: None] ; # [inline] fn accept_0 (_bytes : & [u8] , caps : & mut Caps , pos : usize) -> :: core :: option :: Option < usize > { :: core :: option :: Option :: Some (pos) } # [inline] fn capclose_1 (bytes : & [u8] , caps : & mut Caps , pos : usize) ",
+        "classification": "active_not_assumed_inherited"
+      },
+      {
+        "test": "emit::tests::regex::reverse_field_chains_preserve_ambiguous_field_prefixes",
+        "location": "crates/regexity_macros_impl/src/emit/tests/regex.rs:1570:9",
+        "observation": "thread 'emit::tests::regex::reverse_field_chains_preserve_ambiguous_field_prefixes' (9787) panicked at crates/regexity_macros_impl/src/emit/tests/regex.rs:1570:9: assertion `left == right` failed left: LinearWithRestart { max_validation_bytes: None, max_candidates: None } right: LinearBytes",
+        "classification": "active_not_assumed_inherited"
+      },
+      {
+        "test": "emit::tests::regex::selective_fixed_openers_drive_terminal_field_branches",
+        "location": "crates/regexity_macros_impl/src/emit/tests/regex.rs:6357:5",
+        "observation": "thread 'emit::tests::regex::selective_fixed_openers_drive_terminal_field_branches' (9821) panicked at crates/regexity_macros_impl/src/emit/tests/regex.rs:6357:5: # [doc = \"Matches `v\\\\d+`.\"] # [derive (Debug)] pub struct VersionNumber ; # [allow (warnings , clippy :: all , clippy :: pedantic , clippy :: nursery , clippy :: restriction)] mod __regexity_versionnumber { # [doc = \"Matches `v\\\\d+`.\"] # [derive (Debug)] pub struct VersionNumberShort ; # [allow (warnings , clippy :: all , clippy :: pedantic , clippy :: nursery , clippy :: restriction)] mod __regexity_versionnumbershort { pub const NCAPS : usize = 1 ; pub const MIN_LEN : usize = 2 ; pub const NGROUPS : usize = 1 ; pub const STATIC_NGROUPS : :: core :: option :: Option < usize > = :: core :: option :: Option :: Some (1) ; pub const PATTERN : & str = \"v\\\\d+\" ; pub type Caps = [:: core :: option :: Option < (usize , usize) > ; NCAPS] ; pub static CAPTURE_NAMES : & [:: core :: option :: Option < & str >] = & [:: core :: option :: Option :: None] ; # [inline] fn accept_0 (_bytes : & [u8] , caps : & mut Caps , pos : usize) -> :: core :: option :: Option < usize > { :: core :: option :: Option :: Some (pos) } # [inline] fn sloop_1 (bytes : & [u8] , caps : & mut Caps , pos : usize) -> :: core :: option :: Option < usize > { let mut end = pos ; let mut count : u32 = 0 ; loop { if end >= bytes . len () { break ; } let (ch , clen",
+        "classification": "active_not_assumed_inherited"
+      },
+      {
+        "test": "emit::tests::regex::segmented_suffixes_require_disjoint_unbounded_segments",
+        "location": "crates/regexity_macros_impl/src/emit/tests/regex.rs:1417:9",
+        "observation": "thread 'emit::tests::regex::segmented_suffixes_require_disjoint_unbounded_segments' (9820) panicked at crates/regexity_macros_impl/src/emit/tests/regex.rs:1417:9: assertion `left == right` failed left: LinearWithRestart { max_validation_bytes: None, max_candidates: None } right: LinearBytes",
+        "classification": "active_not_assumed_inherited"
+      },
+      {
+        "test": "emit::tests::regex::shared_nfa_span_count_reports_whole_iteration_restarts",
+        "location": "crates/regexity_macros_impl/src/emit/tests/regex.rs:2250:13",
+        "observation": "thread 'emit::tests::regex::shared_nfa_span_count_reports_whole_iteration_restarts' (9831) panicked at crates/regexity_macros_impl/src/emit/tests/regex.rs:2250:13: assertion `left == right` failed: (\\b[a-z]*Z|a?) left: CountKernel(Record) right: Span",
+        "classification": "active_not_assumed_inherited"
+      },
+      {
+        "test": "emit::tests::regex::shared_opener_record_count_reports_necessary_prefix_and_field_validation",
+        "location": "crates/regexity_macros_impl/src/emit/tests/regex.rs:3145:9",
+        "observation": "thread 'emit::tests::regex::shared_opener_record_count_reports_necessary_prefix_and_field_validation' (9832) panicked at crates/regexity_macros_impl/src/emit/tests/regex.rs:3145:9: assertion failed: tokens.to_string().contains(\"count_fixed_opener_field_sequences\")",
+        "classification": "active_not_assumed_inherited"
+      },
+      {
+        "test": "emit::tests::regex::small_ascii_class_runs_select_the_cheapest_count_route",
+        "location": "crates/regexity_macros_impl/src/emit/tests/regex.rs:7394:9",
+        "observation": "thread 'emit::tests::regex::small_ascii_class_runs_select_the_cheapest_count_route' (9838) panicked at crates/regexity_macros_impl/src/emit/tests/regex.rs:7394:9: \"SingleLoop {\\n unit: Set(\\n CharClass {\\n negated: false,\\n items: [\\n Range(\\n 'a',\\n 'a',\\n ),\\n Range(\\n 'b',\\n 'b',\\n ),\\n ],\\n ops: [],\\n },\\n ),\\n min: 1,\\n max: 4294967295,\\n kind: Atomic,\\n}\" # [doc = \"Matches `[ab]+`.\"] # [derive (Debug)] pub struct SingleMinimum ; # [allow (warnings , clippy :: all , clippy :: pedantic , clippy :: nursery , clippy :: restriction)] mod __regexity_singleminimum { pub const NCAPS : usize = 1 ; pub const NGROUPS : usize = 1 ; pub const MIN_LEN : usize = 1 ; pub const STATIC_NGROUPS : :: core :: option :: Option < usize > = :: core :: option :: Option :: Some (1) ; pub const PATTERN : & str = \"[ab]+\" ; pub type Caps = [:: core :: option :: Option < (usize , usize) > ; NCAPS] ; pub static CAPTURE_NAMES : & [:: core :: option :: Option < & str >] = & [:: core :: option :: Option :: None] ; fn first_scanner () -> & 'static :: regexity :: RangeScanner { static FIRST : :: regexity :: OnceLock < :: regexity :: RangeScanner > = :: regexity :: OnceLock :: new () ; FIRST . get_or_init (|| :: regexity :: RangeScanner :: new (& [(97 , 98)] , false)) } fn tail_scanner () -> & 'static :: regexity :: RangeScanner { static TAIL : :: regexity :: OnceLock < :: regexity :: RangeScanner > = :: reg",
+        "classification": "active_not_assumed_inherited"
+      },
+      {
+        "test": "emit::tests::regex::suffix_anchored_fields_share_an_opener_only_with_bounded_verification",
+        "location": "crates/regexity_macros_impl/src/emit/tests/regex.rs:6323:9",
+        "observation": "thread 'emit::tests::regex::suffix_anchored_fields_share_an_opener_only_with_bounded_verification' (9840) panicked at crates/regexity_macros_impl/src/emit/tests/regex.rs:6323:9: assertion `left == right` failed: \u00e9[ab]{1,50}(?:END|DONED) (bytes : & [u8]) -> usize { let finder = BOUNDED_FIELD_OPENER . get_or_init (|| :: regexity :: Substring :: new (b\"\\xC3\\xA9\")) ; let mut from = 0usize ; let mut count = 0usize ; while let :: core :: option :: Option :: Some (start) = finder . find (bytes , from) { let matched = (|| { let at = start + 2usize ; let mut end = at ; let mut length = 0usize ; while length < 50usize && end < bytes . len () { let byte = bytes [end] ; let width = if byte . is_ascii () { if (475368975085586025561263702016u128 >> byte) & 1 == 0 { break ; } 1 } else { if true { break ; } let (character , width) = :: regexity :: decode_char (bytes , end) ; if ! (((character as u32) < 128 && ((475368975085586025561263702016u128 >> (character as u32)) & 1) != 0)) { break ; } width } ; end += width ; length += 1 ; } loop { if length < 1usize { break :: core :: option :: Option :: None ; } let result = (|| { let at = end ; if bytes [at ..] . starts_with (b\"END\") { return :: core :: option :: Option :: Some (at + 3usize) ; } if bytes [at ..] . starts_with (b\"DONED\") { return :: core :: option :: Option :: Some (at + 5usize) ; } :: core :: option :: Option :: None }) () ; if resul",
+        "classification": "active_not_assumed_inherited"
+      },
+      {
+        "test": "emit::tests::regex::tagged_nfa_default_count_erases_capture_history",
+        "location": "crates/regexity_macros_impl/src/emit/tests/regex.rs:3709:9",
+        "observation": "thread 'emit::tests::regex::tagged_nfa_default_count_erases_capture_history' (9858) panicked at crates/regexity_macros_impl/src/emit/tests/regex.rs:3709:9: (a(?:b?c?d?e?f?g?h?i?))z: (bytes : & [u8]) -> usize { if ! :: regexity :: contains_byte (bytes , 0 , 122) { return 0 ; } compact_count_spans (bytes , MIN_LEN , | bytes , from | { assert ! (from <= bytes . len () , \"search start past the end of the haystack\") ; let scan_from = if bytes . get (from) . is_some_and (| byte | [97] . contains (byte)) { from } else { :: regexity :: scan_to (bytes , from , & [97]) } ; if scan_from == bytes . len () { return :: core :: option :: Option :: None ; } let from = scan_from ; :: core :: option :: Option :: Some (from) }) } } :: regexity :: impl_regex ! (@ ltr_span_memo ErasedCount , __regexity_erasedcount , str , true) ;",
+        "classification": "active_not_assumed_inherited"
+      },
+      {
+        "test": "emit::tests::regex::transferred_dfa_count_owns_tables_unless_onepass_operations_already_do",
+        "location": "crates/regexity_macros_impl/src/emit/tests/regex.rs:3377:9",
+        "observation": "thread 'emit::tests::regex::transferred_dfa_count_owns_tables_unless_onepass_operations_already_do' (9882) panicked at crates/regexity_macros_impl/src/emit/tests/regex.rs:3377:9: assertion failed: out.contains(\"find_end (& count_f_tables\")",
+        "classification": "active_not_assumed_inherited"
+      },
+      {
+        "test": "emit::tests::regex::unconditional_nfa_anchored_count_keeps_guards_without_capture_confirmation",
+        "location": "crates/regexity_macros_impl/src/emit/tests/regex.rs:3734:9",
+        "observation": "thread 'emit::tests::regex::unconditional_nfa_anchored_count_keeps_guards_without_capture_confirmation' (9897) panicked at crates/regexity_macros_impl/src/emit/tests/regex.rs:3734:9: \\A(?:(a.)|(.a)){4,8}b\\z: (bytes : & [u8]) -> usize { if bytes . len () < MIN_LEN { return 0 ; } if bytes . len () > 41 { return 0 ; } if bytes . is_empty () { return 0 ; } let (ch , clen) = :: regexity :: decode_char (bytes , 0) ; if ! ((ch == 'a') || ! ((ch == '\\n'))) { return 0 ; } { let :: core :: option :: Option :: Some (& terminal_byte) = bytes . last () else { return 0 ; } ; if terminal_byte . is_ascii () && ! (((316912650057057350374175801344u128 >> terminal_byte) & 1) != 0) { return 0 ; } } usize :: from (single_count_f_is_match (bytes , 0 , 10)) } } :: regexity :: impl_regex ! (@ ltr_span_memo SpanAnchoredCount , __regexity_spananchoredcount , str , true) ;",
+        "classification": "active_not_assumed_inherited"
+      },
+      {
+        "test": "emit::tests::regex::unicode_only_class_runs_scan_non_ascii_candidates",
+        "location": "crates/regexity_macros_impl/src/emit/tests/regex.rs:9615:14",
+        "observation": "thread 'emit::tests::regex::unicode_only_class_runs_scan_non_ascii_candidates' (9900) panicked at crates/regexity_macros_impl/src/emit/tests/regex.rs:9615:14: pattern compiles: CompileError { message: \"\\\\p{Greek} requires the `unicode-properties` feature of regexity\", kind: Parse, pos: Some(9) }",
+        "classification": "active_not_assumed_inherited"
+      },
+      {
+        "test": "emit::tests::regex::whitespace_and_quoted_fields_emit_fixed_field_counts",
+        "location": "crates/regexity_macros_impl/src/emit/tests/regex.rs:5124:9",
+        "observation": "thread 'emit::tests::regex::whitespace_and_quoted_fields_emit_fixed_field_counts' (9909) panicked at crates/regexity_macros_impl/src/emit/tests/regex.rs:5124:9: SendRecord: \"Concatenate(\\n [\\n Multi(\\n \\\"send\\\",\\n ),\\n SingleLoop {\\n unit: Set(\\n CharClass {\\n negated: false,\\n items: [\\n Builtin(\\n Space,\\n ),\\n ],\\n ops: [],\\n },\\n ),\\n min: 0,\\n max: 4294967295,\\n kind: Atomic,\\n },\\n One(\\n '[',\\n ),\\n SingleLoop {\\n unit: Set(\\n CharClass {\\n negated: false,\\n items: [\\n Builtin(\\n Space,\\n ),\\n ],\\n ops: [],\\n },\\n ),\\n min: 0,\\n max: 4294967295,\\n kind: Atomic,\\n },\\n Capture {\\n number: 1,\\n name: None,\\n child: SingleLoop {\\n unit: Set(\\n CharClass {\\n negated: false,\\n items: [\\n Builtin(\\n NotSpace,\\n ),\\n ],\\n ops: [],\\n },\\n ),\\n min: 1,\\n max: 4294967295,\\n kind: Atomic,\\n },\\n },\\n SingleLoop {\\n unit: Set(\\n CharClass {\\n negated: false,\\n items: [\\n Builtin(\\n Space,\\n ),\\n ],\\n ops: [],\\n },\\n ),\\n min: 1,\\n max: 4294967295,\\n kind: Greedy,\\n },\\n Capture {\\n number: 2,\\n name: None,\\n child: SingleLoop {\\n unit: Set(\\n CharClass {\\n negated: false,\\n items: [\\n Builtin(\\n Digit,\\n ),\\n ],\\n ops: [],\\n },\\n ),\\n min: 1,\\n max: 4294967295,\\n kind: Greedy,\\n },\\n },\\n SingleLoop {\\n unit: Set(\\n CharClass {\\n negated: false,\\n items: [\\n Builtin(\\n Space,\\n ),\\n ],\\n ops: [],\\n },\\n ),\\n min: 0,\\n max: 4294967295,\\n kind: Atomic,\\n },\\n One(\\n ']',\\n ),\\n ],\\n)\"",
+        "classification": "active_not_assumed_inherited"
+      },
+      {
+        "test": "emit::tests::regex::whitespace_delimited_suffix_emits_linear_count_parser",
+        "location": "crates/regexity_macros_impl/src/emit/tests/regex.rs:5902:5",
+        "observation": "thread 'emit::tests::regex::whitespace_delimited_suffix_emits_linear_count_parser' (9910) panicked at crates/regexity_macros_impl/src/emit/tests/regex.rs:5902:5: # [doc = \"Matches `\\\\s+\\\"(.*?)\\\" \\\\{\\\\n`.\"] # [derive (Debug)] pub struct DelimitedSuffix ; # [allow (warnings , clippy :: all , clippy :: pedantic , clippy :: nursery , clippy :: restriction)] mod __regexity_delimitedsuffix { pub const NCAPS : usize = 2 as usize ; pub const NGROUPS : usize = NCAPS ; pub const MIN_LEN : usize = 0 ; pub const STATIC_NGROUPS : :: core :: option :: Option < usize > = :: core :: option :: Option :: Some (2) ; pub const PATTERN : & str = \"\\\\s+\\\"(.*?)\\\" \\\\{\\\\n\" ; pub type Caps = [:: core :: option :: Option < (usize , usize) > ; NCAPS] ; pub static CAPTURE_NAMES : & [:: core :: option :: Option < & str >] = & [:: core :: option :: Option :: None , :: core :: option :: Option :: None] ; # [allow (dead_code , reason = \"unused by the capture-erased lowering\")] const NSLOTS : usize = 4 as usize ; static TAGS : [u8 ; 89] = * b\"\\x03\\0\\0\\0\\0\\x04\\x01\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\x01\\x04\\0\\x01\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\x01\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\x01\" ; # [allow (long_running_const_eval)] static ARG_A : [u32 ; 89] = :: regexity :: decode_u32s (b\"\\0\\0\\0\\0\\n\\0\\0\\0{\\0\\0\\0 \\0\\0\\0\\\"\\0\\0\\0\\x03\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\0\\x0B\\0\\0\\0\\x80\\0\\0\\0",
+        "classification": "active_not_assumed_inherited"
+      }
+    ],
+    "failed_id_delta_from_intermediate": {
+      "new": [],
+      "resolved": [],
+      "retained_count": 68
+    }
+  },
+  "final_private_nfa": {
+    "command": "cargo test -p regexity_macros_impl --lib nfa_search::tests",
+    "production_source": "f9efb202de30fd2fe41a1ff5ec22eaf46ce19c1f",
+    "exit_code": 0,
+    "result": "ok. 20 passed; 0 failed; 0 ignored; 0 measured; 945 filtered out; finished in 0.01s",
+    "tests": [
+      "nfa_search::tests::a_reverse_look_reads_the_byte_to_its_right_as_the_preceding_one",
+      "nfa_search::tests::a_capture_erased_walk_treats_a_save_as_a_plain_epsilon",
+      "nfa_search::tests::a_byte_search_still_seeds_at_every_position",
+      "nfa_search::tests::a_reverse_walk_reports_the_earliest_start_not_the_first_one_found",
+      "nfa_search::tests::a_str_search_still_finds_a_match_beginning_after_a_skipped_interior_byte",
+      "nfa_search::tests::a_reverse_walk_stops_at_its_floor",
+      "nfa_search::tests::a_str_search_never_seeds_inside_a_multibyte_character",
+      "nfa_search::tests::a_tagged_walk_leaves_a_nonparticipating_slot_unset",
+      "nfa_search::tests::a_tagged_walk_publishes_the_group_it_saved",
+      "nfa_search::tests::absolute_start_proof_terminates_on_an_epsilon_cycle",
+      "nfa_search::tests::absolute_start_after_saves_preserves_captures_and_clears_rejected_slots",
+      "nfa_search::tests::byte_continuations_survive_only_higher_priority_than_an_empty_match",
+      "nfa_search::tests::optional_and_line_anchors_do_not_prove_an_absolute_start",
+      "nfa_search::tests::packed_pike_tables_are_explicitly_little_endian",
+      "nfa_search::tests::reused_span_buffers_clear_threads_and_wrap_stamps",
+      "nfa_search::tests::split_byte_filter_keeps_position_sensitive_and_save_paths",
+      "nfa_search::tests::start_and_end_anchors_restrict_the_match",
+      "nfa_search::tests::one_or_more_matches_the_longest_run_from_the_leftmost_start",
+      "nfa_search::tests::wide_state_ids_survive_repeated_workspace_stamp_wraps",
+      "nfa_search::tests::byte_indexed_splits_preserve_overlapping_priority_captures_and_reverse_search"
+    ]
+  },
+  "final_core_gates_completed_so_far": {
+    "source_head_at_start": "752a9b428ce93c4a7ce6c421db53701e731be8fa",
+    "production_source": "f9efb202de30fd2fe41a1ff5ec22eaf46ce19c1f",
+    "gates": [
+      {
+        "gate": "root_fixture",
+        "command": "cargo test -p regexity_tests --test root_search_priority --no-fail-fast",
+        "exit_code": 0,
+        "log": "runtime-root-final.log"
+      },
+      {
+        "gate": "compiler_lib",
+        "command": "cargo test -p regexity_macros_impl --lib --no-fail-fast",
+        "exit_code": 101,
+        "log": "compiler-lib-final.log"
+      },
+      {
+        "gate": "private_nfa",
+        "command": "cargo test -p regexity_macros_impl --lib nfa_search::tests",
+        "exit_code": 0,
+        "log": "nfa-private-final.log"
+      },
+      {
+        "gate": "build",
+        "command": "cargo build -p regexity_macros_impl -p regexity_tests",
+        "exit_code": 0,
+        "log": "build-final.log"
+      }
+    ]
   }
 }
