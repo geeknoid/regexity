@@ -1,0 +1,259 @@
+{
+  "all_case_acceptance": false,
+  "baseline": "1f46101dcaaa9fbea8a93d346768ffc6838b0c8c",
+  "branch": "sswork",
+  "evidence": [
+    {
+      "path": "benches/performance_runs/dfa_owner_count_round6.json",
+      "sha256": "9f0aa32a425a0a3768f58c6fc719c519d086bba32a9bf604d23d3b18042ad115"
+    },
+    {
+      "path": "benches/performance_runs/dfa_owner_p12_round6.json",
+      "sha256": "4d1cc26caa469f8b4be2c8625a46b280b11ad731ce0af9382c152c31c24bda5b"
+    },
+    {
+      "path": "benches/performance_runs/dfa_owner_features_round6.json",
+      "sha256": "411f1a210aaef6f390a64d9de712eed3db8930b5bf3eff8f1c2a9ca14edd5a53"
+    },
+    {
+      "path": "benches/performance_runs/dfa_owner_features_round7_candidate.json",
+      "sha256": "6d34b8f69f7b01620e8c5037e43edb4ece4b155895b04f1e246c04b53a86959c"
+    },
+    {
+      "path": "benches/performance_runs/dfa_owner_p12_round7_candidate.json",
+      "sha256": "dfdbb35bdb356642a6065aaac9530e4e0cf696a1afc00a6ea7035b1edef8cb17"
+    },
+    {
+      "path": "benches/performance_runs/dfa_owner_count_round7_candidate.json",
+      "sha256": "bd0be55460e2ceffb978e031e5d8102a6f64b8f65ede43f4e1b7dc6ba1c66162"
+    }
+  ],
+  "foreign_production_prerequisites_distinct": [
+    {
+      "commit": "bd130a9b99579d3f49b9b70678a23888233e052e",
+      "subject": "Count nonempty deterministic matches without capture reconstruction"
+    },
+    {
+      "commit": "8daee9aa358bc911c36a465dd994950cbd1fea1d",
+      "subject": "Avoid repeated prefix verification and recover exact-width OnePass DFA spans"
+    },
+    {
+      "commit": "7ae55cc271421424ff275874b3f271a37471a249",
+      "subject": "Keep prefix-suffix verification inside its owning matcher implementation"
+    },
+    {
+      "commit": "707e79608b587dc81360eb08b1b8253ad9390d81",
+      "subject": "Format capture span and common-prefix lowering"
+    },
+    {
+      "commit": "6f8b66ee1527448ca9d24a6372ba0c7c7fd33efb",
+      "subject": "Count greedy unrestricted-gap literal chains by ordered existence"
+    },
+    {
+      "commit": "4d5f781bb2493d3c5261530bf8b5bcaf2fa226d6",
+      "subject": "Wire literal-chain Count proof into early DFA primary without changing Count family"
+    },
+    {
+      "commit": "a43385bf560be9362fc777944a090e396fe4e1f2",
+      "subject": "Avoid redundant required scan before exact literal Span Count"
+    },
+    {
+      "commit": "1e94ea77d2076fd1649cfab5a4a1ba10847b3ec8",
+      "subject": "Reuse shared-prefix count proof independently of literal-set Find priority"
+    }
+  ],
+  "immutable_round7_features": {
+    "cases": 6,
+    "final_counters": null,
+    "losses": 1,
+    "noqa_ir": 60897,
+    "noqa_reference_ir": 121765,
+    "stage": "candidate",
+    "wide_boundary_ir": 6006141,
+    "wide_boundary_reference_ir": 55698,
+    "wins": 5
+  },
+  "immutable_round7_complete": {
+    "cases": 60,
+    "measured": 60,
+    "parity": 60,
+    "wins": 44,
+    "losses": 16,
+    "stage": "candidate",
+    "final_counters": null,
+    "p12": {"cases": 36, "wins": 24, "losses": 12},
+    "focused": {"cases": 18, "wins": 15, "losses": 3},
+    "features": {"cases": 6, "wins": 5, "losses": 1},
+    "remaining_loss_groups": [
+      {"family": "count-dfa", "regime": "sparse", "cases": 8, "short_ir": 1589, "short_reference_ir": 1278, "long_ir": 2271, "long_reference_ir": 1735},
+      {"family": "primary-eager-dfa", "regime": "sparse", "cases": 4, "short_ir": 1950, "short_reference_ir": 1343, "long_ir": 2175, "long_reference_ir": 1568},
+      {"id": "dfa_heldout/shared_prefix/short/count", "ir": 1036, "reference_ir": 800},
+      {"id": "dfa_heldout/shared_prefix/dense/count", "ir": 2984059, "reference_ir": 2174400},
+      {"id": "dfa_heldout/mixed_utf8_control/short/count", "ir": 726, "reference_ir": 719},
+      {"id": "features/features/feature/dfa/wide-alternation-boundary", "ir": 6006141, "reference_ir": 55698}
+    ]
+  },
+  "independent_semantics": {
+    "atomic_count": "Peanut confirms inherited identically in f709 and573; retained, not caused by new bounds",
+    "byte_count_717": "Chervil imported249908c:4public witnesses and39existing pass",
+    "cps_fa8": "Rye e0117af structured Count admission4 pass, mandatory emojiCount and offsetFind pass; unrelated bounded-CPS missing-dependency failures retained",
+    "frozen93_boysenberry": {
+      "tests_only_tip": "359b8aa",
+      "new_tests": 27,
+      "new_passed": 27,
+      "full_public_passed": 212,
+      "compiler_dfa_passed": 28,
+      "build": "Pass",
+      "strict_clippy": "Fail205 unchanged production diagnostics",
+      "actual_count_proofs": "Final Noqa Count uses [35] find_byte_set->count_f_find_end; held-out flattened suffix uses [33,35]. Primary and CountSpan byte AhoLiteralSet::new_bytes preserve raw needles; ASCII/text LiteralSet remains unchanged."
+    }
+  },
+  "legacy_round6": {
+    "cases": 60,
+    "limitation": "Legacy mutable executable provenance; diagnostic only, not immutable candidate/final acceptance",
+    "losses": 17,
+    "parity": 60,
+    "wins": 43
+  },
+  "owned_active_production_in_order": [
+    {
+      "commit": "415c1686bbd2bb3dc212e44dd5fca9aab8619ae0",
+      "subject": "Reject past-end offsets at every generated public search entry"
+    },
+    {
+      "commit": "592f05ab93f8215156fe23baf952a9822cc79a87",
+      "subject": "Skip impossible Count starts and retain required-byte Boolean DFA rejection"
+    },
+    {
+      "commit": "6eea428581ab3746e145c8f8b78c49bbfc2575e6",
+      "subject": "Prefer proven finite start scans over overlapping bounded Count windows"
+    },
+    {
+      "commit": "933ed54ca27058f5397082f5f293c816f171db96",
+      "subject": "Scan wider proven ASCII DFA idle loops with conservative Unicode stops"
+    },
+    {
+      "commit": "0fd663eb3c1f39c6e02a0a8b7fed0cb6628f6922",
+      "subject": "Pass accelerated forward search to OnePass operation span lowering"
+    },
+    {
+      "commit": "4aceb412ca83f00ec8ba30a1d93c5f9fae9ba79c",
+      "subject": "Preserve Unicode fallback outcomes in early DFA searches"
+    },
+    {
+      "commit": "db0abce4e7181a93ecec090bfaff6b7c260966cd",
+      "subject": "Accelerate proven DFA self loops with compact ASCII exit intervals"
+    },
+    {
+      "commit": "f709a9d5b1eaffaa2d1e2700f3e5a45985389b61",
+      "subject": "Format outcome-preserving DFA and interval scanner definitions"
+    },
+    {
+      "commit": "f0881c242abe2f05f409a068c7d74c14c65620b7",
+      "subject": "Bound position-independent DFA searches and skip disjoint nullable Count prefixes"
+    },
+    {
+      "commit": "027c63b0b5fbf9a752b3bc7da82b9cce635482ed",
+      "subject": "Exclude committed alternatives from DFA tail truncation proof"
+    },
+    {
+      "commit": "c27b016fe1325b372daad4686dae5007445da371",
+      "subject": "Omit DFA search restart for proven absolute-start patterns"
+    },
+    {
+      "commit": "57343d473846cbd4b8e73fe459a96494a704c756",
+      "subject": "Format structural DFA search bounds"
+    },
+    {
+      "commit": "fa8bec4a14ab0f6bde66d94a6eccb1ca9d5d4261",
+      "subject": "Do not skip a character run when its leading assertion failed"
+    },
+    {
+      "commit": "a2048a354c6cf87f85842aa91f74644df8f5a897",
+      "subject": "Format failed-run assertion safety gate"
+    },
+    {
+      "commit": "7179be7e4047ec6885e6f38559f70fa945b6f543",
+      "subject": "Preserve raw byte literal encoding in generated exact-literal Count matchers"
+    },
+    {
+      "commit": "44ea448f07a096750e9ac6b6c006fdb19f89ad89",
+      "subject": "Apply Count prefix-start proof after capture erasure flattens the suffix"
+    },
+    {
+      "commit": "93eb3349e7f0ee68ada34f546b7e4332fd0f2ccf",
+      "subject": "Avoid a new lint in terminal-bound guard construction without changing emitted code"
+    }
+  ],
+  "production_fingerprint": "64b9930bbb08f2b18b15363eb0a73b846218bd8ed7079123e4ac5c47baaa043a",
+  "production_ref": "93eb3349e7f0ee68ada34f546b7e4332fd0f2ccf",
+  "recovered_predecessor_not_new_authorship": [
+    {
+      "commit": "17e4c1d952d52d93b556436d308be716d31d17a4",
+      "subject": "Canonicalize unobservable DFA left context before interning states"
+    },
+    {
+      "commit": "d3b7063609948c0f1dc0b5447a8887e27a2c7e79",
+      "subject": "Format assertion-aware DFA context proof"
+    },
+    {
+      "commit": "cfaaac4cc42d7430173753658542b60ad3222985",
+      "subject": "Count nonempty DFA matches without capture replay and scan ASCII idle loops"
+    }
+  ],
+  "rejected_fixed_width_admission_history_not_promoted": [
+    {
+      "commit": "940a89366b0b67612ddd381bc317294941e2a29c",
+      "subject": "Offer capture-free fixed-width Count DFA without rerouting public span operations"
+    },
+    {
+      "commit": "7dfb749aae219ce695395787c3e79db9c135fcde",
+      "subject": "Assert Count-only DFA support is present at its native entry"
+    },
+    {
+      "commit": "ecd971fdd1fac7ce1a4c6ed20fe4dd25e793fc63",
+      "subject": "Keep Count-only native support branch scoped to its quote"
+    },
+    {
+      "commit": "61d405ffa2fc005cfdf2b3c57a6c6b646aa6e827",
+      "subject": "Remove ineffective Count-only table admission after actual route evidence"
+    }
+  ],
+  "remaining_round7": "No missing measurements: all60 immutable candidate pairs complete, all60 parity,44wins16losses. Acceptance remains false. Supervisor directs terminal finite handoff at production93, with no local import of Arugula99a978b8a9f39760a67198237f7c9b8c774154d6: its required Count guard carry is included in the approved combined integration manifest. Shared-prefix raw243/unique32 Count optimization held until later combined feedback; 6218 additional ordinary DFA cases assigned Professor Rye, not dropped.",
+  "schema": "regexity-dfa-owner-handoff-v1",
+  "tooling_only": [
+    {
+      "commit": "8d0a5437ad137ea77ba43ca840855c95d32c6702",
+      "subject": "Import canonical frozen-source and immutable native executable tooling only"
+    },
+    {
+      "commit": "a492519f534444c02e2bc5e0a8889e346bb4afb9",
+      "subject": "Bind every native DFA replay scope to frozen stages and guarded private executables"
+    },
+    {
+      "commit": "f37d0a9f485d696af0aefa29e0f15f5c5e4ef4c7",
+      "subject": "Preserve baseline reference lineage and record baseline source fingerprints explicitly"
+    },
+    {
+      "commit": "303ec1b0592b9f7a2b987b7eac37f2037263b32f",
+      "subject": "Import exact canonical native P12 recipe inventories required by the guarded collector"
+    },
+    {
+      "commit": "3f69a74edc25d975a8e24e1793a36683eb1edcd1",
+      "subject": "Provide the canonical private-work root to the guarded native P12 adapter"
+    },
+    {
+      "commit": "22bf7d5d47b6630c280cf2ef2471b3e625fa24b3",
+      "local_import": "6783b5a",
+      "foreign_author": "President Ace",
+      "subject": "Read explicit native-family selection from the canonical owner contract",
+      "validation": "Exact selected CountDeterministic membership equals all8 canonical inventory cases; default36 unchanged"
+    }
+  ],
+  "validation": {
+    "build": "Pass on unchanged93 after all60 immutable measurements",
+    "compiler_dfa28": "Pass on93",
+    "public_suite": "Pass193 existing local tests on93; independent Boysenberry composition separately reports212 including27 new tests",
+    "strict_clippy": "Fail205 repository/import diagnostics; own terminal guard map_unwrap_or lint removed"
+  }
+}
