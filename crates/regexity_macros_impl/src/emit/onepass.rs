@@ -276,7 +276,11 @@ pub(super) fn emit_onepass(
             quote! {
                 #[inline]
                 fn next_candidate(bytes: &[u8], start: usize) -> ::core::option::Option<usize> {
-                    #rt::find_byte_set(bytes, start, &[#byte])
+                    if bytes.get(start) == ::core::option::Option::Some(&#byte) {
+                        ::core::option::Option::Some(start)
+                    } else {
+                        #rt::find_byte_set(bytes, start, &[#byte])
+                    }
                 }
             },
             Vec::new(),

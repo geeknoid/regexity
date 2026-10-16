@@ -10,7 +10,7 @@ import sys
 
 
 ROOT = Path(__file__).resolve().parents[2]
-WORK = ROOT / "target/onepass-start-measurements"
+WORK = ROOT / "target/onepass-start-direct-first"
 BASELINE = Path(__file__).with_name("capture_replay.json")
 
 
@@ -76,7 +76,7 @@ def main():
                     "baseline_report": str(BASELINE.relative_to(ROOT)),
                     "baseline_report_sha256": hashlib.sha256(BASELINE.read_bytes()).hexdigest(),
                     "baseline_commit": baseline["matcher_commit"],
-                    "candidate_commits": ["f3a8bbe", "bbe0853"],
+                    "candidate_commits": ["f3a8bbe", "bbe0853", "direct-first follow-up"],
                     "measurement": "Actual warmed Gungraun function Ir; setup excluded; no subtraction.",
                     "limitations": [
                         "Bounded training-family evidence, not unseen-pattern dominance or B10 certification.",
