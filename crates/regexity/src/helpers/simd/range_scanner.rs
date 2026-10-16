@@ -807,26 +807,25 @@ impl RangeScanner {
     #[cfg(target_arch = "x86_64")]
     #[target_feature(enable = "avx2")]
     fn count_runs_avx2(&self, haystack: &[u8], min: usize) -> usize {
-        use core::arch::x86_64::*;
-
+        let (chunks, _) = haystack.as_chunks::<32>();
         let mut count = 0usize;
         let mut run = 0usize;
         let mut at = 0usize;
+        let mut chunk = 0usize;
         if min == 1 {
-            while haystack.len() - at >= 64 {
-                // SAFETY: both full vectors fit within the checked 64-byte block.
-                let first = unsafe { _mm256_loadu_si256(haystack.as_ptr().add(at).cast()) };
-                let second = unsafe { _mm256_loadu_si256(haystack.as_ptr().add(at + 32).cast()) };
+            while chunks.len() - chunk >= 2 {
+                let first = load256(&chunks[chunk]);
+                let second = load256(&chunks[chunk + 1]);
                 let members = u64::from(self.member_mask_avx2(first, self.nibble))
                     | (u64::from(self.member_mask_avx2(second, self.nibble)) << 32);
                 count += (members & !((members << 1) | run as u64)).count_ones() as usize;
                 run = (members >> 63) as usize;
                 at += 64;
+                chunk += 2;
             }
         }
-        while haystack.len() - at >= 32 {
-            // SAFETY: the loop condition proves that a full vector remains.
-            let value = unsafe { _mm256_loadu_si256(haystack.as_ptr().add(at).cast()) };
+        while chunk < chunks.len() {
+            let value = load256(&chunks[chunk]);
             let members = self.member_mask_avx2(value, self.nibble);
             if min == 1 {
                 let previous = usize::from(run != 0) as u32;
@@ -851,6 +850,7 @@ impl RangeScanner {
                 }
             }
             at += 32;
+            chunk += 1;
         }
         for &byte in &haystack[at..] {
             if self.member(byte) {
@@ -936,8 +936,10 @@ impl RangeScanner {
         use core::arch::x86_64::*;
 
         const LANES: usize = 32;
+        let (chunks, _) = haystack.get(from..)?.as_chunks::<LANES>();
         let mut at = from;
         let mut carry = 0usize;
+        let mut chunk = 0usize;
         if let [(lo, hi)] = self.ranges.as_ref()
             && *hi < 0x80
             && !self.include_high
@@ -947,26 +949,22 @@ impl RangeScanner {
             let bias = _mm256_set1_epi8((127u8 - hi) as i8);
             let limit = _mm256_set1_epi8((126i16 + i16::from(*lo) - i16::from(*hi)) as i8);
             let classify = |value| _mm256_cmpgt_epi8(_mm256_add_epi8(value, bias), limit);
-            while haystack.len().saturating_sub(at) >= LANES * 4 {
-                // SAFETY: the loop condition proves that all four loads fit.
-                let members = unsafe {
-                    let ptr = haystack.as_ptr().add(at);
-                    let a = classify(_mm256_loadu_si256(ptr.cast()));
-                    let b = classify(_mm256_loadu_si256(ptr.add(LANES).cast()));
-                    let c = classify(_mm256_loadu_si256(ptr.add(LANES * 2).cast()));
-                    let d = classify(_mm256_loadu_si256(ptr.add(LANES * 3).cast()));
-                    _mm256_or_si256(_mm256_or_si256(a, b), _mm256_or_si256(c, d))
-                };
+            while chunks.len() - chunk >= 4 {
+                let a = classify(load256(&chunks[chunk]));
+                let b = classify(load256(&chunks[chunk + 1]));
+                let c = classify(load256(&chunks[chunk + 2]));
+                let d = classify(load256(&chunks[chunk + 3]));
+                let members = _mm256_or_si256(_mm256_or_si256(a, b), _mm256_or_si256(c, d));
                 if _mm256_movemask_epi8(members) != 0 {
                     break;
                 }
                 // An entirely absent prefix cannot contribute boundary carry.
                 at += LANES * 4;
+                chunk += 4;
             }
         }
-        while haystack.len().saturating_sub(at) >= LANES {
-            // SAFETY: the loop condition proves that a full vector remains.
-            let v = unsafe { _mm256_loadu_si256(haystack.as_ptr().add(at).cast()) };
+        while chunk < chunks.len() {
+            let v = load256(&chunks[chunk]);
             let members = self.member_mask_avx2(v, nibble);
             if carry + members.trailing_ones() as usize >= min {
                 return Some(at - carry);
@@ -988,6 +986,7 @@ impl RangeScanner {
             // than min and is the only state needed by the next disjoint load.
             carry = members.leading_ones() as usize;
             at += LANES;
+            chunk += 1;
         }
         for (offset, &byte) in haystack.get(at..)?.iter().enumerate() {
             if self.member(byte) {
