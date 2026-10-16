@@ -52708,11 +52708,21 @@ fn emit_regex_selected(
                 }
             }
         });
+    let hybrid_capture_span = hybrid_dfa.is_some() && opts.capture_count == 0 && !k_reset;
     let run_captures_from = if hybrid_dfa.is_some() {
+        let capture_search = if hybrid_capture_span {
+            quote! {
+                run_span_from_unfiltered(bytes, from).map(|(start, end)| {
+                    (start, end, [::core::option::Option::None; NCAPS])
+                })
+            }
+        } else {
+            quote!(run_from(bytes, from))
+        };
         let search = emit_start_search(
             root,
             opts,
-            quote!(run_from(bytes, from)),
+            capture_search,
             quote!(::core::option::Option::None),
         );
         Some(quote! {
@@ -52829,6 +52839,20 @@ fn emit_regex_selected(
     let mut plans = reported_plans(opts, required);
     if let Some(candidate) = primary_candidate {
         plans.find = candidate.plan;
+    }
+    if hybrid_capture_span {
+        let published = OperationPlan {
+            captures: CapturePlan::Inline,
+            validator: ValidatorPlan::Exact,
+            fallback: if hybrid_quits {
+                FallbackPlan::CpsValidator
+            } else {
+                FallbackPlan::None
+            },
+            ..plans.captures
+        };
+        plans.captures = published;
+        plans.replacement = published;
     }
     plans.count = count_plan;
     // Report the calibrated score of the selected candidate, consistent with the
