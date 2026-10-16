@@ -991,9 +991,7 @@ pub(super) fn leading_run_start_is_unconditional(node: &Node) -> bool {
         Node::Capture { child, .. } | Node::Atomic(child) => {
             leading_run_start_is_unconditional(child)
         }
-        Node::Loop { child, min, .. } if *min > 0 => {
-            leading_run_start_is_unconditional(child)
-        }
+        Node::Loop { child, min, .. } if *min > 0 => leading_run_start_is_unconditional(child),
         Node::Concatenate(children) => children
             .iter()
             .find(|child| !matches!(child, Node::Empty))
