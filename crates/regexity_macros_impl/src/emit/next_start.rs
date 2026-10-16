@@ -38,36 +38,6 @@ impl NextStart {
         Self::plain(body)
     }
 
-    /// Prepare a per-search scanner choice without requiring the haystack at construction.
-    pub(super) fn prepare_folded_ascii_finder(
-        rt: &TokenStream,
-        folded_cell: &Ident,
-        finder: &Ident,
-        literal: &str,
-    ) -> TokenStream {
-        let mask = literal.bytes().fold(0u128, |mask, byte| {
-            mask | (1u128 << byte.to_ascii_lowercase())
-        });
-        let mask = Literal::u128_suffixed(mask);
-        let literal = Literal::string(literal);
-        quote! {
-            let #finder = {
-                let selected = ::core::cell::OnceCell::new();
-                move |bytes: &[u8]| {
-                    *selected.get_or_init(|| {
-                        if #rt::contains_folded_ascii_lead(bytes, #mask) {
-                            ::core::option::Option::Some(
-                                #folded_cell.get_or_init(|| #rt::FoldedPrefilter::new(#literal))
-                            )
-                        } else {
-                            ::core::option::Option::None
-                        }
-                    })
-                }
-            };
-        }
-    }
-
     /// A scanner whose `OnceLock` probe is hoisted into `prep`, for use from the
     /// sibling [`prefilter`](super::prefilter) module.
     pub(super) fn new_hoisted(defs: TokenStream, prep: TokenStream, body: TokenStream) -> Self {
@@ -102,6 +72,40 @@ impl NextStart {
         self.strategy = strategy;
         self.required = required;
         self
+    }
+}
+
+/// Prepare a scanner choice for repeated calls over one immutable haystack.
+///
+/// Each search builds a fresh factory before the haystack is available, so the
+/// choice is initialized lazily. Inspecting the whole haystack keeps it valid
+/// independently of the candidate offset.
+pub(super) fn prepare_folded_ascii_finder(
+    rt: &TokenStream,
+    folded_cell: &Ident,
+    finder: &Ident,
+    literal: &str,
+) -> TokenStream {
+    let mask = literal.bytes().fold(0u128, |mask, byte| {
+        mask | (1u128 << byte.to_ascii_lowercase())
+    });
+    let mask = Literal::u128_suffixed(mask);
+    let literal = Literal::string(literal);
+    quote! {
+        let #finder = {
+            let selected = ::core::cell::OnceCell::new();
+            move |bytes: &[u8]| {
+                *selected.get_or_init(|| {
+                    if #rt::contains_folded_ascii_lead(bytes, #mask) {
+                        ::core::option::Option::Some(
+                            #folded_cell.get_or_init(|| #rt::FoldedPrefilter::new(#literal))
+                        )
+                    } else {
+                        ::core::option::Option::None
+                    }
+                })
+            }
+        };
     }
 }
 
