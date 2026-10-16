@@ -75,7 +75,7 @@ fn disabled_optional_heuristics_preserve_the_ambiguous_nfa_safety_floor() {
         .build_reporting()
         .expect("ambiguous baseline requires bounded execution");
     assert_eq!(facts.backends.chosen, PlanBackend::Nfa);
-    assert_eq!(facts.strategy, SearchStrategy::Disabled);
+    assert_eq!(facts.strategy, SearchStrategy::None);
     let source = tokens.to_string();
     assert!(source.contains("pub fn run_span_from"), "{source}");
     assert!(source.contains("pub fn run_from"), "{source}");
