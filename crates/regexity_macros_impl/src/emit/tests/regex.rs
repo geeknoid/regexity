@@ -1658,17 +1658,69 @@ fn segmented_suffixes_require_disjoint_unbounded_segments() {
         } else {
             crate::dialect::Dialect::Rust
         };
-        let (tokens, facts) = crate::RegexBuilder::new("Segments", admitted)
-            .dialect(dialect)
-            .build_reporting()
-            .unwrap();
+        let builder = crate::RegexBuilder::new("Segments", admitted).dialect(dialect);
+        let analyzed = builder.analyze().unwrap();
+        assert!(matches!(reverse_end_word_count(&analyzed.root), Some(ReverseEndWordCount::SegmentedSuffix { .. })));
+        let (tokens, facts) = builder.build_reporting().unwrap();
         let source = tokens.to_string();
         let count = public_count_body(&source, "Segments");
-        assert!(count.contains("segmented_suffix_match"), "{admitted}: {count}");
+        let hybrid = count.contains("usize :: from (segmented_suffix_hybrid (bytes))");
+        if hybrid {
+            assert_fixed_end_reverse_module(&source, "Segments", "segmented_suffix_hybrid", "__segmented_suffix_reverse");
+            let entry = public_module_function_body(&source, "Segments", "segmented_suffix_hybrid");
+            assert!(entry.contains("bytes . len () < 1024"), "{entry}");
+            assert!(entry.contains("bytes [bytes . len () - 1] >= 0x80"), "{entry}");
+            assert!(entry.contains("segmented_suffix_match (bytes)"), "{entry}");
+        } else {
+            assert!(count.contains("usize :: from (segmented_suffix_match (bytes))"), "{count}");
+        }
+        let fast = public_module_function_body(&source, "Segments", "segmented_suffix_match");
+        assert!(fast.contains("segmented_suffix_base (bytes , bytes . len ())"), "{fast}");
+        assert!(fast.contains("segmented_suffix_release (bytes , true)"), "{fast}");
+        assert!(fast.contains("segmented_suffix_release (bytes , false)"), "{fast}");
+        let base = public_module_function_body(&source, "Segments", "segmented_suffix_base");
+        let release = public_module_function_body(&source, "Segments", "segmented_suffix_release");
+        for body in [&base, &release] {
+            assert!(body.contains("while pos > 0"), "{body}");
+            assert!(body.contains("pos -= 1"), "{body}");
+            assert!(body.contains("pos = previous"), "{body}");
+            assert!(!body.contains("run_from"), "{body}");
+            assert!(!body.contains("count_spans"), "{body}");
+        }
+        assert!(release.contains("segmented_suffix_base (bytes , pos - 1)"), "{release}");
+        assert!(!count.contains("count_spans"), "{count}");
         assert_eq!(
             chosen_complexity(&facts.operations.count().backends),
-            ComplexityBound::LinearBytes
+            if hybrid {
+                ComplexityBound::LinearWithRestart { max_validation_bytes: None, max_candidates: None }
+            } else {
+                ComplexityBound::LinearBytes
+            }
         );
+    }
+
+    fn assert_fixed_end_reverse_module(
+        source: &str,
+        public_type: &str,
+        entry: &str,
+        reverse_module: &str,
+    ) {
+        let body = public_module_function_body(source, public_type, entry);
+        assert!(body.contains(&format!("{reverse_module} :: is_match (bytes)")), "{body}");
+        let reverse = direct_item_body(&body, "mod", reverse_module);
+        let entry = direct_item_body(&reverse, "fn", "is_match");
+        assert!(entry.contains("let len = bytes . len ()"), "{entry}");
+        assert!(entry.contains("let from = 0"), "{entry}");
+        assert!(entry.contains("find_start (bytes , len , from)"), "{entry}");
+        let find = direct_item_body(&reverse, "fn", "find_start");
+        assert!(find.contains("dfa_find_any_start (& r_tables ()"), "{find}");
+        let tables = direct_item_body(&reverse, "fn", "r_tables");
+        assert!(tables.contains("quit_non_ascii : false"), "{tables}");
+        for function in [&entry, &find] {
+            for forbidden in ["count_spans", "run_from", "caps", "find_end"] {
+                assert!(!function.contains(forbidden), "{function}");
+            }
+        }
     }
     for excluded in [
         r"[-_]v?\d+(\.\d+){0,3}(-[a-zA-Z0-9]+(\.\d+)?)?\z",
