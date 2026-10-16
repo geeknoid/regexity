@@ -6443,6 +6443,7 @@ struct PrefixAnyEndCount {
 
 struct GreedyAnyLiteralCount {
     literal: String,
+    terminator: Option<u8>,
 }
 
 struct GreedyAnyLiteralChainCount {
@@ -16700,8 +16701,27 @@ fn emit_greedy_any_literal_chain_count(
 fn emit_greedy_any_literal_count(plan: GreedyAnyLiteralCount, opts: &EmitContext) -> TokenStream {
     let rt = &opts.runtime_path;
     let literal = Literal::byte_string(plan.literal.as_bytes());
-    let literal_len = Literal::usize_unsuffixed(plan.literal.len());
-    let terminator = Literal::u8_unsuffixed(opts.line_terminator);
+    let count = if let Some(terminator) = plan.terminator {
+        let literal_len = Literal::usize_unsuffixed(plan.literal.len());
+        let terminator = Literal::u8_unsuffixed(terminator);
+        quote! {
+            let mut count = 0usize;
+            let mut from = 0usize;
+            while let ::core::option::Option::Some(found) = finder.find(bytes, from) {
+                count += 1;
+                let after = found + #literal_len;
+                let ::core::option::Option::Some(line_end) =
+                    #rt::find_byte_set(bytes, after, &[#terminator])
+                else {
+                    break;
+                };
+                from = line_end + 1;
+            }
+            count
+        }
+    } else {
+        quote! { usize::from(finder.find(bytes, 0).is_some()) }
+    };
     quote! {
         static GREEDY_ANY_LITERAL_FINDER: #rt::OnceLock<#rt::Substring> =
             #rt::OnceLock::new();
@@ -16721,19 +16741,7 @@ fn emit_greedy_any_literal_count(plan: GreedyAnyLiteralCount, opts: &EmitContext
         pub fn count(bytes: &[u8]) -> usize {
             let finder = GREEDY_ANY_LITERAL_FINDER
                 .get_or_init(|| #rt::Substring::new(#literal));
-            let mut count = 0usize;
-            let mut from = 0usize;
-            while let ::core::option::Option::Some(found) = finder.find(bytes, from) {
-                count += 1;
-                let after = found + #literal_len;
-                let ::core::option::Option::Some(line_end) =
-                    #rt::find_byte_set(bytes, after, &[#terminator])
-                else {
-                    break;
-                };
-                from = line_end + 1;
-            }
-            count
+            #count
         }
     }
 }
@@ -41175,42 +41183,54 @@ fn greedy_any_literal_count(root: &Node) -> Option<GreedyAnyLiteralCount> {
         }
     }
 
+    fn peel_captures(node: &Node) -> &Node {
+        match node {
+            Node::Capture { child, .. } => peel_captures(child),
+            _ => node,
+        }
+    }
+
     let Node::Concatenate(children) = peel(root) else {
         return None;
     };
     let [prefix, suffix @ ..] = children.as_slice() else {
         return None;
     };
-    let is_dot = match peel(prefix) {
+    let terminator = match peel_captures(prefix) {
         Node::SingleLoop {
             unit: SingleUnit::Set(class),
             min: 0,
             max: INFINITE,
-            kind: LoopKind::Greedy | LoopKind::Atomic,
-        } => class_is_any(class),
+            kind: LoopKind::Greedy,
+        } if class_is_any(class) => None,
         Node::SingleLoop {
             unit: SingleUnit::Notone('\n'),
             min: 0,
             max: INFINITE,
-            kind: LoopKind::Greedy | LoopKind::Atomic,
-        } => true,
+            kind: LoopKind::Greedy,
+        } => Some(b'\n'),
         Node::Loop {
             child,
             min: 0,
             max: INFINITE,
-            kind: LoopKind::Greedy | LoopKind::Atomic,
+            kind: LoopKind::Greedy,
         } => match peel(child) {
-            Node::Set(class) => class_is_any(class),
-            Node::Notone('\n') => true,
+            Node::Set(class) if class_is_any(class) => None,
+            Node::Notone('\n') => Some(b'\n'),
             _ => return None,
         },
         _ => return None,
     };
-    if !is_dot {
+    let (literal, case_insensitive) = pure_literal(&Node::concat(suffix.to_vec()))?;
+    // A line-crossing suffix can end before another match on its final line;
+    // counting whole terminated lines would skip that match.
+    if case_insensitive
+        || literal.is_empty()
+        || terminator.is_some_and(|terminator| literal.as_bytes().contains(&terminator))
+    {
         return None;
     }
-    let (literal, case_insensitive) = pure_literal(&Node::concat(suffix.to_vec()))?;
-    (!case_insensitive && !literal.is_empty()).then_some(GreedyAnyLiteralCount { literal })
+    Some(GreedyAnyLiteralCount { literal, terminator })
 }
 
 fn nullable_greedy_suffix_count(root: &Node) -> Option<NullableGreedySuffixCount> {
