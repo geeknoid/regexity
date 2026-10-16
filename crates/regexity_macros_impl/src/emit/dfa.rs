@@ -73,20 +73,22 @@ pub(super) fn finite_start_bytes(root: &Node, opts: &EmitContext) -> Option<Vec<
 
 fn position_independent(root: &Node, allow_commits: bool) -> bool {
     match root {
-        Node::Empty | Node::Nothing | Node::One(_) | Node::Notone(_)
-        | Node::Set(_) | Node::Multi(_) => true,
+        Node::Empty
+        | Node::Nothing
+        | Node::One(_)
+        | Node::Notone(_)
+        | Node::Set(_)
+        | Node::Multi(_) => true,
         Node::SingleLoop { kind, .. } => allow_commits || *kind != LoopKind::Atomic,
         Node::Atomic(child) => allow_commits && position_independent(child, allow_commits),
         Node::Loop { child, kind, .. } => {
             (allow_commits || *kind != LoopKind::Atomic)
                 && position_independent(child, allow_commits)
         }
-        Node::Capture { child, .. } => {
-            position_independent(child, allow_commits)
-        }
-        Node::Concatenate(children) | Node::Alternate(children) => {
-            children.iter().all(|child| position_independent(child, allow_commits))
-        }
+        Node::Capture { child, .. } => position_independent(child, allow_commits),
+        Node::Concatenate(children) | Node::Alternate(children) => children
+            .iter()
+            .all(|child| position_independent(child, allow_commits)),
         _ => false,
     }
 }
@@ -117,7 +119,9 @@ pub(super) fn count_search_root(root: &Node) -> &Node {
     };
     let prefix_class = unit_to_class(unit);
     if !first.is_empty()
-        && first.iter().all(|class| crate::reduce::classes_disjoint(&prefix_class, class))
+        && first
+            .iter()
+            .all(|class| crate::reduce::classes_disjoint(&prefix_class, class))
     {
         // Count publishes no start. The nullable prefix cannot cross any
         // suffix start, so searching from that suffix preserves preferred ends.
@@ -317,21 +321,26 @@ pub(super) fn emit_dfa(
     let push_type = emit_push_type(&type_ident, vis, rt, opts.bytes, opts.push);
     let pattern_lit = &opts.pattern;
     let capture_names = capture_names_array(opts.capture_count, &opts.capture_names);
-    let required_guard = emit_search_limit(root, opts, quote!(return ::core::option::Option::None;))
-        .map(|limit| quote! {
-            #limit
-            if from > bytes.len() {
-                return ::core::option::Option::None;
-            }
-        })
-        .unwrap_or_else(|| required_byte.map_or_else(TokenStream::new, |byte| {
-        let byte = Literal::u8_suffixed(byte);
-        quote! {
-            if !#rt::contains_byte(bytes, from, #byte) {
-                return ::core::option::Option::None;
-            }
-        }
-    }));
+    let required_guard =
+        emit_search_limit(root, opts, quote!(return ::core::option::Option::None;))
+            .map(|limit| {
+                quote! {
+                    #limit
+                    if from > bytes.len() {
+                        return ::core::option::Option::None;
+                    }
+                }
+            })
+            .unwrap_or_else(|| {
+                required_byte.map_or_else(TokenStream::new, |byte| {
+                    let byte = Literal::u8_suffixed(byte);
+                    quote! {
+                        if !#rt::contains_byte(bytes, from, #byte) {
+                            return ::core::option::Option::None;
+                        }
+                    }
+                })
+            });
     let gen_attr = generated_code_attr();
     let boolean_search = emit_start_search(
         root,

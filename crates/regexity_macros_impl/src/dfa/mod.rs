@@ -109,7 +109,14 @@ fn compile_within(
             _ => false,
         }
     }
-    let fwd_nfa = nfa::build(root, terminator, !anchored_to_beginning(root), false, bytes, false)?;
+    let fwd_nfa = nfa::build(
+        root,
+        terminator,
+        !anchored_to_beginning(root),
+        false,
+        bytes,
+        false,
+    )?;
     let mirrored = mirror::mirror(root);
     let rev_nfa = nfa::build(&mirrored, terminator, false, true, bytes, false)?;
     if fwd_nfa.positional_look || rev_nfa.positional_look {
