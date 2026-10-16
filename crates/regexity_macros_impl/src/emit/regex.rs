@@ -19946,18 +19946,37 @@ fn lower_fixed_opener_field(
                         }
                     }
                 }
-                FixedFieldPiecePlan::Run { unit, min, max, .. } => {
+                FixedFieldPiecePlan::Run {
+                    unit,
+                    ascii_mask,
+                    ascii_only,
+                    min,
+                    max,
+                } => {
                     let min = *min as usize;
                     let max = *max as usize;
+                    let mask = Literal::u128_suffixed(*ascii_mask);
                     let test = em.unit_test(unit, &quote! { character });
                     quote! {
                         let mut end = at;
                         let mut length = 0usize;
                         while length < #max && end < bytes.len() {
-                            let (character, width) = #rt::decode_char(bytes, end);
-                            if !(#test) {
-                                break;
-                            }
+                            let byte = bytes[end];
+                            let width = if byte.is_ascii() {
+                                if (#mask >> byte) & 1 == 0 {
+                                    break;
+                                }
+                                1
+                            } else {
+                                if #ascii_only {
+                                    break;
+                                }
+                                let (character, width) = #rt::decode_char(bytes, end);
+                                if !(#test) {
+                                    break;
+                                }
+                                width
+                            };
                             end += width;
                             length += 1;
                         }
@@ -32534,14 +32553,18 @@ fn fixed_opener_field_count(root: &Node) -> Option<FixedOpenerFieldCount> {
                 .collect::<Option<Vec<_>>>()?;
             let mut pieces = Vec::new();
             let mut literal = Vec::new();
-            for node in prefix {
+            for (index, node) in prefix.iter().enumerate() {
                 let node = captures(node);
                 if append_literal(node, &mut literal) {
                     continue;
                 }
                 if !matches!(
                     node,
-                    Node::SingleLoop { kind: LoopKind::Greedy, max, .. } if *max != INFINITE
+                    Node::SingleLoop {
+                        kind: LoopKind::Greedy | LoopKind::Atomic,
+                        max,
+                        ..
+                    } if *max != INFINITE
                 ) {
                     return None;
                 }
@@ -32549,6 +32572,14 @@ fn fixed_opener_field_count(root: &Node) -> Option<FixedOpenerFieldCount> {
                     pieces.push(FixedFieldPiecePlan::Literal(core::mem::take(&mut literal)));
                 }
                 let (unit, ascii_mask, ascii_only, min, max) = run(node)?;
+                if matches!(node, Node::SingleLoop { kind: LoopKind::Atomic, .. }) {
+                    let (next, false) = pure_literal(captures(prefix.get(index + 1)?))? else {
+                        return None;
+                    };
+                    if crate::reduce::unit_to_class(&unit).contains(next.chars().next()?) {
+                        return None;
+                    }
+                }
                 pieces.push(FixedFieldPiecePlan::Run {
                     unit,
                     ascii_mask,
@@ -32788,7 +32819,7 @@ fn fixed_opener_field_count(root: &Node) -> Option<FixedOpenerFieldCount> {
     {
         return None;
     }
-    (anchors.len() <= 16).then_    Some(FixedOpenerFieldCount {
+    (anchors.len() <= 16).then_some(FixedOpenerFieldCount {
         branches,
         anchors,
         late_suffixes: None,
