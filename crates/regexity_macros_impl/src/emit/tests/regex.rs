@@ -10518,14 +10518,22 @@ fn optional_count_prefixes_keep_consumed_and_skipped_paths() {
             vec!["ab", "ac", "xyab", "xyac"],
         ),
     ] {
-        let analyzed = crate::RegexBuilder::new("OptionalPrefix", pattern)
-            .dialect(crate::dialect::Dialect::Rust)
+        let builder = crate::RegexBuilder::new("OptionalPrefix", pattern)
+            .dialect(crate::dialect::Dialect::Rust);
+        let analyzed = builder
             .analyze()
             .expect("pattern compiles");
-        let mut prefixes = crate::emit::regex::optional_literal_count_prefixes(&analyzed.root)
-            .unwrap_or_else(|| panic!("finite mandatory prefixes: {pattern}: {:?}", analyzed.root));
+        let parsed = parse(pattern, RegexOptions::NONE).unwrap();
+        let mut prefixes = crate::emit::regex::optional_literal_count_prefixes(&parsed.root)
+            .unwrap_or_else(|| panic!("finite mandatory prefixes: {pattern}: {:?}", parsed.root));
         prefixes.sort();
         assert_eq!(prefixes, expected, "{pattern}");
+        let (_, count) = emitted_count_proof(&builder, "OptionalPrefix");
+        assert!(
+            expected.iter().all(|prefix| count.contains(&format!("b\"{prefix}"))),
+            "both consumed and skipped reduced paths must be validated: {pattern}: {:?}: {count}",
+            analyzed.root
+        );
     }
     for pattern in [
         r"(?i)^(?:xy)?(?:ab|ac)([0-9]+)$",
@@ -10844,10 +10852,7 @@ fn a_pike_floor_count_keeps_its_mandatory_content_guard() {
             WorkCalibration::MeasuredHeldOut
         );
         let out = tokens.to_string();
-        let count = out
-            .split("pub fn count")
-            .last()
-            .expect("the matcher emits count");
+        let count = public_count_body(&out, name);
         let guard = count
             .find("Substring :: new (b\"END\")")
             .or_else(|| {
@@ -10856,15 +10861,38 @@ fn a_pike_floor_count_keeps_its_mandatory_content_guard() {
                     .find_map(|byte| count.find(&format!("contains_byte (bytes , 0 , {byte}u8)")))
             })
             .expect("the count lowering checks the mandatory END suffix");
+        let span_name = format!("__regexity_{}spanonly", name.to_lowercase());
         let pike = count
-            .find("count_spans")
-            .expect("count falls through to the Pike span finder");
+            .find(&format!("{span_name} :: count (bytes)"))
+            .expect("count delegates to the bound erased span companion");
         assert!(
             guard < pike,
             "the mandatory-content rejection must precede the Pike walk: {count}"
         );
-        assert!(count.contains("run_span_from (bytes , from)"), "{count}");
-        assert!(!count.contains("run_from (bytes , from) . map"), "{count}");
+        assert_eq!(facts.plans.count.captures, CapturePlan::Erased);
+        assert_eq!(facts.operations.count().plan, facts.plans.count);
+        let parent = public_module_source(&out, name);
+        let companion = direct_item_body(&parent, "mod", &span_name);
+        let delegated = direct_item_body(&companion, "fn", "count");
+        assert!(
+            delegated.contains(&format!(
+                "count_spans (bytes , true , {span_name} :: MIN_LEN , run_from"
+            )),
+            "{delegated}"
+        );
+        let wrapper = direct_item_body(&companion, "fn", "run_from");
+        assert!(wrapper.contains(&format!("{span_name} :: run_from (bytes , from)")), "{wrapper}");
+        assert!(wrapper.contains(". map (| (start , end , _) | (start , end))"), "{wrapper}");
+        let erased = direct_item_body(&companion, "mod", &span_name);
+        assert!(erased.contains("NCAPS : usize = 1 as usize"), "{erased}");
+        let run = direct_item_body(&erased, "fn", "run_from");
+        assert!(run.contains("compact_find_span (bytes , from)"), "{run}");
+        let span = direct_item_body(&erased, "fn", "compact_find_span");
+        assert!(span.contains("pike_find_span"), "{span}");
+        for body in [&count, &delegated, &span] {
+            assert!(!body.contains("pike_find_span_captures"), "{body}");
+            assert!(!body.contains("let mut caps"), "{body}");
+        }
         assert!(
             out.contains(&format!(
                 "__regexity_{}long :: run_span_from",
