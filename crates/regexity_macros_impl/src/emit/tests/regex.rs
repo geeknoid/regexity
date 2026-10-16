@@ -2771,6 +2771,71 @@ fn shared_nfa_span_count_reports_whole_iteration_restarts() {
 }
 
 #[test]
+fn nfa_span_count_reports_operation_force_precedence_without_changing_route() {
+    for (global, operation, declined) in [
+        (None, None, None),
+        (None, Some(PlanBackend::Cps), Some(PlanBackend::Cps)),
+        (None, Some(PlanBackend::Dfa), Some(PlanBackend::Dfa)),
+        (Some(PlanBackend::Nfa), None, Some(PlanBackend::Nfa)),
+        (
+            Some(PlanBackend::Nfa),
+            Some(PlanBackend::Cps),
+            Some(PlanBackend::Cps),
+        ),
+        (
+            Some(PlanBackend::Nfa),
+            Some(PlanBackend::Dfa),
+            Some(PlanBackend::Dfa),
+        ),
+        (Some(PlanBackend::Nfa), Some(PlanBackend::Span), None),
+    ] {
+        let mut builder = crate::RegexBuilder::new("NfaForcePrecedence", r"[^é]*Z|");
+        if let Some(global) = global {
+            builder = builder.force_backend(global);
+        }
+        if let Some(operation) = operation {
+            builder = builder.force_operation_backend(RegexOperation::Count, operation);
+        }
+        let (tokens, facts) = builder.build_reporting().unwrap();
+        assert_eq!(facts.backends.chosen, PlanBackend::Nfa);
+        let count = facts.operations.count();
+        assert_eq!(count.plan, facts.plans.count);
+        assert_eq!(count.plan.backend, PlanBackend::Span);
+        assert_eq!(count.plan.captures, CapturePlan::Erased);
+        assert_eq!(count.plan.advance, AdvancePlan::NonOverlappingForward);
+        assert_eq!(
+            chosen_complexity(&count.backends),
+            ComplexityBound::PolynomialBytes { degree: 2 }
+        );
+        assert_eq!(count.work.worst_case_per_byte, None);
+        let attempts: Vec<_> = count.backends.iter().collect();
+        assert_eq!(attempts.len(), 1 + usize::from(declined.is_some()));
+        if let Some(declined) = declined {
+            let attempt = attempts
+                .iter()
+                .find(|attempt| attempt.backend == declined)
+                .expect("the requested ineligible Count backend is reported");
+            assert_eq!(
+                attempt.outcome,
+                Err(BackendDecline::Other(
+                    "no count family for this pattern lowers through this backend"
+                ))
+            );
+            assert_eq!(attempt.complexity, ComplexityBound::Unspecified);
+        }
+        if operation.is_some() {
+            assert!(
+                count.backends.decline_reason(PlanBackend::Nfa).is_none(),
+                "an operation request must override the global request"
+            );
+        }
+        let body = public_count_body(&tokens.to_string(), "NfaForcePrecedence");
+        assert!(body.contains("compact_count_spans (bytes , MIN_LEN"), "{body}");
+        assert!(!body.contains("slots"), "{body}");
+    }
+}
+
+#[test]
 fn portable_nfa_span_count_prices_replay_after_guards_pass() {
     for (pattern, forcing) in [
         (r"[^é]*Z|", &[PlanBackend::Cps, PlanBackend::Dfa][..]),
