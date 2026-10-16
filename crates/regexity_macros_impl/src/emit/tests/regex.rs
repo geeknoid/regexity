@@ -9839,11 +9839,13 @@ fn ascii_boundary_word_runs_preserve_greedy_minimum_and_use_the_linear_kernel() 
 #[test]
 fn unicode_only_class_runs_scan_non_ascii_candidates() {
     for pattern in [r"\p{Greek}+", r"\p{Greek}{2,}"] {
-        let tokens = crate::RegexBuilder::new("GreekRuns", pattern)
+        let (tokens, facts) = crate::RegexBuilder::new("GreekRuns", pattern)
             .dialect(crate::dialect::Dialect::Rust)
-            .build()
-            .expect("pattern compiles")
-            .to_string();
+            .force_backend(PlanBackend::Cps)
+            .build_reporting()
+            .expect("pattern compiles");
+        assert_eq!(facts.plans.primary.backend, BackendKind::Cps);
+        let tokens = tokens.to_string();
         assert!(
             tokens.contains("NON_ASCII_RUN_SCANNER"),
             "{pattern}: {tokens}"
