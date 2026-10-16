@@ -19,7 +19,7 @@
     "new_test_count": 14,
     "canonical_original_manifest": "Not executed here: unconditional regexity_bench_corpus dev dependency previously blocked canonical cargo test --lib in giant CTFE. This harness tests the actual original library source, not canonical workspace dev-dependency compilation or benchmark/fuzz targets.",
     "lock_recipe": "cp Cargo.lock target/runtime-library-validation/Cargo.lock before final execution; Cargo may prune unrelated workspace packages without updating registry versions",
-    "result": {
+    "result_before_isolated_matrix": {
       "executed_test_source_ref": "847dbab",
       "executed_compiler_source_ref": "5e1734219f218f8d187f124246fa6bfa5e0fc951",
       "total": 319,
@@ -33,6 +33,40 @@
         {"test": "route_regressions::nullable_rust_routes_preserve_consuming_and_initial_empty_captures", "pattern": "((a?)*)((b?)*)c", "text": "bc", "group": 4, "actual": [1, 1], "expected": [0, 1]},
         {"test": "route_regressions::nullable_rust_loop_bounds_and_backtracking_preserve_capture_priority", "pattern": "((a?)+)b", "text": "ab", "group": 2, "actual": [1, 1], "expected": [0, 1]}
       ]
+    },
+    "result": {
+      "executed_test_source_ref": "53420a9",
+      "executed_compiler_source_ref": "5e1734219f218f8d187f124246fa6bfa5e0fc951",
+      "total": 330,
+      "passed": 323,
+      "failed": 7,
+      "ignored": 0,
+      "log": "target/runtime-library-validation/library-matrix.log",
+      "failed_test_ids": [
+        "helpers::count_kernel::tests::count_helper_inventory_is_exhaustive_and_classified",
+        "route_regressions::priority_and_nullable_repetitions_preserve_public_operations",
+        "route_regressions::nullable_rust_cps_preserves_consuming_and_initial_empty_captures",
+        "route_regressions::nullable_plus::automatic_preserves_capture_priority",
+        "route_regressions::nullable_plus::forced_cps_preserves_capture_priority",
+        "route_regressions::nullable_nested_outer::automatic_preserves_capture_priority",
+        "route_regressions::nullable_nested_outer::forced_cps_preserves_capture_priority"
+      ],
+      "passing_controls": [
+        "forced Nfa original nested nullable oracle",
+        "automatic and forced Cps lazy, positive minimum two, and backtracking",
+        "automatic and forced Cps Pcre explicit final-empty captures",
+        "single-character K/k/Kelvin and S/s/long-s Unicode and ASCII-only byte oracles"
+      ]
+    },
+    "inventory_test_repair": {
+      "supervisor_authorized": true,
+      "expected_helpers": 163,
+      "core_helpers": 36,
+      "measured_exceptions": 1,
+      "descriptor_adapters": 126,
+      "new_exact_totals": [36, 126, 1],
+      "proof": "Independently parsed named inventory constants: no duplicates, core and exception sets are disjoint subsets of exhaustive expected set. Five Olive additions remain core; classification/rationales/discovery and exhaustive equality unchanged.",
+      "execution": "pending"
     }
   },
   "runtime_validation": {
@@ -48,7 +82,27 @@
     "preserved_original_nullable_oracle": true,
     "rust": ["automatic", "forced Cps", "forced Nfa", "initial empty", "nested nullable", "positive minimum", "lazy", "backtracking", "UTF-8 offsets"],
     "pcre": ["automatic", "forced Cps", "explicit final-empty captures", "initial empty", "UTF-8 offsets", "misses"],
-    "heuristics_off": "Supervisor authorized separate transient generated-fixture package target/runtime-heuristics-validation; distinct from actual-source library unit suite."
+    "heuristics_off": "Supervisor authorized separate transient generated-fixture package target/runtime-heuristics-validation; distinct from actual-source library unit suite.",
+    "scanner_oracle": "Rust (?i:[Kk]) and (?i:[Ss]) automatic/forcedCps full public-operation oracle at every UTF8 boundary; Kelvin/long-s and same-leading-byte nonmembers, Unicode tails. Byte (?i-u:[Kk/Ss]) count/iterator/find/is_match oracle at every byte offset."
+  },
+  "generated_fixture_validation": {
+    "manifest": "target/runtime-heuristics-validation/Cargo.toml",
+    "build_script": "target/runtime-heuristics-validation/build.rs",
+    "test_source": "target/runtime-heuristics-validation/heuristics_off.rs",
+    "source_copies": false,
+    "lock_recipe": "cp Cargo.lock target/runtime-heuristics-validation/Cargo.lock",
+    "builder_recipe": "RegexBuilder::new(name,pattern).dialect(dialect).heuristics(false), additionally force_backend(PlanBackend::Cps) for forced fixtures; build() tokens emitted to OUT_DIR/fixtures.rs; test includes generated types and exercises actual regexity public API",
+    "fixtures": [
+      {"name": "RustNested", "pattern": "((a?)*)((b?)*)c", "dialect": "Rust", "forced_backend": null},
+      {"name": "RustNestedCps", "pattern": "((a?)*)((b?)*)c", "dialect": "Rust", "forced_backend": "Cps"},
+      {"name": "PcreNested", "pattern": "((a?)*)((b?)*)c", "dialect": "Pcre", "forced_backend": null},
+      {"name": "PcreNestedCps", "pattern": "((a?)*)((b?)*)c", "dialect": "Pcre", "forced_backend": "Cps"},
+      {"name": "RustBounded", "pattern": "(a(b){1,3}c?z)", "dialect": "Rust", "forced_backend": "Cps"},
+      {"name": "RustAmbiguous", "pattern": "((a|aa)+)x", "dialect": "Rust", "forced_backend": null}
+    ],
+    "command": "RUSTC_WRAPPER= CARGO_BUILD_JOBS=1 REGEXITY_MUTANTS=1 cargo test --manifest-path target/runtime-heuristics-validation/Cargo.toml --target-dir target --tests",
+    "expected_tests": 4,
+    "result": null
   },
   "lifecycle_interruptions": [
     {

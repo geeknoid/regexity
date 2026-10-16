@@ -433,7 +433,7 @@ mod tests {
                 HelperClass::MeasuredException => 2,
             }] += 1;
         }
-        assert_eq!(totals, [31, 124, 1]);
+        assert_eq!(totals, [36, 126, 1]);
     }
 
     #[test]
