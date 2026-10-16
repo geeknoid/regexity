@@ -8,12 +8,49 @@
   "integration_ref_before_added_tests": "7497ca1",
   "branch": "sswork",
   "production_edits_by_runner": false,
+  "toolchain": {
+    "rustc": "1.97.1 (f4154c5f17 2026-09-01)",
+    "cargo": "1.97.1",
+    "root_lock_sha256": "8afdae3ed378a32d05af0c137ac2b6b0b4af89a6d6f374453b8fec6b26909a2f",
+    "harness_registry_entries_absent_from_root_lock": 0,
+    "harness_package_count": 36,
+    "reference_regex_version": "1.13.1"
+  },
   "library_validation": {
     "manifest": "target/runtime-library-validation/Cargo.toml",
     "library_path": "../../crates/regexity/src/lib.rs",
     "source_symlink": "target/runtime-library-validation/src -> ../../crates/regexity/src",
     "source_copies": false,
     "features": ["default", "unicode-properties"],
+    "manifest_recipe": {
+      "workspace": {"resolver": "2"},
+      "package": {"name": "regexity", "version": "0.1.0", "edition": "2024", "rust-version": "1.88"},
+      "lib": {"path": "../../crates/regexity/src/lib.rs"},
+      "features": {
+        "default": ["std", "macros"],
+        "std": ["memchr/std", "aho-corasick/std"],
+        "macros": ["dep:regexity_macros"],
+        "codegen": ["dep:regexity_macros_impl"],
+        "unicode-bool": ["regexity_macros?/unicode-bool", "regexity_macros_impl?/unicode-bool"],
+        "unicode-script": ["regexity_macros?/unicode-script", "regexity_macros_impl?/unicode-script"],
+        "unicode-age": ["regexity_macros?/unicode-age", "regexity_macros_impl?/unicode-age"],
+        "unicode-properties": ["unicode-bool", "unicode-script", "unicode-age"]
+      },
+      "dependencies": {
+        "unicode-general-category": "1.1",
+        "memchr": {"version": "2.8", "default-features": false, "features": ["alloc"]},
+        "aho-corasick": {"version": "1.1", "default-features": false, "features": ["perf-literal"]},
+        "once_cell": {"version": "1", "default-features": false, "features": ["race", "alloc"]},
+        "regexity_macros": {"path": "../../crates/regexity_macros", "default-features": false, "optional": true},
+        "regexity_macros_impl": {"path": "../../crates/regexity_macros_impl", "default-features": false, "optional": true}
+      },
+      "dev-dependencies": {
+        "mutants": "0.0.4",
+        "regex": {"version": "1.12", "features": ["perf", "perf-dfa-full"]},
+        "regexity_macros_impl": {"path": "../../crates/regexity_macros_impl", "default-features": false}
+      },
+      "profile.dev.build-override": {"opt-level": 2}
+    },
     "command": "RUSTC_WRAPPER= CARGO_BUILD_JOBS=1 REGEXITY_MUTANTS=1 cargo test --manifest-path target/runtime-library-validation/Cargo.toml --target-dir target --features unicode-properties --lib",
     "prior_actual_source_count": 316,
     "new_test_count": 14,
@@ -83,7 +120,20 @@
     "rust": ["automatic", "forced Cps", "forced Nfa", "initial empty", "nested nullable", "positive minimum", "lazy", "backtracking", "UTF-8 offsets"],
     "pcre": ["automatic", "forced Cps", "explicit final-empty captures", "initial empty", "UTF-8 offsets", "misses"],
     "heuristics_off": "Supervisor authorized separate transient generated-fixture package target/runtime-heuristics-validation; distinct from actual-source library unit suite.",
-    "scanner_oracle": "Rust (?i:[Kk]) and (?i:[Ss]) automatic/forcedCps full public-operation oracle at every UTF8 boundary; Kelvin/long-s and same-leading-byte nonmembers, Unicode tails. Byte (?i-u:[Kk/Ss]) count/iterator/find/is_match oracle at every byte offset."
+    "scanner_oracle": "Rust (?i:[Kk]) and (?i:[Ss]) automatic/forcedCps full public-operation oracle at every UTF8 boundary; Kelvin/long-s and same-leading-byte nonmembers, Unicode tails. Byte (?i-u:[Kk/Ss]) count/iterator/find/is_match oracle at every byte offset.",
+    "scanner_proof_counts": {
+      "haystacks": 7,
+      "unicode_matchers": 4,
+      "unicode_fixture_haystack_pairs": 28,
+      "unicode_offset_evaluations": 152,
+      "unicode_assertions": 512,
+      "byte_matchers": 2,
+      "byte_fixture_haystack_pairs": 14,
+      "byte_offset_evaluations": 118,
+      "byte_assertions": 264,
+      "total_assertions": 776,
+      "result_at_53420a9": "passed"
+    }
   },
   "generated_fixture_validation": {
     "manifest": "target/runtime-heuristics-validation/Cargo.toml",
@@ -102,6 +152,15 @@
     ],
     "command": "RUSTC_WRAPPER= CARGO_BUILD_JOBS=1 REGEXITY_MUTANTS=1 cargo test --manifest-path target/runtime-heuristics-validation/Cargo.toml --target-dir target --tests",
     "expected_tests": 4,
+    "result": null
+  },
+  "build_validation": {
+    "command": "RUSTC_WRAPPER= CARGO_BUILD_JOBS=1 REGEXITY_MUTANTS=1 cargo build --locked -p regexity --lib --features unicode-properties",
+    "result": null
+  },
+  "lint_validation": {
+    "command": "RUSTC_WRAPPER= CARGO_BUILD_JOBS=1 REGEXITY_MUTANTS=1 cargo clippy --locked -p regexity --lib --features unicode-properties -- -D warnings",
+    "scope": "Canonical runtime library only; root workspace Clippy would include explicitly prohibited benchmark/fuzz targets. No unrelated lint repairs or suppressions.",
     "result": null
   },
   "lifecycle_interruptions": [
