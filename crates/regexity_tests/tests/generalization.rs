@@ -7,7 +7,7 @@ const REPL: &str = "<${0}|${1}>";
 
 // Reuse the existing seventeen-observation oracle without widening the library API.
 #[path = "../src/harness.rs"]
-#[allow(
+#[expect(
     dead_code,
     unreachable_pub,
     reason = "reuse the private harness module; only the string snapshot oracle is needed"
