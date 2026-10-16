@@ -212,7 +212,11 @@ fn long_cases<R: Regex>(ours: &R) {
         let early = format!("abcz{}", "x".repeat(len - 4));
         let late = format!("{}abcz", "x".repeat(len - 4));
         let dense = format!("{}{}", "az".repeat(len / 2), "x".repeat(len % 2));
-        let failed_candidates = format!("{}az", "abx".repeat((len - 2) / 3));
+        let failed_candidates = format!(
+            "{}{}az",
+            "abx".repeat((len - 2) / 3),
+            "x".repeat((len - 2) % 3)
+        );
         let competing = format!("{}adyabcz", "x".repeat(len - 7));
         for text in [miss, early, late, dense, failed_candidates, competing] {
             let mut offsets = vec![0, 1, 14, 15, 16, len / 2, len.saturating_sub(4)];
