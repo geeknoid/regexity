@@ -822,6 +822,60 @@ class SnapshotMergeTests(unittest.TestCase):
                     report["cells"][0][field] = {"context_ref": "old-context"}
                     self.reject_real(report)
 
+    def test_real_profile_source_attestations_bind_actual_row_not_report_identity(self):
+        for compacted in (False, True):
+            for field in snapshot.PROFILE_FIELDS:
+                with self.subTest(compacted=compacted, field=field):
+                    report = self.report()
+                    context = dict(report["source_identity"], tools={"runner": "row-collector"})
+                    digest = fixtures.digest(json.dumps(context, sort_keys=True).encode())
+                    report_digest = fixtures.digest(json.dumps(
+                        report["source_identity"], sort_keys=True).encode())
+                    self.assertNotEqual(digest, report_digest)
+                    row = report["cells"][0]
+                    if compacted:
+                        report["evidence_contexts"] = {digest: context}
+                        row["source_identity_ref"] = digest
+                    else:
+                        row["source_identity"] = context
+                    row[field] = copy.deepcopy(row["final_raw_profiles"])
+                    for profile in row[field].values():
+                        profile["source_identity_sha256"] = digest
+                    before = copy.deepcopy(report)
+                    normalized = snapshot.validate_report(report, SOURCE)
+                    self.assertEqual(normalized["cells"][0]["provenance"]
+                                     ["source_identity_sha256"], digest)
+                    result = self.publish_real(report)
+                    for published in (result, snapshot.load(self.args.output)):
+                        evidence = published["cells"][0]["current_evidence"]
+                        self.assertEqual(evidence["provenance"]
+                                         ["source_identity_sha256"], digest)
+                        self.assertEqual(published["evidence_contexts"][digest], context)
+                        self.assertEqual(published["cells"][0]["final_regexity_ir"], 7)
+                        self.assertEqual(published["cells"][0]["current_regex_ir"], 11)
+                    self.assertEqual(report, before)
+
+    def test_real_profile_source_attestations_reject_invalid_or_foreign_row_bindings(self):
+        for field in snapshot.PROFILE_FIELDS:
+            for engine in ("regexity", "reference"):
+                for value_kind in ("null", "malformed", "foreign", "report"):
+                    with self.subTest(field=field, engine=engine, value=value_kind):
+                        report = self.report()
+                        context = dict(report["source_identity"], tools={"runner": "row-collector"})
+                        digest = fixtures.digest(json.dumps(context, sort_keys=True).encode())
+                        report_digest = fixtures.digest(json.dumps(
+                            report["source_identity"], sort_keys=True).encode())
+                        self.assertNotEqual(digest, report_digest)
+                        report["evidence_contexts"] = {digest: context}
+                        row = report["cells"][0]
+                        row["source_identity_ref"] = digest
+                        row[field] = copy.deepcopy(row["final_raw_profiles"])
+                        row[field][engine]["source_identity_sha256"] = {
+                            "null": None, "malformed": "invalid",
+                            "foreign": "b" * 64, "report": report_digest,
+                        }[value_kind]
+                        self.reject_real(report)
+
     def test_real_equivalent_collectors_publish_each_verified_source_binding(self):
         reports = []
         expected = {}
