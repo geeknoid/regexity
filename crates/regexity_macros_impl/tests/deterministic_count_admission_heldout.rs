@@ -35,10 +35,7 @@ fn compiled_nonempty_deterministic_count_uses_forward_end_and_keeps_quit_replay(
             .find(|attempt| attempt.backend == PlanBackend::Dfa)
             .expect("selected DFA attempt")
             .complexity,
-        ComplexityBound::LinearWithRestart {
-            max_validation_bytes: None,
-            max_candidates: None,
-        }
+        ComplexityBound::PolynomialBytes { degree: 2 }
     );
     assert_eq!(facts.operations.count().work.worst_case_per_byte, None);
     assert_eq!(
