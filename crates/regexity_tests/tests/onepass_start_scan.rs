@@ -164,6 +164,12 @@ case!(
     AlternateCaptures,
     r"(a(?:(b)c|(d)e)z)"
 );
+case!(
+    shared_byte_short_alternate_captures,
+    ShortAlternateCaptures,
+    r"(a(?:(b)|(c))?z)"
+);
+case!(multiple_leading_bytes, MultipleLeading, r"([ab](c)?z)");
 case!(bounded_repeat, BoundedRepeat, r"(a(b){1,3}c?z)");
 case!(unbounded_repeat, UnboundedRepeat, r"(a(b)*c?z)");
 case!(optional_literal_pairs, OptionalPairs, r"(a(?:bc)?(?:de)?z)");
@@ -233,6 +239,7 @@ fn long_forced_onepass_operations() {
     long_cases(&OptionalSequence);
     long_cases(&NamedOptional);
     long_cases(&AlternateCaptures);
+    long_cases(&ShortAlternateCaptures);
     long_cases(&SharedContinuation);
     long_cases(&CompactOptional);
 }

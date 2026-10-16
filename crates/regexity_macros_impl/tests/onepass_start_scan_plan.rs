@@ -7,6 +7,8 @@ const ONEPASS_PATTERNS: &[&str] = &[
     r"(?P<whole>a(?P<b>b)?(?P<c>c)?z)",
     r"(a(?:b|c)d?z)",
     r"(a(?:(b)c|(d)e)z)",
+    r"(a(?:(b)|(c))?z)",
+    r"([ab](c)?z)",
     r"(a(b)*c?z)",
     r"(a(?:bc)?(?:de)?z)",
     r"((a)b?)(c?)z",
@@ -33,7 +35,7 @@ const FALLBACK_PATTERNS: &[&str] = &[
 ];
 
 #[test]
-fn runtime_matrix_has_fourteen_proven_onepass_and_eight_fallback_patterns() {
+fn runtime_matrix_has_sixteen_proven_onepass_and_eight_fallback_patterns() {
     for (patterns, backend) in [
         (ONEPASS_PATTERNS, PlanBackend::OnePass),
         (FALLBACK_PATTERNS, PlanBackend::Dfa),
@@ -63,7 +65,7 @@ fn mandatory_shared_first_byte_emits_a_candidate_scan() {
     for pattern in [
         r"(a(?:b?c?)z)",
         r"(?P<whole>a(?P<b>b)?(?P<c>c)?z)",
-        r"(a(?:(b)c|(d)e)z)",
+        r"(a(?:(b)|(c))?z)",
         r"(a(b)?(c)?(d)?(e)?(f)?(g)?(h)?(i)?(j)?(k)?(l)?(m)?z)",
     ] {
         let (tokens, facts) = RegexBuilder::new("MandatoryByte", pattern)
@@ -97,6 +99,19 @@ fn nullable_and_absolute_start_patterns_do_not_emit_the_new_scan() {
         assert!(
             !tokens.to_string().contains("find_byte_set (bytes , start"),
             "unsound mandatory leading-byte scan: {pattern}"
+        );
+    }
+
+    #[test]
+    fn multiple_viable_leading_bytes_do_not_become_a_single_byte_scan() {
+        let (tokens, facts) = RegexBuilder::new("MultipleLeading", r"([ab](c)?z)")
+            .force_backend(PlanBackend::OnePass)
+            .build_reporting()
+            .expect("multiple leading bytes compile");
+        assert_eq!(facts.backends.chosen, PlanBackend::OnePass);
+        assert!(
+            !tokens.to_string().contains("find_byte_set (bytes , start"),
+            "a scan for only one leading byte would skip the other viable start"
         );
     }
 }
