@@ -20260,6 +20260,51 @@ fn lower_fixed_opener_field(
             };
         }
     }
+    // Each branch must consume a member of its chosen non-anchor piece.
+    // Their union is necessary even when different branches use different anchors.
+    let required_mask = plan.branches.iter().try_fold(0u128, |union, branch| {
+        let mask = branch
+            .pieces
+            .iter()
+            .enumerate()
+            .filter(|(index, _)| *index != branch.anchor_piece)
+            .filter_map(|(_, piece)| match piece {
+                FixedFieldPiecePlan::Literal(literal) => literal
+                    .iter()
+                    .copied()
+                    .filter(u8::is_ascii)
+                    .min_by_key(|&byte| byte_rank(byte))
+                    .map(|byte| 1u128 << byte),
+                FixedFieldPiecePlan::Run {
+                    ascii_mask,
+                    ascii_only: true,
+                    min,
+                    ..
+                } if *min > 0 => Some(*ascii_mask),
+                FixedFieldPiecePlan::Run { .. } => None,
+            })
+            .min_by_key(|mask| class_member_rank(|byte| (mask >> byte) & 1 != 0, false))?;
+        Some(union | mask)
+    });
+    let required_guard = required_mask
+        .filter(|mask| *mask != 0 && mask.count_ones() <= 16)
+        .map(|mask| {
+            let ranges = ascii_member_ranges(|byte| (mask >> byte) & 1 != 0)
+                .into_iter()
+                .map(|(start, end)| quote! { (#start, #end) });
+            quote! {
+                static FIXED_FIELD_REQUIRED: #rt::OnceLock<#rt::RangeScanner> =
+                    #rt::OnceLock::new();
+                if FIXED_FIELD_REQUIRED
+                    .get_or_init(|| #rt::RangeScanner::new(&[#(#ranges),*], false))
+                    .find(bytes, 0)
+                    .is_none()
+                {
+                    return 0;
+                }
+            }
+        })
+        .unwrap_or_default();
     let anchors = plan
         .anchors
         .iter()
@@ -20314,6 +20359,7 @@ fn lower_fixed_opener_field(
         #[inline]
         pub fn count(bytes: &[u8]) -> usize {
             #opener_skip
+            #required_guard
             let finder = FIXED_FIELD_FINDER.get_or_init(|| {
                 #rt::LiteralSet::new(&[#(#anchors),*], false)
             });
