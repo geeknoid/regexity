@@ -20,7 +20,7 @@ sys.path.insert(0, str(HERE))
 import current_snapshot as snapshot
 
 
-SOURCE = "a7f6c029b9ecd0fbd91a2a3084b9837a0275981d"
+SOURCE = "6d85914688ad0057714cb3f9300353975c3bfdc6"
 HASH = "a" * 64
 
 

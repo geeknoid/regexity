@@ -25,7 +25,7 @@ import current_native_regimes as regimes
 import current_snapshot as snapshot
 
 
-REFERENCE = "a7f6c029b9ecd0fbd91a2a3084b9837a0275981d"
+REFERENCE = "6d85914688ad0057714cb3f9300353975c3bfdc6"
 OLD_ADAPTER = "1" * 64
 NEW_ADAPTER = adapter.sha(Path(adapter.__file__).read_bytes())
 STATUSES = (
