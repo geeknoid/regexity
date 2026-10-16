@@ -29001,9 +29001,19 @@ fn emit_class_start(class: &CharClass, opts: &EmitContext) -> TokenStream {
     let rt = &opts.runtime_path;
     let emitter = Emitter::new(rt.clone(), Dir::Forward, 1);
     let test = emitter.class_test(class, &quote! { character });
-    let mask = Literal::u128_suffixed((0u8..=127).fold(0u128, |mask, byte| {
-        mask | (u128::from(class.contains(char::from(byte))) << byte)
-    }));
+    let widths = (0u8..=255).map(|byte| {
+        Literal::u8_suffixed(if byte.is_ascii() {
+            u8::from(!class.contains(char::from(byte)))
+        } else if byte < 0xC0 {
+            1
+        } else if byte < 0xE0 {
+            2
+        } else if byte < 0xF0 {
+            3
+        } else {
+            4
+        })
+    });
     let ranges = ascii_member_ranges(|byte| class.contains(char::from(byte)))
         .into_iter()
         .map(|(lo, hi)| quote! { (#lo, #hi) });
@@ -29022,22 +29032,24 @@ fn emit_class_start(class: &CharClass, opts: &EmitContext) -> TokenStream {
                 at += 1;
             }
             const PREFIXES: [u64; 64] = [#(#prefixes),*];
+            const WIDTHS: [u8; 256] = [#(#widths),*];
             loop {
                 // Resume short-gap scanning after a rejected Unicode candidate:
                 // repeatedly entering the SIMD scanner costs more than decoding.
                 for _ in 0..16 {
                     let &byte = bytes.get(at)?;
-                    if byte.is_ascii() {
-                        if (#mask >> byte) & 1 != 0 {
-                            return ::core::option::Option::Some(at);
-                        }
+                    let width = WIDTHS[usize::from(byte)];
+                    if width == 0 {
+                        return ::core::option::Option::Some(at);
+                    }
+                    if width == 1 {
                         at += 1;
                     } else {
                         // A missing prefix excludes every scalar with these
                         // first two UTF-8 bytes, without decoding or classifying.
                         let second = *bytes.get(at + 1)?;
                         if (PREFIXES[usize::from(byte & 0x3F)] >> (second & 0x3F)) & 1 == 0 {
-                            at += if byte < 0xE0 { 2 } else if byte < 0xF0 { 3 } else { 4 };
+                            at += usize::from(width);
                             continue;
                         }
                         let (character, width) = #rt::decode_char(bytes, at);
