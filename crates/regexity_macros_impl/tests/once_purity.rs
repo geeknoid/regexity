@@ -116,26 +116,28 @@ fn initializers(src: &str) -> Vec<Initializer> {
 
 fn collect_initializers(stream: TokenStream, out: &mut Vec<Initializer>) {
     let tokens = stream.into_iter().collect::<Vec<_>>();
-    for (index, window) in tokens.windows(4).enumerate() {
-        if let [
-            cell,
-            TokenTree::Punct(dot),
-            TokenTree::Ident(method),
-            TokenTree::Group(arguments),
-        ] = window
-            && dot.as_char() == '.'
+    for (index, window) in tokens.windows(2).enumerate() {
+        if let [TokenTree::Ident(method), TokenTree::Group(arguments)] = window
             && method == "get_or_init"
             && arguments.delimiter() == Delimiter::Parenthesis
         {
-            let interpolated = index.checked_sub(1).is_some_and(
-                |before| matches!(&tokens[before], TokenTree::Punct(mark) if mark.as_char() == '#'),
-            );
+            let cell = match index.checked_sub(2).map(|start| &tokens[start..index]) {
+                Some([cell, TokenTree::Punct(dot)]) if dot.as_char() == '.' => {
+                    let interpolated = index.checked_sub(3).is_some_and(|before| {
+                        matches!(&tokens[before], TokenTree::Punct(mark) if mark.as_char() == '#')
+                    });
+                    if interpolated {
+                        format!("#{cell}")
+                    } else {
+                        cell.to_string()
+                    }
+                }
+                // Keep all arguments: the closure-only guard must reject
+                // unsupported qualified/function calls, not silently omit them.
+                _ => "<qualified or function call>".to_owned(),
+            };
             out.push(Initializer {
-                cell: if interpolated {
-                    format!("#{cell}")
-                } else {
-                    cell.to_string()
-                },
+                cell,
                 body: arguments.stream().to_string(),
             });
         }
@@ -436,6 +438,30 @@ fn the_scanner_distinguishes_source_literals_from_quoted_code() {
     }
     assert_eq!(found[4].cell, "()");
     assert_eq!(found[4].body, token_text("|| side_effect()"));
+}
+
+#[test]
+fn the_scanner_keeps_qualified_calls_for_fail_closed_validation() {
+    for callee in [
+        "#rt::OnceLock::get_or_init",
+        "::std::sync::OnceLock::get_or_init",
+        "<OnceLock<X>>::get_or_init",
+        "get_or_init",
+    ] {
+        for closure in ["|| #rt::X::new(1)", "|| { side_effect(); #rt::X::new(1) }"] {
+            let arguments = format!("&CELL, {closure}");
+            let found = initializers(&format!("quote! {{ {callee}({arguments}); }}"));
+            assert_eq!(found.len(), 1, "{callee}: {found:?}");
+            assert_eq!(found[0].cell, "<qualified or function call>");
+            assert_eq!(found[0].body, token_text(&arguments));
+            assert!(!flatten(&found[0].body).starts_with("||"));
+        }
+    }
+    for receiver in ["(CELL)", "CELLS[0]", "factory()"] {
+        let found = initializers(&format!("{receiver}.get_or_init(|| #rt::X::new(1))"));
+        assert_eq!(found.len(), 1, "{receiver}: {found:?}");
+        assert_eq!(found[0].body, token_text("|| #rt::X::new(1)"));
+    }
 }
 
 #[test]
