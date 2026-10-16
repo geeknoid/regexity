@@ -723,11 +723,26 @@ fn nfa_count_prunes_only_proven_absent_alternatives() {
         .unwrap();
     assert_eq!(facts.backends.chosen, PlanBackend::Nfa);
     assert_eq!(facts.plans.count.backend, PlanBackend::Span);
-    assert!(tokens.to_string().contains("count_class_runs"));
-    assert!(tokens.to_string().contains("pike_count_spans_indexed"));
     let output = tokens.to_string();
-    let count = output.rsplit_once("pub fn count (").unwrap().1;
-    assert!(count.contains("compact_count_spans") || count.contains("count_span_from (bytes)"));
+    let count = public_count_body(&output, "Selected");
+    assert!(count.contains("__regexity_selectedclassrunfallback :: count (bytes)"), "{count}");
+    let fallback = direct_item_body(&output, "mod", "__regexity_selectedclassrunfallback");
+    let count = direct_item_body(&fallback, "fn", "count");
+    let absence = count.find("if ! :: regexity :: contains_byte (bytes , 0 , 61)").unwrap();
+    let pruned = count.find("return :: regexity :: count_class_runs").unwrap();
+    let general = count.find("compact_count_spans").unwrap();
+    assert!(absence < pruned && pruned < general, "{count}");
+    let iterator = direct_item_body(&fallback, "fn", "compact_count_spans");
+    assert!(iterator.contains("count_spans (bytes , UTF8 , min_len"), "{iterator}");
+    assert!(iterator.contains("compact_find_span (bytes , from)"), "{iterator}");
+    let span = direct_item_body(&fallback, "fn", "compact_find_span");
+    assert!(span.contains("find_class_run"), "{span}");
+    assert!(span.contains("starts_with (b\"=\\\"\")"), "{span}");
+    assert!(span.contains("starts_with (b\"=\")"), "{span}");
+    assert!(span.contains("end = next"), "{span}");
+    assert!(!iterator.contains("captures"), "{iterator}");
+    assert_eq!(facts.plans.count.captures, CapturePlan::Erased);
+    assert_eq!(facts.operations.count().plan, facts.plans.count);
     for pattern in [
         r#"(?:\w="[^"]*"|\w=\w|\w)+"#,
         r"(?:[a-z]:[0-9]|[a-z])+",
@@ -742,10 +757,19 @@ fn nfa_count_prunes_only_proven_absent_alternatives() {
         assert_eq!(facts.backends.chosen, PlanBackend::Nfa);
         assert_eq!(facts.plans.count.backend, PlanBackend::Span);
         let output = tokens.to_string();
-        let count = output.split_once("pub fn count").unwrap().1;
+        let count = public_count_body(&output, "Pruned");
         assert!(count.contains("contains_byte"), "{pattern}");
         assert!(count.contains("count_class_runs"), "{pattern}");
-        assert!(count.contains("count_spans"), "{pattern}");
+        assert!(count.contains("compact_count_spans"), "{pattern}");
+        assert!(count.find("contains_byte").unwrap() < count.find("count_class_runs").unwrap(),
+            "{pattern}: {count}");
+        assert!(count.find("count_class_runs").unwrap() < count.find("compact_count_spans").unwrap(),
+            "{pattern}: {count}");
+        let iterator = public_module_function_body(&output, "Pruned", "compact_count_spans");
+        assert!(iterator.contains("count_spans"), "{pattern}: {iterator}");
+        assert!(!count.contains("run_from"), "{count}");
+        assert!(!iterator.contains("captures"), "{iterator}");
+        assert_eq!(facts.plans.count.captures, CapturePlan::Erased);
     }
     for pattern in [
         r"(?:\w=\w|\w)*",
@@ -776,17 +800,38 @@ fn indexed_count_shortcuts_require_a_shared_first_nonclass_marker() {
         r"(?:\w=\w|\w)+",
         r"(?:\w=\w|\w=|\w)+",
     ] {
-        let output = crate::RegexBuilder::new("Local", pattern)
+        let builder = crate::RegexBuilder::new("Local", pattern)
             .dialect(crate::dialect::Dialect::Rust)
-            .force_backend(PlanBackend::Nfa)
-            .build()
-            .unwrap()
-            .to_string();
-        assert!(
-            output.contains("pike_count_spans_indexed_shortcut"),
-            "{pattern}"
-        );
-        assert!(output.contains("find_class_run"), "{pattern}");
+            .force_backend(PlanBackend::Nfa);
+        let analyzed = builder.analyze().unwrap();
+        let shortcut = crate::emit::regex::nfa_class_run_span_shortcut(&analyzed.root, &analyzed.ctx)
+            .expect("every alternative leaves the shared class only at '='").to_string();
+        assert!(shortcut.contains("bytes . get (end) == :: core :: option :: Option :: Some (& 61)"),
+            "{pattern}: {shortcut}");
+        let (output, count) = emitted_count_proof(&builder, "Local");
+        assert!(count.contains("compact_count_spans"), "{count}");
+        let iterator = public_module_function_body(&output, "Local", "compact_count_spans");
+        let span = public_module_function_body(&output, "Local", "compact_find_span");
+        if pattern == r#"(?:\w|\w="[^"]*"|\w=\w)+"# {
+            assert!(iterator.contains("pike_count_spans_indexed_shortcut (& program ()"),
+                "{iterator}");
+            assert!(iterator.contains(&shortcut), "{iterator}");
+            assert!(span.contains("pike_find_span_indexed (& program ()"), "{span}");
+        } else {
+            assert!(iterator.contains("count_spans (bytes , UTF8 , min_len"), "{iterator}");
+            assert!(iterator.contains("compact_find_span (bytes , from)"), "{iterator}");
+            assert!(span.contains("find_class_run"), "{span}");
+            assert!(span.contains("starts_with (b\"=\")")
+                || span.contains("starts_with (b\"=\\\"\")"), "{span}");
+            assert!(span.contains("end = next"), "{span}");
+            assert!(span.contains("Some ((start , end))"), "{span}");
+            assert!(!span.contains("pike_find_span"), "{span}");
+        }
+        for body in [&count, &iterator, &span] {
+            for forbidden in ["run_from", "captures", "slots"] {
+                assert!(!body.contains(forbidden), "{pattern}: {body}");
+            }
+        }
     }
     for pattern in [
         r"((?:\w=\w|\w)+)",
@@ -802,12 +847,15 @@ fn indexed_count_shortcuts_require_a_shared_first_nonclass_marker() {
         r"\A(?:\w=\w|\w)+",
         r"(?:\w=\w|\w)+END",
     ] {
-        let output = crate::RegexBuilder::new("Local", pattern)
+        let builder = crate::RegexBuilder::new("Local", pattern)
             .dialect(crate::dialect::Dialect::Rust)
-            .force_backend(PlanBackend::Nfa)
-            .build()
-            .unwrap()
-            .to_string();
+            .force_backend(PlanBackend::Nfa);
+        let analyzed = builder.analyze().unwrap();
+        assert!(crate::emit::regex::nfa_class_run_span_shortcut(&analyzed.root, &analyzed.ctx).is_none(),
+            "{pattern}: shared marker shortcut must decline");
+        let output = builder.build().unwrap().to_string();
+        let count = public_count_body(&output, "Local");
+        assert!(count.contains("compact_count_spans"), "{pattern}: {count}");
         assert!(
             !output.contains("pike_count_spans_indexed_shortcut"),
             "{pattern}"
