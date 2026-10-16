@@ -29012,7 +29012,9 @@ fn emit_class_start(class: &CharClass, opts: &EmitContext) -> TokenStream {
             while bytes.get(at).is_some_and(|byte| byte & 0xC0 == 0x80) {
                 at += 1;
             }
-            let mut rejected = ::core::option::Option::None;
+            let mut rejected = 0u32;
+            let mut rejected_mask = 0u32;
+            let mut rejected_width = 0usize;
             loop {
                 // Resume short-gap scanning after a rejected Unicode candidate:
                 // repeatedly entering the SIMD scanner costs more than decoding.
@@ -29024,30 +29026,31 @@ fn emit_class_start(class: &CharClass, opts: &EmitContext) -> TokenStream {
                         }
                         at += 1;
                     } else {
+                        let encoded = bytes.get(at..).and_then(|tail| tail.first_chunk::<4>())
+                            .map(|chunk| u32::from_le_bytes(*chunk));
+                        if rejected_width != 0
+                            && encoded.is_some_and(|value| value & rejected_mask == rejected)
+                        {
+                            at += rejected_width;
+                            continue;
+                        }
                         let (character, width) = #rt::decode_char(bytes, at);
-                        if rejected != ::core::option::Option::Some(character) {
-                            if #test {
-                                return ::core::option::Option::Some(at);
-                            }
-                            rejected = ::core::option::Option::Some(character);
+                        if #test {
+                            return ::core::option::Option::Some(at);
+                        }
+                        if let ::core::option::Option::Some(encoded) = encoded {
+                            // UTF-8 is prefix-free: comparing every byte of a
+                            // rejected scalar safely avoids decoding it again.
+                            rejected_mask = u32::MAX >> ((4 - width) * 8);
+                            rejected = encoded & rejected_mask;
+                            rejected_width = width;
                         }
                         at += width;
                     }
                 }
                 static FIRST: #rt::OnceLock<#rt::RangeScanner> = #rt::OnceLock::new();
                 let first = FIRST.get_or_init(|| #rt::RangeScanner::new(&[#(#ranges),*], true));
-                let candidate = first.find(bytes, at)?;
-                if bytes[candidate].is_ascii() {
-                    return ::core::option::Option::Some(candidate);
-                }
-                let (character, width) = #rt::decode_char(bytes, candidate);
-                if rejected != ::core::option::Option::Some(character) {
-                    if #test {
-                        return ::core::option::Option::Some(candidate);
-                    }
-                    rejected = ::core::option::Option::Some(character);
-                }
-                at = candidate + width;
+                at = first.find(bytes, at)?;
             }
         }
     }
