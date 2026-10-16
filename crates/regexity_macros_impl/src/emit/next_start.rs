@@ -185,7 +185,7 @@ pub(super) fn build_next_start_selected(
                     },
                     quote! {
                         if #rt::contains_folded_ascii_lead(
-                            &bytes[start..],
+                            bytes.get(start..)?,
                             #fold_sensitive_mask,
                         ) {
                             FOLDED_FIND
