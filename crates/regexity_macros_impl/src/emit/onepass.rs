@@ -32,7 +32,7 @@
 use proc_macro2::{Ident, Literal, Span, TokenStream};
 use quote::quote;
 
-use super::dfa::{DfaTableSource, emit_dfa_tables};
+use super::dfa::{DfaTableSource, emit_dfa_tables, emit_span_search};
 use super::generated_attr::{default_derives, default_doc, describe_pattern, generated_code_attr};
 use super::regex::{
     EmitContext, RegexImplShape, capture_names_array, emit_name_index, emit_push_type,
@@ -201,6 +201,24 @@ pub(super) fn emit_onepass(
     };
     let operation_defs = operation_dfa.map(|(dfa, source, _, _, _)| {
         let tables = emit_dfa_tables(dfa, rt, source);
+        let span_search = emit_span_search(
+            root,
+            opts,
+            quote!(f_tables()),
+            quote!(r_tables()),
+            quote!(TERMINATOR),
+        );
+        let anchored_guard = anchored
+            .then(|| mandatory_leading_byte(program, opts.bytes))
+            .flatten()
+            .map(|byte| {
+                let byte = Literal::u8_suffixed(byte);
+                quote! {
+                    if bytes.get(from) != ::core::option::Option::Some(&#byte) {
+                        return ::core::option::Option::None;
+                    }
+                }
+            });
         quote! {
             #tables
 
@@ -216,10 +234,15 @@ pub(super) fn emit_onepass(
                 bytes: &[u8],
                 from: usize,
             ) -> ::core::option::Option<(usize, usize, Caps)> {
-                #rt::dfa_find_span(&f_tables(), &r_tables(), bytes, from, TERMINATOR)
-                    .map(|(start, end)| {
-                        (start, end, [::core::option::Option::None; NCAPS])
-                    })
+                #anchored_guard
+                match #span_search {
+                    #rt::DfaSpanOutcome::Found(start, end) =>
+                        ::core::option::Option::Some((
+                            start, end, [::core::option::Option::None; NCAPS],
+                        )),
+                    #rt::DfaSpanOutcome::NoMatch | #rt::DfaSpanOutcome::Quit =>
+                        ::core::option::Option::None,
+                }
             }
         }
     });
