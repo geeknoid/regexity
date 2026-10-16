@@ -9787,7 +9787,10 @@ fn lower_anchored(plan: AnchoredCount, cx: &RegexCountContext<'_>) -> TokenStrea
     lower_anchored_with_entry(&plan, cx, &quote! { run_from })
 }
 
-fn single_result_count_dfa(cx: &RegexCountContext<'_>) -> Option<(TokenStream, TokenStream)> {
+fn single_result_count_dfa(
+    cx: &RegexCountContext<'_>,
+    from_end: bool,
+) -> Option<(TokenStream, TokenStream)> {
     let opts = cx.opts;
     if !opts.heuristics || opts.right_to_left {
         return None;
@@ -9795,11 +9798,34 @@ fn single_result_count_dfa(cx: &RegexCountContext<'_>) -> Option<(TokenStream, T
     let dfa = opts
         .dfa
         .as_deref()
-        .or_else(|| opts.operation_dfa())
-        .filter(|dfa| !dfa.quit_non_ascii)?;
+        .or_else(|| opts.operation_dfa())?;
     let rt = &opts.runtime_path;
-    let table = emit_table(&dfa.forward, "SINGLE_COUNT_F", false, rt, &quote! {});
     let terminator = Literal::u8_unsuffixed(dfa.terminator);
+    if from_end && end_anchor_kind(cx.reverse_count_root) == Some(AnchorKind::End) {
+        let table = emit_table(
+            &dfa.reverse,
+            "SINGLE_COUNT_R",
+            dfa.quit_non_ascii,
+            rt,
+            &quote! {},
+        );
+        return Some((
+            table,
+            quote! {
+                match #rt::dfa_find_any_start(
+                    &single_count_r_tables(), bytes, bytes.len(), 0, #terminator,
+                ) {
+                    #rt::DfaOutcome::Found(_) => true,
+                    #rt::DfaOutcome::NoMatch => false,
+                    #rt::DfaOutcome::Quit => run_from(bytes, 0).is_some(),
+                }
+            },
+        ));
+    }
+    if dfa.quit_non_ascii {
+        return None;
+    }
+    let table = emit_table(&dfa.forward, "SINGLE_COUNT_F", false, rt, &quote! {});
     Some((
         table,
         quote! { single_count_f_is_match(bytes, 0, #terminator) },
@@ -9817,7 +9843,7 @@ fn lower_anchored_with_entry(
     let end_suffix_count_guard = cx.end_suffix_count_guard;
     let terminal_guard = end_count_terminal_guard(cx);
     // A single-result counter needs existence, not an extent or capture replay.
-    let (support, matched) = single_result_count_dfa(cx)
+    let (support, matched) = single_result_count_dfa(cx, false)
         .unwrap_or_else(|| (TokenStream::new(), quote! { #entry(bytes, 0).is_some() }));
     let maximum_count_gate = plan
         .max_haystack_bytes
@@ -9849,7 +9875,7 @@ fn lower_anchored_with_entry(
 }
 
 fn lower_end_anchored(cx: &RegexCountContext<'_>) -> TokenStream {
-    let single_count_dfa = single_result_count_dfa(cx);
+    let single_count_dfa = single_result_count_dfa(cx, true);
     // Only the original entry owns its end guards; the Boolean table does not.
     let guarded_forward_end = cx.guarded_forward_end && single_count_dfa.is_none();
     let (support, matched) = single_count_dfa.unwrap_or_else(|| {
