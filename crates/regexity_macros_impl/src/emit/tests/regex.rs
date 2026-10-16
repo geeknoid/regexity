@@ -2721,7 +2721,21 @@ fn shared_nfa_span_count_reports_whole_iteration_restarts() {
                 let erased = direct_item_body(&companion, "mod", "__regexity_sharednfaspanspanonly");
                 assert!(erased.contains("NCAPS : usize = 1 as usize"), "{erased}");
                 let erased_run = direct_item_body(&erased, "fn", "run_from");
-                for body in [&count, &iterator, &callback, &erased_run] {
+                let runner = if matches!(
+                    pattern,
+                    r"(\b[a-z]*Z|a?)" | r"(\b[a-z]{0,4}Z|a?)" | r"(\bZ|a?)"
+                ) {
+                    "direct_find_span"
+                } else {
+                    "compact_find_span"
+                };
+                assert!(erased_run.contains(runner), "{pattern}: {erased_run}");
+                let span = direct_item_body(&erased, "fn", runner);
+                if runner == "compact_find_span" {
+                    assert!(span.contains("pike_find_span"), "{pattern}: {span}");
+                    assert!(span.contains("& program ()"), "{pattern}: {span}");
+                }
+                for body in [&count, &iterator, &callback, &erased_run, &span] {
                     for forbidden in ["slots", "captures"] {
                         assert!(!body.contains(forbidden), "{pattern}: {body}");
                     }
