@@ -1,7 +1,7 @@
 {
   "schema": "regexity-provisional-integration-manifest-v1",
   "purpose": "Preparation only for PR20 sswork -> main; not an integrated source or acceptance report.",
-  "checkpoint": "2026-10-16T08:43:00Z",
+  "checkpoint": "2026-10-16T08:45:00Z",
   "completion_boundary": "Finite observed checkpoint, not a live branch tracker. Later current-round source/test/evidence handoffs are the supervisor's responsibility to reconcile before consolidation; this worker does not wait for future pins.",
   "supervisor": "01a142c0-df7f-7618-b1f7-8e680e087920",
   "baseline": "1f46101dcaaa9fbea8a93d346768ffc6838b0c8c",
@@ -150,7 +150,7 @@
       "tooling_only": ["8d0a543", "a492519", "f37d0a9"],
       "minimal_count_prerequisite_publication": "5afdd34",
       "evidence": ["dfa_owner_count_round6.json", "dfa_owner_features_round7_candidate.json", "dfa_owner_p12_round6.json", "dfa_count_chain_native_recipes.json"],
-      "risk": "Recover semantic final state, not blindly every lineage intermediate. Preserve Unicode tri-state Quit/fallback, actual capture-erased prefix proof44ea448, raw-byte exact literal encoding7179be7, leading assertion skip safetyfa8bec4, and independent shared-prefix Count1e94ea7. Later60-cell replay remains isolated."
+      "risk": "Recover semantic final state, not blindly every lineage intermediate. Preserve Unicode tri-state Quit/fallback, actual capture-erased prefix proof44ea448, raw-byte exact literal encoding7179be7, leading assertion skip safetyfa8bec4, and independent shared-prefix Count1e94ea7. Current93 isolated60 complete44wins16losses; no future99 source chase."
     },
     {
       "id": "chervil-literals",
@@ -162,22 +162,25 @@
       "own": ["e3218a0", "385c57c", "b0ad6bf", "9bf42fb", "ab722af", "8e96c3f", "1407502", "aed6ee1", "a9391a0", "6e1471a", "d6a866b"],
       "recovered_recent": ["6092d09", "b1e90b7", "7b6e037", "8faec0f", "41e6809"],
       "production_fingerprint": "2e1b0c5b216e24785fbced36a52b1f3b8342240b2d822c29297b33de73418b0e",
+      "later_evidence_snapshot": "389e9f7",
       "production_lineage": ["bf3358b", "e43d451", "497371c", "604e1e8", "88b3c47", "8f5d112", "4a4fd97", "e5fb93a", "1e928e3", "56842c4", "be739a6", "6092d09", "b1e90b7", "7b6e037", "8faec0f", "41e6809", "e3218a0", "385c57c", "b0ad6bf", "9bf42fb", "ab722af", "8e96c3f", "1407502", "aed6ee1", "a9391a0", "6e1471a"],
       "foreign": {"sage_ci": ["33fba4f"], "elderberry_checked_load": ["8b24c33"], "waffles7179": ["249908c", "d6a866b"], "waffles415": ["45f1c70"], "focused_tooling": ["078c07e"], "independent_tests": ["e7ac0a1"]},
       "exclude": ["e1d8e87", "878594c", "1a28569"],
       "evidence": ["corpus_literal_all4392_attested.json.gz", "literal_recovery_checkpoint.json", "literal_recovery_round4.json", "literal_paired_final.json", "word_set_paired_final.json", "few_unicode_paired_v1.json", "features_paired_v1.json"],
-      "risk": "Shared runtime sets/range scanner/substring touched by multiple owners. b0ad6bf also contains an intermediate auto-captured trial superseded/rejected by final9bf; never select alone. Preserve final literal Count minimums, empty progress, public guards, packed hit seeding, CI Count-only specialization and sparse probes. All4392 isolated cells complete2449wins1943losses; later-source replay pending. Owner current cc8fc7e is tooling-only, not a newer production freeze."
+      "risk": "Shared runtime sets/range scanner/substring touched by multiple owners. b0ad6bf contains an intermediate auto-captured trial superseded/rejected by final9bf; never select alone. Preserve final Count minimums, empty progress, guards, packed seeding, CI Count-only specialization and sparse probes. All4392 isolated cells complete2449wins1943losses. Later389e9f7 evidence: guarded157=75wins43losses39unsupported; owned19=16wins3losses; capturedP12=16runtimewins2static; Sherlock6=6losses. Unicode8large deferred pending; historical104protected wins not reattributed. Tooling-only cc8fc7e/6a02754 do not change production freeze."
     },
     {
       "id": "breadfruit-anchored-count",
       "worker": "01a14353-4c42-721e-893b-7ff3729fabb2",
       "branch": "main",
       "handoff": "9ba2751d7c803bc414f7b56b53496b0a8512a6a0",
-      "source_pin": "853b99f",
+      "source_pin": "853b99f064c4900eaac4242e132f78a3cc76c5ce",
+      "production_fingerprint": "7dc0f95369b2d74d3bff0c1e93fdc09731065ac1abe868574f357408314e7562",
       "own_lineage": ["8b9fa3a", "9c18129", "eee401f", "9f9d470", "a7aa82c", "9b85c91", "ba0fe38", "75b8108", "b3d97e4", "36f9745", "3b35d0a", "853b99f"],
       "foreign": {"dfa": ["f6b1999", "afd0603", "e515915", "a357bb6", "17f4aa4", "8dfdcdb"], "waffles415": ["0be4ff7"]},
+      "exclude": ["2a0428c"],
       "evidence": ["anchored_count_candidate_round4.json.gz", "anchored_count_round4_attempts.json"],
-      "risk": "Generic softEnd reverse optimization must DECLINE to forward ordered matching. Preserve multiple matches/nullable priority3b35d0a and Java final CRLF as one terminator853b99f. Do not use old single-result soft-end Count fallback; b3d97e4 restricts it to absolute end."
+      "risk": "Approved853 semantic31witnesses pass. Generic softEnd reverse must DECLINE to forward matching; preserve priority3b35 and JavaCRLF853. Old single-result fallback only absolute endb3. Current main later contains unapproved2a reverse experiment: FETCH853exact, not whole tip. Diagnostic110=83wins27losses belongs older ff2 source, not853. Old2f full4852=1495wins3357losses, all parity, final null; latest full4852 acceptance unknown."
     },
     {
       "id": "thistle-tail-reverse",
@@ -203,7 +206,7 @@
       "production_fingerprint": "1aedbd1f2c484188ef0d3c126075fb5899c453015bcacb96ac9154f729e73d4c",
       "composition_reference": "7ebed7c is an inspected concrete minimal composition: StaticCps builds Cumin cps_opts, then emit_regex_selected(..., true, selected_count). Diagnostic forced CPS remains separate. Retain b96 late tokens/metadata attachment.",
       "evidence": ["scalar_count_critical_candidate.json.gz", "scalar_count_numeric_candidate.json.gz", "scalar_count_keyword_candidate.json.gz", "scalar_count_fixed_field_preproof.json.gz", "scalar_count_fixed_field_candidate.json.gz"],
-      "risk": "Owner7eb scoped build and13 actual public Count admission gates pass; full183 public replay/strict lint/native8 still pending. All six854 Record candidate cells are losses, retained atf1b718e. Keep mandatory non-anchor class guard4bc, universal-class semantic proofc7, dependency-sensitive whole-input guards and greedy-chain commitment."
+      "risk": "Owner7eb build+13binding pass is NOT a complete semantic gate: Bramble public '\\b.*aba.*bab\\b' on '!aba bab' FindIter[] vs expected1..8 because7eb lacks full Cumin ec31595 failed_run_skip restart proof. Import FULL Cumin semantic stack, not context-only equivalent. Native8 safety-stopped pending f66faef, not accepted. All six854 Record cells losses atf1b718e. Retain4bc mandatory class guard,c7 universal-class proof and dependency/commitment semantics."
     },
     {
       "id": "cumin-selected-cps",
@@ -225,7 +228,8 @@
       "exclude": ["9bc560f", "fb85f1a"],
       "tooling_only": ["8fcf231", "11cd9b5", "96cb839", "d1b3d23"],
       "production_fingerprint": "9933802e9dd8f3730df2fad8ac37b3007f58b211174ea58bea6e3d93239bccb0",
-      "evidence": ["legion_count_inventory.json.gz", "legion_count_attempts.json", "legion_original_timeout_baseline.json.gz", "legion_priority44_candidate_v1.json.gz", "legion_priority44_candidate_v2.json.gz", "legion_priority44_candidate_v3.json.gz"],
+      "evidence": ["legion_count_inventory.json.gz", "legion_count_attempts.json", "legion_original_timeout_baseline.json.gz", "legion_priority44_candidate_v1.json.gz", "legion_priority44_candidate_v2.json.gz"],
+      "pending_evidence": "legion_priority44_candidate_v3.json.gz is not present at pinned273ba55; supervisor must select its later committed checkpoint separately, never invent counters.",
       "risk": "Count-only continuation plans must bind through actual public forwarding after primary reroutes2494e0e; required per-branch absent-byte witness9a8c330. Preserve adverse/unbound V1/V2. Old6453-cell1dd replay obsolete; new44-cell gate pending, combined final null."
     },
     {
@@ -239,7 +243,7 @@
       "exclude": ["da82ae6", "55673ed", "2f953b5", "90e6fa8", "af4554e", "c7849e1", "59533ad"],
       "exclusion_note": "ad3bd66 deliberately replaces the c7849e1/59533ad bounded ASCII preflight with the simpler measured folded bound. Preserve rejected results but not rejected preflight source.",
       "evidence": ["dfa_capture_recovery_status.json", "dfa_capture_recovery_a37d942.json.gz", "dfa_capture_recovery_2532af4.json.gz", "dfa_capture_recovery_folded5b09977_dev.json.gz", "dfa_capture_recovery_ascii59533ad_rejected.json.gz"],
-      "risk": "OnePass nullable topology must use semantic profile from Radicchio. Keep actual no-explicit-group hybrid capture span reuse, common-prefix verification and shared Count cache; not rejected packed priority or dynamic short-literal comparison trial. Owner final307/307 scoped gates pass, strict workspace204 inherited diagnostics remain. Native original Count1426 collection active, final null; no hotpath acceptance from CI proxy."
+      "risk": "BLOCKED despite owner307scoped pass: independent Patches reports5b captures priority regression, pattern(?i)(?:(sba)|(sbakkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk)|(kba)|(ssba)), hay sſba, captures1..5 vs regex0..5 although Find/Count match. Tight5b repair or causal rollback required before acceptance; no future pin assumed here. Preserve dialect OnePass topology, no-group hybrid spans, common-prefix cache; not rejected packed priority/dynamic comparison/595 preflight. Native1426 active, final null."
     },
     {
       "id": "berry-classrun-recovery",
@@ -315,14 +319,14 @@
       "id": "independent-count-and-selected-cps",
       "after": ["shared-runtime-scanners-and-literals", "nfa-anchor-and-runtime-composition"],
       "members": ["cumin-selected-cps", "ace-scalar-count", "legion-shared-count"],
-      "plan": "Surgical conflict in emit/regex.rs lower_primary_family StaticCps: use inspected Ace7ebed7c composition as reference. Retain Cumin caller heuristics/search/restart proofs, NotCompetitive decline, no alternate programs and correct forced-operation handling; thread Ace retained portable ReroutableCount into emit_regex_selected(..., true, selected_count) and attach tokens+plan+backends+dispatch+work after lowering. Keep diagnostic explicitly forced CPS heuristics-disabled. Compose Legion shared continuation plan selection and2494 public binding with that retained Count channel, including9a8 branch witnesses. Current e1 still misses two actual rootEmpty guards, so this is unresolved, not a known-complete composition. Confirm public-bound Count bodies, not unused modules."
+      "plan": "Import FULL Cumin semantic stack470/76f/ec315/2436/59b/9ab/849/97f/15a/48f, especially retryable_leading_unbounded_unit and its actual failed_run_skip call; Ace7eb context-only composition alone is semantically insufficient. Then use inspected7eb interface: selected StaticCps retains heuristics/search proofs, NotCompetitive,no alternate programs, forced-operation handling and emit_regex_selected(...,true,selected_count); attach b96 tokens+plan+backends+dispatch+work late. Diagnostic forced CPS stays heuristics-disabled. Compose Legion shared plan2494+9a8 in same Count channel, retaining two unresolved rootEmpty binding tests. Confirm actual public bodies and Bramble failed-start witness, not just context structure."
     },
     {
       "order": 5,
       "id": "dfa-capture-anchors-and-final-bounds",
       "after": ["independent-count-and-selected-cps"],
       "members": ["breadfruit-anchored-count", "doraemon-capture-and-prefix", "rye-ordinary-dfa", "thistle-tail-reverse"],
-      "plan": "Retain operation-specific DFA wrappers and no-group hybrid captures with dialect-aware OnePass nullable topology. Distinguish strict EOF single-result proof from softEnd; apply3b35 forward-priority decline and853 Java CRLF helper exactly once. Layer per-end reverse frontier/strict EOF constant Count without reinstating generic softEnd reverse. Keep Rye predicate dispatch only on nonaccelerated path; do not clobber Waffles idle-loop scanners. Use Doraemon simpler ad3 folded bound, not rejected ASCII preflight."
+      "plan": "Retain operation-specific DFA wrappers and no-group hybrid captures with dialect-aware OnePass topology. Distinguish strict EOF from softEnd; apply3b35 forward-priority decline and853 JavaCRLF once. Layer per-end frontier/strictEOF constant Count without generic softEnd reverse. Keep Rye predicates on nonaccelerated path, preserving Waffles scanners and8d87 export. Doraemonad3 is simpler than rejected595 but still inherits5b capture-priority failure: require authorized tight repair or causal5b rollback, not blind acceptance ofad3."
     },
     {
       "order": 6,
@@ -425,6 +429,7 @@
     "additional_required_imported_tests": [
       {"source": "p20-class-scanners", "commits": ["646ccf2", "b8b36df", "87f25d7", "55b1943", "85d043c", "afa84a8", "78e7cd3", "70916be"], "policy": "Test files/hunks only; imported independent class minimum and tagged nullable witnesses, not production ownership."},
       {"source": "cassava-unicode", "commits": ["b2d4f3d"], "paths": ["crates/regexity_tests/tests/tangerine_acceleration_semantics.rs", "crates/regexity_tests/tests/tangerine_scanner_boundaries.rs", "crates/regexity_macros_impl/tests/tangerine_acceleration_admission.rs", "crates/regexity_macros_impl/tests/tangerine_nullable_oracle.rs"]},
+      {"source": "chervil-literals", "commits": ["1372f05", "e7ac0a1"], "policy": "Preserve imported Roy27matrix plus owned19 source contracts and Dexter4 mandatory public regressions; deduplicate final Dexter test file against ByteBoysenberry, never lose Unicode byte/MAX witnesses."},
       {"source": "radicchio-nfa", "commits": ["abd67d1", "6ded7c6", "7283139", "396b32f", "eb78c48"], "policy": "Merge final test hunks including profile corrections and class-entry actual binding; do not duplicate Cassava independent test snapshots."},
       {"source": "berry-classrun-recovery", "commits": ["ce93685", "733c923", "a0d5868", "f162bca", "0188e3a"], "policy": "Oreo semantic/admission tests, no90bd/fc0f temporary reversals; inherited Hank2fb8d5b tests must also survive."},
       {"source": "doraemon-capture-and-prefix", "commits": ["02f81f3", "d9c3e09", "0ebc989", "7e1fb47", "54cb325", "b5d366b", "8bd123f", "2532af4"], "policy": "These are recovered independent Buckwheat test equivalents, not own production. Deduplicate against final Buckwheat files."},
@@ -433,8 +438,9 @@
   },
   "remaining_decisions_and_gates": [
     "This finite snapshot does not wait for future pins. Supervisor must collect terminal current-round handoffs before actual consolidation; explicitly reconcile newer pins with the immutable entries here.",
-    "Arugula f6 EOF prototype and Rye predicates have incomplete current-round acceptance. Ace7eb build+13public binding pass, Doraemonad3 scoped307 pass, but native/full combined gates remain unknown. No isolated pass means universal acceptance.",
-    "Ace7eb now provides the inspected minimal selected StaticCps plus portable Count composition. Use it as reference while retaining Cumin selected proofs and Legion shared continuation plans; do not blindly replace the shared function.",
+    "Arugula f6 EOF prototype and Rye predicates have incomplete acceptance. Ace7eb misses full Cumin restart semantics; Doraemonad3 inherits independent5b capture-priority failure. Isolated binding/scoped passes do not override these blockers.",
+    "Ace7eb supplies interface composition only: FULL Cumin ec315 restart-proof semantics59b/9ab/849/97f/15a/48f must be present, not a context-only equivalent. Reproduce Bramble '!aba bab' failed-start witness before any Count acceptance.",
+    "Doraemon5b captures priority regression needs tight repair or causal rollback; sourcead3 is not approved merely because307 earlier scoped tests passed. Preserve Patches full heldout, not just Find/Count comparison. Rejected595 preflight must never return.",
     "Legion e1 does NOT resolve every public binding gate: Okra final57PASS2FAIL rootEmpty common/distinct required-byte guards. Keep both active; combined replay must establish their actual public Count bodies.",
     "Coconut736 is the newly committed narrow Atomic proof repair for the actual old Record route identified by Tank. Current gates pending; supervisor must collect terminal736/postfix verdict without dropping original failing assertions. Retain inherited Count/nullable/MAX/JavaCRLF regressions. A passing helper is not proof that public Count binds it.",
     "Rye tests require original lazy2448 equivalent42fb6a7, stop-edge1de and export repair8d87. Broccolini requires Breadfruit3b35+853. Bramble requires Aceb96+7eb composition. Okra requires Legion2494+9a8+e1 but still has two unresolved guards. Missing prerequisites are not permission to suppress tests.",
