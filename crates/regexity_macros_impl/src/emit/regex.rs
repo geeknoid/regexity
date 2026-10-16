@@ -46931,12 +46931,32 @@ fn lower_primary_family(
                         })
                 })
                 .flatten();
-            let direct_count = (opts.heuristics && !opts.right_to_left && !opts.bytes)
-                .then(|| greedy_any_literal_count(root))
-                .flatten()
-                .map(|plan| emit_greedy_any_literal_count(plan, opts));
-            let direct_count_plan =
-                CountPlanSpec::linear_literal_validated(CountKernel::Record, false);
+            let chain_count = (opts.heuristics && !opts.right_to_left && !opts.bytes)
+                .then(|| greedy_any_literal_chain_count(root, opts.line_terminator))
+                .flatten();
+            let direct_count_plan = if chain_count.is_some() {
+                CountPlanSpec::dfa()
+            } else {
+                CountPlanSpec::linear_literal_validated(CountKernel::Record, false)
+            };
+            let direct_count = chain_count
+                .map(|plan| {
+                    let count = emit_greedy_any_literal_chain_count(plan, opts);
+                    let rt = &opts.runtime_path;
+                    quote! {
+                        #count
+                        #[inline]
+                        pub fn run_is_match(bytes: &[u8], from: usize) -> bool {
+                            #rt::dfa_is_match(&f_tables(), bytes, from, TERMINATOR)
+                        }
+                    }
+                })
+                .or_else(|| {
+                    (opts.heuristics && !opts.right_to_left && !opts.bytes)
+                        .then(|| greedy_any_literal_count(root))
+                        .flatten()
+                        .map(|plan| emit_greedy_any_literal_count(plan, opts))
+                });
             let mut facts = early_codegen_facts_from_candidate(
                 opts,
                 root,
