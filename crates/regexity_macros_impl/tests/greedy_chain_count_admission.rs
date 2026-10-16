@@ -64,6 +64,7 @@ fn selected_entry(builder: RegexBuilder) -> String {
         [
             "@ ltr_count HeldoutChain , __regexity_heldoutchain",
             "@ ltr_operations_count HeldoutChain , __regexity_heldoutchain",
+            "@ ltr_span_operations HeldoutChain , __regexity_heldoutchain",
             "@ ltr_prefilter_count HeldoutChain , __regexity_heldoutchain",
             "@ ltr_memo HeldoutChain , __regexity_heldoutchain",
             "@ ltr_span_memo HeldoutChain , __regexity_heldoutchain"

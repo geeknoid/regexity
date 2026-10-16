@@ -44,7 +44,10 @@ fn bound_count(pattern: &str, bytes: bool) -> String {
     };
     assert!(
         arm.to_string().ends_with("_count")
-            || matches!(arm.to_string().as_str(), "ltr_memo" | "ltr_span_memo"),
+            || matches!(
+                arm.to_string().as_str(),
+                "ltr_memo" | "ltr_span_memo" | "ltr_span_operations"
+            ),
         "public Count must call the module count function: {arm}"
     );
     let TokenTree::Ident(module) = &args[4] else {

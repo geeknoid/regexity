@@ -102,6 +102,7 @@ fn count_driver(tokens: TokenStream) -> BTreeSet<String> {
         | "ltr_memo"
         | "ltr_span_memo"
         | "ltr_operations_count"
+        | "ltr_span_operations"
         | "ltr_span_operations_count" => true,
         _ => panic!("unrecognized public Count binding: {directive}"),
     };

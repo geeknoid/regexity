@@ -77,6 +77,7 @@ fn public_count(tokens: &TokenStream) -> Option<TokenStream> {
         "ltr_prefilter_count",
         "ltr_memo",
         "ltr_span_memo",
+        "ltr_span_operations",
     ]
     .contains(&shape.as_str())
     {
