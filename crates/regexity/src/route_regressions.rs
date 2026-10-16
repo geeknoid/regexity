@@ -73,6 +73,102 @@ fn priority_and_nullable_repetitions_preserve_public_operations() {
 }
 
 #[test]
+fn nullable_rust_routes_preserve_consuming_and_initial_empty_captures() {
+    crate::regex!(Cps, r"((a?)*)((b?)*)c", dialect = Rust, force_backend = Cps);
+    crate::regex!(Pike, r"((a?)*)((b?)*)c", dialect = Rust, force_backend = Nfa);
+    let haystacks = [
+        "", "c", "ac", "bc", "abc", "aaabbc", "acbc", "ab", "cc",
+        "\u{e9}abc\u{1f600}c",
+    ];
+    assert_oracle(&Nullable, r"((a?)*)((b?)*)c", &haystacks);
+    assert_oracle(&Cps, r"((a?)*)((b?)*)c", &haystacks);
+    assert_oracle(&Pike, r"((a?)*)((b?)*)c", &haystacks);
+}
+
+#[test]
+fn nullable_rust_loop_bounds_and_backtracking_preserve_capture_priority() {
+    macro_rules! check {
+        ($pattern:literal) => {{
+            crate::regex!(Automatic, $pattern, dialect = Rust);
+            crate::regex!(Forced, $pattern, dialect = Rust, force_backend = Cps);
+            let haystacks = [
+                "", "b", "ab", "aaab", "aababb", "ac", "aac", "aaac", "a",
+                "\u{e9}ab\u{1f600}b",
+            ];
+            assert_oracle(&Automatic, $pattern, &haystacks);
+            assert_oracle(&Forced, $pattern, &haystacks);
+        }};
+    }
+    check!(r"((a?)+)b");
+    check!(r"((a?){2,})b");
+    check!(r"((a?)*?)b");
+    check!(r"(((a?)*)*)b");
+    check!(r"((a?)*)(a)c");
+}
+
+#[test]
+fn nullable_pcre_routes_retain_final_empty_captures() {
+    crate::regex!(Automatic, r"((a?)*)((b?)*)c", dialect = Pcre);
+    crate::regex!(Forced, r"((a?)*)((b?)*)c", dialect = Pcre, force_backend = Cps);
+
+    fn check(matcher: &impl Regex) {
+        for (haystack, start, a_end, b_end) in [
+            ("c", 0, 0, 0),
+            ("ac", 0, 1, 1),
+            ("bc", 0, 0, 1),
+            ("abc", 0, 1, 2),
+            ("aaabbc", 0, 3, 5),
+            ("\u{e9}abc", 2, 3, 4),
+        ] {
+            let end = b_end + 1;
+            let expected = alloc::vec![
+                Some((start, end)),
+                Some((start, a_end)),
+                Some((a_end, a_end)),
+                Some((a_end, b_end)),
+                Some((b_end, b_end)),
+            ];
+            assert_eq!(matcher.count(haystack), 1, "{haystack:?}");
+            assert_eq!(
+                matcher.find_iter(haystack).map(|m| (m.start(), m.end())).collect::<Vec<_>>(),
+                alloc::vec![(start, end)],
+                "{haystack:?}"
+            );
+            for from in (0..=haystack.len()).filter(|&from| haystack.is_char_boundary(from)) {
+                // Starting after the first 'a' or 'b' still permits a suffix match.
+                let match_start = from.max(start);
+                let present = match_start < end;
+                assert_eq!(matcher.is_match_at(haystack, from), present, "{haystack:?} {from}");
+                assert_eq!(
+                    matcher.find_at(haystack, from).map(|m| (m.start(), m.end())),
+                    present.then_some((match_start, end)),
+                    "{haystack:?} {from}"
+                );
+                let mut suffix = expected.clone();
+                suffix[0] = Some((match_start, end));
+                suffix[1] = Some((match_start, a_end.max(match_start)));
+                suffix[2] = Some((a_end.max(match_start), a_end.max(match_start)));
+                suffix[3] = Some((a_end.max(match_start), b_end));
+                assert_eq!(
+                    matcher.captures_at(haystack, from).map(|captures| captures.iter()
+                        .map(|m| m.map(|m| (m.start(), m.end()))).collect::<Vec<_>>()),
+                    present.then_some(suffix),
+                    "{haystack:?} {from}"
+                );
+            }
+        }
+        for haystack in ["", "a", "ab", "\u{e9}"] {
+            assert!(!matcher.is_match(haystack));
+            assert_eq!(matcher.count(haystack), 0);
+            assert!(matcher.find(haystack).is_none());
+            assert!(matcher.captures(haystack).is_none());
+        }
+    }
+    check(&Automatic);
+    check(&Forced);
+}
+
+#[test]
 fn wildcard_chain_and_nonchain_preserve_capture_endpoints() {
     let haystacks = [
         "",

@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "status": "pending_execution",
+  "baseline_ref": "69bf7760475e2caf3d37a66bc746b5c36df210fc",
+  "runtime_test_source_ref": "66b84c28c78d64a6db1cc9462bc18ff8f6ee378e",
+  "compiler_source_ref": "726bc9c3b6b8b93c2b301b2688070209f8d3759b",
+  "integration_ref_before_added_tests": "7497ca1",
+  "branch": "sswork",
+  "production_edits_by_runner": false,
+  "library_validation": {
+    "manifest": "target/runtime-library-validation/Cargo.toml",
+    "library_path": "../../crates/regexity/src/lib.rs",
+    "source_symlink": "target/runtime-library-validation/src -> ../../crates/regexity/src",
+    "source_copies": false,
+    "features": ["default", "unicode-properties"],
+    "command": "RUSTC_WRAPPER= CARGO_BUILD_JOBS=1 REGEXITY_MUTANTS=1 cargo test --manifest-path target/runtime-library-validation/Cargo.toml --target-dir target --features unicode-properties --lib",
+    "prior_actual_source_count": 316,
+    "new_test_count": 3,
+    "canonical_original_manifest": "Not executed here: unconditional regexity_bench_corpus dev dependency previously blocked canonical cargo test --lib in giant CTFE. This harness tests the actual original library source, not canonical workspace dev-dependency compilation or benchmark/fuzz targets.",
+    "result": null
+  },
+  "runtime_validation": {
+    "existing_manifest": "crates/regexity_tests/Cargo.toml",
+    "expected_targets": 54,
+    "expected_cases": 1238,
+    "additional_watchdog_children": 5,
+    "command": null,
+    "result": null
+  },
+  "regressions": {
+    "file": "crates/regexity/src/route_regressions.rs",
+    "preserved_original_nullable_oracle": true,
+    "rust": ["automatic", "forced Cps", "forced Nfa", "initial empty", "nested nullable", "positive minimum", "lazy", "backtracking", "UTF-8 offsets"],
+    "pcre": ["automatic", "forced Cps", "explicit final-empty captures", "initial empty", "UTF-8 offsets", "misses"],
+    "heuristics_off": "Not claimed: regex! exposes no heuristics flag; awaiting supervisor authorization for generated builder harness."
+  }
+}
