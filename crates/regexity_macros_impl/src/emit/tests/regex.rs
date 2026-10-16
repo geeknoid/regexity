@@ -4063,7 +4063,7 @@ fn nonempty_hybrid_dfa_count_uses_forward_ends_without_capture_confirmation() {
         < count.find(":: regexity :: count_spans").unwrap(), "{count}");
     assert!(count.contains("boundary_11"), "{count}");
     let boundary = public_module_function_body(&out, "QuittingHybridSpanCount", "boundary_11");
-    assert!(boundary.contains("is_word_boundary"), "{boundary}");
+    assert!(boundary.contains(":: regexity :: is_boundary (bytes , pos)"), "{boundary}");
     let run = public_module_function_body(&out, "QuittingHybridSpanCount", "run_from");
     assert!(run.contains("DfaSpanOutcome :: Quit"), "{run}");
     assert!(run.contains(":: regexity :: run_forward"), "{run}");
@@ -5769,7 +5769,7 @@ fn boundary_wrapped_literal_alternation_emits_a_count_set() {
 
 #[test]
 fn whitespace_and_quoted_fields_emit_fixed_field_counts() {
-    for (name, pattern, dialect) in [
+    let fixtures = [
         (
             "PragmaKey",
             r"PRAGMA\s*key\s*=",
@@ -5832,7 +5832,16 @@ fn whitespace_and_quoted_fields_emit_fixed_field_counts() {
             r#"logoFile\s*=\s*(?:"|')([^"']+)(?:"|')"#,
             crate::dialect::Dialect::Rust,
         ),
-    ] {
+    ];
+    for (name, pattern, dialect) in fixtures {
+        let builder = crate::RegexBuilder::new(name, pattern).dialect(dialect);
+        let (tokens, facts) = builder.build_reporting().unwrap();
+        let source = tokens.to_string();
+        eprintln!("WHITESPACE {name} {:?} {:?} {:?} COUNT {}", facts.operations.count().plan.backend,
+            facts.operations.count().plan.lowering, chosen_complexity(&facts.operations.count().backends),
+            public_count_body(&source, name));
+    }
+    for (name, pattern, dialect) in fixtures {
         let builder = crate::RegexBuilder::new(name, pattern).dialect(dialect);
         let reduced = builder.zz_reduced();
         let (source, out) = emitted_count_proof(&builder, name);
@@ -6779,7 +6788,7 @@ fn finite_exact_labeled_numeric_identifiers_emit_literal_set_parser() {
 
 #[test]
 fn reverse_end_finite_shapes_emit_direct_validation() {
-    for (name, pattern, dialect) in [
+    let fixtures = [
         (
             "EndPunctuation",
             r"(\.|\?|;|!|,|\-)$",
@@ -6804,7 +6813,16 @@ fn reverse_end_finite_shapes_emit_direct_validation() {
             crate::dialect::Dialect::Rust,
         ),
         ("Dash", r"-$", crate::dialect::Dialect::Go),
-    ] {
+    ];
+    for (name, pattern, dialect) in fixtures {
+        let builder = crate::RegexBuilder::new(name, pattern).dialect(dialect);
+        let (tokens, facts) = builder.build_reporting().unwrap();
+        let source = tokens.to_string();
+        eprintln!("REVERSE {name} {:?} {:?} {:?} COUNT {}", facts.operations.count().plan.backend,
+            facts.operations.count().plan.lowering, chosen_complexity(&facts.operations.count().backends),
+            public_count_body(&source, name));
+    }
+    for (name, pattern, dialect) in fixtures {
         let builder = crate::RegexBuilder::new(name, pattern).dialect(dialect);
         let reduced = builder.zz_reduced();
         let (_, out) = emitted_count_proof(&builder, name);
@@ -6880,7 +6898,7 @@ fn independently_anchored_literal_alternatives_emit_direct_suffix_checks() {
 
 #[test]
 fn fixed_opener_field_sequences_emit_compact_parser() {
-    for (name, pattern, dialect) in [
+    let fixtures = [
         (
             "ColonIdentifier",
             r":([A-Za-z][A-Za-z0-9_]*)|\*",
@@ -7042,7 +7060,16 @@ fn fixed_opener_field_sequences_emit_compact_parser() {
             r"on:?[\w-]+\s*=\s*\{\s*(\w+)",
             crate::dialect::Dialect::Go,
         ),
-    ] {
+    ];
+    for (name, pattern, dialect) in fixtures {
+        let builder = crate::RegexBuilder::new(name, pattern).dialect(dialect);
+        let (tokens, facts) = builder.build_reporting().unwrap();
+        let source = tokens.to_string();
+        eprintln!("FIXED {name} {:?} {:?} {:?} COUNT {}", facts.operations.count().plan.backend,
+            facts.operations.count().plan.lowering, chosen_complexity(&facts.operations.count().backends),
+            public_count_body(&source, name));
+    }
+    for (name, pattern, dialect) in fixtures {
         let builder = crate::RegexBuilder::new(name, pattern).dialect(dialect);
         let reduced = builder.zz_reduced();
         let (source, out) = emitted_count_proof(&builder, name);
