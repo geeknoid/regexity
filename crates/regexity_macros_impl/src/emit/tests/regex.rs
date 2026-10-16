@@ -1680,10 +1680,25 @@ fn suffix_count_scope(source: &str, public_type: &str) -> String {
             format!("self :: {companion_name} :: count (bytes)")
         );
         let erased = direct_item_body(&companion, "mod", &companion_name);
-        assert!(erased.contains("NCAPS : usize = 1 as usize"), "{erased}");
+        assert!(erased.contains("NCAPS : usize = 1 ;"), "{erased}");
         erased
     } else {
         scope
+    }
+}
+
+fn assert_suffix_boolean_count(scope: &str, entry: &str) {
+    let count = direct_item_body(scope, "fn", "count");
+    let call = format!("usize :: from ({entry} (bytes))");
+    assert_eq!(count.matches(&call).count(), 1, "{count}");
+    let validation = count.find(&call).unwrap();
+    for guard in ["bytes . last ()", "contains_byte (bytes", "REQUIRED_LITERAL", "required_found"] {
+        if let Some(at) = count.rfind(guard) {
+            assert!(at < validation, "{count}");
+        }
+    }
+    for forbidden in ["count_spans", "run_from", "let mut caps"] {
+        assert!(!count.contains(forbidden), "{count}");
     }
 }
 
@@ -1714,8 +1729,12 @@ fn segmented_suffixes_require_disjoint_unbounded_segments() {
             assert!(entry.contains("bytes . len () < 1024"), "{entry}");
             assert!(entry.contains("bytes [bytes . len () - 1] >= 0x80"), "{entry}");
             assert!(entry.contains("segmented_suffix_match (bytes)"), "{entry}");
+            assert!(entry.find("if bytes . len () < 1024").unwrap()
+                < entry.find("bytes [bytes . len () - 1]").unwrap(), "{entry}");
+            assert_suffix_boolean_count(&suffix_count_scope(&source, "Segments"), "segmented_suffix_hybrid");
         } else {
             assert!(count.contains("usize :: from (segmented_suffix_match (bytes))"), "{count}");
+            assert_suffix_boolean_count(&suffix_count_scope(&source, "Segments"), "segmented_suffix_match");
         }
         let fast = public_module_function_body(&source, "Segments", "segmented_suffix_match");
         assert!(fast.contains("segmented_suffix_base (bytes , bytes . len ())"), "{fast}");
@@ -1823,8 +1842,12 @@ fn optional_separator_pairs_require_safe_merged_runs() {
             assert!(entry.contains("bytes . len () < 1024"), "{entry}");
             assert!(entry.contains("bytes [bytes . len () - 1] >= 0x80"), "{entry}");
             assert!(entry.contains("optional_separator_pair_match (bytes)"), "{entry}");
+            assert!(entry.find("if bytes . len () < 1024").unwrap()
+                < entry.find("bytes [bytes . len () - 1]").unwrap(), "{entry}");
+            assert_suffix_boolean_count(&scope, "optional_separator_pair_hybrid");
         } else {
             assert!(count.contains("usize :: from (optional_separator_pair_match (bytes))"), "{count}");
+            assert_suffix_boolean_count(&scope, "optional_separator_pair_match");
         }
         let fast = direct_item_body(&scope, "fn", "optional_separator_pair_match");
         assert!(fast.contains("let mut pos = bytes . len ()"), "{fast}");
@@ -1902,9 +1925,12 @@ fn reverse_field_chains_preserve_ambiguous_field_prefixes() {
         let source = tokens.to_string();
         let count = public_count_body(&source, "Chains");
         assert!(count.contains("usize :: from (reverse_field_chains_match (bytes))"), "{pattern}: {count}");
+        assert_suffix_boolean_count(&public_module_source(&source, "Chains"), "reverse_field_chains_match");
         assert_fixed_end_reverse_module(&source, "Chains", "reverse_field_chains_match", "__field_chain_reverse");
         let entry = public_module_function_body(&source, "Chains", "reverse_field_chains_match");
         assert!(entry.contains("bytes . len () < 1024"), "{entry}");
+        assert!(entry.find("if bytes . len () < 1024").unwrap()
+            < entry.find("let terminal = bytes [bytes . len () - 1]").unwrap(), "{entry}");
         for index in 0..2 {
             let branch_name = format!("reverse_field_chain_{index}");
             assert!(entry.contains(&format!("{branch_name} (bytes)")), "{entry}");
@@ -1913,9 +1939,16 @@ fn reverse_field_chains_preserve_ambiguous_field_prefixes() {
             assert!(branch.contains("let floor = pos . saturating_sub (1)"), "{branch}");
             assert!(branch.contains("last_byte_from (& bytes [.. search_end] , floor"), "{branch}");
             assert!(branch.contains("search_end = at"), "{branch}");
+            assert!(branch.contains("let mut search_end = field_end - 1"), "{branch}");
+            assert!(branch.find("let field_end = pos").unwrap()
+                < branch.find("let floor = pos . saturating_sub (1)").unwrap(), "{branch}");
+            assert!(branch.find("let floor = pos . saturating_sub (1)").unwrap()
+                < branch.find("while let Some (at)").unwrap(), "{branch}");
             assert!(branch.contains(&format!("{branch_name}_prefix (bytes , literal_end -")), "{branch}");
             let prefix = public_module_function_body(&source, "Chains", &format!("{branch_name}_prefix"));
             assert!(prefix.contains("pos -= 1"), "{prefix}");
+            assert!(prefix.contains("is_space (ch)") || prefix.contains("ch == ' '")
+                || prefix.contains("9 ..= 9"), "{prefix}");
             for body in [&branch, &prefix] {
                 assert!(!body.contains("run_from"), "{body}");
                 assert!(!body.contains("count_spans"), "{body}");
@@ -1997,8 +2030,12 @@ fn repeated_suffix_count_requires_a_single_disjoint_terminal_group() {
             let entry = public_module_function_body(&source, "Suffix", "repeated_suffix_is_match");
             assert!(entry.contains("bytes . len () < 1024"), "{entry}");
             assert!(entry.contains("repeated_suffix_matches (bytes)"), "{entry}");
+            assert!(entry.find("if bytes . len () < 1024").unwrap()
+                < entry.find("bytes [bytes . len () - 1]").unwrap(), "{entry}");
+            assert_suffix_boolean_count(&public_module_source(&source, "Suffix"), "repeated_suffix_is_match");
         } else {
             assert!(count.contains("usize :: from (repeated_suffix_matches (bytes))"), "{count}");
+            assert_suffix_boolean_count(&public_module_source(&source, "Suffix"), "repeated_suffix_matches");
         }
         let fast = public_module_function_body(&source, "Suffix", "repeated_suffix_matches");
         assert!(fast.contains("last_byte_from (bytes , 0"), "{fast}");
@@ -2088,8 +2125,12 @@ fn numeric_keyword_suffixes_require_deterministic_reverse_boundaries() {
             assert!(entry.contains("bytes . len () < 1024"), "{entry}");
             assert!(entry.contains("numeric . last () . is_some_and"), "{entry}");
             assert!(entry.contains("reverse_numeric_suffix_matches (bytes)"), "{entry}");
+            assert!(entry.find("if bytes . len () < 1024").unwrap()
+                < entry.find("let numeric =").unwrap(), "{entry}");
+            assert_suffix_boolean_count(&scope, "numeric_suffix_is_match");
         } else {
             assert!(count.contains("usize :: from (reverse_numeric_suffix_matches (bytes))"), "{count}");
+            assert_suffix_boolean_count(&scope, "reverse_numeric_suffix_matches");
         }
         let fast = direct_item_body(&scope, "fn", "reverse_numeric_suffix_matches");
         assert!(fast.contains("let mut pos = bytes . len ()"), "{fast}");
