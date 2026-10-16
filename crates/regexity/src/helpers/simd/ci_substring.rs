@@ -105,6 +105,9 @@ impl CiSubstring {
         if nl > hay.len() || from > hay.len() - nl {
             return None;
         }
+        if self.matches_at(hay, from) {
+            return Some(from);
+        }
         if !self.p1_raw.is_ascii_alphanumeric() && !self.p1_raw.is_ascii_whitespace() {
             let mut probe_from = from + self.off1;
             while let Some(probe) = memchr::memchr(self.p1_raw, hay.get(probe_from..)?) {
