@@ -60,6 +60,7 @@ struct CommonPrefixSet {
 
 #[derive(Debug)]
 struct FewLiterals {
+    packed: Option<aho_corasick::packed::Searcher>,
     finders: Vec<memchr::memmem::Finder<'static>>,
     common_prefix_count: Option<Box<CommonPrefixSet>>,
 }
@@ -657,6 +658,7 @@ impl FewLiterals {
             return None;
         }
         Some(Self {
+            packed: aho_corasick::packed::Searcher::new(patterns.iter().copied()),
             finders: patterns
                 .iter()
                 .map(|pattern| memchr::memmem::Finder::new(pattern.as_bytes()).into_owned())
@@ -670,6 +672,17 @@ impl FewLiterals {
     #[inline]
     fn find(&self, bytes: &[u8], from: usize) -> Option<(usize, usize, usize)> {
         let rest = bytes.get(from..)?;
+        if let Some(packed) = &self.packed {
+            return packed
+                .find_in(bytes, aho_corasick::Span::from(from..bytes.len()))
+                .map(|matched| {
+                    (
+                        matched.start(),
+                        matched.end(),
+                        matched.pattern().as_usize(),
+                    )
+                });
+        }
         let mut best: Option<(usize, usize, usize)> = None;
         for (pattern, finder) in self.finders.iter().enumerate() {
             let window = match best {
