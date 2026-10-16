@@ -41,7 +41,11 @@ fn parity<R: Regex>(ours: &R, reference: &regex::Regex, text: &str, offsets: &[u
     );
     let expected_groups: Vec<Groups> = reference
         .captures_iter(text)
-        .map(|caps| caps.iter().map(|m| m.map(|m| (m.start(), m.end()))).collect())
+        .map(|caps| {
+            caps.iter()
+                .map(|m| m.map(|m| (m.start(), m.end())))
+                .collect()
+        })
         .collect();
     assert_eq!(
         ours.captures_iter(text)
@@ -91,7 +95,11 @@ fn parity<R: Regex>(ours: &R, reference: &regex::Regex, text: &str, offsets: &[u
         assert_eq!(read, expected_span, "{context:?}, offset={at}");
         if read.is_some() {
             assert_eq!(
-                Some((0..locations.len()).map(|i| locations.get(i)).collect::<Groups>()),
+                Some(
+                    (0..locations.len())
+                        .map(|i| locations.get(i))
+                        .collect::<Groups>()
+                ),
                 expected,
                 "{context:?}, reused captures, offset={at}"
             );
@@ -177,8 +185,16 @@ case!(
     CompactOptional,
     r"(a(b)?(c)?(d)?(e)?(f)?(g)?(h)?(i)?(j)?(k)?(l)?(m)?z)"
 );
-case!(multibyte_leading_literal, MultibyteLeading, r"(\x{e9}(b)?z)");
-case!(multibyte_continuation, MultibyteContinuation, r"(a(\x{e9})?z)");
+case!(
+    multibyte_leading_literal,
+    MultibyteLeading,
+    r"(\x{e9}(b)?z)"
+);
+case!(
+    multibyte_continuation,
+    MultibyteContinuation,
+    r"(a(\x{e9})?z)"
+);
 case!(multiline_anchors, Multiline, r"(?m)^(a(b)?z)$");
 case!(start_anchor, StartAnchor, r"\A(a(b)?z)");
 case!(end_anchor, EndAnchor, r"(a(b)?z)\z");
