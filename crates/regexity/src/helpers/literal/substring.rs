@@ -7286,10 +7286,7 @@ where
     let finder = memchr::memmem::Finder::new(suffix);
     let mut count = 0;
     let mut from = 0;
-    while let Some(suffix_start) = finder
-        .find(&bytes[from..])
-        .map(|relative| from + relative)
-    {
+    while let Some(suffix_start) = finder.find(&bytes[from..]).map(|relative| from + relative) {
         let suffix_end = suffix_start + suffix.len();
         let mut field_start = suffix_start;
         while field_start > 0 {

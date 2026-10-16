@@ -208,7 +208,8 @@ pub(super) fn emit_nfa(
             opts.capture_count as usize + 1,
         );
         emitter.bytes = opts.bytes;
-        if let Some(scan) = super::prefilter::positional_class_literal_scan(&mut emitter, root, rt) {
+        if let Some(scan) = super::prefilter::positional_class_literal_scan(&mut emitter, root, rt)
+        {
             let (defs, prep, body) = (scan.defs, scan.prep, scan.body);
             let funcs = emitter.funcs;
             program_defs.extend(quote! {
@@ -248,32 +249,35 @@ pub(super) fn emit_nfa(
     }
     let name_index_fn = emit_name_index(&opts.capture_names);
     let epsilon = initial_epsilon_conditions(program, rt);
-    let operation_entries = epsilon.as_ref().filter(|_| class_entry_points.is_none()).map(|(accept, _)| {
-        quote! {
-            #[inline]
-            pub fn run_is_match(bytes: &[u8], from: usize) -> bool {
-                assert!(from <= bytes.len(), "search start past the end of the haystack");
-                let pos = from;
-                (#accept) || run_from(bytes, from).is_some()
-            }
+    let operation_entries = epsilon
+        .as_ref()
+        .filter(|_| class_entry_points.is_none())
+        .map(|(accept, _)| {
+            quote! {
+                #[inline]
+                pub fn run_is_match(bytes: &[u8], from: usize) -> bool {
+                    assert!(from <= bytes.len(), "search start past the end of the haystack");
+                    let pos = from;
+                    (#accept) || run_from(bytes, from).is_some()
+                }
 
-            #[inline]
-            pub fn run_find_from(
-                bytes: &[u8],
-                from: usize,
-            ) -> ::core::option::Option<(usize, usize, Caps)> {
-                run_from(bytes, from)
-            }
+                #[inline]
+                pub fn run_find_from(
+                    bytes: &[u8],
+                    from: usize,
+                ) -> ::core::option::Option<(usize, usize, Caps)> {
+                    run_from(bytes, from)
+                }
 
-            #[inline]
-            pub fn run_captures_from(
-                bytes: &[u8],
-                from: usize,
-            ) -> ::core::option::Option<(usize, usize, Caps)> {
-                run_from(bytes, from)
+                #[inline]
+                pub fn run_captures_from(
+                    bytes: &[u8],
+                    from: usize,
+                ) -> ::core::option::Option<(usize, usize, Caps)> {
+                    run_from(bytes, from)
+                }
             }
-        }
-    });
+        });
     let empty_span_guard =
         epsilon
             .as_ref()
@@ -462,27 +466,28 @@ pub(super) fn emit_nfa(
         quote! { compact_find_span(bytes, from) }
     };
     let utf8 = !opts.bytes;
-    let count_spans = if class_entry_points.is_some() || direct_erased || direct_tagged || positional_span {
-        quote! {
-            #rt::count_spans(bytes, #utf8, MIN_LEN, |bytes, from| {
-                #exclusive_prefix_guard
-                #required_pair_guard
-                #required_guard
-                #entry_scan
-                #find_span
-            })
-        }
-    } else {
-        quote! {
-            compact_count_spans(bytes, MIN_LEN, |bytes, from| {
-                #exclusive_prefix_guard
-                #required_pair_guard
-                #required_guard
-                #entry_scan
-                ::core::option::Option::Some(from)
-            })
-        }
-    };
+    let count_spans =
+        if class_entry_points.is_some() || direct_erased || direct_tagged || positional_span {
+            quote! {
+                #rt::count_spans(bytes, #utf8, MIN_LEN, |bytes, from| {
+                    #exclusive_prefix_guard
+                    #required_pair_guard
+                    #required_guard
+                    #entry_scan
+                    #find_span
+                })
+            }
+        } else {
+            quote! {
+                compact_count_spans(bytes, MIN_LEN, |bytes, from| {
+                    #exclusive_prefix_guard
+                    #required_pair_guard
+                    #required_guard
+                    #entry_scan
+                    ::core::option::Option::Some(from)
+                })
+            }
+        };
     let span_count = span_selected.then(|| {
         quote! {
             #[inline]

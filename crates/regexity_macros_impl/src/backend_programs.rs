@@ -31,11 +31,11 @@
 use std::cell::OnceCell;
 
 use crate::ast::{AnchorKind, Node};
-use crate::dialect::Dialect;
 use crate::dfa::{
     self, CompiledDfa, LazyProgram, OnePassProgram, PikeProgram, ReverseConfirm, ReverseEngine,
     ReversePlan,
 };
+use crate::dialect::Dialect;
 use crate::emit::{BackendDecline, SemanticProfile, end_anchor_kind, end_anchor_to_end};
 
 /// One backend's compile attempt: the program it produced, or the reason it
@@ -191,11 +191,7 @@ impl BackendPrograms {
             if let Some(refusal) = inputs.forward_only() {
                 return (None, Some(refusal));
             }
-            match dfa::compile(
-                &inputs.root,
-                inputs.line_terminator,
-                inputs.bytes,
-            ) {
+            match dfa::compile(&inputs.root, inputs.line_terminator, inputs.bytes) {
                 Ok(program) => (Some(Box::new(program)), None),
                 Err(reason) => (None, Some(BackendDecline::from(reason))),
             }
@@ -385,27 +381,25 @@ impl BackendPrograms {
         // that already happens only on demand.
         if matches!(anchor, AnchorKind::EndZ | AnchorKind::EndZAny(_)) {
             let rewritten = end_anchor_to_end(&inputs.root);
-            if let Some(program) =
-                dfa::onepass::compile_in(
-                    &rewritten,
-                    inputs.line_terminator,
-                    inputs.bytes,
-                    inputs.dialect,
-                )
-                    .ok()
-                    .filter(|program| !program.quit_non_ascii)
+            if let Some(program) = dfa::onepass::compile_in(
+                &rewritten,
+                inputs.line_terminator,
+                inputs.bytes,
+                inputs.dialect,
+            )
+            .ok()
+            .filter(|program| !program.quit_non_ascii)
             {
                 return Ok(Some(ReverseConfirm::OnePass(Box::new(program))));
             }
-            if let Some(program) =
-                dfa::pike::compile_tagged_in(
-                    &rewritten,
-                    inputs.line_terminator,
-                    inputs.bytes,
-                    inputs.dialect,
-                )
-                    .ok()
-                    .filter(|program| program.group_count > 0)
+            if let Some(program) = dfa::pike::compile_tagged_in(
+                &rewritten,
+                inputs.line_terminator,
+                inputs.bytes,
+                inputs.dialect,
+            )
+            .ok()
+            .filter(|program| program.group_count > 0)
             {
                 return Ok(Some(ReverseConfirm::Pike(Box::new(program))));
             }

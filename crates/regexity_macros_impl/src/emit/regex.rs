@@ -9903,12 +9903,8 @@ fn lower_end_anchored(cx: &RegexCountContext<'_>) -> TokenStream {
     let single_count_dfa = single_result_count_dfa(cx, true);
     // Only the original entry owns its end guards; the Boolean table does not.
     let guarded_forward_end = cx.guarded_forward_end && single_count_dfa.is_none();
-    let (support, matched) = single_count_dfa.unwrap_or_else(|| {
-        (
-            TokenStream::new(),
-            quote! { run_from(bytes, 0).is_some() },
-        )
-    });
+    let (support, matched) = single_count_dfa
+        .unwrap_or_else(|| (TokenStream::new(), quote! { run_from(bytes, 0).is_some() }));
     if guarded_forward_end {
         return quote! {
             #support
@@ -10126,10 +10122,13 @@ fn merged_unicode_literal_set(literals: &[String], ci: bool, bytes: bool) -> boo
         && (2..=8).contains(&literals.len())
         && literals.iter().all(|literal| !literal.is_empty())
         && literals.iter().any(|literal| !literal.is_ascii())
-        && literals.iter().flat_map(|literal| literal.chars()).all(|character| {
-            (character.is_ascii() || character.len_utf8() == 2)
-                && (!ci || !character.is_ascii_alphabetic())
-        })
+        && literals
+            .iter()
+            .flat_map(|literal| literal.chars())
+            .all(|character| {
+                (character.is_ascii() || character.len_utf8() == 2)
+                    && (!ci || !character.is_ascii_alphabetic())
+            })
 }
 
 fn lower_captured_exact_literal_set(
@@ -10138,32 +10137,31 @@ fn lower_captured_exact_literal_set(
     cx: &RegexCountContext<'_>,
 ) -> TokenStream {
     let rt = &cx.opts.runtime_path;
-    let (set_type, initializer) = if cx.opts.bytes
-        && literals.iter().any(|literal| !literal.is_ascii())
-    {
-        // Byte-mode AST strings store bytes as characters, not UTF-8 text.
-        let literals = literals
-            .iter()
-            .map(|literal| Literal::byte_string(&literal_needle(true, literal)));
-        (
-            quote!(#rt::AhoLiteralSet),
-            quote!(#rt::AhoLiteralSet::new_bytes(&[#(#literals),*], #case_insensitive)),
-        )
-    } else {
-        let merged = merged_unicode_literal_set(literals, case_insensitive, cx.opts.bytes);
-        let literals = literals.iter().map(|literal| Literal::string(literal));
-        if merged {
+    let (set_type, initializer) =
+        if cx.opts.bytes && literals.iter().any(|literal| !literal.is_ascii()) {
+            // Byte-mode AST strings store bytes as characters, not UTF-8 text.
+            let literals = literals
+                .iter()
+                .map(|literal| Literal::byte_string(&literal_needle(true, literal)));
             (
-                quote!(#rt::MergedLiteralSet),
-                quote!(#rt::MergedLiteralSet::new(&[#(#literals),*])),
+                quote!(#rt::AhoLiteralSet),
+                quote!(#rt::AhoLiteralSet::new_bytes(&[#(#literals),*], #case_insensitive)),
             )
         } else {
-            (
-            quote!(#rt::LiteralSet),
-            quote!(#rt::LiteralSet::new(&[#(#literals),*], #case_insensitive)),
-            )
-        }
-    };
+            let merged = merged_unicode_literal_set(literals, case_insensitive, cx.opts.bytes);
+            let literals = literals.iter().map(|literal| Literal::string(literal));
+            if merged {
+                (
+                    quote!(#rt::MergedLiteralSet),
+                    quote!(#rt::MergedLiteralSet::new(&[#(#literals),*])),
+                )
+            } else {
+                (
+                    quote!(#rt::LiteralSet),
+                    quote!(#rt::LiteralSet::new(&[#(#literals),*], #case_insensitive)),
+                )
+            }
+        };
     quote! {
         static COUNT_LITERALS: #rt::OnceLock<#set_type> = #rt::OnceLock::new();
 
@@ -13933,7 +13931,10 @@ fn utf8_class_unit(class: &CharClass, opts: &EmitContext) -> TokenStream {
     for lead in 0xC2u8..=0xF4 {
         for second in 0x80u8..=0xBF {
             let (candidate, width) = if lead < 0xE0 {
-                ((members[usize::from(lead & 31)] >> (second & 63)) & 1 != 0, 2)
+                (
+                    (members[usize::from(lead & 31)] >> (second & 63)) & 1 != 0,
+                    2,
+                )
             } else if lead < 0xF0 {
                 let row = (usize::from(lead & 15) << 6) | usize::from(second & 63);
                 (members[row] != 0, 3)
@@ -14029,9 +14030,7 @@ fn lower_maximal_class_run(
     let byte_countable =
         class_run_ranges(class).is_some_and(|(_, include_high)| !include_high || min == 1);
     let min = Literal::usize_unsuffixed(min as usize);
-    if matches!(plan, MaximalClassRunCount::Pure { .. })
-        && !byte_countable
-    {
+    if matches!(plan, MaximalClassRunCount::Pure { .. }) && !byte_countable {
         let classify = utf8_class_unit(class, opts);
         if matches!(plan, MaximalClassRunCount::Pure { min: 1, .. }) {
             return quote! {
@@ -37505,20 +37504,22 @@ fn required_class_run_count(root: &Node) -> Option<ClassRunCount> {
     let Node::Concatenate(nodes) = root else {
         return None;
     };
-    let [Node::Set(first), Node::SingleLoop {
-        unit: SingleUnit::Set(tail),
-        min,
-        max: INFINITE,
-        kind: LoopKind::Greedy | LoopKind::Atomic,
-    }] = nodes.as_slice() else {
+    let [
+        Node::Set(first),
+        Node::SingleLoop {
+            unit: SingleUnit::Set(tail),
+            min,
+            max: INFINITE,
+            kind: LoopKind::Greedy | LoopKind::Atomic,
+        },
+    ] = nodes.as_slice()
+    else {
         return None;
     };
-    (*min > 0 && *min != INFINITE && !first.has_ops() && !tail.has_ops()).then(|| {
-        ClassRunCount {
-            first: first.clone(),
-            tail: tail.clone(),
-            tail_min: *min,
-        }
+    (*min > 0 && *min != INFINITE && !first.has_ops() && !tail.has_ops()).then(|| ClassRunCount {
+        first: first.clone(),
+        tail: tail.clone(),
+        tail_min: *min,
     })
 }
 
@@ -42028,7 +42029,10 @@ fn greedy_any_literal_count(root: &Node) -> Option<GreedyAnyLiteralCount> {
     {
         return None;
     }
-    Some(GreedyAnyLiteralCount { literal, terminator })
+    Some(GreedyAnyLiteralCount {
+        literal,
+        terminator,
+    })
 }
 
 fn nullable_greedy_suffix_count(root: &Node) -> Option<NullableGreedySuffixCount> {
@@ -51005,7 +51009,9 @@ fn emit_regex_selected(
         independent_bytes.dedup();
         independent_bytes.sort_unstable_by_key(|&byte| byte_rank(byte));
         independent_bytes.truncate(2);
-        let independent_bytes = independent_bytes.iter().map(|byte| Literal::u8_suffixed(*byte));
+        let independent_bytes = independent_bytes
+            .iter()
+            .map(|byte| Literal::u8_suffixed(*byte));
         let literal_guard =
             emit_required_literal_guard_with(&literals, rt, &quote! { 0 }, &quote! { return 0; });
         quote! {
