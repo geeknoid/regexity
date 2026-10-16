@@ -75,9 +75,22 @@ fn priority_and_nullable_repetitions_preserve_public_operations() {
 #[test]
 fn nullable_rust_routes_preserve_consuming_and_initial_empty_captures() {
     crate::regex!(Cps, r"((a?)*)((b?)*)c", dialect = Rust, force_backend = Cps);
-    crate::regex!(Pike, r"((a?)*)((b?)*)c", dialect = Rust, force_backend = Nfa);
+    crate::regex!(
+        Pike,
+        r"((a?)*)((b?)*)c",
+        dialect = Rust,
+        force_backend = Nfa
+    );
     let haystacks = [
-        "", "c", "ac", "bc", "abc", "aaabbc", "acbc", "ab", "cc",
+        "",
+        "c",
+        "ac",
+        "bc",
+        "abc",
+        "aaabbc",
+        "acbc",
+        "ab",
+        "cc",
         "\u{e9}abc\u{1f600}c",
     ];
     assert_oracle(&Nullable, r"((a?)*)((b?)*)c", &haystacks);
@@ -92,7 +105,15 @@ fn nullable_rust_loop_bounds_and_backtracking_preserve_capture_priority() {
             crate::regex!(Automatic, $pattern, dialect = Rust);
             crate::regex!(Forced, $pattern, dialect = Rust, force_backend = Cps);
             let haystacks = [
-                "", "b", "ab", "aaab", "aababb", "ac", "aac", "aaac", "a",
+                "",
+                "b",
+                "ab",
+                "aaab",
+                "aababb",
+                "ac",
+                "aac",
+                "aaac",
+                "a",
                 "\u{e9}ab\u{1f600}b",
             ];
             assert_oracle(&Automatic, $pattern, &haystacks);
@@ -109,7 +130,12 @@ fn nullable_rust_loop_bounds_and_backtracking_preserve_capture_priority() {
 #[test]
 fn nullable_pcre_routes_retain_final_empty_captures() {
     crate::regex!(Automatic, r"((a?)*)((b?)*)c", dialect = Pcre);
-    crate::regex!(Forced, r"((a?)*)((b?)*)c", dialect = Pcre, force_backend = Cps);
+    crate::regex!(
+        Forced,
+        r"((a?)*)((b?)*)c",
+        dialect = Pcre,
+        force_backend = Cps
+    );
 
     fn check(matcher: &impl Regex) {
         for (haystack, start, a_end, b_end) in [
@@ -130,7 +156,10 @@ fn nullable_pcre_routes_retain_final_empty_captures() {
             ];
             assert_eq!(matcher.count(haystack), 1, "{haystack:?}");
             assert_eq!(
-                matcher.find_iter(haystack).map(|m| (m.start(), m.end())).collect::<Vec<_>>(),
+                matcher
+                    .find_iter(haystack)
+                    .map(|m| (m.start(), m.end()))
+                    .collect::<Vec<_>>(),
                 alloc::vec![(start, end)],
                 "{haystack:?}"
             );
@@ -138,9 +167,15 @@ fn nullable_pcre_routes_retain_final_empty_captures() {
                 // Starting after the first 'a' or 'b' still permits a suffix match.
                 let match_start = from.max(start);
                 let present = match_start < end;
-                assert_eq!(matcher.is_match_at(haystack, from), present, "{haystack:?} {from}");
                 assert_eq!(
-                    matcher.find_at(haystack, from).map(|m| (m.start(), m.end())),
+                    matcher.is_match_at(haystack, from),
+                    present,
+                    "{haystack:?} {from}"
+                );
+                assert_eq!(
+                    matcher
+                        .find_at(haystack, from)
+                        .map(|m| (m.start(), m.end())),
                     present.then_some((match_start, end)),
                     "{haystack:?} {from}"
                 );
@@ -150,8 +185,10 @@ fn nullable_pcre_routes_retain_final_empty_captures() {
                 suffix[2] = Some((a_end.max(match_start), a_end.max(match_start)));
                 suffix[3] = Some((a_end.max(match_start), b_end));
                 assert_eq!(
-                    matcher.captures_at(haystack, from).map(|captures| captures.iter()
-                        .map(|m| m.map(|m| (m.start(), m.end()))).collect::<Vec<_>>()),
+                    matcher.captures_at(haystack, from).map(|captures| captures
+                        .iter()
+                        .map(|m| m.map(|m| (m.start(), m.end())))
+                        .collect::<Vec<_>>()),
                     present.then_some(suffix),
                     "{haystack:?} {from}"
                 );
