@@ -67,6 +67,80 @@ def require_hash(value, label):
         raise ValueError(f"missing or invalid {label}")
 
 
+def validate_source_aliases(value, context, label):
+    """Compare current production identities, not collector-specific metadata."""
+    if not isinstance(value, dict):
+        raise ValueError(f"invalid current source identity: {label}")
+    reference = context.get("production_ref", context.get("frozen_production_ref"))
+    fingerprint = context.get("production_fingerprint", context.get("source_fingerprint_sha256"))
+    for fields, expected in (
+            (("production_ref", "frozen_production_ref", "source_ref",
+              "approved_combined_source_ref"), reference),
+            (("production_fingerprint", "source_fingerprint_sha256",
+              "expected_source_fingerprint", "expected_source_fingerprint_sha256"), fingerprint),
+            (("stage", "comparison_stage"), "final")):
+        for field in fields:
+            if field in value and value[field] != expected:
+                raise ValueError(f"conflicting current source {field}: {label}")
+    if value.get("source_unchanged") is False:
+        raise ValueError(f"collection reports changed sources: {label}")
+    if "source_sha256" in value:
+        sources = value["source_sha256"]
+        if not isinstance(sources, dict):
+            raise ValueError(f"invalid current source map: {label}")
+        for digest in sources.values():
+            require_hash(digest, f"current source hash: {label}")
+        production = lambda mapping: {
+            name: digest for name, digest in mapping.items()
+            if any(name == path or name.startswith(path + "/") for path in PRODUCTION)
+        }
+        if production(sources) != production(context["source_sha256"]):
+            raise ValueError(f"conflicting current production source map: {label}")
+
+
+def current_source_hashes(report, originals, context):
+    validate_source_aliases(report, context, "report")
+    for field in ("native_source_identity", "source_identity", "identity", "provenance"):
+        if field in report:
+            validate_source_aliases(report[field], context, field)
+    contexts = report.get("evidence_contexts", {})
+
+    def resolve(key, label):
+        require_hash(key, f"{label} reference")
+        if not isinstance(contexts, dict) or key not in contexts:
+            raise ValueError(f"missing current source context: {label}")
+        value = contexts[key]
+        if sha(json.dumps(value, sort_keys=True).encode()) != key:
+            raise ValueError(f"mismatched current source context digest: {label}")
+        validate_source_aliases(value, context, label)
+        return key
+
+    hashes = []
+    for original in originals:
+        identities = []
+        if "source_identity" in original:
+            value = original["source_identity"]
+            validate_source_aliases(value, context, original["id"])
+            identities.append(sha(json.dumps(value, sort_keys=True).encode()))
+        if "source_identity_ref" in original:
+            identities.append(resolve(original["source_identity_ref"], original["id"]))
+        if len(set(identities)) > 1:
+            raise ValueError(f"conflicting current source identity aliases: {original['id']}")
+        for field in ("provenance", "final_provenance"):
+            if field in original:
+                provenance = original[field]
+                # Source maps here may describe archived contract files; current
+                # collector maps are explicitly bound through context_ref instead.
+                validate_source_aliases(
+                    {key: value for key, value in provenance.items() if key != "source_sha256"},
+                    context, original["id"],
+                )
+                if "context_ref" in provenance:
+                    resolve(provenance["context_ref"], original["id"])
+        hashes.append(identities[0] if identities else None)
+    return hashes
+
+
 def validate_executable_aliases(original):
     """Validate original executable identities before alias precedence is applied."""
     digests = []
@@ -101,7 +175,7 @@ def validate_executable_aliases(original):
     return digests[0] if digests else None
 
 
-def validate_profile_aliases(row, original):
+def validate_profile_aliases(row, original, source_identity_hash=None):
     """Check all raw evidence before normalization can hide conflicting aliases."""
     identities = {}
     for field in PROFILE_FIELDS:
@@ -138,9 +212,13 @@ def validate_profile_aliases(row, original):
         provenance = original[field]
         if not isinstance(provenance, dict):
             raise ValueError(f"invalid {field}: {row['id']}")
-        for key in ("production_ref", "production_fingerprint", "source_identity_sha256"):
+        for key in ("production_ref", "production_fingerprint"):
             if key in provenance and provenance[key] != row["provenance"].get(key):
                 raise ValueError(f"conflicting provenance {key}: {row['id']}")
+        if ("source_identity_sha256" in provenance
+                and provenance["source_identity_sha256"] != (
+                    source_identity_hash or row["provenance"].get("source_identity_sha256"))):
+            raise ValueError(f"conflicting provenance source_identity_sha256: {row['id']}")
         if "profile_sha256" in provenance:
             hash_aliases.append(provenance["profile_sha256"])
         if "executables" in provenance:
@@ -173,13 +251,15 @@ def validate_report(report, reference):
         raise ValueError("current snapshot report lacks a validated source identity")
     if context.get("production_ref", context.get("frozen_production_ref")) != reference:
         raise ValueError("current snapshot report source differs from --source-ref")
+    source_hashes = current_source_hashes(report, originals, context)
     if report.get("source_unchanged") is False:
         raise ValueError("collection reports changed sources")
     description = report.get("measurement", report.get("provenance", {}).get(
         "measurement", "")).lower()
     if any(term not in description for term in ("gungraun", "warm", "no subtraction")):
         raise ValueError("measurement must be actual warmed Gungraun; no subtraction")
-    for original, row, binary in zip(originals, normalized["cells"], binaries):
+    for original, row, binary, source_hash in zip(
+            originals, normalized["cells"], binaries, source_hashes):
         ours, other = row.get("final_regexity_ir"), row.get("final_reference_ir")
         for name, metric in (("final_regexity_ir", ours), ("final_reference_ir", other),
                              ("final_current_regex_ir", other)):
@@ -198,7 +278,7 @@ def validate_report(report, reference):
         if (row.get("status") != "measured" or row.get("parity") not in ("matched", "parity")
                 or not row.get("final_parity_evidence", row.get("parity_evidence"))):
             raise ValueError(f"current counters require measured oracle parity: {row['id']}")
-        validate_profile_aliases(row, original)
+        validate_profile_aliases(row, original, source_hash)
         for digest in row["provenance"].get("executables", {}).values():
             require_hash(digest, f"executable hash: {row['id']}")
         if not row["provenance"].get("executables"):
