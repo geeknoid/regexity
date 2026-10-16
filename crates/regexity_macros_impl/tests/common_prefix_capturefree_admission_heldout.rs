@@ -212,7 +212,20 @@ fn forced_dfa_and_ordinary_words_report_their_actual_routes() {
         .dialect(Dialect::Rust)
         .build_reporting()
         .expect("word control compiles");
-    assert_eq!(facts.backends.chosen, PlanBackend::Nfa);
+    assert_eq!(
+        facts.backends.chosen,
+        PlanBackend::CountKernel(CountKernel::ClassRun)
+    );
+    assert_eq!(facts.plans.find.backend, facts.backends.chosen);
+    assert_eq!(facts.plans.count.backend, facts.backends.chosen);
+    let module = generated_module(&words, "__regexity_heldoutwords");
+    assert!(
+        words
+            .to_string()
+            .contains("@ ltr_operations_count HeldoutWords , __regexity_heldoutwords")
+    );
+    assert!(unique_body(&module, "run_span_from").contains("find_class_run"));
+    assert!(unique_body(&module, "count").contains("count_class_runs"));
     assert!(
         !words
             .to_string()

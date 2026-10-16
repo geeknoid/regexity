@@ -239,7 +239,7 @@ fn forcing_unsafe_nullable_reverse_is_rejected() {
         assert_eq!(
             facts.backends.decline_reason(PlanBackend::Reverse),
             Some(BackendDecline::Other(
-                "nullable final-terminator anchors require forward-ordered search"
+                "final-terminator anchors require forward-ordered search"
             ))
         );
         for run in entry_bodies(selected_module(tokens), "run_from") {
@@ -249,28 +249,41 @@ fn forcing_unsafe_nullable_reverse_is_rejected() {
 }
 
 #[test]
-fn nonnullable_soft_ends_retain_actual_reverse_search() {
+fn nonnullable_soft_ends_also_decline_reverse_to_preserve_forward_priority() {
     for (pattern, dialect) in [
         (r"((?:ab)+)\Z", Dialect::Pcre),
         (r"((?:ab)+?)\Z", Dialect::Pcre),
         (r"((?:ab)+)\Z", Dialect::Java),
         (r"\n\Z", Dialect::Pcre),
         (r"(a|a\n)\Z", Dialect::Pcre),
+        (r"(a|a\n)\Z", Dialect::Java),
     ] {
         let (tokens, facts) = RegexBuilder::new("SafeSoftReverse", pattern)
             .dialect(dialect)
             .force_backend(PlanBackend::Reverse)
             .build_reporting()
             .expect("nonnullable fixture");
-        assert_eq!(facts.backends.chosen, PlanBackend::Reverse, "{pattern}");
-        assert_eq!(facts.plans.find.backend, PlanBackend::Reverse, "{pattern}");
-        let binding = public_binding(tokens.clone());
-        assert!(has_ident(binding, "ltr"), "{pattern}");
-        let runs = entry_bodies(selected_module(tokens), "run_from");
-        assert!(
-            runs.into_iter().any(|run| has_ident(run, "find_start")),
+        assert_ne!(facts.backends.chosen, PlanBackend::Reverse, "{pattern}");
+        assert_ne!(facts.plans.find.backend, PlanBackend::Reverse, "{pattern}");
+        assert_ne!(
+            facts.plans.count.backend,
+            PlanBackend::CountKernel(CountKernel::Reverse),
             "{pattern}"
         );
+        assert_eq!(
+            facts.backends.decline_reason(PlanBackend::Reverse),
+            Some(BackendDecline::Other(
+                "final-terminator anchors require forward-ordered search"
+            )),
+            "{pattern}"
+        );
+        let binding = public_binding(tokens.clone());
+        assert!(!has_ident(binding, "rtl"), "{pattern}");
+        let runs = entry_bodies(selected_module(tokens), "run_from");
+        for run in runs {
+            assert!(!has_ident(run.clone(), "find_start"), "{pattern}: {run}");
+            assert!(!has_ident(run, "dfa_find_any_start"), "{pattern}");
+        }
     }
 }
 

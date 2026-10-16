@@ -123,8 +123,7 @@ fn proof_positive_broad_runs_do_use_failed_run_skipping() {
 #[test]
 fn unavailable_count_force_is_reported_instead_of_silently_lost() {
     let forced = PlanBackend::CountKernel(CountKernel::Deterministic);
-    let builder = RegexBuilder::new("ForcedCount", r".*note:.*is clipping its content")
-        .dialect(Dialect::Rust);
+    let builder = RegexBuilder::new("ForcedCount", r"(a+)\1").dialect(Dialect::Pcre);
     for request in [
         builder.clone().force_backend(forced),
         builder.force_operation_backend(RegexOperation::Count, forced),
@@ -145,12 +144,36 @@ fn unavailable_count_force_is_reported_instead_of_silently_lost() {
 }
 
 #[test]
+fn literal_chain_count_force_is_admitted_and_actually_bound() {
+    let forced = PlanBackend::CountKernel(CountKernel::Deterministic);
+    let builder = RegexBuilder::new("ForcedChain", r".*note:.*is clipping its content")
+        .dialect(Dialect::Rust);
+    for request in [
+        builder.clone(),
+        builder.clone().force_backend(forced),
+        builder.force_operation_backend(RegexOperation::Count, forced),
+    ] {
+        let (tokens, facts) = request.build_reporting().expect("literal chain compiles");
+        assert_eq!(facts.backends.chosen, PlanBackend::Cps);
+        assert_eq!(facts.plans.count.backend, forced);
+        assert_eq!(facts.operations.count().backends.chosen, forced);
+        let body = selected_count::body(tokens, "ForcedChain");
+        assert!(body.contains("GREEDY_CHAIN_FINDERS . get_or_init"), "{body}");
+        assert!(body.contains("finders [1 ..]"), "{body}");
+        assert!(!body.contains("count_spans"), "{body}");
+    }
+}
+
+#[test]
 fn actual_bound_count_function_keeps_its_required_content_guard() {
     let (tokens, facts) = RegexBuilder::new("BoundCount", r".*note:.*is clipping its content")
         .dialect(Dialect::Rust)
+        .force_operation_backend(RegexOperation::Count, PlanBackend::Cps)
         .build_reporting()
         .expect("required-content Count fixture compiles");
     assert_eq!(facts.backends.chosen, PlanBackend::Cps);
+    assert_eq!(facts.plans.count.backend, PlanBackend::Cps);
+    assert_eq!(facts.operations.count().backends.chosen, PlanBackend::Cps);
     let body = selected_count::body(tokens, "BoundCount");
     let guard = body
         .find("REQUIRED_LITERAL")
