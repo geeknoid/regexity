@@ -1,14 +1,17 @@
 {
   "schema": "regexity-finite-python-correctness-evidence-v1",
-  "status": "snapshot_passed_recovery_compatibility_delta_escalated",
+  "status": "complete_with_unchanged_baseline_environment_and_source_fixture_blockers",
   "scope": {
     "baseline": "69bf7760475e2caf3d37a66bc746b5c36df210fc",
     "approved_snapshot": "f0075671f43a7e37d8a785d82d92c7d9cb240678",
-    "tested_import": "1d6cf5adf40ff971170fafc9da35979a8fe6ed37",
+    "tested_import_before_repair": "1d6cf5adf40ff971170fafc9da35979a8fe6ed37",
+    "production_repair": "e84796fd4378ca9c2936b731b64634bc6815e252",
+    "tested_final_head": "3fbad489df534c3b9d43d8d86cef67f681b3815b",
     "branch": "sswork",
     "python": "3.12.15",
     "bytecode_generation": false,
-    "new_test_methods_written_by_matrix_worker": 0,
+    "new_test_methods_written_by_matrix_worker": 5,
+    "test_commits": ["906b0b2", "3fbad48"],
     "approved_import_added_merge_test_methods": 28,
     "native_measurements_executed": 0,
     "aggregate_or_inventory_regeneration": false,
@@ -33,7 +36,7 @@
       "tools/expression-bench/test_run.py"
     ]
   },
-  "current_runs": [
+  "approved_snapshot_runs_before_compatibility_repair": [
     {
       "command": "PYTHONDONTWRITEBYTECODE=1 python -m unittest discover -s benches/performance_runs -p 'test*.py' -v",
       "exit_code": 0,
@@ -96,7 +99,7 @@
       "external_measurement_calls": "Existing tests mock build/profile/runtime execution; no native benchmark run."
     }
   ],
-  "current_totals": {
+  "approved_snapshot_totals_before_compatibility_repair": {
     "unique_test_methods_run": 279,
     "methods_passed": 204,
     "methods_nonpassing": 75,
@@ -132,7 +135,104 @@
       "resolved_error": "Missing acc7ef2 produced CalledProcessError before the historical-source rejection assertion. The bounded commit fetch resolved this one error."
     }
   },
-  "remaining_issues": [
+  "current_runs": [
+    {
+      "command": "PYTHONDONTWRITEBYTECODE=1 python -m unittest discover -s benches/performance_runs -p 'test*.py' -v",
+      "exit_code": 0,
+      "methods_run": 86,
+      "methods_passed": 86,
+      "failure_events": 0,
+      "error_events": 0,
+      "classes": {
+        "ReportGuardTests": 14,
+        "PartitionTests": 7,
+        "CompactCellTests": 4,
+        "SnapshotUpdateTests": 10,
+        "FullInventoryTests": 1,
+        "SnapshotMergeTests": 50
+      }
+    },
+    {
+      "command": "PYTHONDONTWRITEBYTECODE=1 python -m unittest discover -s tools -p 'test*.py' -v",
+      "exit_code": 1,
+      "methods_run": 150,
+      "methods_passed": 102,
+      "methods_nonpassing": 48,
+      "failure_events": 1,
+      "error_events": 48,
+      "modules": {
+        "test_native_provenance": {
+          "methods_run": 52,
+          "methods_passed": 38,
+          "methods_with_failures": 1,
+          "methods_with_errors": 13,
+          "failure_events": 1,
+          "error_events": 14
+        },
+        "test_corpus_attested_resume": {
+          "methods_run": 38,
+          "methods_passed": 4,
+          "methods_with_failures": 0,
+          "methods_with_errors": 34,
+          "failure_events": 0,
+          "error_events": 34
+        },
+        "test_native_recovery": {
+          "methods_run": 60,
+          "methods_passed": 60,
+          "methods_with_failures": 0,
+          "methods_with_errors": 0,
+          "failure_events": 0,
+          "error_events": 0
+        }
+      }
+    },
+    {
+      "command": "PYTHONDONTWRITEBYTECODE=1 python -m unittest discover -s tools/expression-bench -p 'test*.py' -v",
+      "exit_code": 0,
+      "methods_run": 48,
+      "methods_passed": 48,
+      "failure_events": 0,
+      "error_events": 0,
+      "includes_inventory_methods": 7
+    }
+  ],
+  "current_totals": {
+    "unique_test_methods_run": 284,
+    "methods_passed": 236,
+    "methods_nonpassing": 48,
+    "failure_events": 1,
+    "error_events": 48,
+    "new_nonpassing_methods_against_baseline": 0,
+    "counting_note": "The two tampering subtests produce two error events in one method. Thus 48 error events plus one failure event represent 48 nonpassing methods, not 49.",
+    "all_green_claim": false
+  },
+  "new_regression_coverage": {
+    "file": "benches/performance_runs/test_current_snapshot_merge.py",
+    "methods_added": 5,
+    "methods_passed": 5,
+    "tests": [
+      "SnapshotMergeTests.test_real_opaque_collector_context_preserves_metadata_and_source_binding",
+      "SnapshotMergeTests.test_real_opaque_collector_context_cannot_replace_explicit_source_identity",
+      "SnapshotMergeTests.test_real_opaque_collector_context_rejects_contradictory_current_source_claims",
+      "SnapshotMergeTests.test_real_profile_source_attestations_bind_actual_row_not_report_identity",
+      "SnapshotMergeTests.test_real_profile_source_attestations_reject_invalid_or_foreign_row_bindings"
+    ],
+    "contracts": [
+      "Existing recovery API fixtures retain opaque legacy collector metadata, including non-production collector source hashes, through real snapshot publication and expression operation evidence.",
+      "Collector labels are not production proofs: explicit source references and current production claims remain strict.",
+      "All profile aliases and both engines bind optional profile source attestations to the actual row identity, not merely the report identity.",
+      "Input reports and historical baseline counters remain unchanged."
+    ],
+    "red_command": "PYTHONDONTWRITEBYTECODE=1 python -m unittest discover -s benches/performance_runs -p 'test_current_snapshot_merge.py' -k opaque -v",
+    "red_result_before_repair": {
+      "methods_run": 3,
+      "methods_passed": 2,
+      "methods_with_errors": 1,
+      "error_events": 2
+    }
+  },
+  "issues_and_disposition": [
     {
       "classification": "unavailable_tool_preflight_not_matching_semantics",
       "message": "required tool not found: valgrind",
@@ -141,6 +241,8 @@
       "native_provenance_failure_events": 1,
       "failure_test": "test_native_provenance.CorpusCollectorTests.test_source_mutation_during_profile_prevents_accepted_checkpoint",
       "failure_reason": "Expected sources changed diagnostic is masked by earlier required-tool preflight.",
+      "affected_methods": 47,
+      "methods_with_errors": 46,
       "unchanged_against_baseline": true,
       "tool_installed_or_measurement_attempted": false
     },
@@ -151,23 +253,112 @@
       "error_events": 1,
       "commit_available_after_bounded_fetch": true,
       "unchanged_against_baseline": true,
-      "note": "Fetching history cannot make the current production tree equal to the old baseline. Source guard was not bypassed."
+      "affected_methods": 1,
+      "investigation_command": "git diff --stat 1f46101dcaaa9fbea8a93d346768ffc6838b0c8c -- crates/regexity/src crates/regexity_macros/src crates/regexity_macros_impl/src Cargo.toml Cargo.lock",
+      "production_files_differ": 40,
+      "guard_locations": "tools/native_source.py:66-78 calls require_committed_source with the original baseline by default; benches/performance_runs/pike_native.py:81-82 rejects a different production tree.",
+      "note": "This is not a valgrind error and not missing history. Fetching history cannot make the current production tree equal to the old baseline. The stale original-baseline positive fixture cannot pass on this current source tree without changing the checkout or weakening the guard; neither was done."
     },
     {
       "classification": "new_existing_recovery_fixture_compatibility_delta",
+      "resolved": true,
+      "resolution": "Imported coordinated production-owner repair e84796f without authoring production changes; all existing 60 recovery methods now pass, and five added focused methods pass.",
       "message": "missing or invalid recovery-contract/measured reference",
       "baseline_methods_passed": 60,
-      "current_methods_passed": 33,
-      "affected_methods": 27,
-      "failure_events": 49,
-      "error_events": 14,
+      "before_repair_methods_passed": 33,
+      "before_repair_affected_methods": 27,
+      "before_repair_failure_events": 49,
+      "before_repair_error_events": 14,
+      "current_methods_passed": 60,
+      "current_failure_events": 0,
+      "current_error_events": 0,
       "root": "Existing recovery fixture uses evidence_contexts['old-context'] and provenance.context_ref='old-context'. New current_source_hashes.resolve requires a SHA-256 key on this collector context before recovery validation.",
       "fixture_locations": "tools/test_native_recovery.py:84,94",
       "validator_locations": "benches/performance_runs/current_snapshot.py:130,175-176",
-      "scope_note": "Real current collector compaction emits digest keys; owner must distinguish legacy opaque collector compatibility from strict explicit current-source identities.",
+      "scope_note": "Real current collector compaction emits digest keys. The existing recovery API fixtures additionally exercise named legacy metadata contexts; allowing those names does not authorize them as explicit production-source identities. New tests preserve strict malformed, dangling, modified digest and contradictory source admission controls.",
       "escalated_to_supervisor_and_pm": true,
       "production_owner": "01a145e4-117e-77a6-8da9-c1d1f0a02614",
-      "worker_changed_python_or_weakened_assertions": false
+      "worker_authored_production_or_weakened_assertions": false
+    }
+  ],
+  "baseline_nonpassing_method_groups": [
+    {
+      "class": "test_native_provenance.CorpusCollectorTests",
+      "classification": "valgrind_preflight_error",
+      "methods": [
+        "test_baseline_resume_also_rejects_driver_and_environment_changes",
+        "test_candidate_positive_preserves_baseline_and_attests_both_regions",
+        "test_explicit_final_populates_only_final_counters",
+        "test_missing_original_build_elf_never_invents_certificate",
+        "test_resume_cannot_default_unproven_measurement_to_warmed",
+        "test_resume_rejects_changed_recipe_options",
+        "test_resume_rejects_identity_changes",
+        "test_resume_rejects_missing_measured_original_elf",
+        "test_resume_rejects_tampered_measured_elf",
+        "test_resume_unchanged_does_not_rebuild",
+        "test_sha_and_mode_tampering_never_admit_instruction_counts",
+        "test_wrong_source_fingerprint_is_rejected_before_build"
+      ]
+    },
+    {
+      "class": "test_native_provenance.CorpusCollectorTests",
+      "classification": "valgrind_preflight_masks_expected_source_mutation_diagnostic",
+      "methods": ["test_source_mutation_during_profile_prevents_accepted_checkpoint"]
+    },
+    {
+      "class": "test_native_provenance.StageContractTests",
+      "classification": "original_baseline_source_differs_from_current_checkout",
+      "methods": ["test_original_baseline_source_is_admitted"]
+    },
+    {
+      "class": "test_corpus_attested_resume.AttestedResumeTests",
+      "classification": "valgrind_preflight_error",
+      "methods": [
+        "test_adopted_scalar_counters_must_match_both_retained_profiles",
+        "test_adoption_does_not_bypass_committed_source_bytes",
+        "test_adoption_does_not_bypass_current_source_fingerprint",
+        "test_adoption_requires_an_existing_original_report",
+        "test_baseline_migration_keeps_valid_paired_baseline_counts",
+        "test_candidate_migration_preserves_counts_and_old_identity",
+        "test_each_engine_profile_is_required_and_not_reclassified_as_measured",
+        "test_each_engine_requires_original_paired_before_after_proof",
+        "test_empty_retained_work_does_not_invent_a_certificate",
+        "test_final_migration_requires_approved_source_and_retains_final_semantics",
+        "test_known_old_options_cannot_be_silently_overwritten",
+        "test_legacy_without_explicit_adoption_is_rejected",
+        "test_measured_cell_cannot_claim_failed_compilation",
+        "test_migrated_report_resumes_normally_without_relabeling_unknown_options",
+        "test_missing_legacy_driver_is_rejected",
+        "test_missing_original_build_group_is_not_synthesized",
+        "test_missing_original_elf_is_rejected_without_rebuild",
+        "test_missing_retained_input_is_rejected",
+        "test_new_options_apply_only_to_new_measurements_not_adopted_cells",
+        "test_no_original_paired_attestation_is_not_invented",
+        "test_nonprivate_original_batch_directory_is_rejected",
+        "test_old_cell_input_identity_cannot_change",
+        "test_original_build_group_must_contain_the_measured_expression",
+        "test_other_controller_change_is_rejected",
+        "test_profile_byte_header_and_ir_tampering_is_rejected",
+        "test_retained_input_bytes_must_match_original_recipe",
+        "test_source_tool_environment_stage_and_approval_changes_are_rejected",
+        "test_tampered_original_elf_is_rejected",
+        "test_unknown_driver_is_not_reinterpreted_as_approved_legacy",
+        "test_work_root_cannot_escape_checkout",
+        "test_writable_original_elf_is_rejected_even_with_unchanged_sha"
+      ]
+    },
+    {
+      "class": "test_corpus_attested_resume.CompilationStatusTests",
+      "classification": "valgrind_preflight_error",
+      "methods": [
+        "test_build_timeout_remains_resource_failure_not_performance_evidence",
+        "test_compiler_failure_is_not_a_measured_or_semantic_result"
+      ]
+    },
+    {
+      "class": "test_corpus_attested_resume.RelativeWorkCliTests",
+      "classification": "valgrind_preflight_error",
+      "methods": ["test_relative_work_cli_collects_and_resumes_the_same_retained_artifacts"]
     }
   ],
   "historical_fetches": [
