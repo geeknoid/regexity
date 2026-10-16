@@ -13,6 +13,51 @@ use regexity::{Regex, regex};
 
 type Groups = Vec<Option<(usize, usize)>>;
 
+#[test]
+fn ua_parser_bounded_rule_retains_matches_after_dfa_size_decline() {
+    regex!(UaParserCeilingRule, r"Mozilla.{1,200}(DuckDuckGo)/(\d+)");
+    for width in [0, 1, 200, 201] {
+        let text = format!("!Mozilla{}DuckDuckGo/42!", "x".repeat(width));
+        let expected = (1..=200).contains(&width).then_some((1, text.len() - 1));
+        let spans: Vec<_> = UaParserCeilingRule::find_iter(&text)
+            .map(|m| (m.start(), m.end()))
+            .collect();
+        assert_eq!(spans, expected.into_iter().collect::<Vec<_>>(), "{width}");
+        assert_eq!(UaParserCeilingRule::count(&text), usize::from(expected.is_some()));
+        if let Some((start, end)) = expected {
+            let captures = UaParserCeilingRule::captures(&text).expect("bounded rule matches");
+            assert_eq!(captures.get(0).map(|m| (m.start(), m.end())), Some((start, end)));
+            assert_eq!(captures.get(1).map(|m| m.as_str()), Some("DuckDuckGo"));
+            assert_eq!(captures.get(2).map(|m| m.as_str()), Some("42"));
+        } else {
+            assert!(UaParserCeilingRule::captures(&text).is_none());
+        }
+    }
+}
+
+#[test]
+fn yara_bounded_rule_retains_matches_after_dfa_size_decline() {
+    regex!(
+        YaraCeilingRule,
+        r"Email=autodiscover\/autodiscover\.json[^\n]{1,400}200 0 0"
+    );
+    for width in [0, 1, 400, 401] {
+        let text = format!(
+            "!Email=autodiscover/autodiscover.json{}200 0 0!",
+            "x".repeat(width)
+        );
+        let expected = (1..=400).contains(&width).then_some((1, text.len() - 1));
+        let spans: Vec<_> = YaraCeilingRule::find_iter(&text)
+            .map(|m| (m.start(), m.end()))
+            .collect();
+        assert_eq!(spans, expected.into_iter().collect::<Vec<_>>(), "{width}");
+        assert_eq!(YaraCeilingRule::count(&text), usize::from(expected.is_some()));
+    }
+    assert!(!YaraCeilingRule::is_match(
+        "!Email=autodiscover/autodiscover.json\n200 0 0!"
+    ));
+}
+
 fn classes() -> [u8; 256] {
     let mut classes = [0; 256];
     classes[usize::from(b'a')] = 1;
