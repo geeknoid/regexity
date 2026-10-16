@@ -86,6 +86,31 @@ pub(super) fn uses_direct_lowering(program: &OnePassProgram) -> bool {
         && direct_code_units(program) <= DIRECT_CODE_UNIT_THRESHOLD
 }
 
+/// Prove a mandatory first byte across every possible left context.
+///
+/// Dead start states impose no byte requirement, but any empty acceptance or
+/// non-singleton transition invalidates the proof. The walk still evaluates
+/// anchors and performs all capture writes at the candidate's original start.
+fn mandatory_leading_byte(program: &OnePassProgram, bytes: bool) -> Option<u8> {
+    let mut leading = None;
+    for &start in &program.starts {
+        let state = &program.states[start as usize];
+        if state.accept.is_some() || state.eoi_accept.is_some() {
+            return None;
+        }
+        for transition in &state.transitions {
+            if transition.lo != transition.hi
+                || leading.is_some_and(|byte| byte != transition.lo)
+            {
+                return None;
+            }
+            leading = Some(transition.lo);
+        }
+    }
+    // A continuation byte alone cannot identify a legal `str` start.
+    leading.filter(|byte| bytes || byte & 0xC0 != 0x80)
+}
+
 /// Whether the selected required-candidate stream is selective enough to
 /// replace a byte-by-byte one-pass restart.
 ///
@@ -238,9 +263,28 @@ pub(super) fn emit_onepass(
         #(#cap_assignments)*
         ::core::option::Option::Some((start, end, caps))
     };
-    let uses_candidate_start = uses_candidate_start(root, opts);
+    let uses_required_candidate = uses_candidate_start(root, opts);
+    let leading_byte = if opts.heuristics && !anchored && !uses_required_candidate {
+        mandatory_leading_byte(program, opts.bytes)
+    } else {
+        None
+    };
+    let uses_candidate_start = uses_required_candidate || leading_byte.is_some();
     let (candidate_defs, candidate_funcs, candidate_factory, candidate_call) =
-        if uses_candidate_start {
+        if let Some(byte) = leading_byte {
+            let byte = Literal::u8_unsuffixed(byte);
+            (
+                quote! {
+                    #[inline]
+                    fn next_candidate(bytes: &[u8], start: usize) -> ::core::option::Option<usize> {
+                        #rt::find_byte_set(bytes, start, &[#byte])
+                    }
+                },
+                Vec::new(),
+                TokenStream::new(),
+                quote! { next_candidate(bytes, search)? },
+            )
+        } else if uses_required_candidate {
             let mut emitter = Emitter::new(
                 opts.runtime_path.clone(),
                 super::Dir::Forward,
