@@ -204,7 +204,7 @@ pub(super) fn emit_onepass(
         let span_search = emit_span_search(
             root,
             opts,
-            quote!(f_tables()),
+            quote!(f_find_end),
             quote!(r_tables()),
             quote!(TERMINATOR),
         );
