@@ -545,6 +545,47 @@ class SnapshotMergeTests(unittest.TestCase):
                              ["executables"].values()), set(executables.values()))
         self.assertEqual(report, before)
 
+    def test_real_all_profile_hash_maps_reject_merge_overrides(self):
+        invalid = (
+            None, {}, [], "not-a-map", True,
+            {"regexity": "invalid"},
+            {"regexity": "b" * 64, "reference": HASH},
+            {"regexity": HASH, "reference": "b" * 64},
+            {"regexity": "b" * 64, "reference": "c" * 64},
+            {"regexity": HASH, "reference": HASH, "extra": "invalid"},
+        )
+        for field in ("profile_sha256", "provenance", "final_provenance"):
+            for hashes in invalid:
+                with self.subTest(field=field, hashes=hashes):
+                    report = self.report()
+                    row = report["cells"][0]
+                    row[field] = hashes if field == "profile_sha256" else {
+                        "profile_sha256": hashes,
+                    }
+                    self.reject_real(report)
+
+    def test_real_equal_profile_hash_maps_preserve_raw_ir_and_derived_labels(self):
+        report = self.report()
+        row = report["cells"][0]
+        hashes = {"regexity": HASH, "reference": HASH}
+        row["profile_sha256"] = dict(hashes)
+        row["provenance"] = {"profile_sha256": dict(hashes)}
+        row["final_provenance"] = {"profile_sha256": dict(hashes)}
+        row["native_reduction"] = {"iterations": 4, "operation": "integer division"}
+        row["derived_metrics"] = {"regexity_ir_per_iteration": 1, "reference_ir_per_iteration": 2}
+        before = copy.deepcopy(report)
+        normalized = snapshot.validate_report(report, SOURCE)["cells"][0]
+        result = self.publish_real(report)
+        current = result["cells"][0]
+        evidence = current["current_evidence"]
+        self.assertEqual(normalized["provenance"]["profile_sha256"], hashes)
+        self.assertEqual(evidence["provenance"]["profile_sha256"], hashes)
+        self.assertEqual(evidence["profiles"], row["final_raw_profiles"])
+        self.assertEqual((current["final_regexity_ir"], current["current_regex_ir"]), (7, 11))
+        self.assertEqual(evidence["derived_metrics"], row["derived_metrics"])
+        self.assertEqual(evidence["native_reduction"], row["native_reduction"])
+        self.assertEqual(report, before)
+
     def test_update_retains_metadata_baseline_and_history_without_duplicate_entries(self):
         self.args.update_expressions = True
         self.publish(self.report())
