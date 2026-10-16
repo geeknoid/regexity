@@ -140,10 +140,11 @@
     "unfavorable_existing_source_groups": 40,
     "unique_count_inputs": 276,
     "recipe_export_commands": [
-      "PYTHONDONTWRITEBYTECODE=1 python benches/performance_runs/pike_native.py --generate-only --work target/compact-replay/pike-count",
-      "PYTHONDONTWRITEBYTECODE=1 python benches/performance_runs/pike_existing.py --generate-only --work target/compact-replay/pike-existing"
+      "PYTHONDONTWRITEBYTECODE=1 python benches/performance_runs/pike_native.py --generate-only --work target/compact-replay/pike-count"
     ],
-    "measurement_recipe": "Remove --generate-only and use fresh --work directories. Final requires --stage final --source-ref \"$APPROVED_SOURCE_REF\" --expected-source-sha256 \"$EXPECTED_NATIVE_SOURCE_FP\" --approved-combined-source-ref \"$APPROVED_SOURCE_REF\" for BOTH pike_native.py and pike_existing.py. Do not filter either original source scope. Raw profiles and results remain under --work, never over committed baselines.",
+    "existing_inventory_validation_command": "python -c \"import json; from pathlib import Path; cells = json.loads(Path('benches/performance_runs/pike_existing_baseline.json').read_text())['cells']; assert len(cells) == 68; assert len({cell['id'] for cell in cells}) == 68; print('68 existing Pike records validated; no export or measurement')\"",
+    "existing_final_command": "python benches/performance_runs/pike_existing.py --stage final --source-ref \"$APPROVED_SOURCE_REF\" --expected-source-sha256 \"$EXPECTED_NATIVE_SOURCE_FP\" --approved-combined-source-ref \"$APPROVED_SOURCE_REF\" --work target/final/pike-existing --publish target/final/pike-existing.json",
+    "measurement_recipe": "For pike_native.py, remove --generate-only and use a fresh --work directory. Final requires --stage final --source-ref \"$APPROVED_SOURCE_REF\" --expected-source-sha256 \"$EXPECTED_NATIVE_SOURCE_FP\" --approved-combined-source-ref \"$APPROVED_SOURCE_REF\". For pike_existing.py, use existing_final_command with a fresh --work directory; its controller has no export-only mode. The existing inventory validation checks record count and unique IDs only, not source admission or measurement. Do not filter either original source scope. Raw profiles and results remain under --work, never over committed baselines.",
     "actual_guard_controls": "benches/performance_runs/native_pike_guard_controls.json.gz",
     "control_measurements": "benches/performance_runs/native_pike_guard_measurements.json.gz",
     "control_scope": "One exact original user-agent/background/256 request: 32 observed source regions, four retained slot0 proofs; selected/NFA/CPS paired against its original reference. One original native68 attribution pair. Unused observed slots are not invented canonical measurements.",
@@ -234,7 +235,8 @@
   },
   "packaging_validation": {
     "python_syntax": "passed",
-    "recipe_only_exports": "148 bounded, 1872 Count, 68 existing Pike, 252 records for each of three P12 shards, and 1144 batch members",
+    "recipe_only_exports": "148 bounded, 1872 Count, 252 records for each of three P12 shards, and 1144 batch members",
+    "existing_pike_inventory_validation": "68 committed records; data-only validation command is separate from recipe export and paired native collection",
     "input_hashes_and_lengths": "all runtime recipes verified",
     "p12_native_contracts": "all exported IDs, patterns, native contracts and runtime input hashes match the delivered baselines",
     "measurement_reruns": "Only the documented tiny original native controls; no full cohort, baseline or combined-final rerun.",
