@@ -785,6 +785,26 @@ class SnapshotMergeTests(unittest.TestCase):
         row["final_profiles"]["regexity"]["executable_sha256"] = "b" * 64
         self.reject_real(report)
 
+    def test_real_multiple_executables_cannot_swap_or_lose_engine_bindings(self):
+        for fault in ("swapped_provenance", "swapped_aliases", "conflicting_labels", "ambiguous"):
+            with self.subTest(fault=fault):
+                report = self.report()
+                row = report["cells"][0]
+                row.pop("final_executable_sha256")
+                row["provenance"] = {"executables": {"regexity": HASH, "reference": "b" * 64}}
+                if fault == "swapped_provenance":
+                    row["final_provenance"] = {
+                        "executables": {"regexity": "b" * 64, "reference": HASH},
+                    }
+                elif fault == "conflicting_labels":
+                    row["provenance"]["executables"]["ours"] = "b" * 64
+                else:
+                    labels = ("ours", "other") if fault == "swapped_aliases" else ("one", "two")
+                    row["provenance"]["executables"] = dict(zip(labels, (HASH, "b" * 64)))
+                    row["final_raw_profiles"]["regexity"]["executable_sha256"] = (
+                        "b" * 64 if fault == "swapped_aliases" else HASH)
+                self.reject_real(report)
+
     def test_update_retains_metadata_baseline_and_history_without_duplicate_entries(self):
         self.args.update_expressions = True
         self.publish(self.report())
