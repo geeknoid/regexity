@@ -9844,7 +9844,7 @@ fn unicode_only_class_runs_scan_non_ascii_candidates() {
             .force_backend(PlanBackend::Cps)
             .build_reporting()
             .expect("pattern compiles");
-        assert_eq!(facts.plans.primary.backend, BackendKind::Cps);
+        assert_eq!(facts.backends.chosen, PlanBackend::Cps);
         let tokens = tokens.to_string();
         assert!(
             tokens.contains("NON_ASCII_RUN_SCANNER"),
