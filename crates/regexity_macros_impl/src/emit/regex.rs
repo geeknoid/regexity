@@ -13719,7 +13719,7 @@ fn lower_class_run_suffix(
                 // The suffix starts outside the class, so its preceding minimum
                 // determines existence without reconstructing the match start.
                 if start - consumed >= #min
-                    && bytes[start - #min..start].iter().all(|&byte| member(byte))
+                    && bytes[start - #min..start].iter().rev().all(|&byte| member(byte))
                 {
                     if !#grouped || previous_end.is_none_or(|end| {
                         bytes[end..start].iter().any(|&byte| !member(byte))
