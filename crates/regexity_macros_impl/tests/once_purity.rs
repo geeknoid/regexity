@@ -26,6 +26,9 @@ use std::path::{Path, PathBuf};
 
 use regexity_macros_impl::RegexBuilder;
 
+#[path = "support/selected_count.rs"]
+mod selected_count;
+
 /// Call sites that interpolate a constructor built elsewhere instead of spelling
 /// it inline. The source scan cannot follow these, so they are covered by
 /// `every_generated_initializer_is_a_single_constructor_call` instead.
@@ -328,8 +331,8 @@ fn every_generated_initializer_is_a_single_constructor_call() {
             let generated = RegexBuilder::new("PureCaptured", pattern)
                 .bytes(bytes)
                 .build()
-                .expect("captured constructor fixture compiles")
-                .to_string();
+                .expect("captured constructor fixture compiles");
+        let generated = selected_count::body(generated, "PureCaptured");
             let sites: Vec<_> = initializers(&generated)
                 .into_iter()
                 .filter(|site| site.cell == "COUNT_LITERALS")
