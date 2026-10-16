@@ -331,7 +331,7 @@
     "command": "RUSTC_WRAPPER= CARGO_BUILD_JOBS=1 REGEXITY_MUTANTS=1 cargo test --manifest-path target/runtime-library-validation/Cargo.toml --target-dir target --features unicode-properties --test heuristics_off -- --test-threads=1",
     "build_command": "RUSTC_WRAPPER= CARGO_BUILD_JOBS=1 REGEXITY_MUTANTS=1 cargo build --manifest-path target/runtime-library-validation/Cargo.toml --target-dir target --features unicode-properties",
     "clippy_command": "RUSTC_WRAPPER= CARGO_BUILD_JOBS=1 REGEXITY_MUTANTS=1 cargo clippy --manifest-path target/runtime-library-validation/Cargo.toml --target-dir target --features unicode-properties --workspace --test heuristics_off -- -D warnings",
-    "build_result": {"source_ref": "a407cbd", "exit_code": 0, "log": "target/runtime-library-validation/heuristics-build.log"},
+    "build_result": {"source_ref": "a0ee866", "exit_code": 0, "log": "target/runtime-library-validation/heuristics-build-final.log"},
     "clippy_result": {"source_ref": "a407cbd", "exit_code": 101, "production_library_errors": 41, "log": "target/runtime-library-validation/heuristics-clippy.log", "note": "Existing actual-source production Clippy failures (including too_many_arguments, manual_clamp, and others); no production lint changes or suppressions authorized. Fixture build script compiled under Clippy."},
     "expected_tests": 4,
     "execution_notes": ["First compile stopped before test execution after Supervisor clarified inherited ambiguous floor pattern. Nested nullable captures remain covered by existing actual351 suite; these four tests do not duplicate that suite."],
@@ -358,13 +358,13 @@
       "portfolio_diagnostic_run": {"source_ref": "1135028", "total": 4, "passed": 2, "failed": 2, "ignored": 0, "log": "target/runtime-library-validation/heuristics-portfolio.log"}
     },
     "result": {
-      "source_ref": "f5db956",
+      "source_ref": "b9b9415",
       "total": 4,
       "passed": 4,
       "failed": 0,
       "ignored": 0,
       "exit_code": 0,
-      "log": "target/runtime-library-validation/heuristics-adjudicated.log",
+      "log": "target/runtime-library-validation/heuristics-reviewed-policy.log",
       "semantic_fixture_count": 8,
       "test_ids": [
         "pcre_ambiguous_auto_floor_and_polynomial_forcing_contract",
@@ -373,7 +373,8 @@
         "rust_bounded_heuristics_off_uses_cps"
       ],
       "facts": "Both dialects: bounded automatic/forced CPS use Disabled search. Ambiguous automatic uses Nfa/None, CPS refusal UnboundedWorstCase, proven per-byte bound. Explicit ambiguous forced CPS is intentionally PolynomialBytes degree 2, Disabled search, no CPS refusal, no claimed per-byte bound. Count/find_iter/find_at/is_match_at/captures_at semantics all pass.",
-      "policy_review": "Independent final review pending; four tests passed after documented Supervisor/finite-owner contract adjudication, not a runtime policy change."
+      "policy_documentation_ref": "f32b71f (imported as b9b9415)",
+      "policy_review": "Independent final review requested from Supervisor; four tests passed again after importing finite owner's docs-only clarification. Intentional polynomial forcing retained; no runtime policy change."
     }
   },
   "build_validation": {
