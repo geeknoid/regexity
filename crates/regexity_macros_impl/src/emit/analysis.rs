@@ -1052,22 +1052,6 @@ fn leading_unbounded_unit_with_assertions(
     visit(node, false, skip_assertions)
 }
 
-/// Whether a leading run has no assertion that may fail before it is entered.
-pub(super) fn leading_run_start_is_unconditional(node: &Node) -> bool {
-    match node {
-        Node::SingleLoop { .. } => true,
-        Node::Capture { child, .. } | Node::Atomic(child) => {
-            leading_run_start_is_unconditional(child)
-        }
-        Node::Loop { child, min, .. } if *min > 0 => leading_run_start_is_unconditional(child),
-        Node::Concatenate(children) => children
-            .iter()
-            .find(|child| !matches!(child, Node::Empty))
-            .is_some_and(leading_run_start_is_unconditional),
-        _ => false,
-    }
-}
-
 /// Whether the first consuming run is reduced as `X X*` rather than `X+`.
 ///
 /// Some dialect reductions preserve the mandatory first character separately.
