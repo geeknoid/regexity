@@ -3605,14 +3605,6 @@ fn finite_hybrid_count_cps_alternative_keeps_the_primary_and_local_entry() {
             assert!(automatic.contains(required), "{required}: {automatic}");
         }
         assert!(!automatic.contains("count_spans"), "{automatic}");
-        assert!(
-            selected
-                .operations
-                .count()
-                .backends
-                .iter()
-                .any(|attempt| { attempt.backend == PlanBackend::Cps && attempt.outcome.is_ok() })
-        );
         let (tokens, forced) = builder
             .force_operation_backend(RegexOperation::Count, PlanBackend::Cps)
             .build_reporting()
@@ -3620,6 +3612,9 @@ fn finite_hybrid_count_cps_alternative_keeps_the_primary_and_local_entry() {
         assert_eq!(forced.backends.chosen, selected.backends.chosen);
         assert_eq!(forced.strategy, selected.strategy);
         assert_eq!(forced.operations.count().backends.chosen, PlanBackend::Cps);
+        assert!(forced.operations.count().backends.iter().any(|attempt| {
+            attempt.backend == PlanBackend::Cps && attempt.outcome.is_ok()
+        }));
         assert!(matches!(
             forced
                 .operations
@@ -3639,8 +3634,8 @@ fn finite_hybrid_count_cps_alternative_keeps_the_primary_and_local_entry() {
         assert!(count.contains("run_forward"));
         assert!(!count.contains("run_from"));
         assert!(!count.contains("find_end"));
-        let forward = public_module_function_body(&out, "HybridCountCps", "run_forward");
-        assert!(!forward.contains("let mut caps"), "{forward}");
+        assert!(count.contains(":: regexity :: run_forward"), "{count}");
+        assert!(count.contains(". map (| (start , end , _) | (start , end))"), "{count}");
         assert!(out.contains("f_tables"));
     }
 }
@@ -3688,18 +3683,27 @@ fn transferred_dfa_count_owns_tables_unless_onepass_operations_already_do() {
         assert!(count.contains("nonquitting DFA returned Quit"), "{count}");
         assert!(!count.contains("count_run_span_from"), "{count}");
         assert!(!count.contains("run_from"), "{count}");
-        let finder = public_module_function_body(&out, "OwnedDfaCount", "count_f_find_end");
-        assert!(finder.contains("count_f_tables"), "{finder}");
-        assert!(!finder.contains("caps"), "{finder}");
         if shared_tables {
             assert_eq!(facts.operations.is_match().plan.backend, PlanBackend::Dfa);
             assert_eq!(out.matches("fn f_tables").count(), 1);
             assert!(!out.contains("static COUNT_F_TRANS"));
             assert!(out.contains("f_tables as count_f_tables"));
+            let module = public_module_source(&out, "OwnedDfaCount");
+            assert!(module.contains("f_find_end as count_f_find_end"), "{module}");
+            let finder = public_module_function_body(&out, "OwnedDfaCount", "f_find_end");
+            assert!(finder.contains("f_walk :: < false >"), "{finder}");
+            let walker = public_module_function_body(&out, "OwnedDfaCount", "f_walk");
+            assert!(walker.contains("f_tables ()"), "{walker}");
+            assert!(!walker.contains("caps"), "{walker}");
         } else {
             assert_eq!(out.matches("fn count_f_tables").count(), 1);
             assert_eq!(out.matches("fn count_r_tables").count(), 1);
             assert_eq!(out.matches("const COUNT_TERMINATOR").count(), 1);
+            let finder = public_module_function_body(&out, "OwnedDfaCount", "count_f_find_end");
+            assert!(finder.contains("count_f_walk :: < false >"), "{finder}");
+            let walker = public_module_function_body(&out, "OwnedDfaCount", "count_f_walk");
+            assert!(walker.contains("count_f_tables ()"), "{walker}");
+            assert!(!walker.contains("caps"), "{walker}");
         }
     }
 }
@@ -3727,6 +3731,21 @@ fn nonempty_hybrid_dfa_count_uses_forward_ends_without_capture_confirmation() {
     assert_eq!(facts.operations.count().backends.chosen, PlanBackend::Dfa);
     let out = tokens.to_string();
     let count = public_count_body(&out, "HybridSpanCount");
+    assert!(count.contains("count_f_find_end (bytes , from , COUNT_TERMINATOR)"), "{count}");
+    assert!(count.contains("from = end"), "{count}");
+    assert!(count.contains("nonquitting DFA returned Quit"), "{count}");
+    assert!(!count.contains("count_run_span_from"), "{count}");
+    assert!(!count.contains("run_from"), "{count}");
+    let (tokens, facts) = crate::RegexBuilder::new(
+        "QuittingHybridSpanCount",
+        r"; {0,2}HP (\w{1,4})(?: Build|\) AppleWebKit)",
+    )
+    .force_operation_backend(RegexOperation::Count, PlanBackend::Dfa)
+    .build_reporting()
+    .unwrap();
+    assert_eq!(facts.operations.count().backends.chosen, PlanBackend::Dfa);
+    let out = tokens.to_string();
+    let count = public_count_body(&out, "QuittingHybridSpanCount");
     assert!(count.contains("count_f_find_end (bytes , scan_from , COUNT_TERMINATOR)"), "{count}");
     assert!(count.contains("required_at . saturating_sub"));
     assert!(count.contains("scan_from += 1"));
@@ -3744,7 +3763,7 @@ fn nonempty_hybrid_dfa_count_uses_forward_ends_without_capture_confirmation() {
     assert!(out.contains("pub fn run_span_from"));
     assert!(out.contains("DfaSpanOutcome :: Quit"));
     assert!(out.contains("let mut caps"));
-    let span = public_module_function_body(&out, "HybridSpanCount", "count_run_span_from");
+    let span = public_module_function_body(&out, "QuittingHybridSpanCount", "count_run_span_from");
     assert!(span.contains("DfaSpanOutcome :: Quit"), "{span}");
     assert!(!span.contains("let mut caps"), "{span}");
     assert!(span.contains("run_from (bytes , from)"), "{span}");
@@ -3797,8 +3816,8 @@ fn bounded_guarded_count_keeps_its_direct_cps_entry() {
     let count = public_count_body(&out, "BoundedGuardedCount");
     assert!(count.contains("run_forward"));
     assert!(!count.contains("run_from"));
-    let forward = public_module_function_body(&out, "BoundedGuardedCount", "run_forward");
-    assert!(!forward.contains("let mut caps"), "{forward}");
+    assert!(count.contains(":: regexity :: run_forward"), "{count}");
+    assert!(count.contains(". map (| (start , end , _) | (start , end))"), "{count}");
 }
 
 #[test]
@@ -7798,7 +7817,7 @@ fn small_ascii_class_runs_select_the_cheapest_count_route() {
             r"[ \t]{2,}",
             "maximal_class_run_scanner",
         ),
-        ("SingleMinimum", r"[ab]+", "maximal_class_run_scanner"),
+        ("SingleMinimum", r"[ab]+", "CLASS_RUN_SCANNER"),
         (
             "CapturedWhitespace",
             r"([ \t]{2,})",
@@ -7808,11 +7827,18 @@ fn small_ascii_class_runs_select_the_cheapest_count_route() {
         let builder =
             crate::RegexBuilder::new(name, pattern).dialect(crate::dialect::Dialect::Rust);
         let reduced = builder.zz_reduced();
-        let out = builder.build().unwrap().to_string();
+        let (_, out) = emitted_count_proof(&builder, name);
         assert!(out.contains(expected), "{reduced:#?}\n{out}");
         if expected == "maximal_class_run_scanner" {
             assert!(out.contains("count_runs"), "{out}");
         }
+        if name == "SingleMinimum" {
+            assert!(out.contains("RangeScanner :: new (& [(97 , 98)] , false)"), "{out}");
+            assert!(out.contains("count_runs (bytes , 1)"), "{out}");
+        } else {
+            assert!(out.contains("count_runs (bytes , 2)"), "{out}");
+        }
+        assert!(!out.contains("count_spans"), "{out}");
     }
 }
 
