@@ -46401,7 +46401,8 @@ fn lower_primary_family(
                 forced_backend: opts.forced_backend,
                 ..opts.without_forced_backend()
             };
-            let (tokens, mut facts) = emit_regex_selected(root, &cps_opts, tables, &mut None, true);
+            let (tokens, mut facts) =
+                emit_regex_selected(root, &cps_opts, tables, &mut None, true, selected_count);
             declines.record_into(&mut facts.backends);
             (tokens, facts)
         }
@@ -47599,6 +47600,16 @@ fn emit_forced_backend(
     opts: &EmitContext,
     tables: &DfaTableSource<'_>,
 ) -> (TokenStream, CodegenFacts) {
+    emit_forced_backend_with_count(forced, root, opts, tables, None)
+}
+
+fn emit_forced_backend_with_count(
+    forced: PlanBackend,
+    root: &Node,
+    opts: &EmitContext,
+    tables: &DfaTableSource<'_>,
+    selected_count: Option<&ReroutableCount>,
+) -> (TokenStream, CodegenFacts) {
     match forced {
         PlanBackend::Cps => {
             if matches!(opts.cps_bound(root), CpsWorkBound::Unbounded)
@@ -47623,7 +47634,8 @@ fn emit_forced_backend(
                 programs: Rc::new(BackendPrograms::none()),
                 ..opts.without_forced_backend()
             };
-            let (tokens, mut facts) = emit_regex_reporting_with(root, &lean, tables);
+            let (tokens, mut facts) =
+                emit_regex_reporting_with_count(root, &lean, tables, selected_count);
             let mut backends = BackendPortfolio::unconditional(PlanBackend::Cps, facts.score);
             // P14: name the real complexity bound rather than reporting
             // `ComplexityBound::Unspecified`; see
@@ -47941,6 +47953,15 @@ pub(crate) fn emit_regex_reporting_with(
     opts: &EmitContext,
     tables: &DfaTableSource<'_>,
 ) -> (TokenStream, CodegenFacts) {
+    emit_regex_reporting_with_count(root, opts, tables, None)
+}
+
+fn emit_regex_reporting_with_count(
+    root: &Node,
+    opts: &EmitContext,
+    tables: &DfaTableSource<'_>,
+    selected_count: Option<&ReroutableCount>,
+) -> (TokenStream, CodegenFacts) {
     if opts.forced_backend.is_none()
         && opts.forced_operation.is_none()
         && !has_match_start_reset(root)
@@ -47949,7 +47970,7 @@ pub(crate) fn emit_regex_reporting_with(
         let inner_opts = opts.nested(format!("{}ClassRunFallback", opts.type_name), None);
         let inner_module = format_ident!("__regexity_{}", inner_opts.type_name.to_lowercase());
         let mut count_fn = None;
-        let selected = emit_regex_selected(root, &inner_opts, tables, &mut count_fn, false);
+        let selected = emit_regex_selected(root, &inner_opts, tables, &mut count_fn, false, None);
         let (tokens, facts) =
             bounded_floor(root, &inner_opts, &selected.1, count_fn.as_ref()).unwrap_or(selected);
         return (
@@ -47958,10 +47979,11 @@ pub(crate) fn emit_regex_reporting_with(
         );
     }
     let mut count_fn = None;
-    let selected = emit_regex_selected(root, opts, tables, &mut count_fn, false);
+    let selected = emit_regex_selected(root, opts, tables, &mut count_fn, false, selected_count);
     bounded_floor(root, opts, &selected.1, count_fn.as_ref()).unwrap_or(selected)
 }
 
+#[derive(Clone)]
 struct ReroutableCount {
     tokens: TokenStream,
     /// The same body borrowing tables another operation already owns.
@@ -48731,6 +48753,7 @@ fn emit_regex_selected(
     tables: &DfaTableSource<'_>,
     count_fn_out: &mut Option<ReroutableCount>,
     retain_general: bool,
+    retained_count: Option<&ReroutableCount>,
 ) -> (TokenStream, CodegenFacts) {
     // A forced *count family* is not a forced primary backend: the count
     // operation selects independently (P11), so pinning its portfolio must
@@ -48767,7 +48790,7 @@ fn emit_regex_selected(
                     | PrimaryBody::Nfa
                     | PrimaryBody::Reverse
             )
-            .then(|| emit_regex_selected(root, opts, tables, &mut general_count, true));
+            .then(|| emit_regex_selected(root, opts, tables, &mut general_count, true, None));
             let selected_count = general_count.as_ref().filter(|count| count.portable);
             let _ = general;
             let lowered = lower_primary_family(
@@ -52300,6 +52323,27 @@ fn emit_regex_selected(
             }
         }),
     });
+    // A StaticCps primary keeps its lean matcher, but its independently selected
+    // portable Count body must survive that primary-only re-lowering.
+    let (count_fn, count_plan, count_backends, count_dispatch, count_work) =
+        if let Some(count) = retained_count {
+            *count_fn_out = Some(count.clone());
+            (
+                count.tokens.clone(),
+                count.plan,
+                count.backends,
+                count.dispatch,
+                count.work,
+            )
+        } else {
+            (
+                count_fn,
+                count_plan,
+                count_backends,
+                count_dispatch,
+                selected_count.work,
+            )
+        };
     let capture_prefilter = opts.capture_count > 0
         && !k_reset
         && !opts.right_to_left
@@ -52509,7 +52553,7 @@ fn emit_regex_selected(
             plans,
             primary_backends,
             score,
-            Some((count_backends, count_dispatch, selected_count.work)),
+            Some((count_backends, count_dispatch, count_work)),
             None,
         ),
     };
