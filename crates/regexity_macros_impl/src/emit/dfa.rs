@@ -35,7 +35,7 @@ use super::heuristics::{ascii_member_ranges, firstset_utf8_needles, single_class
 use super::regex::{
     EmitContext, RegexImplShape, capture_names_array, emit_push_type, emit_regex_impl,
 };
-use crate::ast::Node;
+use crate::ast::{LoopKind, Node};
 use crate::dfa::{CompiledDfa, Dfa};
 
 pub(super) fn finite_start_bytes(root: &Node, opts: &EmitContext) -> Option<Vec<u8>> {
@@ -71,15 +71,21 @@ pub(super) fn finite_start_bytes(root: &Node, opts: &EmitContext) -> Option<Vec<
     Some(bytes)
 }
 
-fn position_independent(root: &Node) -> bool {
+fn position_independent(root: &Node, allow_commits: bool) -> bool {
     match root {
         Node::Empty | Node::Nothing | Node::One(_) | Node::Notone(_)
-        | Node::Set(_) | Node::Multi(_) | Node::SingleLoop { .. } => true,
-        Node::Capture { child, .. } | Node::Atomic(child) | Node::Loop { child, .. } => {
-            position_independent(child)
+        | Node::Set(_) | Node::Multi(_) => true,
+        Node::SingleLoop { kind, .. } => allow_commits || *kind != LoopKind::Atomic,
+        Node::Atomic(child) => allow_commits && position_independent(child, allow_commits),
+        Node::Loop { child, kind, .. } => {
+            (allow_commits || *kind != LoopKind::Atomic)
+                && position_independent(child, allow_commits)
+        }
+        Node::Capture { child, .. } => {
+            position_independent(child, allow_commits)
         }
         Node::Concatenate(children) | Node::Alternate(children) => {
-            children.iter().all(position_independent)
+            children.iter().all(|child| position_independent(child, allow_commits))
         }
         _ => false,
     }
@@ -103,7 +109,7 @@ pub(super) fn count_search_root(root: &Node) -> &Node {
     let Node::SingleLoop { unit, min: 0, .. } = prefix else {
         return root;
     };
-    if !position_independent(suffix) || node_nullable(suffix) {
+    if !position_independent(suffix, true) || node_nullable(suffix) {
         return root;
     }
     let Some(first) = first_chars(suffix) else {
@@ -135,7 +141,7 @@ pub(super) fn emit_search_limit(
             _ => None,
         }
     }
-    if !position_independent(root) {
+    if !position_independent(root, false) {
         return None;
     }
     let byte = Literal::u8_suffixed(last_byte(root)?);
