@@ -79,12 +79,23 @@ pub struct CiLiteralSet {
     prefilter: Prefilter,
     literals: Vec<Box<[u8]>>,
     single: Option<CiSubstring>,
-    prefix: Option<(CiSubstring, usize)>,
+    prefix: Option<Box<CiPrefixCount>>,
+}
+
+#[derive(Debug)]
+struct CiPrefixCount {
+    finder: CiSubstring,
+    length: usize,
+    suffixes: [u64; 4],
 }
 
 #[derive(Debug)]
 enum FoldedFastSet {
     Teddy(CiTeddy),
+    PrefixCount {
+        teddy: CiTeddy,
+        literals: CiLiteralSet,
+    },
     Adaptive {
         teddy: CiTeddy,
         literals: CiLiteralSet,
@@ -285,8 +296,20 @@ impl CiLiteralSet {
                 .first()
                 .filter(|_| patterns.len() == 1)
                 .map(|pattern| CiSubstring::new(pattern)),
-            prefix: Self::common_prefix(patterns)
-                .map(|prefix| (CiSubstring::new(prefix), prefix.len())),
+            prefix: Self::common_prefix(patterns).map(|prefix| {
+                let mut suffixes = [0; 4];
+                for pattern in patterns {
+                    let suffix = pattern.as_bytes()[prefix.len()];
+                    for byte in [suffix.to_ascii_lowercase(), suffix.to_ascii_uppercase()] {
+                        suffixes[usize::from(byte >> 6)] |= 1 << (byte & 63);
+                    }
+                }
+                Box::new(CiPrefixCount {
+                    finder: CiSubstring::new(prefix),
+                    length: prefix.len(),
+                    suffixes,
+                })
+            }),
         }
     }
 
@@ -307,21 +330,6 @@ impl CiLiteralSet {
             return single
                 .find(bytes, from)
                 .map(|start| (start, start + self.literals[0].len(), 0));
-        }
-        if let Some((prefix, length)) = &self.prefix {
-            let mut at = from;
-            while let Some(start) = prefix.find(bytes, at) {
-                let end = start + length;
-                if let Some(&suffix) = bytes.get(end)
-                    && let Some(index) = self.literals.iter().position(|literal| {
-                        literal[*length].eq_ignore_ascii_case(&suffix)
-                    })
-                {
-                    return Some((start, end + 1, index));
-                }
-                at = advance_index(start);
-            }
-            return None;
         }
         let mut at = from;
         loop {
@@ -344,6 +352,23 @@ impl CiLiteralSet {
     #[inline(never)]
     #[must_use]
     pub fn count(&self, bytes: &[u8]) -> usize {
+        if let Some(prefix) = &self.prefix {
+            let mut count = 0;
+            let mut from = 0;
+            while let Some(start) = prefix.finder.find(bytes, from) {
+                let suffix_at = start + prefix.length;
+                let Some(&suffix) = bytes.get(suffix_at) else {
+                    break;
+                };
+                if prefix.suffixes[usize::from(suffix >> 6)] >> (suffix & 63) & 1 != 0 {
+                    count += 1;
+                    from = suffix_at + 1;
+                } else {
+                    from = start + 1;
+                }
+            }
+            return count;
+        }
         let mut state = super::super::count_kernel::ForwardCount::new();
         while let Some((start, end)) = self.find(bytes, state.from()) {
             state.accept_nonempty(start, end);
@@ -452,7 +477,12 @@ impl CiFoldedLiteralSet {
         let small_ascii = patterns.len() <= CiTeddy::MAX_LITS
             && patterns.iter().all(|pattern| pattern.is_ascii());
         let fast = if CiLiteralSet::common_prefix(patterns).is_some() && !stable_teddy {
-            FoldedFastSet::Literals(CiLiteralSet::new(patterns))
+            let literals = CiLiteralSet::new(patterns);
+            if let Some(teddy) = CiTeddy::new(patterns) {
+                FoldedFastSet::PrefixCount { teddy, literals }
+            } else {
+                FoldedFastSet::Literals(literals)
+            }
         } else if stable_teddy {
             FoldedFastSet::Teddy(
                 CiTeddy::new(patterns).expect("stable three-byte ci-teddy buildable"),
@@ -754,7 +784,8 @@ impl CiFoldedLiteralSet {
 
     fn fast_find_pattern(&self, bytes: &[u8], from: usize) -> Option<(usize, usize, usize)> {
         match &self.fast {
-            FoldedFastSet::Teddy(set) => set.find_pattern(bytes, from),
+            FoldedFastSet::Teddy(set)
+            | FoldedFastSet::PrefixCount { teddy: set, .. } => set.find_pattern(bytes, from),
             FoldedFastSet::Adaptive { teddy, literals } => {
                 if Self::adaptive_teddy(&bytes[from.min(bytes.len())..]) {
                     teddy.find_pattern(bytes, from)
@@ -866,7 +897,8 @@ impl CiFoldedLiteralSet {
                 }
                 state.finish()
             }
-            FoldedFastSet::Literals(set) => set.count(bytes),
+            FoldedFastSet::Literals(set)
+            | FoldedFastSet::PrefixCount { literals: set, .. } => set.count(bytes),
         }
     }
 

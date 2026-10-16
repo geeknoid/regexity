@@ -133,10 +133,11 @@ impl CiSubstring {
         }
         if !self.p1_raw.is_ascii_alphanumeric() && !self.p1_raw.is_ascii_whitespace() {
             let mut probe_from = from + self.off1;
-            while let Some(probe) = memchr::memchr(self.p1_raw, hay.get(probe_from..)?) {
+            let probe_end = hay.len() - nl + self.off1 + 1;
+            while let Some(probe) = memchr::memchr(self.p1_raw, &hay[probe_from..probe_end]) {
                 let probe = probe_from + probe;
                 let start = probe - self.off1;
-                if self.matches_at(hay, start) {
+                if hay[start + self.off2] | 0x20 == self.p2_fold && self.matches_at(hay, start) {
                     return Some(start);
                 }
                 probe_from = probe + 1;
