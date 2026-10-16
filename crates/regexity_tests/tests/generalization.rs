@@ -150,7 +150,10 @@ fn compare_search<R: Regex>(matcher: &R, reference: &regex::Regex, input: &str) 
     assert_eq!(matcher.count(input), expected.len());
     assert_eq!(
         matcher.count_span_bytes(input),
-        expected.iter().map(|(start, end)| end - start).sum::<usize>()
+        expected
+            .iter()
+            .map(|(start, end)| end - start)
+            .sum::<usize>()
     );
     for start in [0, input.len() / 2, input.len()] {
         if input.is_char_boundary(start) {
