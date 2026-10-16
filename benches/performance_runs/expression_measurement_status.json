@@ -1,0 +1,194 @@
+{
+  "schema": "regexity-existing-expression-measurement-summary-v1",
+  "evidence_snapshot": "205496daa4cc2725c61aa6c5bca16e6853fd18b6",
+  "scope": "Finite data-only summary of existing original Count fixtures across six different isolated production pins; no new measurements or combined-source acceptance.",
+  "expression_identity": {
+    "source": "expressions.json",
+    "total_original_expression_ids": 16728,
+    "unique_pattern_texts": 16728,
+    "identity": "Zero-based original expression_index, not deduplicated pattern text.",
+    "pattern_validation": "Every original eligible fixture pattern equals expressions.json[expression_index].expression."
+  },
+  "original_count_inventory": {
+    "path": "benches/performance_runs/corpus_scope_inventory.json.gz",
+    "sha256": "b2d6fc8504a98d7ffa0c2e0061067d80a1eb92a27e1ba646ff673f1352e042f0",
+    "eligible_fixture_cells": 33699,
+    "unique_fixture_ids": 33699,
+    "eligible_expression_ids": 9332,
+    "historical_baseline_statuses": {
+      "measured": 33694,
+      "resource_timeout": 5
+    },
+    "eligibility_boundary": "Existing canonical original corpus Count membership only. No invented operation/input cross product."
+  },
+  "isolated_candidate_fixture_union": {
+    "report_files": 20,
+    "fixture_cells": 20648,
+    "unique_fixture_ids": 20648,
+    "duplicate_fixture_ids": 0,
+    "strict_wins": 9828,
+    "losses": 10819,
+    "ties": 1,
+    "win_fraction": {
+      "numerator": 9828,
+      "denominator": 20648
+    },
+    "counter_comparison": "family_candidate_regexity_ir < family_candidate_reference_ir; equality is a tie, never a win.",
+    "counter_validation": "All selected rows have measured family_candidate_status, matched family_candidate_parity and positive integer paired counters; recalculated comparisons equal stored family_candidate_reference_comparison.",
+    "historical_reference_counter_differences": 1721,
+    "reference_policy": "Use the candidate's paired family_candidate_reference_ir, not historical current_regex_ir. Historical reference differences are retained, not treated as missing measurements.",
+    "sorted_fixture_id_union_sha256": "9093b52f03efd2c972a58996da22a4dc73bc3a7cd61d7d071081233561ff550d",
+    "id_hash_encoding": "UTF-8 sorted fixture IDs joined with newline and one trailing newline."
+  },
+  "isolated_candidate_expression_classification": {
+    "expressions_with_at_least_one_measured_eligible_fixture": 5593,
+    "all_tested_fixtures_strict_wins": 1821,
+    "mixed_any_win_and_any_loss_or_tie": 1036,
+    "no_tested_fixture_win": 2736,
+    "at_least_one_tested_fixture_win": 2857,
+    "policy": "Classifications aggregate original expression IDs across the six isolated pins, not a single combined engine. All-tested wins do not imply exhaustive correctness, other-operation coverage or acceptance."
+  },
+  "isolated_candidate_coverage_gaps": {
+    "eligible_expressions_with_no_selected_measurement": 3739,
+    "eligible_fixture_cells_without_selected_measurement": 13051,
+    "measured_expressions_with_some_eligible_fixtures_unmeasured": 0,
+    "measured_expressions_with_all_original_eligible_count_fixtures_measured": 5593,
+    "expressions_without_original_eligible_count_fixtures": 7396,
+    "unselected_fixture_historical_statuses": {
+      "measured": 13051
+    },
+    "policy": "Unmeasured means absent from these six selected isolated candidate cohorts, not absent from historical baseline evidence. Expressions without original eligible Count fixtures are not automatically unsupported."
+  },
+  "isolated_cohorts": [
+    {
+      "label": "literal_count",
+      "production_ref": "8e96c3f6c678463dda2a8704d384ab57c11d4690",
+      "reports": ["corpus_literal_all4392_attested.json.gz"],
+      "cells": 4392,
+      "expression_ids": 1068,
+      "wins": 2449,
+      "losses": 1943,
+      "ties": 0
+    },
+    {
+      "label": "structural_count",
+      "production_ref": "b931dff16b3b9424f177d623d955e7f76853bc96",
+      "reports": [
+        "structural_count_candidate_full_shard0.json.gz",
+        "structural_count_candidate_full_shard1.json.gz",
+        "structural_count_candidate_full_shard2.json.gz"
+      ],
+      "cells": 4676,
+      "expression_ids": 1779,
+      "wins": 1058,
+      "losses": 3617,
+      "ties": 1
+    },
+    {
+      "label": "anchor_count",
+      "production_ref": "2f04462a92a07eeefa986df50a4ad867dd567507",
+      "reports": [
+        "anchored_count_candidate_full_partition0.json.gz",
+        "anchored_count_candidate_full_partition1.json.gz",
+        "anchored_count_candidate_full_partition2.json.gz"
+      ],
+      "cells": 4852,
+      "expression_ids": 1597,
+      "wins": 1495,
+      "losses": 3357,
+      "ties": 0
+    },
+    {
+      "label": "cps_count",
+      "production_ref": "48f1e4bd0cb904231c25d7cece9982cd522278e1",
+      "reports": [
+        "broad_cps_attested_v2_part0.json.gz",
+        "broad_cps_attested_v2_part1.json.gz",
+        "broad_cps_candidate_v2_part2.json.gz"
+      ],
+      "cells": 3565,
+      "expression_ids": 592,
+      "wins": 2807,
+      "losses": 758,
+      "ties": 0
+    },
+    {
+      "label": "class_run_count",
+      "production_ref": "d3858e161df9336fd2e8744d7e6daa8052401f58",
+      "reports": [
+        "class_run_d385_source00.json.gz",
+        "class_run_d385_source01.json.gz",
+        "class_run_d385_source02.json.gz",
+        "class_run_d385_source03.json.gz",
+        "class_run_d385_source04.json.gz",
+        "class_run_d385_source05.json.gz",
+        "class_run_d385_source06.json.gz",
+        "class_run_d385_source07.json.gz"
+      ],
+      "cells": 1008,
+      "expression_ids": 267,
+      "wins": 206,
+      "losses": 802,
+      "ties": 0
+    },
+    {
+      "label": "reverse_count",
+      "production_ref": "1f17ffdd8b9a930538ae403fc5475917aa2eb0f0",
+      "reports": [
+        "tail_reverse_candidate_part0.json.gz",
+        "tail_reverse_candidate_part1.json.gz"
+      ],
+      "cells": 2155,
+      "expression_ids": 290,
+      "wins": 1813,
+      "losses": 342,
+      "ties": 0
+    }
+  ],
+  "historical_baseline_on_selected_fixture_ids": {
+    "source": "corpus_scope_inventory.json.gz",
+    "baseline_ref": "1f46101dcaaa9fbea8a93d346768ffc6838b0c8c",
+    "complete_same_cohort_classification_computed": false,
+    "reason": "Five selected fixture IDs retain historical resource_timeout with null paired counters. Do not fabricate a complete 20648-fixture baseline comparison.",
+    "available_paired_fixture_cells": 20643,
+    "available_fixture_strict_wins": 6831,
+    "available_fixture_losses": 13809,
+    "available_fixture_ties": 3,
+    "expressions_with_available_pairs": 5593,
+    "available_only_expression_classification": {
+      "all_available_tested_fixtures_strict_wins": 1371,
+      "mixed_any_win_and_any_loss_or_tie": 1008,
+      "no_available_tested_fixture_win": 3214
+    },
+    "missing_fixture_ids": [
+      "corpus_losses/3417/alternating/count",
+      "corpus_losses/3417/space-run/count",
+      "corpus_losses/3420/alternating/count",
+      "corpus_losses/3420/space-run/count",
+      "corpus_losses/3510/alternating/count"
+    ],
+    "comparison_policy": "Historical baseline_regexity_ir versus its own historical current_regex_ir; available-only results are not a complete same-fixture baseline classification."
+  },
+  "original_expression_metadata_boundaries": {
+    "scope": "Independent source metadata dimensions, not additive unsupported or performance result counts.",
+    "native_compile": {"accepted": 16655, "rejected": 72, "build_failed": 1},
+    "rust_comparison_compile": {"accepted": 15307, "not_applicable": 1420, "unknown": 1},
+    "runtime": {"completed": 16589, "not_run": 73, "timeout": 66},
+    "correctness": {"matched": 15246, "not_compared": 1421, "incomplete": 61},
+    "without_eligible_count_fixture": {
+      "expressions": 7396,
+      "native_compile": {"accepted": 7323, "rejected": 72, "build_failed": 1},
+      "rust_comparison_compile": {"accepted": 5975, "not_applicable": 1420, "unknown": 1},
+      "runtime": {"completed": 7280, "not_run": 73, "timeout": 43},
+      "correctness": {"matched": 5937, "not_compared": 1421, "incomplete": 38}
+    },
+    "unsupported_policy": "The 1420 not_applicable reference metadata rows are not reference wins/losses. Preserve the additional unknown reference status and rejected/build_failed native statuses explicitly. No full performance classification is inferred for any expression outside eligible membership."
+  },
+  "combined_final": {
+    "registry": "benches/performance_runs/canonical_registry.json.gz",
+    "manifest_records": 41154,
+    "non_null_final_regexity_ir": 0,
+    "null_final_regexity_ir": 41154,
+    "policy": "No isolated candidate measurement fills a combined-final counter. No performance run, optimization, source repair or new acceptance is part of this summary."
+  }
+}
