@@ -190,7 +190,27 @@ pub(crate) fn compile_tagged(
     terminator: u8,
     bytes: bool,
 ) -> Result<PikeProgram, Unsupported> {
-    compile_within(root, terminator, bytes, true)
+    let mut program = compile_within(root, terminator, bytes, true)?;
+    // Rust preserves the first capture history reaching a Save at this
+    // position, rather than replaying a final empty iteration over it.
+    // Keep the loop exits: they publish captures when the first iteration
+    // itself is empty.
+    program.replay_exits.fill(None);
+    Ok(program)
+}
+
+/// Compile tagged captures with the selected dialect's empty-loop priority.
+pub(crate) fn compile_tagged_in(
+    root: &Node,
+    terminator: u8,
+    bytes: bool,
+    dialect: crate::dialect::Dialect,
+) -> Result<PikeProgram, Unsupported> {
+    if dialect == crate::dialect::Dialect::Rust {
+        compile_tagged(root, terminator, bytes)
+    } else {
+        compile_within(root, terminator, bytes, true)
+    }
 }
 
 fn compile_within(

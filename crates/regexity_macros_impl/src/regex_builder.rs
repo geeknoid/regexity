@@ -684,6 +684,7 @@ impl RegexBuilder {
             self.push,
             parsed.capture_count,
             self.heuristics,
+            profile.dialect,
         ));
         let push = self
             .push

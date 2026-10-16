@@ -31,6 +31,7 @@
 use std::cell::OnceCell;
 
 use crate::ast::{AnchorKind, Node};
+use crate::dialect::Dialect;
 use crate::dfa::{
     self, CompiledDfa, LazyProgram, OnePassProgram, PikeProgram, ReverseConfirm, ReverseEngine,
     ReversePlan,
@@ -54,6 +55,7 @@ struct Inputs {
     push: bool,
     capture_count: u32,
     heuristics: bool,
+    dialect: Dialect,
 }
 
 /// The alternative backends' programs, each compiled at most once and only
@@ -84,6 +86,7 @@ impl BackendPrograms {
         push: bool,
         capture_count: u32,
         heuristics: bool,
+        dialect: Dialect,
     ) -> Self {
         Self {
             inputs: Some(Inputs {
@@ -94,6 +97,7 @@ impl BackendPrograms {
                 push,
                 capture_count,
                 heuristics,
+                dialect,
             }),
             nfa: OnceCell::new(),
             onepass: OnceCell::new(),
@@ -141,7 +145,12 @@ impl BackendPrograms {
                 return (None, Some(refusal));
             }
             let compiled = if inputs.capture_count > 0 {
-                dfa::pike::compile_tagged(&inputs.root, inputs.line_terminator, inputs.bytes)
+                dfa::pike::compile_tagged_in(
+                    &inputs.root,
+                    inputs.line_terminator,
+                    inputs.bytes,
+                    inputs.dialect,
+                )
             } else {
                 dfa::pike::compile(&inputs.root, inputs.line_terminator, inputs.bytes)
             };
@@ -374,7 +383,12 @@ impl BackendPrograms {
                 return Ok(Some(ReverseConfirm::OnePass(Box::new(program))));
             }
             if let Some(program) =
-                dfa::pike::compile_tagged(&rewritten, inputs.line_terminator, inputs.bytes)
+                dfa::pike::compile_tagged_in(
+                    &rewritten,
+                    inputs.line_terminator,
+                    inputs.bytes,
+                    inputs.dialect,
+                )
                     .ok()
                     .filter(|program| program.group_count > 0)
             {
