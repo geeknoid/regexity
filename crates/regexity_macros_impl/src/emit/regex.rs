@@ -32529,96 +32529,94 @@ fn fixed_opener_field_count(root: &Node) -> Option<FixedOpenerFieldCount> {
         }
     }
 
-        fn bounded_suffix_fields(root: &Node) -> Option<FixedOpenerFieldCount> {
-            fn captures(node: &Node) -> &Node {
-                match node {
-                    Node::Capture { child, .. } => captures(child),
-                    _ => node,
-                }
+    fn bounded_suffix_fields(root: &Node) -> Option<FixedOpenerFieldCount> {
+        fn captures(node: &Node) -> &Node {
+            match node {
+                Node::Capture { child, .. } => captures(child),
+                _ => node,
             }
-            let Node::Concatenate(nodes) = captures(root) else {
+        }
+        let Node::Concatenate(nodes) = captures(root) else {
+            return None;
+        };
+        let (suffix, prefix) = nodes.split_last()?;
+        let Node::Alternate(alternatives) = captures(suffix) else {
+            return None;
+        };
+        let suffixes = alternatives
+            .iter()
+            .map(|node| {
+                let (literal, false) = pure_literal(captures(node))? else {
+                    return None;
+                };
+                (!literal.is_empty()).then(|| literal.into_bytes())
+            })
+            .collect::<Option<Vec<_>>>()?;
+        let mut pieces = Vec::new();
+        let mut literal = Vec::new();
+        for (index, node) in prefix.iter().enumerate() {
+            let node = captures(node);
+            if append_literal(node, &mut literal) {
+                continue;
+            }
+            if !matches!(
+                node,
+                Node::SingleLoop {
+                    kind: LoopKind::Greedy | LoopKind::Atomic,
+                    max,
+                    ..
+                } if *max != INFINITE
+            ) {
                 return None;
-            };
-            let (suffix, prefix) = nodes.split_last()?;
-            let Node::Alternate(alternatives) = captures(suffix) else {
-                return None;
-            };
-            let suffixes = alternatives
-                .iter()
-                .map(|node| {
-                    let (literal, false) = pure_literal(captures(node))? else {
-                        return None;
-                    };
-                    (!literal.is_empty()).then(|| literal.into_bytes())
-                })
-                .collect::<Option<Vec<_>>>()?;
-            let mut pieces = Vec::new();
-            let mut literal = Vec::new();
-            for (index, node) in prefix.iter().enumerate() {
-                let node = captures(node);
-                if append_literal(node, &mut literal) {
-                    continue;
+            }
+            if !literal.is_empty() {
+                pieces.push(FixedFieldPiecePlan::Literal(core::mem::take(&mut literal)));
+            }
+            let (unit, ascii_mask, ascii_only, min, max) = run(node)?;
+            if matches!(
+                node,
+                Node::SingleLoop {
+                    kind: LoopKind::Atomic,
+                    ..
                 }
-                if !matches!(
-                    node,
-                    Node::SingleLoop {
-                        kind: LoopKind::Greedy | LoopKind::Atomic,
-                        max,
-                        ..
-                    } if *max != INFINITE
-                ) {
+            ) {
+                let (next, false) = pure_literal(captures(prefix.get(index + 1)?))? else {
+                    return None;
+                };
+                if crate::reduce::unit_to_class(&unit).contains(next.chars().next()?) {
                     return None;
                 }
-                if !literal.is_empty() {
-                    pieces.push(FixedFieldPiecePlan::Literal(core::mem::take(&mut literal)));
-                }
-                let (unit, ascii_mask, ascii_only, min, max) = run(node)?;
-                if matches!(
-                    node,
-                    Node::SingleLoop {
-                        kind: LoopKind::Atomic,
-                        ..
-                    }
-                ) {
-                    let (next, false) = pure_literal(captures(prefix.get(index + 1)?))? else {
-                        return None;
-                    };
-                    if crate::reduce::unit_to_class(&unit).contains(next.chars().next()?) {
-                        return None;
-                    }
-                }
-                pieces.push(FixedFieldPiecePlan::Run {
-                    unit,
-                    ascii_mask,
-                    ascii_only,
-                    min,
-                    max,
-                });
             }
-            if !literal.is_empty()
-                || !matches!(pieces.last(), Some(FixedFieldPiecePlan::Run { .. }))
-            {
-                return None;
-            }
-            let FixedFieldPiecePlan::Literal(opener) = pieces.first()? else {
-                return None;
-            };
-            // Keep alternatives inside the greedy field's continuation. Expanding
-            // them into whole branches would try a shorter first suffix before a
-            // longer field that ends with a later suffix.
-            Some(FixedOpenerFieldCount {
-                anchors: vec![opener.clone()],
-                branches: vec![FixedFieldBranchPlan {
-                    pieces,
-                    anchor_piece: 0,
-                }],
-                late_suffixes: Some(suffixes),
-            })
+            pieces.push(FixedFieldPiecePlan::Run {
+                unit,
+                ascii_mask,
+                ascii_only,
+                min,
+                max,
+            });
         }
+        if !literal.is_empty() || !matches!(pieces.last(), Some(FixedFieldPiecePlan::Run { .. })) {
+            return None;
+        }
+        let FixedFieldPiecePlan::Literal(opener) = pieces.first()? else {
+            return None;
+        };
+        // Keep alternatives inside the greedy field's continuation. Expanding
+        // them into whole branches would try a shorter first suffix before a
+        // longer field that ends with a later suffix.
+        Some(FixedOpenerFieldCount {
+            anchors: vec![opener.clone()],
+            branches: vec![FixedFieldBranchPlan {
+                pieces,
+                anchor_piece: 0,
+            }],
+            late_suffixes: Some(suffixes),
+        })
+    }
 
-        if let Some(plan) = bounded_suffix_fields(root) {
-            return Some(plan);
-        }
+    if let Some(plan) = bounded_suffix_fields(root) {
+        return Some(plan);
+    }
 
     fn expand_branches(node: &Node, branches: &mut Vec<Vec<Node>>) -> Option<()> {
         fn expand_sequence(
