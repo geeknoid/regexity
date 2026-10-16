@@ -486,9 +486,7 @@ fn a_wild_ua_parser_run_stops_at_the_work_ceiling() {
         "original ua-parser work before size decline: {}",
         budget.spent()
     );
-    declines_at_the_work_ceiling(
-        r"(?:[\x00-\x09\x0b-\x7f]{1,100}){160}(DuckDuckGo)/([0-9]+)",
-    );
+    declines_at_the_work_ceiling(r"(?:[\x00-\x09\x0b-\x7f]{1,100}){160}(DuckDuckGo)/([0-9]+)");
 }
 
 /// A YARA rule: the same shape, four hundred wide and over a negated class.
@@ -508,9 +506,7 @@ fn a_wild_yara_run_stops_at_the_work_ceiling() {
     ));
     assert!(!budget.exhausted());
     eprintln!("original YARA work before size decline: {}", budget.spent());
-    declines_at_the_work_ceiling(
-        r"(?:[\x00-\x09\x0b-\x7f]{1,64}){250}200 0 0",
-    );
+    declines_at_the_work_ceiling(r"(?:[\x00-\x09\x0b-\x7f]{1,64}){250}200 0 0");
 }
 
 /// The ceiling is a step exactly one work unit wide.

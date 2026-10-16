@@ -142,13 +142,72 @@
     "crates/regexity_tests/tests/whole_ci_nullable_heldout.rs"
   ],
   "pending_combined_source_contract_review": [
-    "Buddy ordinary word CountKernel(ClassRun) route and actual public binding.",
-    "Cloud unavailable deterministic Count fixture now admitted; retain unavailable-request coverage with an actually unavailable fixture or prove new admission and actual Count body.",
-    "Cloud explicit CPS required-content guard must request the operation-specific CPS route.",
-    "Broccolini all final-terminator reverse attempts must decline to preserve forward priority, including nonnullable fixtures; retain all public capture/Count semantics.",
-    "Arugula stop-edge priority changes two DFA work-ceiling fixtures: review actual work budget contract independently, never increase limits merely to pass.",
+    "ACTIVE: Cloud explicitly requested CPS Count is rewritten to Span on the pinned source; retain the operation-specific request and actual bound guard assertion.",
+    "Additional Buddy fallback-control review: bounded uv[/:]a{1,3} uses CPS, outside the original ordinary-word maintenance group; exact cached-constructor admission vector still passes.",
     "Production inline private tests retained by source integrator must be audited on the combined pin."
   ],
+  "scoped_contract_maintenance": {
+    "source_pin": "f8c8470c004d625d7f8eeb2ad6f0c6da9f457659",
+    "source_unchanged": true,
+    "groups": [
+      {
+        "group": "Buddy ordinary word route",
+        "status": "maintained",
+        "proof": "Exact ClassRun primary/Find/Count metadata plus actual public ltr_operations_count binding, find_class_run and count_class_runs bodies."
+      },
+      {
+        "group": "Cloud unavailable CountDet fixture",
+        "status": "maintained",
+        "proof": "Backreference (a+)\\1 in PCRE retains unavailable global and operation-specific CountDet decline coverage. Original literal chain is separately admitted under automatic, global and operation force with its actual bound GREEDY_CHAIN_FINDERS Count body."
+      },
+      {
+        "group": "Cloud explicit CPS Count guard",
+        "status": "active_production_failure",
+        "proof": "Original Rust literal-chain fixture now explicitly requests Count=Cps; primary remains Cps but Count metadata is Span. Exact Cps metadata and actual bound required-content guard assertions remain active, not weakened."
+      },
+      {
+        "group": "Broccolini soft-end reverse decline",
+        "status": "maintained",
+        "proof": "All final-terminator reverse attempts decline, including nonnullable PCRE and Java controls. Forward Count proof follows actual bound nested helpers. Strict nullable EOF Count is exactly 1, with public empty/nonempty/Unicode/invalid-offset witnesses."
+      },
+      {
+        "group": "ua-parser DFA work ceiling",
+        "status": "maintained",
+        "original_work_before_size_decline": 20347380,
+        "budget_exceeding_witness": "(?:[\\x00-\\x09\\x0b-\\x7f]{1,100}){160}(DuckDuckGo)/([0-9]+)",
+        "proof": "Original rule hits size cap before work exhaustion; public original minimum/maximum/outside-bound spans, captures and Count pass. Nested variable-width ASCII partitions are offered to DFA and genuinely exhaust the unchanged production budget."
+      },
+      {
+        "group": "YARA DFA work ceiling",
+        "status": "maintained",
+        "original_work_before_size_decline": 11335532,
+        "budget_exceeding_witness": "(?:[\\x00-\\x09\\x0b-\\x7f]{1,64}){250}200 0 0",
+        "proof": "Original rule hits size cap before work exhaustion; public original minimum/maximum/outside-bound spans, newline rejection and Count pass. Nested variable-width ASCII partitions are offered to DFA and genuinely exhaust the unchanged production budget."
+      }
+    ],
+    "production_work_limit_unchanged": 400000000,
+    "asserted_work_overshoot_less_than": 1000000,
+    "maintenance_added_explicit_tests": 4,
+    "targeted_validation": {
+      "build": "Passed for all five touched existing integration targets.",
+      "tests_total": 82,
+      "tests_passed": 80,
+      "tests_failed": 2,
+      "compiler_targets": {
+        "common_prefix_capturefree_admission_heldout": "5 passed; untouched fallback-control restriction at line 119 fails. Maintained ordinary-word ClassRun test passes.",
+        "selected_cps_proofs_admission": "8 passed; explicit CPS Count guard fixture fails because selected Count reports Span.",
+        "nullable_soft_end_admission": "7 passed."
+      },
+      "filtered_private_unit_tests": "Both a_wild_*_run_stops_at_the_work_ceiling tests pass; 963 unrelated tests filtered out.",
+      "runtime_targets": {
+        "dfa_runtime_acceleration": "24 passed.",
+        "nullable_soft_end_regression": "34 passed."
+      },
+      "strict_clippy": "Both scoped invocations blocked compiling unchanged regexity_macros_impl production library by 204 diagnostics; no lint suppression or production edits.",
+      "full_combined_gates": "Not run by this maintenance worker; production integrator owns them.",
+      "performance_acceptance": "Not claimed."
+    }
+  },
   "mandatory_unfavorable_contracts_retained": [
     "Okra root-empty common and disjoint required-byte actual public Count guards.",
     "Apple heuristics(false) documented CPS route.",
