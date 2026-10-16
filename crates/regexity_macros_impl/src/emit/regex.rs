@@ -30562,15 +30562,39 @@ fn maximal_class_run_count(root: &Node) -> Option<MaximalClassRunCount> {
 }
 
 pub(super) fn whole_ascii_class_match(root: &Node) -> Option<(u128, usize)> {
+    if !root.memo_safe() {
+        return None;
+    }
+
     fn class_mask(class: &CharClass) -> u128 {
         (0u8..=127).fold(0, |mask, byte| {
             mask | (u128::from(class.contains(byte as char)) << byte)
         })
     }
 
-    fn analyze(node: &Node) -> Option<(u128, usize, bool)> {
+    fn skippable(node: &Node) -> bool {
         match node {
-            Node::Capture { child, .. } => analyze(child),
+            Node::Empty
+            | Node::SingleLoop {
+                min: 0,
+                kind: LoopKind::Greedy | LoopKind::Lazy,
+                ..
+            }
+            | Node::Loop {
+                min: 0,
+                kind: LoopKind::Greedy | LoopKind::Lazy,
+                ..
+            } => true,
+            Node::Capture { child, .. } => skippable(child),
+            Node::Concatenate(children) => children.iter().all(skippable),
+            Node::Alternate(branches) => branches.iter().any(skippable),
+            _ => false,
+        }
+    }
+
+    fn analyze(node: &Node, followed: bool) -> Option<(u128, usize, bool)> {
+        match node {
+            Node::Capture { child, .. } => analyze(child, followed),
             Node::One(character) if character.is_ascii() => {
                 Some((1u128 << (*character as u8), 1, false))
             }
@@ -30579,8 +30603,10 @@ pub(super) fn whole_ascii_class_match(root: &Node) -> Option<(u128, usize)> {
                 unit,
                 min,
                 max: INFINITE,
-                kind: LoopKind::Greedy | LoopKind::Atomic,
-            } if *min > 0 => {
+                kind,
+            } if *min > 0
+                && (*kind == LoopKind::Greedy || (*kind == LoopKind::Atomic && !followed)) =>
+            {
                 let class = crate::reduce::unit_to_class(unit);
                 Some((class_mask(&class), *min as usize, true))
             }
@@ -30588,9 +30614,11 @@ pub(super) fn whole_ascii_class_match(root: &Node) -> Option<(u128, usize)> {
                 child,
                 min,
                 max: INFINITE,
-                kind: LoopKind::Greedy | LoopKind::Atomic,
-            } if *min > 0 => {
-                let (mask, child_min, _) = analyze(child)?;
+                kind,
+            } if *min > 0
+                && (*kind == LoopKind::Greedy || (*kind == LoopKind::Atomic && !followed)) =>
+            {
+                let (mask, child_min, _) = analyze(child, followed || *min > 1)?;
                 (child_min == 1).then_some((mask, *min as usize, true))
             }
             Node::Alternate(_) => None,
@@ -30619,20 +30647,15 @@ pub(super) fn whole_ascii_class_match(root: &Node) -> Option<(u128, usize)> {
                 let mut unbounded = false;
                 for (index, child) in children.iter().enumerate() {
                     if node_nullable(child) {
+                        // Nullable assertions and committed repetitions cannot
+                        // be assumed to supply an unconditional empty path.
+                        if !skippable(child) {
+                            return None;
+                        }
                         continue;
                     }
-                    if index != last
-                        && matches!(
-                            child,
-                            Node::SingleLoop {
-                                kind: LoopKind::Atomic,
-                                ..
-                            }
-                        )
-                    {
-                        return None;
-                    }
-                    let (child_mask, child_min, child_unbounded) = analyze(child)?;
+                    let (child_mask, child_min, child_unbounded) =
+                        analyze(child, followed || index != last)?;
                     mask &= child_mask;
                     min = min.saturating_add(child_min);
                     consuming = true;
@@ -30644,7 +30667,7 @@ pub(super) fn whole_ascii_class_match(root: &Node) -> Option<(u128, usize)> {
         }
     }
 
-    analyze(root)
+    analyze(root, false)
         .filter(|(_, _, unbounded)| *unbounded)
         .map(|(mask, min, _)| (mask, min))
 }
