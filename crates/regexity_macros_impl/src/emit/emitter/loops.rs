@@ -1295,6 +1295,7 @@ impl Emitter {
         // are a function of `(vertex, position)` again, so memoization is sound
         // inside it. That is what keeps `(?:\w+\s*)+$` from being exponential.
         let nullable_body = crate::reduce::min_length(child) == 0;
+        let preserve_consuming = nullable_body && self.preserve_consuming_captures;
         let star = self.fresh("star");
         // After one iteration, advanced matches loop again; empty matches stop with
         // captures intact for greedy loops, or after lazy continuation fails.
@@ -1320,7 +1321,23 @@ impl Emitter {
         // inside another general loop's body is still excluded by `memo_point`.
         let star_memo = self.memo_point(&star);
         let decide = if nullable_body {
-            match kind {
+            if preserve_consuming {
+                self.push_fn(
+                    "ldecide",
+                    quote! {
+                        let start = match caps[#slot] {
+                            ::core::option::Option::Some((s, _)) => s,
+                            ::core::option::Option::None => pos,
+                        };
+                        if pos != start {
+                            #star_memo(bytes, caps, pos)
+                        } else {
+                            ::core::option::Option::None
+                        }
+                    },
+                )
+            } else {
+                match kind {
                 LoopKind::Greedy | LoopKind::Atomic => self.push_fn(
                     "ldecide",
                     quote! {
@@ -1332,6 +1349,7 @@ impl Emitter {
                             #star_memo(bytes, caps, pos)
                         } else {
                             #cont(bytes, caps, pos)
+                            }
                         }
                     },
                 ),
@@ -1409,6 +1427,61 @@ impl Emitter {
                 #body
             }
         });
+        if preserve_consuming {
+            // Like the tagged Rust NFA, place the cycle after the first body.
+            // An initial empty iteration participates, but a later empty one
+            // fails and rolls back its captures before the loop's exit is tried.
+            let first_decide = self.push_fn(
+                "lfirst",
+                quote! {
+                    let start = match caps[#slot] {
+                        ::core::option::Option::Some((s, _)) => s,
+                        ::core::option::Option::None => pos,
+                    };
+                    if pos != start {
+                        #star_memo(bytes, caps, pos)
+                    } else {
+                        #cont(bytes, caps, pos)
+                    }
+                },
+            );
+            let first_body = self.emit_in_loop_body(child, &first_decide);
+            let first = self.push_fn(
+                "lentry",
+                quote! {
+                    let saved = caps[#slot];
+                    caps[#slot] = ::core::option::Option::Some((pos, pos));
+                    let result = #first_body(bytes, caps, pos);
+                    if result.is_none() {
+                        caps[#slot] = saved;
+                    }
+                    result
+                },
+            );
+            if min > 0 {
+                return self.emit_mandatory_copies(child, min - 1, kind, &first);
+            }
+            return match kind {
+                LoopKind::Greedy | LoopKind::Atomic => self.push_fn(
+                    "loptional",
+                    quote! {
+                        if let ::core::option::Option::Some(end) = #first(bytes, caps, pos) {
+                            return ::core::option::Option::Some(end);
+                        }
+                        #cont(bytes, caps, pos)
+                    },
+                ),
+                LoopKind::Lazy => self.push_fn(
+                    "loptional",
+                    quote! {
+                        if let ::core::option::Option::Some(end) = #cont(bytes, caps, pos) {
+                            return ::core::option::Option::Some(end);
+                        }
+                        #first(bytes, caps, pos)
+                    },
+                ),
+            };
+        }
         // The first entry goes through the same guard, so a position already
         // known to fail is not re-explored on the way in either.
         let mut entry = if nullable_body { star_memo } else { decide };

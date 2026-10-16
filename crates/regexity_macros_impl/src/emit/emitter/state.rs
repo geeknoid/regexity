@@ -30,6 +30,8 @@ pub(in crate::emit) struct Emitter {
     pub(in crate::emit) line_terminator: u8,
     /// What a backreference to a non-participating group does.
     pub(in crate::emit) unset_backref: UnsetBackref,
+    /// Whether nullable unbounded loops use Rust's capture-preserving priority.
+    pub(in crate::emit) preserve_consuming_captures: bool,
     /// Whether the matcher reads a `[u8]` haystack one byte at a time rather
     /// than decoding UTF-8 characters.
     pub(in crate::emit) bytes: bool,
@@ -179,6 +181,7 @@ impl Emitter {
             capture_layout: CaptureLayout::new(caps_base),
             line_terminator: b'\n',
             unset_backref: UnsetBackref::Fail,
+            preserve_consuming_captures: false,
             bytes: false,
             memo: false,
             budget: false,
