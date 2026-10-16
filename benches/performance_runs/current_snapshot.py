@@ -67,7 +67,7 @@ def require_hash(value, label):
         raise ValueError(f"missing or invalid {label}")
 
 
-def validate_source_aliases(value, context, label):
+def validate_source_aliases(value, context, label, complete=True):
     """Compare current production identities, not collector-specific metadata."""
     if not isinstance(value, dict):
         raise ValueError(f"invalid current source identity: {label}")
@@ -86,7 +86,7 @@ def validate_source_aliases(value, context, label):
         raise ValueError(f"collection reports changed sources: {label}")
     if "source_sha256" in value:
         sources = value["source_sha256"]
-        if not isinstance(sources, dict):
+        if not isinstance(sources, dict) or any(not isinstance(name, str) for name in sources):
             raise ValueError(f"invalid current source map: {label}")
         for digest in sources.values():
             require_hash(digest, f"current source hash: {label}")
@@ -94,25 +94,42 @@ def validate_source_aliases(value, context, label):
             name: digest for name, digest in mapping.items()
             if any(name == path or name.startswith(path + "/") for path in PRODUCTION)
         }
-        if production(sources) != production(context["source_sha256"]):
+        supplied = production(sources)
+        expected = production(context["source_sha256"])
+        if (complete and supplied != expected
+                or any(expected.get(name) != digest for name, digest in supplied.items())):
             raise ValueError(f"conflicting current production source map: {label}")
 
 
 def current_source_hashes(report, originals, context):
+    def identity(value, label):
+        validate_source_aliases(value, context, label)
+        if ("source_sha256" not in value
+                or not any(key in value for key in ("production_ref", "frozen_production_ref"))
+                or not any(key in value for key in
+                           ("production_fingerprint", "source_fingerprint_sha256"))):
+            raise ValueError(f"incomplete current source identity: {label}")
+        return sha(json.dumps(value, sort_keys=True).encode())
+
     validate_source_aliases(report, context, "report")
-    for field in ("native_source_identity", "source_identity", "identity", "provenance"):
+    for field in ("native_source_identity", "source_identity", "identity"):
         if field in report:
-            validate_source_aliases(report[field], context, field)
+            identity(report[field], field)
+    if "provenance" in report:
+        validate_source_aliases(report["provenance"], context, "provenance", complete=False)
     contexts = report.get("evidence_contexts", {})
 
-    def resolve(key, label):
+    def resolve(key, label, complete=True):
         require_hash(key, f"{label} reference")
         if not isinstance(contexts, dict) or key not in contexts:
             raise ValueError(f"missing current source context: {label}")
         value = contexts[key]
         if sha(json.dumps(value, sort_keys=True).encode()) != key:
             raise ValueError(f"mismatched current source context digest: {label}")
-        validate_source_aliases(value, context, label)
+        if complete:
+            identity(value, label)
+        else:
+            validate_source_aliases(value, context, label, complete=False)
         return key
 
     hashes = []
@@ -120,8 +137,7 @@ def current_source_hashes(report, originals, context):
         identities = []
         if "source_identity" in original:
             value = original["source_identity"]
-            validate_source_aliases(value, context, original["id"])
-            identities.append(sha(json.dumps(value, sort_keys=True).encode()))
+            identities.append(identity(value, original["id"]))
         if "source_identity_ref" in original:
             identities.append(resolve(original["source_identity_ref"], original["id"]))
         if len(set(identities)) > 1:
@@ -136,7 +152,7 @@ def current_source_hashes(report, originals, context):
                     context, original["id"],
                 )
                 if "context_ref" in provenance:
-                    resolve(provenance["context_ref"], original["id"])
+                    resolve(provenance["context_ref"], original["id"], complete=False)
         hashes.append(identities[0] if identities else None)
     return hashes
 
