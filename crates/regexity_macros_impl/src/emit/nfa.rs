@@ -790,10 +790,16 @@ pub(super) fn anchor_start_candidate(
     rt: &TokenStream,
     start: &TokenStream,
 ) -> Option<TokenStream> {
-    let anchors = initial_anchor_frontier(program)?;
+    let anchors = initial_anchor_frontier(program)
+        .map(|anchors| anchors.into_iter().map(|look| (look, 0usize)).collect())
+        .or_else(|| fixed_offset_anchor_frontier(program))?;
     let candidates = anchors
         .into_iter()
-        .map(|look| match look {
+        .map(|(look, offset)| {
+            let original_start = start;
+            let shifted_start = quote! { anchor_from };
+            let start = if offset == 0 { start } else { &shifted_start };
+            let candidate = match look {
             Look::Start => quote! { (#start == 0).then_some(0usize) },
             Look::End => quote! { ::core::option::Option::Some(bytes.len()) },
             Look::StartLine(terminator) => {
@@ -824,7 +830,18 @@ pub(super) fn anchor_start_candidate(
             Look::EndLineCrlf => quote! {
                 ::core::option::Option::Some(#rt::scan_to(bytes, #start, &[b'\r', b'\n']))
             },
-            _ => unreachable!("the initial frontier contains only searchable anchors"),
+            _ => unreachable!("the anchor frontier contains only searchable anchors"),
+            };
+            if offset == 0 {
+                candidate
+            } else {
+                let width = Literal::usize_unsuffixed(offset);
+                quote! {
+                    (#original_start).checked_add(#width)
+                        .filter(|&anchor_from| anchor_from <= bytes.len())
+                        .and_then(|anchor_from| (#candidate).map(|end| end - #width))
+                }
+            }
         })
         .collect::<Vec<_>>();
     if let [candidate] = candidates.as_slice() {
@@ -832,6 +849,44 @@ pub(super) fn anchor_start_candidate(
     } else {
         Some(quote! { [#(#candidates),*].into_iter().flatten().min() })
     }
+}
+
+fn fixed_offset_anchor_frontier(program: &PikeProgram) -> Option<Vec<(Look, usize)>> {
+    let mut seen = vec![None; program.insts.len()];
+    let mut pending = vec![(program.start, 0usize)];
+    let mut anchors = Vec::new();
+    while let Some((state, offset)) = pending.pop() {
+        if let Some(previous) = seen[state as usize] {
+            if previous != offset {
+                return None;
+            }
+            continue;
+        }
+        seen[state as usize] = Some(offset);
+        match program.insts[state as usize] {
+            PikeInst::Look {
+                look:
+                    look @ (Look::Start
+                    | Look::End
+                    | Look::StartLine(_)
+                    | Look::EndLine(_)
+                    | Look::StartLineCrlf
+                    | Look::EndLineCrlf),
+                ..
+            } => anchors.push((look, offset)),
+            PikeInst::Byte { next, .. } => pending.push((next, offset.checked_add(1)?)),
+            PikeInst::Save { next, .. } | PikeInst::Look { next, .. } => pending.push((next, offset)),
+            PikeInst::Split { off, len, zero_progress_exit } => {
+                pending.extend(
+                    program.splits[off as usize..(off + len) as usize]
+                        .iter().map(|&next| (next, offset)),
+                );
+                pending.extend(zero_progress_exit.map(|next| (next, offset)));
+            }
+            PikeInst::Match => return None,
+        }
+    }
+    (!anchors.is_empty()).then_some(anchors)
 }
 
 fn emit_idle_start_scan(program: &PikeProgram, rt: &TokenStream) -> TokenStream {

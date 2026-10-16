@@ -125,7 +125,10 @@ pub(super) fn uses_candidate_start(root: &Node, opts: &EmitContext) -> bool {
     if (opts.bytes || opts.line_terminator.is_ascii())
         && opts
             .nfa()
-            .is_some_and(|program| super::nfa::initial_anchor_frontier(program).is_some())
+            .is_some_and(|program| {
+                super::nfa::anchor_start_candidate(program, &opts.runtime_path, &quote! { start })
+                    .is_some()
+            })
     {
         return true;
     }
@@ -634,6 +637,7 @@ pub(super) fn emit_onepass(
             #candidate_defs
             #positional_defs
 
+            #[inline]
             pub fn run_from(
                 bytes: &[u8],
                 from: usize,

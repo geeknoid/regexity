@@ -48677,7 +48677,7 @@ fn bounded_floor(
     lowered
         .operations
         .set_anchored(&facts.operations.anchored());
-    let required_literals = (opts.capture_count > 0)
+    let required_literals = (opts.capture_count > 0 || (opts.heuristics && anchored_to_line(root)))
         .then(|| best_mandatory_literal_alternation(root))
         .flatten();
     Some((
@@ -48777,7 +48777,7 @@ fn banded_primary_dispatch(
         Span::call_site(),
     );
     let long_opts = opts.nested(long_type, None);
-    let required_literals = (opts.capture_count > 0)
+    let required_literals = (opts.capture_count > 0 || (opts.heuristics && anchored_to_line(root)))
         .then(|| best_mandatory_literal_alternation(root))
         .flatten();
     // The outer dispatcher below attaches `selected_count` once, so the inner
