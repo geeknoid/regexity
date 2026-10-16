@@ -1,0 +1,70 @@
+{
+  "schema": "regexity-reviewer-selected-instruction-controls-v1",
+  "selection": "Structural reviewer/implementer proposals selected before fresh instruction collection. Not statistically sealed held-out evidence.",
+  "patterns": [
+    {
+      "id": "p20-class-first", "family": "p20", "partition": "training",
+      "pattern": "(?:\\w|\\w=\"[^\"]*\"|\\w=\\w)+",
+      "inputs": [
+        {"id": "prefix-marker", "prefix": "", "unit": "a", "suffix": "=a", "lengths": [4095, 4096, 4097, 65535, 65536, 65537]},
+        {"id": "no-class-start", "prefix": "", "unit": "!", "suffix": "=", "lengths": [4096, 65536]}
+      ]
+    },
+    {
+      "id": "p20-existing-control", "family": "p20", "partition": "unchanged_control",
+      "pattern": "(?:\\w=\"[^\"]*\"|\\w=\\w|\\w)+",
+      "inputs": [
+        {"id": "prefix-marker", "prefix": "", "unit": "a", "suffix": "=a", "lengths": [4096, 65536]}
+      ]
+    },
+    {
+      "id": "p20-unicode-assertion", "family": "p20", "partition": "structural_control",
+      "pattern": "(?:\\p{L}|\\p{L}~\\b[ab]+)+",
+      "inputs": [
+        {"id": "unicode-prefix-marker", "prefix": "", "unit": "é", "suffix": "~ab", "lengths": [4096, 65536]},
+        {"id": "unicode-failed-tail", "prefix": "", "unit": "é", "suffix": "~!", "lengths": [4096, 65536]}
+      ]
+    },
+    {
+      "id": "ci-task", "family": "ci-next-start", "partition": "training",
+      "pattern": "(?i:task)[0-9]",
+      "inputs": [
+        {"id": "repeated-reject", "prefix": "", "unit": "taskX", "suffix": "", "lengths": [64, 256, 1024]},
+        {"id": "late-hit", "prefix": "", "unit": "taskX", "suffix": "task7", "lengths": [1024]},
+        {"id": "exceptional-tail", "prefix": "", "unit": "taskX", "suffix": "taſk7", "lengths": [1024]}
+      ]
+    },
+    {
+      "id": "ci-disk", "family": "ci-next-start", "partition": "structural_control",
+      "pattern": "(?i:disk)[0-9]{2}",
+      "inputs": [
+        {"id": "repeated-reject", "prefix": "", "unit": "disk_", "suffix": "", "lengths": [64, 256, 1024]},
+        {"id": "exceptional-tail", "prefix": "", "unit": "disk_", "suffix": "diſK42", "lengths": [1024]}
+      ]
+    },
+    {
+      "id": "ci-no-exceptional-fold", "family": "ci-next-start", "partition": "unchanged_control",
+      "pattern": "(?i:alpha)[0-9]",
+      "inputs": [
+        {"id": "repeated-reject", "prefix": "", "unit": "alphaX", "suffix": "", "lengths": [1024]}
+      ]
+    },
+    {
+      "id": "envelope-braces", "family": "anchored-envelope", "partition": "training",
+      "pattern": "^\\{[A-Za-z][A-Za-z0-9:._+-]*\\}",
+      "inputs": [
+        {"id": "first-field-miss", "prefix": "{0", "unit": "a", "suffix": "", "lengths": [31, 32, 33, 4096, 65536]},
+        {"id": "full-run-hit", "prefix": "{", "unit": "a", "suffix": "}", "lengths": [4096, 65536]},
+        {"id": "completed-prefix-trailing-unicode", "prefix": "{abc}", "unit": "x", "suffix": "é", "lengths": [4096, 65536]}
+      ]
+    },
+    {
+      "id": "envelope-unicode", "family": "anchored-envelope", "partition": "structural_control",
+      "pattern": "^<[^0-9<>][^<>]*>",
+      "inputs": [
+        {"id": "first-field-miss", "prefix": "<0", "unit": "a", "suffix": "", "lengths": [4096, 65536]},
+        {"id": "unicode-run-hit", "prefix": "<", "unit": "é", "suffix": ">", "lengths": [4096, 65536]}
+      ]
+    }
+  ]
+}
