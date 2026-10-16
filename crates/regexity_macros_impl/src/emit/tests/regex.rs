@@ -2586,12 +2586,15 @@ fn guarded_count_reports_its_callback_and_whole_iteration_bound() {
                     assert!(count.contains("debug_assert ! (end > from)"), "{count}");
                     assert!(count.contains("from = end"), "{count}");
                     assert!(count.contains("nonquitting DFA returned Quit"), "{count}");
-                    let find = public_module_function_body(&output, "GuardedCount", "count_f_find_end");
-                    assert!(find.contains("count_f_walk :: < false >"), "{find}");
-                    let walk = public_module_function_body(&output, "GuardedCount", "count_f_walk");
-                    assert!(walk.contains("count_f_tables"), "{walk}");
-                    let tables = public_module_function_body(&output, "GuardedCount", "count_f_tables");
-                    assert!(tables.contains("trans : & COUNT_F_TRANS"), "{tables}");
+                    let module = public_module_source(&output, "GuardedCount");
+                    assert!(module.contains("use self :: { TERMINATOR as COUNT_TERMINATOR , f_tables as count_f_tables , f_find_end as count_f_find_end"),
+                        "{module}");
+                    let find = public_module_function_body(&output, "GuardedCount", "f_find_end");
+                    assert!(find.contains("f_walk :: < false >"), "{find}");
+                    let walk = public_module_function_body(&output, "GuardedCount", "f_walk");
+                    assert!(walk.contains("f_tables"), "{walk}");
+                    let tables = public_module_function_body(&output, "GuardedCount", "f_tables");
+                    assert!(tables.contains("trans : & F_TRANS"), "{tables}");
                     assert!(tables.contains("quit_non_ascii : false"), "{tables}");
                     for body in [&count, &find, &walk] {
                         for forbidden in ["run_from", "run_forward", "count_spans", "captures"] {
