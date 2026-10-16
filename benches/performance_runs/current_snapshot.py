@@ -196,6 +196,11 @@ def validate_executable_aliases(original):
 def validate_profile_aliases(row, original, source_identity_hash=None):
     """Check all raw evidence before normalization can hide conflicting aliases."""
     identities = {}
+    binary_identities = {}
+    executable_records = {
+        sha(json.dumps(original[field], sort_keys=True).encode())
+        for field in ("final_executable", "executable_record") if field in original
+    }
     for field in PROFILE_FIELDS:
         if field not in row:
             continue
@@ -215,6 +220,21 @@ def validate_profile_aliases(row, original, source_identity_hash=None):
                     raise ValueError(f"conflicting {engine} profile hash: {row['id']}")
             header = profile.get("header_sha256")
             require_hash(header, f"{engine} profile header: {row['id']}")
+            for key in ("executable_sha256", "identity_sha256"):
+                if key not in profile:
+                    continue
+                value = profile[key]
+                require_hash(value, f"{engine} profile {key}: {row['id']}")
+                previous = binary_identities.setdefault((engine, key), value)
+                if previous != value:
+                    raise ValueError(f"conflicting {engine} profile {key}: {row['id']}")
+                if key == "executable_sha256":
+                    executables = row["provenance"].get("executables", {})
+                    if (value not in executables.values()
+                            or engine in executables and value != executables[engine]):
+                        raise ValueError(f"mismatched {engine} profile executable: {row['id']}")
+                elif executable_records and value not in executable_records:
+                    raise ValueError(f"mismatched {engine} executable record: {row['id']}")
             identity = (digest, header)
             if engine in identities and identities[engine] != identity:
                 raise ValueError(f"conflicting {engine} profile identity: {row['id']}")
