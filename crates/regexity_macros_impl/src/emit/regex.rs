@@ -52264,7 +52264,8 @@ fn emit_regex_selected(
     // would (reversal alone already pins both ends of the span), so this
     // reuses `plan` regardless of why the primary selection did or did not
     // take it.
-    if end_anchor_kind(root).is_some()
+    // Soft ends can match on both sides of a final terminator, not just once.
+    if end_anchor_kind(root) == Some(AnchorKind::End)
         && !count_portfolio.has_backend(PlanBackend::CountKernel(CountKernel::Reverse))
         && !count_portfolio.has_backend(PlanBackend::CountKernel(CountKernel::ReverseAutomaton))
     {
