@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "status": "actual_source_351_passed_canonical_runtime_pending",
+  "status": "actual_source_351_and_canonical_54_passed_build_lint_pending",
   "finite_test_integration_ref": "b0c063f5e387d3fa39b8d9e77831a7c48c32c0e3",
   "finite_guard_source_ref": "3b537454c05d8749a79b3a188f7e6fc8f757f433",
   "finite_guard_review": "Chef Cortana independently APPROVED production3b53745/tests b0c063f at ledger-only2ef9ab1, zero findings; reviewed all21 finite controls and actual19/40/351 outcomes.",
@@ -126,7 +126,7 @@
     "expected_cases": 1238,
     "additional_watchdog_children": 5,
     "command": "RUSTC_WRAPPER= CARGO_BUILD_JOBS=1 REGEXITY_MUTANTS=1 cargo test --locked -p regexity_tests --tests",
-    "result": null
+    "result": {"source_ref": "2ef9ab1", "targets": 54, "result_summaries_including_children": 59, "passed_including_children": 1243, "top_level_cases": 1238, "watchdog_children": 5, "failed": 0, "ignored": 0, "exit_code": 0, "log": "target/runtime-library-validation/canonical-runtime.log"}
   },
   "regressions": {
     "file": "crates/regexity/src/route_regressions.rs",
