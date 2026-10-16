@@ -380,11 +380,66 @@ pub fn count_spans_indexed_shortcut<F, S>(
     haystack: &[u8],
     min_len: usize,
     mut prepare: F,
-    shortcut: S,
+    mut shortcut: S,
 ) -> usize
 where
     F: FnMut(&[u8], usize) -> Option<usize>,
     S: FnMut(&[u8], usize) -> Option<(usize, usize)>,
+{
+    if haystack.len() < min_len {
+        return 0;
+    }
+    let Some(first) = prepare(haystack, 0) else {
+        return 0;
+    };
+    count_prepared_spans_indexed::<true, _, _>(prog, haystack, first, prepare, |bytes, at| {
+        shortcut(bytes, at).map(|(start, end)| IndexedSpanShortcut::Match { start, end })
+    })
+}
+
+/// A structurally proven indexed Count search result or prefix handoff.
+#[derive(Clone, Copy, Debug)]
+pub enum IndexedSpanShortcut {
+    /// The exact leftmost-first span.
+    Match {
+        /// Original match start.
+        start: usize,
+        /// Match end.
+        end: usize,
+    },
+    /// Restart the whole program after a proven prefix, preserving its origin.
+    Prefix {
+        /// Original match start.
+        start: usize,
+        /// Scalar boundary at which the whole program has equivalent priority.
+        at: usize,
+    },
+    /// No match remains at or after the prepared position.
+    NoMatch,
+}
+
+/// Count indexed Pike spans with a proven span, prefix, or exhaustion shortcut.
+///
+/// A prefix must guarantee a nonempty match starting at its resume position,
+/// with exactly the same winning end as the original search. Assertions still
+/// run against the entire original haystack. `None` retains ordinary search.
+///
+/// # Panics
+///
+/// If preparation or a shortcut returns out-of-bounds or unordered positions,
+/// or a prefix search does not match at its promised resume position.
+#[inline]
+#[must_use]
+pub fn count_spans_indexed_prefix_shortcut<F, S>(
+    prog: &PikeTables<'_>,
+    haystack: &[u8],
+    min_len: usize,
+    mut prepare: F,
+    shortcut: S,
+) -> usize
+where
+    F: FnMut(&[u8], usize) -> Option<usize>,
+    S: FnMut(&[u8], usize) -> Option<IndexedSpanShortcut>,
 {
     if haystack.len() < min_len {
         return 0;
@@ -406,7 +461,7 @@ fn count_prepared_spans_indexed<const SHORTCUT: bool, F, S>(
 ) -> usize
 where
     F: FnMut(&[u8], usize) -> Option<usize>,
-    S: FnMut(&[u8], usize) -> Option<(usize, usize)>,
+    S: FnMut(&[u8], usize) -> Option<IndexedSpanShortcut>,
 {
     let mut first = Some(first);
     let mut workspace = None;
@@ -423,18 +478,42 @@ where
         if anchored && at != 0 {
             return None;
         }
-        if SHORTCUT && let Some((start, end)) = shortcut(bytes, at) {
-            assert!(
-                at <= start && start <= end && end <= bytes.len(),
-                "shortcut span outside the prepared search"
-            );
-            return Some((start, end));
+        let mut resume = at;
+        let mut origin = None;
+        if SHORTCUT && let Some(shortcut) = shortcut(bytes, at) {
+            match shortcut {
+                IndexedSpanShortcut::Match { start, end } => {
+                    assert!(
+                        at <= start && start <= end && end <= bytes.len(),
+                        "shortcut span outside the prepared search"
+                    );
+                    return Some((start, end));
+                }
+                IndexedSpanShortcut::Prefix { start, at: next } => {
+                    assert!(
+                        !anchored && at <= start && start <= next && next < bytes.len(),
+                        "shortcut prefix outside the prepared search"
+                    );
+                    resume = next;
+                    origin = Some(start);
+                }
+                IndexedSpanShortcut::NoMatch => return None,
+            }
         }
         let workspace = workspace.get_or_insert_with(|| SpanWorkspace::new(prog.tags.len()));
-        if anchored {
-            workspace.find::<true>(prog, bytes, at)
+        let found = if anchored {
+            workspace.find::<true>(prog, bytes, resume)
         } else {
-            workspace.find::<false>(prog, bytes, at)
+            workspace.find::<false>(prog, bytes, resume)
+        };
+        if let Some(origin) = origin {
+            assert!(
+                found.is_some_and(|(start, end)| start == resume && end > resume),
+                "shortcut prefix did not retain its promised nonempty match"
+            );
+            found.map(|(_, end)| (origin, end))
+        } else {
+            found
         }
     })
 }

@@ -1790,7 +1790,7 @@ fn emit_pike_tables_with_span(
         }
     } else if indexed && let Some(shortcut) = count_shortcut {
         quote! {
-            #rt::helpers::pike_count_spans_indexed_shortcut(
+            #rt::helpers::pike_count_spans_indexed_prefix_shortcut(
                 &program(), bytes, min_len, prepare, #shortcut
             )
         }

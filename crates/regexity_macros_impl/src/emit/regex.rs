@@ -30614,21 +30614,31 @@ pub(super) fn nfa_class_run_span_shortcut(root: &Node, opts: &EmitContext) -> Op
     let rt = &opts.runtime_path;
     let emitter = Emitter::new(rt.clone(), Dir::Forward, 1);
     let test = emitter.class_test(class, &quote! { character });
-    // Other branches can leave a class run only at this excluded marker.
+    // Before the final scalar, every nonbare branch dies at the next C.
+    // Retaining that scalar preserves ordered marker alternatives and bare
+    // fallback; restarting on the original bytes preserves tail assertions.
     Some(quote! {
         |bytes: &[u8], from: usize| {
-            let (start, end) = #rt::find_class_run(
+            let ::core::option::Option::Some((start, end)) = #rt::find_class_run(
                 bytes,
                 from,
                 #mask,
                 #mask,
                 (|character| #test) as fn(char) -> bool,
                 (|character| #test) as fn(char) -> bool,
-            )?;
+            ) else {
+                return ::core::option::Option::Some(#rt::helpers::IndexedSpanShortcut::NoMatch);
+            };
             if bytes.get(end) == ::core::option::Option::Some(&#marker) {
-                ::core::option::Option::None
+                ::core::option::Option::Some(#rt::helpers::IndexedSpanShortcut::Prefix {
+                    start,
+                    at: #rt::prev_char_boundary(bytes, end),
+                })
             } else {
-                ::core::option::Option::Some((start, end))
+                ::core::option::Option::Some(#rt::helpers::IndexedSpanShortcut::Match {
+                    start,
+                    end,
+                })
             }
         }
     })
