@@ -111,6 +111,22 @@ impl Substring {
         }
     }
 
+    /// Cache a byte probe for a shared Count prefix of at least two bytes.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn new_count_prefix(needle: &'static [u8]) -> Self {
+        let mut finder = Self::new(needle);
+        if finder.probe.is_none() && needle.len() >= 2 {
+            finder.probe = needle
+                .iter()
+                .copied()
+                .enumerate()
+                .min_by_key(|(_, byte)| substring_probe_frequency(*byte))
+                .map(|(offset, byte)| (byte, offset));
+        }
+        finder
+    }
+
     /// Find the needle at or after byte offset `from`.
     #[inline]
     #[must_use]
@@ -10305,7 +10321,8 @@ pub fn count_common_prefix_class_suffixes(
         return 0;
     }
     let mut state = super::super::count_kernel::ForwardCount::new();
-    while let Some(start) = finder.find(bytes, state.from()) {
+    let mut cursor = super::literal_set::LiteralCursor::new(finder.probe);
+    while let Some(start) = cursor.find(&finder.finder, bytes, state.from()) {
         let branch_start = start + prefix.len();
         let matched_end = branches.iter().find_map(|branch| {
             (bytes.get(branch_start) == Some(&branch.separator)

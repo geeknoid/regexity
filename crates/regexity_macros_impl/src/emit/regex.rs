@@ -39301,7 +39301,7 @@ impl<'a> CountLowering<LiteralSetCountContext<'a>> for LiteralSetCountBody {
                     #rt::count_common_prefix_class_suffixes(
                         bytes,
                         #prefix,
-                        PREFIX_FINDER.get_or_init(|| #rt::Substring::new(#prefix)),
+                        PREFIX_FINDER.get_or_init(|| #rt::Substring::new_count_prefix(#prefix)),
                         &[#(#branches),*],
                     )
                 }

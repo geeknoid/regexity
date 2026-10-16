@@ -69,7 +69,7 @@ struct FewLiterals {
     common_prefix_count: Option<Box<CommonPrefixSet>>,
 }
 
-struct LiteralCursor {
+pub(super) struct LiteralCursor {
     next: Option<usize>,
     probe: Option<(u8, usize)>,
     candidates: usize,
@@ -546,7 +546,16 @@ fn count_literal_streams(
 }
 
 impl LiteralCursor {
-    fn find(
+    pub(super) fn new(probe: Option<(u8, usize)>) -> Self {
+        Self {
+            next: None,
+            probe,
+            candidates: 0,
+            previous: None,
+        }
+    }
+
+    pub(super) fn find(
         &mut self,
         finder: &memchr::memmem::Finder<'static>,
         bytes: &[u8],
