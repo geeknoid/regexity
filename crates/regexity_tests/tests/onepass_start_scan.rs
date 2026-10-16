@@ -232,6 +232,7 @@ fn long_cases<R: Regex>(ours: &R) {
 fn long_forced_onepass_operations() {
     long_cases(&OptionalSequence);
     long_cases(&NamedOptional);
+    long_cases(&AlternateCaptures);
     long_cases(&SharedContinuation);
     long_cases(&CompactOptional);
 }
