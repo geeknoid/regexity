@@ -52780,6 +52780,7 @@ fn emit_regex_selected(
     // reason. Requiring an NFA program keeps every case `bounded_floor`
     // could actually reroute unchanged.
     let portable_guarded_span = matches!(count_plan.backend, PlanBackend::Cps | PlanBackend::Span)
+        && opts.forced_for(RegexOperation::Count) != Some(PlanBackend::Cps)
         && (!required_count_guard.is_empty() || !nullable_count_guard.is_empty())
         && !opts.right_to_left
         && span_matcher.is_none()
