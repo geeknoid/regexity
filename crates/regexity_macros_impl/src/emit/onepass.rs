@@ -376,7 +376,9 @@ pub(super) fn emit_onepass(
         .then(|| pure_literal(&erase_captures(root)))
         .flatten()
         .filter(|(literal, ci)| *ci && literal.is_ascii());
-    let min_len = exact_ci_literal.as_ref().map_or(0, |(literal, _)| literal.len());
+    let min_len = exact_ci_literal
+        .as_ref()
+        .map_or(0, |(literal, _)| literal.len());
     let leading_byte = if opts.heuristics && !anchored && !uses_required_candidate {
         mandatory_leading_byte(program, opts.bytes)
     } else {
