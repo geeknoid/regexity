@@ -10,6 +10,7 @@ const ONEPASS_PATTERNS: &[&str] = &[
     r"(a(?:(b)|(c))?z)",
     r"([ab](c)?z)",
     r"(a(b)*c?z)",
+    r"(a(b){1,3}c?z)",
     r"(a(?:bc)?(?:de)?z)",
     r"((a)b?)(c?)z",
     r"(a(?:bc|de)+z)",
@@ -24,7 +25,6 @@ const ONEPASS_PATTERNS: &[&str] = &[
 // A force request is advisory: retain these as semantic exclusion guards, not
 // purported coverage of a backend that the compiler actually declined.
 const FALLBACK_PATTERNS: &[&str] = &[
-    r"(a(b){1,3}c?z)",
     r"(a(?:b?c?)z)|(a(?:d?e?)y)",
     r"(a(?:b?c?)z|a(?:d?e?)y)",
     r"(a(?:b?c?)z){1,3}",
@@ -35,7 +35,7 @@ const FALLBACK_PATTERNS: &[&str] = &[
 ];
 
 #[test]
-fn runtime_matrix_has_sixteen_proven_onepass_and_eight_fallback_patterns() {
+fn runtime_matrix_has_seventeen_proven_onepass_and_seven_fallback_patterns() {
     for (patterns, backend) in [
         (ONEPASS_PATTERNS, PlanBackend::OnePass),
         (FALLBACK_PATTERNS, PlanBackend::Dfa),
@@ -48,6 +48,21 @@ fn runtime_matrix_has_sixteen_proven_onepass_and_eight_fallback_patterns() {
             assert_eq!(facts.backends.chosen, backend, "{pattern}");
             assert_eq!(facts.plans.find.backend, backend, "{pattern}");
             assert_eq!(facts.plans.captures.backend, backend, "{pattern}");
+        }
+
+        #[test]
+        fn bounded_repeat_onepass_admission_keeps_the_capture_walk_and_candidate_scan() {
+            let (tokens, facts) = RegexBuilder::new("BoundedRepeatOnepass", r"(a(b){1,3}c?z)")
+                .force_backend(PlanBackend::OnePass)
+                .build_reporting()
+                .expect("bounded repeat compiles");
+            assert_eq!(facts.plans.captures.backend, PlanBackend::OnePass);
+            let source = tokens.to_string();
+            assert!(source.contains("find_byte_set (bytes , start"), "{source}");
+            assert!(source.contains("walk (bytes , at)"), "{source}");
+            assert!(source.contains("let mut caps : Caps"), "{source}");
+            assert!(source.contains("Some ((start , end , caps))"), "{source}");
+            assert!(source.contains("impl_regex ! (@ ltr_operations_count"), "{source}");
         }
     }
 }

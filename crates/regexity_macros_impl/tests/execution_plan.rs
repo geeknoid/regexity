@@ -9,6 +9,9 @@ use regexity_macros_impl::{
     RequiredPosition, SHORT_BAND_MAX_LEN, SingleEligibility, ValidatorPlan, WorkCalibration,
 };
 
+#[path = "support/selected_count.rs"]
+mod selected_count;
+
 fn reporting(name: &str, pattern: &str, dialect: Dialect) -> (String, CodegenFacts) {
     let (tokens, facts) = RegexBuilder::new(name, pattern)
         .dialect(dialect)
@@ -335,10 +338,12 @@ fn ordinary_literal_alternation_count_uses_the_selected_direct_span() {
         Dialect::Rust,
     );
     assert_eq!(facts.backends.chosen, PlanBackend::Span);
-    assert_eq!(facts.plans.count.backend, PlanBackend::Span);
-    assert!(tokens.contains("LiteralRunSearcher :: new"), "{tokens}");
-    assert!(tokens.contains(". count (bytes"), "{tokens}");
-    assert!(!tokens.contains("count_spans"), "{tokens}");
+    assert_eq!(facts.plans.count.backend, PlanBackend::CountKernel(CountKernel::LiteralSet));
+    let body = selected_count::body(tokens.parse().expect("generated tokens"), "OrdinaryLiteralSetPlan");
+    assert!(body.contains("LiteralRunSearcher :: new"), "{body}");
+    assert!(body.contains(r#"& ["alpha" , "bravo" , "charlie"]"#), "{body}");
+    assert!(body.contains(". count (bytes"), "{body}");
+    assert!(!body.contains("count_spans"), "{body}");
 }
 
 #[test]
@@ -349,10 +354,14 @@ fn folded_literal_alternation_count_uses_the_selected_span() {
         Dialect::Rust,
     );
     assert_eq!(facts.backends.chosen, PlanBackend::Span);
-    assert_eq!(facts.plans.count.backend, PlanBackend::Span);
-    assert!(tokens.contains("find_folded_prefix"), "{tokens}");
-    assert!(tokens.contains("pub fn count"), "{tokens}");
-    assert!(!tokens.contains("count_spans"), "{tokens}");
+    assert_eq!(facts.plans.count.backend, PlanBackend::CountKernel(CountKernel::LiteralSet));
+    let body = selected_count::body(tokens.parse().expect("generated tokens"), "FoldedProbePlan");
+    assert!(body.contains("FoldedPrefixSearcher :: new"), "{body}");
+    for literal in ["foo-bar", "baz-bar", "qux-bar"] {
+        assert!(body.contains(&format!("literal : \"{literal}\"")), "{body}");
+    }
+    assert!(body.contains(". count (bytes"), "{body}");
+    assert!(!body.contains("count_spans"), "{body}");
 }
 
 #[test]
@@ -379,7 +388,7 @@ fn every_early_route_reports_its_actual_count_family() {
             r"(?s:.*?)needle",
             Dialect::Rust,
             PlanBackend::CountKernel(CountKernel::LazySuffix),
-            "count_with_byte_probe",
+            "finder () . count",
         ),
         (
             "UnicodeWordsEarlyPlan",
@@ -406,6 +415,12 @@ fn every_early_route_reports_its_actual_count_family() {
         let (tokens, facts) = reporting(name, pattern, dialect);
         assert_eq!(facts.plans.count.backend, expected_backend, "{tokens}");
         assert!(tokens.contains(token), "{tokens}");
+        if name == "LazySuffixEarlyPlan" {
+            let body = selected_count::body(tokens.parse().expect("generated tokens"), name);
+            assert!(body.contains("find_byte_set (bytes , 0"), "{body}");
+            assert!(body.contains("found . saturating_sub (4)"), "{body}");
+            assert!(body.contains("finder () . count (remaining , 6)"), "{body}");
+        }
     }
 }
 
@@ -414,7 +429,12 @@ fn dfa_count_plan_and_lowering_agree() {
     let (tokens, facts) = reporting("DfaCountPlan", r".*?needle", Dialect::Rust);
     assert_eq!(facts.plans.count.backend, PlanBackend::Dfa, "{tokens}");
     assert_eq!(facts.plans.count.lowering, LoweringMode::SharedGenerated);
-    assert!(tokens.contains("dfa_find_span"), "{tokens}");
+    let body = selected_count::body(tokens.parse().expect("generated tokens"), "DfaCountPlan");
+    assert!(body.contains("count_matches") && body.contains("run_from , true"), "{body}");
+    assert!(tokens.contains("f_find_end (bytes , from , TERMINATOR)"), "{tokens}");
+    assert!(tokens.contains("find_start (& r_tables ()"), "{tokens}");
+    assert!(tokens.contains("DfaSpanOutcome :: Found (s , e)"), "{tokens}");
+    assert!(tokens.contains("DfaSpanOutcome :: NoMatch | :: regexity :: DfaSpanOutcome :: Quit"), "{tokens}");
 }
 
 #[test]
@@ -1842,14 +1862,14 @@ fn single_count_families_are_reported_as_sole_eligible() {
             r"(.*a.*b)",
             Dialect::Rust,
             false,
-            PlanBackend::Dfa,
+            PlanBackend::CountKernel(CountKernel::Deterministic),
         ),
         (
             "CountCps",
             r"(\w)\1",
             Dialect::Pcre,
             false,
-            PlanBackend::Span,
+            PlanBackend::Cps,
         ),
         (
             "CountDfa",
@@ -1873,11 +1893,11 @@ fn single_count_families_are_reported_as_sole_eligible() {
             PlanBackend::Dfa,
         ),
     ] {
-        let facts = RegexBuilder::new(name, pattern)
+        let (tokens, facts) = RegexBuilder::new(name, pattern)
             .dialect(dialect)
             .bytes(bytes)
             .unicode(!bytes)
-            .codegen_facts()
+            .build_reporting()
             .expect("count fixture compiles");
         let count = facts.operations.count();
         assert_eq!(count.backends.chosen, expected, "{name}");
@@ -1893,6 +1913,17 @@ fn single_count_families_are_reported_as_sole_eligible() {
             WorkCalibration::SoleEligible,
             "{name}"
         );
+        let body = selected_count::body(tokens, name);
+        if name == "CountDeterministic" {
+            assert!(body.contains("GREEDY_CHAIN_FINDERS"), "{body}");
+            assert!(body.contains(r#"b"a""#) && body.contains(r#"b"b""#), "{body}");
+            assert!(body.contains("finders [1 ..]"), "{body}");
+            assert!(!body.contains("run_from"), "{body}");
+        } else if name == "CountCps" {
+            assert!(body.contains("WorkBudget :: run_to_completion"), "{body}");
+            assert!(body.contains("count_spans") && body.contains("run_forward"), "{body}");
+            assert!(!body.contains("dfa_find"), "{body}");
+        }
     }
 }
 
