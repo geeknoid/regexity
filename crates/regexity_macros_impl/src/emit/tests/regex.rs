@@ -10123,9 +10123,8 @@ fn end_anchored_unicode_count_has_an_independent_ascii_terminal_guard() {
             assert!(!body.contains(forbidden), "{body}");
         }
     }
-    let analyzed = crate::RegexBuilder::new("OffsetTerminalGuard", r"[+-]\d+:?\d+$")
-        .dialect(crate::dialect::Dialect::Rust).analyze().unwrap();
-    let dfa = compile(&analyzed.root, b'\n', false).unwrap();
+    let parsed = parse(r"[+-]\d+:?\d+$", RegexOptions::NONE).unwrap();
+    let dfa = compile(&parsed.root, b'\n', false).unwrap();
     let reverse = &dfa.reverse;
     let tables = crate::dfa_search::DfaTables {
         byte_classes: &reverse.byte_classes, class_count: reverse.class_count,
