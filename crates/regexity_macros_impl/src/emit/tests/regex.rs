@@ -10529,7 +10529,7 @@ fn optional_count_prefixes_keep_consumed_and_skipped_paths() {
         prefixes.sort();
         assert_eq!(prefixes, expected, "{pattern}");
         let (out, count) = emitted_count_proof(&builder, "OptionalPrefix");
-        if matches!(pattern, r"^a?ab([0-9]+)$" | r"^a??ab([0-9]+)$") {
+        if pattern != r"^(?:non-empty-)?(?:list|array)<[^>]*?([\w\\]+)>$" {
             if pattern == r"^a?ab([0-9]+)$" {
                 assert!(
                     crate::emit::regex::optional_literal_count_prefixes(&analyzed.root).is_none(),
@@ -10564,11 +10564,14 @@ fn optional_count_prefixes_keep_consumed_and_skipped_paths() {
                 starts: &forward.starts,
                 quit_non_ascii: dfa.quit_non_ascii,
             };
-            for (haystack, accepted) in [
-                ("ab7", true), ("aab7", true), ("ab123", true), ("aab123", true),
-                ("", false), ("b7", false), ("a7", false), ("aaab7", false),
-                ("ab", false), ("abx", false), ("ab7\n", false), ("zaab7", false),
-            ] {
+            let positives = expected.iter().flat_map(|prefix| [
+                format!("{prefix}7"), format!("{prefix}123"),
+            ]);
+            let negatives = ["", "b7", "a7", "aaab7", "ab", "abx", "ab7\n", "zaab7",
+                "xy7", "xyab", "xyxyab7", "xyad7"];
+            for (haystack, accepted) in positives.map(|haystack| (haystack, true))
+                .chain(negatives.map(|haystack| (haystack.to_owned(), false)))
+            {
                 assert_eq!(
                     matches!(
                         crate::dfa_search::find_any_end(&tables, haystack.as_bytes(), 0, dfa.terminator),
@@ -10922,16 +10925,26 @@ fn a_pike_floor_count_keeps_its_mandatory_content_guard() {
         assert_eq!(facts.operations.count().plan, facts.plans.count);
         let delegated = public_module_function_body(&out, name, "count_span_from");
         assert!(
-            delegated.contains("compact_count_spans (bytes , MIN_LEN"),
+            delegated.contains("count_spans (bytes , true , MIN_LEN , run_span_from)"),
             "{delegated}"
         );
-        let iterator = public_module_function_body(&out, name, "compact_count_spans");
-        assert!(iterator.contains(":: count_spans (bytes , UTF8 , min_len"), "{iterator}");
-        assert!(iterator.contains("prepare (bytes , from) ?"), "{iterator}");
-        assert!(iterator.contains("compact_find_span (bytes , from)"), "{iterator}");
-        let span = public_module_function_body(&out, name, "compact_find_span");
+        let iterator = public_module_function_body(&out, name, "run_span_from");
+        let short_name = format!("__regexity_{}short", name.to_lowercase());
+        let long_name = format!("__regexity_{}long", name.to_lowercase());
+        assert!(iterator.contains("if bytes . len () <="), "{iterator}");
+        assert!(iterator.contains(&format!("{short_name} :: run_from (bytes , from)")), "{iterator}");
+        assert!(iterator.contains(". map (| (start , end , _) | (start , end))"), "{iterator}");
+        assert!(iterator.contains(&format!("{long_name} :: run_span_from (bytes , from)")), "{iterator}");
+        let parent = public_module_source(&out, name);
+        let short = direct_item_body(&parent, "mod", &short_name);
+        let short_run = direct_item_body(&short, "fn", "run_from");
+        assert!(short_run.contains("run_cps"), "{short_run}");
+        let long = direct_item_body(&parent, "mod", &long_name);
+        let long_run = direct_item_body(&long, "fn", "run_span_from");
+        assert!(long_run.contains("compact_find_span (bytes , from)"), "{long_run}");
+        let span = direct_item_body(&long, "fn", "compact_find_span");
         assert!(span.contains("pike_find_span"), "{span}");
-        for body in [&count, &delegated, &iterator, &span] {
+        for body in [&count, &delegated, &long_run, &span] {
             assert!(!body.contains("pike_find_span_captures"), "{body}");
             assert!(!body.contains("let mut caps"), "{body}");
             assert!(!body.contains("run_from"), "{body}");
