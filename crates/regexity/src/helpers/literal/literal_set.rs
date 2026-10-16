@@ -2,7 +2,7 @@
 
 use alloc::{boxed::Box, vec::Vec};
 
-use aho_corasick::AhoCorasickKind;
+use aho_corasick::{AhoCorasickKind, automaton::Automaton};
 
 use crate::helpers::{RangeScanner, count_byte_set, find_byte_set};
 
@@ -88,7 +88,7 @@ struct CommonProbe {
 
 #[derive(Debug)]
 struct WordSet {
-    matcher: aho_corasick::AhoCorasick,
+    matcher: aho_corasick::dfa::DFA,
     scanner: RangeScanner,
     min_len: usize,
 }
@@ -969,9 +969,8 @@ impl WordSet {
         } else {
             aho_corasick::MatchKind::LeftmostFirst
         };
-        let matcher = aho_corasick::AhoCorasick::builder()
+        let matcher = aho_corasick::dfa::DFA::builder()
             .match_kind(match_kind)
-            .kind(Some(AhoCorasickKind::DFA))
             .build(patterns)
             .unwrap_or_else(|error| {
                 panic!(
@@ -994,7 +993,11 @@ impl WordSet {
                 .scanner
                 .find_complement(bytes, run_start + self.min_len)
                 .unwrap_or(bytes.len());
-            if let Some(matched) = self.matcher.find(&bytes[run_start..run_end]) {
+            if let Some(matched) = self
+                .matcher
+                .try_find(&aho_corasick::Input::new(&bytes[run_start..run_end]))
+                .expect("unanchored word-literal search")
+            {
                 return Some((
                     run_start + matched.start(),
                     run_start + matched.end(),
@@ -1006,6 +1009,17 @@ impl WordSet {
     }
 
     fn count(&self, bytes: &[u8]) -> usize {
+        if bytes.len() < self.min_len {
+            return 0;
+        }
+        if bytes.len() - self.min_len < self.min_len {
+            return usize::from(
+                self.matcher
+                    .try_find(&aho_corasick::Input::new(bytes).earliest(true))
+                    .expect("unanchored word-literal search")
+                    .is_some(),
+            );
+        }
         let mut count = 0;
         let mut at = 0;
         while let Some(run_start) = self.scanner.find_run(bytes, at, self.min_len) {
@@ -1016,9 +1030,17 @@ impl WordSet {
             // Word literals cannot cross a separator, so exhaust this run once.
             let run = &bytes[run_start..run_end];
             count += if run.len() - self.min_len < self.min_len {
-                usize::from(self.matcher.is_match(run))
+                usize::from(
+                    self.matcher
+                        .try_find(&aho_corasick::Input::new(run).earliest(true))
+                        .expect("unanchored word-literal search")
+                        .is_some(),
+                )
             } else {
-                self.matcher.find_iter(run).count()
+                self.matcher
+                    .try_find_iter(aho_corasick::Input::new(run))
+                    .expect("unanchored word-literal iteration")
+                    .count()
             };
             at = run_end.saturating_add(1);
         }

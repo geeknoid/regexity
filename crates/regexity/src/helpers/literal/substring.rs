@@ -192,15 +192,9 @@ impl Substring {
         probe: u8,
         probe_offset: usize,
     ) -> usize {
-        if memchr::memchr_iter(probe, &bytes[..bytes.len().min(512)])
-            .take(5)
-            .count()
-            == 5
-        {
-            return self.count(bytes, needle_len);
-        }
         let mut state = super::super::count_kernel::ForwardCount::new();
         let mut candidates = 0;
+        let mut first = 0;
         let mut previous = None;
         while let Some(found) = state
             .from()
@@ -208,8 +202,14 @@ impl Substring {
             .and_then(|from| memchr::memchr(probe, bytes.get(from..)?))
             .map(|relative| state.from() + probe_offset + relative)
         {
-            if candidates == 16 && previous.is_some_and(|previous| found - previous <= 8) {
+            if (candidates == 4 && found - first < 512)
+                || (candidates == 16 && previous.is_some_and(|previous| found - previous <= 8))
+            {
+                // Keep the verified prefix when dense probes favor the substring finder.
                 return state.finish() + self.count(&bytes[state.from()..], needle_len);
+            }
+            if candidates == 0 {
+                first = found;
             }
             candidates += 1;
             previous = Some(found);
