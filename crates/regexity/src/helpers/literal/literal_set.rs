@@ -663,8 +663,7 @@ impl TwoLiterals {
 
 impl FewLiterals {
     fn new(patterns: &[&str]) -> Option<Self> {
-        if !(2..=128).contains(&patterns.len())
-            || patterns.iter().any(|pattern| pattern.is_empty())
+        if !(2..=128).contains(&patterns.len()) || patterns.iter().any(|pattern| pattern.is_empty())
         {
             return None;
         }

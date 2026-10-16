@@ -421,7 +421,9 @@ impl CiFoldedLiteralSet {
             FoldedFastSet::Teddy(
                 CiTeddy::new(patterns).expect("stable three-byte ci-teddy buildable"),
             )
-        } else if (prefer_teddy || small_ascii) && let Some(teddy) = CiTeddy::new(patterns) {
+        } else if (prefer_teddy || small_ascii)
+            && let Some(teddy) = CiTeddy::new(patterns)
+        {
             if patterns.len() > CiTeddy::MAX_LITS {
                 FoldedFastSet::Adaptive {
                     teddy,
