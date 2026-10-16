@@ -203,7 +203,9 @@
       "[build-dependencies]",
       "regexity_macros_impl = { path = \"../../crates/regexity_macros_impl\", default-features = false, features = [\"unicode-properties\"] }",
       "[profile.dev.build-override]",
-      "opt-level = 2"
+      "opt-level = 2",
+      "[lints.rust]",
+      "unexpected_cfgs = { level = \"warn\", check-cfg = ['cfg(coverage,coverage_nightly)', 'cfg(loom)', 'cfg(regexity_backend, values(none(), \"native\", \"scalar\", \"sse2\", \"neon\"))', 'cfg(utc_backend)'] }"
     ],
     "build_script_source_lines": [
       "use regexity_macros_impl::{BackendDecline, PlanBackend, RegexBuilder, dialect::Dialect};",
@@ -221,7 +223,9 @@
       "                let (tokens, facts) = builder.build_reporting().expect(\"fixture must compile\");",
       "                let declined = facts.backends.decline_reason(PlanBackend::Cps) == Some(BackendDecline::UnboundedWorstCase);",
       "                source.push_str(&tokens.to_string());",
-      "                source.push_str(&format!(\"\\nconst {}_FACTS: (&str, &str, bool) = ({:?}, {:?}, {});\\n\", name.to_uppercase(), format!(\"{:?}\", facts.backends.chosen), format!(\"{:?}\", facts.strategy), declined));",
+      "                let backend = format!(\"{:?}\", facts.backends.chosen);",
+      "                let strategy = format!(\"{:?}\", facts.strategy);",
+      "                source.push_str(&format!(\"\\nconst {}_FACTS: (&str, &str, bool) = ({backend:?}, {strategy:?}, {declined});\\n\", name.to_uppercase()));",
       "                println!(\"cargo:warning={name}: backend={:?}, strategy={:?}, cps_unbounded_declined={declined}, work={:?}\", facts.backends.chosen, facts.strategy, facts.work);",
       "            }",
       "        }",
@@ -317,6 +321,8 @@
     ],
     "restore_command": "node -e 'const fs=require(\"fs\");const j=JSON.parse(fs.readFileSync(\"benches/performance_runs/current_correctness_runtime.json\",\"utf8\")).generated_fixture_validation;const d=\"target/runtime-library-validation\";fs.mkdirSync(d,{recursive:true});for(const [key,name] of [[\"manifest_source_lines\",\"Cargo.toml\"],[\"build_script_source_lines\",\"build.rs\"],[\"test_source_lines\",\"heuristics_off.rs\"]])fs.writeFileSync(d+\"/\"+name,j[key].join(\"\\n\")+\"\\n\");fs.copyFileSync(\"Cargo.lock\",d+\"/Cargo.lock\");'",
     "command": "RUSTC_WRAPPER= CARGO_BUILD_JOBS=1 REGEXITY_MUTANTS=1 cargo test --manifest-path target/runtime-library-validation/Cargo.toml --target-dir target --features unicode-properties --test heuristics_off -- --test-threads=1",
+    "build_command": "RUSTC_WRAPPER= CARGO_BUILD_JOBS=1 REGEXITY_MUTANTS=1 cargo build --manifest-path target/runtime-library-validation/Cargo.toml --target-dir target --features unicode-properties",
+    "clippy_command": "RUSTC_WRAPPER= CARGO_BUILD_JOBS=1 REGEXITY_MUTANTS=1 cargo clippy --manifest-path target/runtime-library-validation/Cargo.toml --target-dir target --features unicode-properties --workspace --test heuristics_off -- -D warnings",
     "expected_tests": 4,
     "execution_notes": ["First compile stopped before test execution after Supervisor clarified inherited ambiguous floor pattern. Nested nullable captures remain covered by existing actual351 suite; these four tests do not duplicate that suite."],
     "result": {
