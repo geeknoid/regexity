@@ -29079,7 +29079,7 @@ pub(super) fn nfa_deterministic_repetition_span(
                     unit,
                     min,
                     max: INFINITE,
-                    kind: LoopKind::Greedy,
+                    kind: LoopKind::Greedy | LoopKind::Atomic,
                 } => {
                     // Excluded closing literals make greedy tails deterministic.
                     // An excluded opener also bounds failed scans across retries.
