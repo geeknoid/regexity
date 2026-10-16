@@ -10118,15 +10118,19 @@ fn end_anchored_count_owns_its_terminal_boundary_and_nullable_suffix_proofs() {
 
 #[test]
 fn an_end_anchored_required_atom_is_not_a_single_match_start() {
-    let facts = crate::RegexBuilder::new("ReleaseSuffixFloor", r"(\w+)[-_](release|version)$")
-        .dialect(crate::dialect::Dialect::Rust)
-        .codegen_facts()
-        .expect("pattern compiles");
-    assert_eq!(facts.backends.chosen, PlanBackend::Nfa);
+    let builder = crate::RegexBuilder::new("ReleaseSuffixFloor", r"(\w+)[-_](release|version)$")
+        .dialect(crate::dialect::Dialect::Rust);
+    let (tokens, facts) = builder.build_reporting().expect("pattern compiles");
+    assert_eq!(facts.backends.chosen, PlanBackend::Cps);
     assert_eq!(
         facts.plans.count.backend,
-        PlanBackend::CountKernel(CountKernel::EndAnchored)
+        PlanBackend::CountKernel(CountKernel::ReverseAutomaton)
     );
+    assert_eq!(facts.plans.count.candidate, CandidateSource::ReverseRequiredAtom);
+    assert_eq!(facts.plans.count.advance, AdvancePlan::SingleResult);
+    assert_eq!(facts.plans.count.anchor, AnchorPlan::End);
+    assert_eq!(facts.plans.count.captures, CapturePlan::Erased);
+    assert_eq!(facts.operations.count().plan, facts.plans.count);
     assert!(
         facts
             .operations
@@ -10138,6 +10142,43 @@ fn an_end_anchored_required_atom_is_not_a_single_match_start() {
             .complexity
             .per_byte_worst_case_is_proven()
     );
+    let source = tokens.to_string();
+    let count = public_count_body(&source, "ReleaseSuffixFloor");
+    let nested = direct_item_body(&count, "mod", "__regexity_releasesuffixfloor_end_count");
+    assert!(count.contains("usize :: from (__regexity_releasesuffixfloor_end_count :: is_match (bytes))"),
+        "{count}");
+    let boolean = direct_item_body(&nested, "fn", "is_match");
+    assert!(boolean.contains("find_start (bytes , len , from) . is_some ()"), "{boolean}");
+    let reverse = direct_item_body(&nested, "fn", "find_start");
+    assert!(reverse.contains("end . checked_sub (6 as usize) ?"), "{reverse}");
+    assert!(reverse.contains("dfa_find_any_start (& r_tables () , bytes , end , floor , TERMINATOR)"),
+        "{reverse}");
+    let tables = direct_item_body(&nested, "fn", "r_tables");
+    assert!(tables.contains("trans : & R_TRANS"), "{tables}");
+    assert!(tables.contains("quit_non_ascii : false"), "{tables}");
+    for body in [&count, &boolean, &reverse] {
+        for forbidden in ["run_from", "run_forward", "slots", "captures"] {
+            assert!(!body.contains(forbidden), "{body}");
+        }
+    }
+    let analyzed = builder.analyze().unwrap();
+    let dfa = compile(&analyzed.root, b'\n', false).unwrap();
+    let reverse = &dfa.reverse;
+    let tables = crate::dfa_search::DfaTables {
+        byte_classes: &reverse.byte_classes, class_count: reverse.class_count,
+        trans: &reverse.trans, eoi_match: &reverse.eoi_match, starts: &reverse.starts,
+        quit_non_ascii: dfa.quit_non_ascii,
+    };
+    for (haystack, accepted) in [
+        ("a-release", true), ("long_version", true), ("é-release", true),
+        ("", false), ("release", false), ("-release", false),
+        ("a-release!", false), ("a-version\n", false),
+    ] {
+        assert_eq!(matches!(
+            crate::dfa_search::find_any_start(&tables, haystack.as_bytes(), haystack.len(), 0, b'\n'),
+            crate::dfa_search::DfaOutcome::Found(_)
+        ), accepted, "{haystack:?}");
+    }
 }
 
 #[test]
@@ -10763,29 +10804,69 @@ fn an_end_anchored_alternative_emits_a_constant_time_final_class_guard() {
         .expect("pattern compiles");
 
     assert_eq!(facts.plans.count.anchor, AnchorPlan::End);
+    assert_eq!(facts.plans.count.backend, PlanBackend::CountKernel(CountKernel::ReverseAutomaton));
+    assert_eq!(facts.plans.count.advance, AdvancePlan::SingleResult);
+    assert_eq!(facts.plans.count.captures, CapturePlan::Erased);
+    assert_eq!(facts.operations.count().plan, facts.plans.count);
     let end_count = facts
         .operations
         .count()
         .backends
         .iter()
-        .find(|attempt| attempt.backend == PlanBackend::CountKernel(CountKernel::EndAnchored))
+        .find(|attempt| attempt.backend == facts.plans.count.backend)
         .expect("the selected end-count lowering is reported");
     assert_eq!(end_count.complexity, ComplexityBound::LinearBytes);
     let out = tokens.to_string();
     assert!(
-        out.contains("impl_regex ! (@ ltr_span_memo"),
+        out.contains("impl_regex ! (@ ltr_span_operations ExtensionFilter , __regexity_extensionfilter"),
         "the public count method must call the selected count lowering: {out}"
     );
-    let final_guard = out
+    let count = public_count_body(&out, "ExtensionFilter");
+    let final_guard = count
         .find("bytes [bytes . len () - 1]")
         .expect("count checks the final byte");
-    let required_scan = out
-        .find("run_forward")
-        .expect("the ordinary forward scan remains as a fallback");
+    let required_scan = count.find("contains_byte").expect("the required dot is checked");
+    let reverse_entry = count.rfind("__regexity_extensionfilter_end_count :: is_match (bytes)")
+        .expect("the full reverse language validates the suffix");
     assert!(
-        final_guard < required_scan,
+        final_guard < required_scan && required_scan < reverse_entry,
         "the constant-time rejection must precede the linear scan: {out}"
     );
+    let nested = direct_item_body(&count, "mod", "__regexity_extensionfilter_end_count");
+    let boolean = direct_item_body(&nested, "fn", "is_match");
+    assert!(boolean.contains("find_start (bytes , len , from) . is_some ()"), "{boolean}");
+    let reverse = direct_item_body(&nested, "fn", "find_start");
+    assert!(reverse.contains("end . checked_sub (2 as usize) ?"), "{reverse}");
+    assert!(reverse.contains("dfa_find_any_start (& r_tables () , bytes , end , floor , TERMINATOR)"),
+        "{reverse}");
+    let tables = direct_item_body(&nested, "fn", "r_tables");
+    assert!(tables.contains("trans : & R_TRANS"), "{tables}");
+    assert!(tables.contains("quit_non_ascii : false"), "{tables}");
+    for body in [&count, &boolean, &reverse] {
+        for forbidden in ["run_from", "run_forward", "slots", "captures"] {
+            assert!(!body.contains(forbidden), "{body}");
+        }
+    }
+    let analyzed = crate::RegexBuilder::new("ExtensionFilter", r".+\.(yaml|md)$")
+        .dialect(crate::dialect::Dialect::Rust).bytes(true).unicode(false)
+        .analyze().unwrap();
+    let dfa = compile(&analyzed.root, b'\n', true).unwrap();
+    let reverse = &dfa.reverse;
+    let tables = crate::dfa_search::DfaTables {
+        byte_classes: &reverse.byte_classes, class_count: reverse.class_count,
+        trans: &reverse.trans, eoi_match: &reverse.eoi_match, starts: &reverse.starts,
+        quit_non_ascii: dfa.quit_non_ascii,
+    };
+    for (haystack, accepted) in [
+        ("a.yaml", true), ("a.md", true), ("x.y.yaml", true),
+        ("", false), (".md", false), ("yaml", false), ("a.yml", false),
+        ("a.md!", false), ("a.yaml\n", false),
+    ] {
+        assert_eq!(matches!(
+            crate::dfa_search::find_any_start(&tables, haystack.as_bytes(), haystack.len(), 0, b'\n'),
+            crate::dfa_search::DfaOutcome::Found(_)
+        ), accepted, "{haystack:?}");
+    }
 }
 
 #[test]
