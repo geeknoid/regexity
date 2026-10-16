@@ -93,9 +93,7 @@ fn assert_probe_before_walk(body: &TokenStream, offset: usize) {
 
 #[test]
 fn strict_find_binds_to_a_locally_guarded_reverse_walk() {
-    for (pattern, dialect) in [
-        (r"([ab]+)(b?)\z", Dialect::Rust),
-    ] {
+    for (pattern, dialect) in [(r"([ab]+)(b?)\z", Dialect::Rust)] {
         let (tokens, facts) = build(pattern, dialect, false, true);
         assert_eq!(facts.backends.chosen, PlanBackend::Reverse, "{pattern}");
         assert!(binding(tokens.clone()).starts_with("@ ltr"), "{pattern}");
@@ -123,19 +121,29 @@ fn soft_end_forcing_retains_the_forward_ordered_nfa() {
     ] {
         let (tokens, facts) = build(pattern, dialect, false, true);
         assert_eq!(facts.backends.chosen, PlanBackend::Nfa, "{pattern}");
-        assert!(facts.backends.iter().any(|attempt| {
-            attempt.backend == PlanBackend::Reverse
-                && matches!(
-                    attempt.outcome,
-                    Err(BackendDecline::Other(
-                        "final-terminator anchors require forward-ordered search"
-                    ))
-                )
-        }), "{pattern}: {:?}", facts.backends);
-        assert!(binding(tokens.clone()).starts_with("@ ltr_span"), "{pattern}");
+        assert!(
+            facts.backends.iter().any(|attempt| {
+                attempt.backend == PlanBackend::Reverse
+                    && matches!(
+                        attempt.outcome,
+                        Err(BackendDecline::Other(
+                            "final-terminator anchors require forward-ordered search"
+                        ))
+                    )
+            }),
+            "{pattern}: {:?}",
+            facts.backends
+        );
+        assert!(
+            binding(tokens.clone()).starts_with("@ ltr_span"),
+            "{pattern}"
+        );
         let selected = module(tokens, "__regexity_probe");
         let span = function(selected.clone(), "run_span_from").to_string();
-        assert!(span.contains("compact_find_span") || span.contains("direct_find_span"), "{span}");
+        assert!(
+            span.contains("compact_find_span") || span.contains("direct_find_span"),
+            "{span}"
+        );
         assert!(!span.contains("find_start"), "{span}");
         let captures = function(selected, "run_from").to_string();
         assert!(captures.contains("find_span_captures"), "{captures}");

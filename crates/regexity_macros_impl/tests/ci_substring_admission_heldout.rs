@@ -56,8 +56,14 @@ fn exact_folded_literals_are_proven_onepass_not_advisory_fallbacks() {
         );
         let source = tokens.to_string();
         assert!(source.contains("impl_regex ! (@"), "{pattern}: {source}");
-        assert!(source.contains("let mut caps : Caps"), "{pattern}: {source}");
-        assert!(source.contains("Some ((start , end , caps))"), "{pattern}: {source}");
+        assert!(
+            source.contains("let mut caps : Caps"),
+            "{pattern}: {source}"
+        );
+        assert!(
+            source.contains("Some ((start , end , caps))"),
+            "{pattern}: {source}"
+        );
         if matches!(pattern, r"(?i)(q)" | r"(?i)(qv)") {
             assert!(source.contains("CiSubstring"), "{source}");
         } else {

@@ -72,9 +72,15 @@ fn ordinary_selected_count_facts_match_the_actual_reported_plan() {
         facts.operations.count().backends.chosen
     );
     let body = selected_count::body(tokens, "HeldoutOrdinary");
-    assert!(body.contains("GREEDY_CHAIN_FINDERS . get_or_init"), "{body}");
+    assert!(
+        body.contains("GREEDY_CHAIN_FINDERS . get_or_init"),
+        "{body}"
+    );
     assert!(body.contains("finders [1 ..]"), "{body}");
-    assert!(body.contains(r#"b"a""#) && body.contains(r#"b"b""#), "{body}");
+    assert!(
+        body.contains(r#"b"a""#) && body.contains(r#"b"b""#),
+        "{body}"
+    );
     assert!(!body.contains("count_matches"), "{body}");
     assert!(!body.contains("run_from"), "{body}");
 }

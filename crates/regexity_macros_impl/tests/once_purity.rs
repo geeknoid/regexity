@@ -33,7 +33,7 @@ mod selected_count;
 /// it inline. The source scan cannot follow these, so they are covered by
 /// `every_generated_initializer_is_a_single_constructor_call` instead.
 ///
-/// An allowlist rather than a blanket exemption: adding a third indirect call
+/// An allowlist rather than a blanket exemption: adding another indirect call
 /// site is then a deliberate act, and one that has to say so here.
 const INDIRECT: &[&str] = &[
     // emit/emitter/state.rs -- `#init` is a parameter of `push_static_scanner`.
@@ -300,63 +300,63 @@ fn every_generated_initializer_is_a_single_constructor_call() {
     );
 }
 
-    #[test]
-    fn captured_literal_initializer_branches_are_single_pure_constructors() {
-        for (pattern, bytes, constructor, arguments) in [
-            (
-                "(\u{e9}x|\u{e8}|x\u{e9}|\u{1f642}!)",
-                true,
-                "AhoLiteralSet :: new_bytes",
-                r#"b"\xC3\xA9x""#,
-            ),
-            (
-                r"(?i-u:(\x80x|\x81y|\x82z))",
-                true,
-                "AhoLiteralSet :: new_bytes",
-                ", true",
-            ),
-            (
-                "(\u{3b1}\u{3b2}|\u{3b1}\u{3b3}|\u{3b4})",
-                false,
-                "MergedLiteralSet :: new",
-                "\"\u{3b1}\u{3b2}\"",
-            ),
-            (
-                r"(?i:(alpha!|alpha\?|alpha#))",
-                false,
-                "LiteralSet :: new",
-                ", true",
-            ),
-        ] {
-            let generated = RegexBuilder::new("PureCaptured", pattern)
-                .bytes(bytes)
-                .force_operation_backend(
-                    RegexOperation::Count,
-                    PlanBackend::CountKernel(CountKernel::LiteralSet),
-                )
-                .build()
-                .expect("captured constructor fixture compiles");
+#[test]
+fn captured_literal_initializer_branches_are_single_pure_constructors() {
+    for (pattern, bytes, constructor, arguments) in [
+        (
+            "(\u{e9}x|\u{e8}|x\u{e9}|\u{1f642}!)",
+            true,
+            "AhoLiteralSet :: new_bytes",
+            r#"b"\xC3\xA9x""#,
+        ),
+        (
+            r"(?i-u:(\x80x|\x81y|\x82z))",
+            true,
+            "AhoLiteralSet :: new_bytes",
+            ", true",
+        ),
+        (
+            "(\u{3b1}\u{3b2}|\u{3b1}\u{3b3}|\u{3b4})",
+            false,
+            "MergedLiteralSet :: new",
+            "\"\u{3b1}\u{3b2}\"",
+        ),
+        (
+            r"(?i:(alpha!|alpha\?|alpha#))",
+            false,
+            "LiteralSet :: new",
+            ", true",
+        ),
+    ] {
+        let generated = RegexBuilder::new("PureCaptured", pattern)
+            .bytes(bytes)
+            .force_operation_backend(
+                RegexOperation::Count,
+                PlanBackend::CountKernel(CountKernel::LiteralSet),
+            )
+            .build()
+            .expect("captured constructor fixture compiles");
         let generated = selected_count::body(generated, "PureCaptured");
-            let sites: Vec<_> = initializers(&generated)
-                .into_iter()
-                .filter(|site| site.cell == "COUNT_LITERALS")
-                .collect();
-            assert_eq!(sites.len(), 1, "{pattern}: {generated}");
-            let flat = flatten(&sites[0].body);
-            let body = expression_body(flat.strip_prefix("|| ").expect("initializer closure"));
-            assert!(
-                body.starts_with(&format!(":: regexity :: {constructor} (")),
-                "{pattern}: {body}"
-            );
-            assert!(body.contains(arguments), "{pattern}: {body}");
-            for forbidden in [";", " = ", "let ", "get_or_init"] {
-                assert!(!body.contains(forbidden), "{pattern}: {body}");
-            }
-            if bytes {
-                assert!(!body.contains(r"\xC3\x83\xC2\xA9"), "{body}");
-            }
+        let sites: Vec<_> = initializers(&generated)
+            .into_iter()
+            .filter(|site| site.cell == "COUNT_LITERALS")
+            .collect();
+        assert_eq!(sites.len(), 1, "{pattern}: {generated}");
+        let flat = flatten(&sites[0].body);
+        let body = expression_body(flat.strip_prefix("|| ").expect("initializer closure"));
+        assert!(
+            body.starts_with(&format!(":: regexity :: {constructor} (")),
+            "{pattern}: {body}"
+        );
+        assert!(body.contains(arguments), "{pattern}: {body}");
+        for forbidden in [";", " = ", "let ", "get_or_init"] {
+            assert!(!body.contains(forbidden), "{pattern}: {body}");
+        }
+        if bytes {
+            assert!(!body.contains(r"\xC3\x83\xC2\xA9"), "{body}");
         }
     }
+}
 
 #[test]
 fn greedy_chain_initializer_is_exactly_an_array_of_literal_constructors() {
@@ -371,9 +371,13 @@ fn greedy_chain_initializer_is_exactly_an_array_of_literal_constructors() {
     assert_eq!(sites.len(), 1, "{generated}");
     let expected = quote::quote! {
         [::regexity::Substring::new(b"ax"), ::regexity::Substring::new(b"long_marker")]
-    }.to_string();
+    }
+    .to_string();
     let flat = flatten(&sites[0].body);
-    assert_eq!(expression_body(flat.strip_prefix("|| ").expect("closure")), expected);
+    assert_eq!(
+        expression_body(flat.strip_prefix("|| ").expect("closure")),
+        expected
+    );
 }
 
 /// A guard on the guard: the source scan above is worthless if `initializers`

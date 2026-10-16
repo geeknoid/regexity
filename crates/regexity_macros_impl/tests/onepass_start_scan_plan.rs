@@ -49,7 +49,6 @@ fn runtime_matrix_has_seventeen_proven_onepass_and_seven_fallback_patterns() {
             assert_eq!(facts.plans.find.backend, backend, "{pattern}");
             assert_eq!(facts.plans.captures.backend, backend, "{pattern}");
         }
-
     }
 }
 
@@ -62,12 +61,21 @@ fn bounded_repeat_onepass_admission_keeps_the_capture_walk_and_candidate_scan() 
     assert_eq!(facts.plans.captures.backend, PlanBackend::OnePass);
     let source = tokens.to_string();
     assert!(source.contains(r#"Substring :: new (b"a")"#), "{source}");
-    assert!(source.contains("let at = next_candidate (bytes , search) ?"), "{source}");
+    assert!(
+        source.contains("let at = next_candidate (bytes , search) ?"),
+        "{source}"
+    );
     assert!(source.contains("walk (bytes , at)"), "{source}");
     assert!(source.contains("let mut caps : Caps"), "{source}");
-    assert!(source.contains("caps [2] = match (slots [4] , slots [5])"), "{source}");
+    assert!(
+        source.contains("caps [2] = match (slots [4 as usize] , slots [5 as usize] ,)"),
+        "{source}"
+    );
     assert!(source.contains("Some ((start , end , caps))"), "{source}");
-    assert!(source.contains("impl_regex ! (@ ltr_operations_count"), "{source}");
+    assert!(
+        source.contains("impl_regex ! (@ ltr_operations_count"),
+        "{source}"
+    );
 }
 
 #[test]

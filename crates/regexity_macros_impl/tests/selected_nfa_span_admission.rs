@@ -200,7 +200,10 @@ fn arguments(tokens: TokenStream) -> Vec<TokenStream> {
         if matches!(&token, TokenTree::Punct(mark) if mark.as_char() == ',') && !closure {
             arguments.push(TokenStream::new());
         } else {
-            arguments.last_mut().expect("current argument").extend([token]);
+            arguments
+                .last_mut()
+                .expect("current argument")
+                .extend([token]);
         }
     }
     arguments
@@ -219,7 +222,12 @@ fn substitute(
             let repeated: Vec<_> = group.stream().into_iter().collect();
             assert_eq!(repeated.len(), 2, "only the assoc repetition is supported");
             assert!(ident(&repeated[1], "assoc"));
-            result.extend(values.get("assoc").expect("supplied associated items").clone());
+            result.extend(
+                values
+                    .get("assoc")
+                    .expect("supplied associated items")
+                    .clone(),
+            );
             tokens.next();
             assert!(matches!(tokens.next(), Some(TokenTree::Punct(mark)) if mark.as_char() == '*'));
             continue;
@@ -298,7 +306,9 @@ fn expand_binding(invocation: TokenStream) -> TokenStream {
                             };
                             return Some(("assoc".to_owned(), group.stream()));
                         }
-                        assert!(matches!(&parameter[0], TokenTree::Punct(mark) if mark.as_char() == '$'));
+                        assert!(
+                            matches!(&parameter[0], TokenTree::Punct(mark) if mark.as_char() == '$')
+                        );
                         Some((parameter[1].to_string(), value.clone()))
                     })
                     .collect();
@@ -307,6 +317,55 @@ fn expand_binding(invocation: TokenStream) -> TokenStream {
             _ => None,
         })
         .expect("actual named macro arm exists")
+}
+
+#[test]
+fn forwarding_span_arm_keeps_supplied_existence_count_and_associated_items() {
+    let forwarding = expand_binding(quote::quote! {
+        @common_span Matcher, module, str, names,
+        |bytes, start| existence_override(bytes, start),
+        { const ASSOC_OVERRIDE: bool = true; }, haystack,
+        { count_override(haystack) }
+    });
+    let implementation = expand_binding(binding(forwarding));
+    for supplied in [
+        "existence_override",
+        "count_override",
+        "ASSOC_OVERRIDE",
+        "run_from",
+        "run_span_from",
+    ] {
+        assert!(
+            has_ident(implementation.clone(), supplied),
+            "{supplied}: {implementation}"
+        );
+    }
+}
+
+#[test]
+fn implementation_span_arm_uses_supplied_capture_and_sum_paths_not_defaults() {
+    let implementation = expand_binding(quote::quote! {
+        @common_span Matcher, module, str, names, capture_override, sum_override,
+        |bytes, start| existence_override(bytes, start),
+        {}, haystack, { count_override(haystack) }
+    });
+    for supplied in [
+        "capture_override",
+        "sum_override",
+        "existence_override",
+        "count_override",
+    ] {
+        assert!(
+            has_ident(implementation.clone(), supplied),
+            "{supplied}: {implementation}"
+        );
+    }
+    assert!(
+        !has_ident(implementation.clone(), "run_from"),
+        "{implementation}"
+    );
+    // Find is deliberately span-only even when the other supplied paths differ.
+    assert!(has_ident(implementation, "run_span_from"));
 }
 
 #[test]

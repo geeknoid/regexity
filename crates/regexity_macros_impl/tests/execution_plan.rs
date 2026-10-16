@@ -338,10 +338,19 @@ fn ordinary_literal_alternation_count_uses_the_selected_direct_span() {
         Dialect::Rust,
     );
     assert_eq!(facts.backends.chosen, PlanBackend::Span);
-    assert_eq!(facts.plans.count.backend, PlanBackend::CountKernel(CountKernel::LiteralSet));
-    let body = selected_count::body(tokens.parse().expect("generated tokens"), "OrdinaryLiteralSetPlan");
+    assert_eq!(
+        facts.plans.count.backend,
+        PlanBackend::CountKernel(CountKernel::LiteralSet)
+    );
+    let body = selected_count::body(
+        tokens.parse().expect("generated tokens"),
+        "OrdinaryLiteralSetPlan",
+    );
     assert!(body.contains("LiteralRunSearcher :: new"), "{body}");
-    assert!(body.contains(r#"& ["alpha" , "bravo" , "charlie"]"#), "{body}");
+    assert!(
+        body.contains(r#"& ["alpha" , "bravo" , "charlie"]"#),
+        "{body}"
+    );
     assert!(body.contains(". count (bytes"), "{body}");
     assert!(!body.contains("count_spans"), "{body}");
 }
@@ -354,7 +363,10 @@ fn folded_literal_alternation_count_uses_the_selected_span() {
         Dialect::Rust,
     );
     assert_eq!(facts.backends.chosen, PlanBackend::Span);
-    assert_eq!(facts.plans.count.backend, PlanBackend::CountKernel(CountKernel::LiteralSet));
+    assert_eq!(
+        facts.plans.count.backend,
+        PlanBackend::CountKernel(CountKernel::LiteralSet)
+    );
     let body = selected_count::body(tokens.parse().expect("generated tokens"), "FoldedProbePlan");
     assert!(body.contains("FoldedPrefixSearcher :: new"), "{body}");
     for literal in ["foo-bar", "baz-bar", "qux-bar"] {
@@ -430,11 +442,23 @@ fn dfa_count_plan_and_lowering_agree() {
     assert_eq!(facts.plans.count.backend, PlanBackend::Dfa, "{tokens}");
     assert_eq!(facts.plans.count.lowering, LoweringMode::SharedGenerated);
     let body = selected_count::body(tokens.parse().expect("generated tokens"), "DfaCountPlan");
-    assert!(body.contains("count_matches") && body.contains("run_from , true"), "{body}");
-    assert!(tokens.contains("f_find_end (bytes , from , TERMINATOR)"), "{tokens}");
+    assert!(
+        body.contains("count_matches") && body.contains("run_from , true"),
+        "{body}"
+    );
+    assert!(
+        tokens.contains("f_find_end (bytes , from , TERMINATOR)"),
+        "{tokens}"
+    );
     assert!(tokens.contains("find_start (& r_tables ()"), "{tokens}");
-    assert!(tokens.contains("DfaSpanOutcome :: Found (s , e)"), "{tokens}");
-    assert!(tokens.contains("DfaSpanOutcome :: NoMatch | :: regexity :: DfaSpanOutcome :: Quit"), "{tokens}");
+    assert!(
+        tokens.contains("DfaSpanOutcome :: Found (s , e)"),
+        "{tokens}"
+    );
+    assert!(
+        tokens.contains("DfaSpanOutcome :: NoMatch | :: regexity :: DfaSpanOutcome :: Quit"),
+        "{tokens}"
+    );
 }
 
 #[test]
@@ -1902,7 +1926,10 @@ fn count_family_eligibility_distinguishes_real_comparisons_from_single_families(
         let count = facts.operations.count();
         assert_eq!(count.backends.chosen, expected, "{name}");
         if name == "CountDfa" {
-            assert_eq!(count.selection, OperationSelectionKind::IndependentCandidates { eligible: 2 });
+            assert_eq!(
+                count.selection,
+                OperationSelectionKind::IndependentCandidates { eligible: 2 }
+            );
             assert_eq!(count.work.calibration, WorkCalibration::LoweringDerived);
             let attempts = count.backends.iter().collect::<Vec<_>>();
             assert_eq!(attempts.len(), 2);
@@ -1911,18 +1938,33 @@ fn count_family_eligibility_distinguishes_real_comparisons_from_single_families(
             assert_eq!(attempts[1].backend, PlanBackend::Cps);
             assert_eq!(attempts[1].outcome, Err(BackendDecline::NotCompetitive));
         } else {
-            assert_eq!(count.selection, OperationSelectionKind::SingleEligible { reason: SingleEligibility::CountFamilyOnly });
-            assert_eq!(count.work.calibration, WorkCalibration::SoleEligible, "{name}");
+            assert_eq!(
+                count.selection,
+                OperationSelectionKind::SingleEligible {
+                    reason: SingleEligibility::CountFamilyOnly
+                }
+            );
+            assert_eq!(
+                count.work.calibration,
+                WorkCalibration::SoleEligible,
+                "{name}"
+            );
         }
         let body = selected_count::body(tokens, name);
         if name == "CountDeterministic" {
             assert!(body.contains("GREEDY_CHAIN_FINDERS"), "{body}");
-            assert!(body.contains(r#"b"a""#) && body.contains(r#"b"b""#), "{body}");
+            assert!(
+                body.contains(r#"b"a""#) && body.contains(r#"b"b""#),
+                "{body}"
+            );
             assert!(body.contains("finders [1 ..]"), "{body}");
             assert!(!body.contains("run_from"), "{body}");
         } else if name == "CountCps" {
             assert!(body.contains("WorkBudget :: run_to_completion"), "{body}");
-            assert!(body.contains("count_spans") && body.contains("run_forward"), "{body}");
+            assert!(
+                body.contains("count_spans") && body.contains("run_forward"),
+                "{body}"
+            );
             assert!(!body.contains("dfa_find"), "{body}");
         }
     }

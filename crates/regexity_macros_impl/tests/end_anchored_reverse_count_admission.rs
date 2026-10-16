@@ -153,7 +153,10 @@ fn supported_unicode_boundaries_keep_the_reverse_quit_recognizer() {
             "{pattern}"
         );
         assert!(body.contains("dfa_find_any_start"), "{pattern}: {body}");
-        assert!(body.contains("DfaOutcome :: Quit => run_from (bytes , 0) . is_some"), "{pattern}: {body}");
+        assert!(
+            body.contains("DfaOutcome :: Quit => run_from (bytes , 0) . is_some"),
+            "{pattern}: {body}"
+        );
         assert_eq!(body.matches("run_from").count(), 1, "{pattern}: {body}");
     }
 }

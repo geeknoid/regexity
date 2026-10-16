@@ -408,14 +408,9 @@ fn the_builder_accepts_members_one_at_a_time_or_all_at_once() {
 
 /// A pair of patterns that build the same 256-byte class membership table, so
 /// that the token-level pass has something to find that the plan-level one
-/// cannot.
+/// cannot. The bounded-class route retains this table; a literal suffix can
+/// select a different route with no membership table.
 const TABLE_PATTERNS: [&str; 2] = [r"[0-9]{4}[a-z]{2}", r"[0-9]{4}[A-Z]{2}"];
-
-fn table_member(name: &str, pattern: &str) -> RegexBuilder {
-    // Keep the class-run table on the bounded-class route, rather than the
-    // literal-suffix route that no longer emits this artifact.
-    RegexBuilder::new(name, pattern)
-}
 
 /// The tokens of one member's module, as generated inside a batch.
 fn member_module(generated: &str, name: &str) -> String {
@@ -449,8 +444,8 @@ fn member_module(generated: &str, name: &str) -> String {
 #[test]
 fn an_immutable_table_found_in_the_tokens_is_emitted_once() {
     let (tokens, facts) = RegexBatchBuilder::new()
-        .member(table_member("Left", TABLE_PATTERNS[0]))
-        .member(table_member("Right", TABLE_PATTERNS[1]))
+        .member(RegexBuilder::new("Left", TABLE_PATTERNS[0]))
+        .member(RegexBuilder::new("Right", TABLE_PATTERNS[1]))
         .build_reporting()
         .expect("fixtures compile");
 
@@ -491,8 +486,8 @@ fn an_immutable_table_found_in_the_tokens_is_emitted_once() {
 #[test]
 fn putting_every_relocation_back_gives_the_lone_members_module() {
     let generated = RegexBatchBuilder::new()
-        .member(table_member("Left", TABLE_PATTERNS[0]))
-        .member(table_member("Right", TABLE_PATTERNS[1]))
+        .member(RegexBuilder::new("Left", TABLE_PATTERNS[0]))
+        .member(RegexBuilder::new("Right", TABLE_PATTERNS[1]))
         .build()
         .expect("fixtures compile")
         .to_string();
@@ -514,7 +509,7 @@ fn putting_every_relocation_back_gives_the_lone_members_module() {
     for (name, pattern) in ["Left", "Right"].into_iter().zip(TABLE_PATTERNS) {
         let batched = member_module(&generated, name)
             .replace("use super :: __regexity_shared_data_0 :: MEMBER ;", &shared);
-        let alone = table_member(name, pattern)
+        let alone = RegexBuilder::new(name, pattern)
             .build()
             .expect("fixture compiles")
             .to_string();
@@ -553,10 +548,13 @@ fn a_lazily_built_engine_is_not_shared() {
             "`{cell}` stays with each member, in: {generated}"
         );
     }
-    for (_, tail) in generated.match_indices("mod __regexity_shared_data_").map(|(at, _)| {
-        let tail = &generated[at + "mod __regexity_".len()..];
-        (at, tail)
-    }) {
+    for (_, tail) in generated
+        .match_indices("mod __regexity_shared_data_")
+        .map(|(at, _)| {
+            let tail = &generated[at + "mod __regexity_".len()..];
+            (at, tail)
+        })
+    {
         let name = tail.split_whitespace().next().expect("shared module name");
         let shared = member_module(&generated, name);
         assert!(!shared.contains("OnceLock"), "{name}: {shared}");
@@ -579,8 +577,8 @@ fn a_lazily_built_engine_is_not_shared() {
 #[test]
 fn a_const_is_not_shared() {
     let generated = RegexBatchBuilder::new()
-        .member(table_member("Left", TABLE_PATTERNS[0]))
-        .member(table_member("Right", TABLE_PATTERNS[1]))
+        .member(RegexBuilder::new("Left", TABLE_PATTERNS[0]))
+        .member(RegexBuilder::new("Right", TABLE_PATTERNS[1]))
         .build()
         .expect("fixtures compile")
         .to_string();
@@ -610,8 +608,8 @@ fn a_const_is_not_shared() {
 #[test]
 fn an_item_inside_a_function_body_is_not_shared() {
     let generated = RegexBatchBuilder::new()
-        .member(table_member("Left", TABLE_PATTERNS[0]))
-        .member(table_member("Right", TABLE_PATTERNS[1]))
+        .member(RegexBuilder::new("Left", TABLE_PATTERNS[0]))
+        .member(RegexBuilder::new("Right", TABLE_PATTERNS[1]))
         .build()
         .expect("fixtures compile")
         .to_string();
