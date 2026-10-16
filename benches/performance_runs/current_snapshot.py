@@ -113,8 +113,11 @@ def validate_profile_aliases(row, original):
         if "executables" in provenance:
             executables = provenance["executables"]
             expected = row["provenance"].get("executables", {})
-            if (not isinstance(executables, dict) or not executables
-                    or set(executables.values()) != set(expected.values())):
+            if not isinstance(executables, dict) or not executables:
+                raise ValueError(f"invalid provenance executables: {row['id']}")
+            for digest in executables.values():
+                require_hash(digest, f"executable hash: {row['id']}")
+            if set(executables.values()) != set(expected.values()):
                 raise ValueError(f"conflicting provenance executables: {row['id']}")
 
 
@@ -141,6 +144,9 @@ def validate_report(report, reference):
             if row.get("status") == "measured":
                 raise ValueError(f"measured status without counters: {row['id']}")
             continue
+        for name, metric in (("final_regexity_ir", ours), ("final_reference_ir", other)):
+            if metric is not None and (type(metric) is not int or metric < 0):
+                raise ValueError(f"invalid named-region counter: {row['id']}: {name}")
         if (row.get("status") != "measured" or row.get("parity") not in ("matched", "parity")
                 or not row.get("final_parity_evidence", row.get("parity_evidence"))):
             raise ValueError(f"current counters require measured oracle parity: {row['id']}")

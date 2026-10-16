@@ -343,6 +343,16 @@ class SnapshotMergeTests(unittest.TestCase):
         self.assertEqual(output["current_evidence"]["derived_metrics"], row["derived_metrics"])
         self.assertEqual(report, before)
 
+    def test_present_profile_aliases_must_be_complete(self):
+        for field in snapshot.PROFILE_FIELDS[1:]:
+            for profiles in (None, {}, {"regexity": {"Ir": 7, "sha256": HASH}}):
+                with self.subTest(field=field, profiles=profiles):
+                    report = self.report()
+                    report["cells"][0][field] = profiles
+                    with self.assertRaises(ValueError):
+                        self.publish(report)
+                    self.assertFalse(self.args.output.exists())
+
     def test_profile_digest_spellings_cannot_contradict_each_other(self):
         report = self.report()
         report["cells"][0]["final_raw_profiles"]["regexity"]["profile_sha256"] = "b" * 64
