@@ -30572,7 +30572,7 @@ pub(super) fn whole_ascii_class_match(root: &Node) -> Option<(u128, usize)> {
         })
     }
 
-    fn skippable(node: &Node) -> bool {
+    fn skippable(node: &Node, mask: u128) -> bool {
         match node {
             Node::Empty
             | Node::SingleLoop {
@@ -30585,9 +30585,15 @@ pub(super) fn whole_ascii_class_match(root: &Node) -> Option<(u128, usize)> {
                 kind: LoopKind::Greedy | LoopKind::Lazy,
                 ..
             } => true,
-            Node::Capture { child, .. } => skippable(child),
-            Node::Concatenate(children) => children.iter().all(skippable),
-            Node::Alternate(branches) => branches.iter().any(skippable),
+            Node::SingleLoop {
+                unit,
+                min: 0,
+                kind: LoopKind::Atomic,
+                ..
+            } => class_mask(&crate::reduce::unit_to_class(unit)) & mask == 0,
+            Node::Capture { child, .. } => skippable(child, mask),
+            Node::Concatenate(children) => children.iter().all(|child| skippable(child, mask)),
+            Node::Alternate(branches) => branches.iter().any(|child| skippable(child, mask)),
             _ => false,
         }
     }
@@ -30647,11 +30653,6 @@ pub(super) fn whole_ascii_class_match(root: &Node) -> Option<(u128, usize)> {
                 let mut unbounded = false;
                 for (index, child) in children.iter().enumerate() {
                     if node_nullable(child) {
-                        // Nullable assertions and committed repetitions cannot
-                        // be assumed to supply an unconditional empty path.
-                        if !skippable(child) {
-                            return None;
-                        }
                         continue;
                     }
                     let (child_mask, child_min, child_unbounded) =
@@ -30661,7 +30662,16 @@ pub(super) fn whole_ascii_class_match(root: &Node) -> Option<(u128, usize)> {
                     consuming = true;
                     unbounded |= child_unbounded;
                 }
-                (consuming && unbounded && mask != 0).then_some((mask, min, true))
+                // Nullable assertions and overlapping committed repetitions do
+                // not establish an unconditional empty path on this alphabet.
+                (consuming
+                    && unbounded
+                    && mask != 0
+                    && children
+                        .iter()
+                        .filter(|child| node_nullable(child))
+                        .all(|child| skippable(child, mask)))
+                .then_some((mask, min, true))
             }
             _ => None,
         }
