@@ -1,0 +1,24 @@
+[package]
+name = "regexity-focused-instructions"
+version = "0.0.0"
+edition = "2024"
+publish = false
+build = "build.rs"
+
+[workspace]
+
+[dependencies]
+regex = { version = "=1.13.1", features = ["perf", "perf-dfa-full"] }
+regexity = { path = "../../crates/regexity", features = ["unicode-properties"] }
+
+[dev-dependencies]
+gungraun = "=0.19.4"
+
+[[bench]]
+name = "focused"
+harness = false
+
+[profile.release]
+codegen-units = 1
+debug = true
+opt-level = 3
