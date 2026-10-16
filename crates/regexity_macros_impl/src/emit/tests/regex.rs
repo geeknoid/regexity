@@ -3426,7 +3426,19 @@ fn shared_opener_record_count_reports_necessary_prefix_and_field_validation() {
             .unwrap();
         let source = tokens.to_string();
         let count = public_count_body(&source, "RecordPrefix");
-        assert!(count.contains("count_fixed_opener_field_sequences"), "{pattern}: {count}");
+        assert!(count.contains("BOUNDED_FIELD_OPENER"), "{pattern}: {count}");
+        assert!(count.contains("finder . find (bytes , from)"), "{count}");
+        assert!(count.contains(&format!("start + {width}usize")), "{count}");
+        assert!(count.contains("while length < 2usize"), "{count}");
+        assert!(count.contains("while length < 50usize"), "{count}");
+        assert!(count.contains("if length < 1usize"), "{count}");
+        assert!(count.contains("starts_with (b\"HP \")"), "{count}");
+        assert!(count.contains("starts_with (b\" Build\")"), "{count}");
+        assert!(count.contains("starts_with (b\") AppleWebKit\")"), "{count}");
+        assert!(count.contains("from = end"), "{count}");
+        assert!(count.contains("from = start + 1"), "{count}");
+        assert!(!count.contains("count_spans"), "{count}");
+        assert!(!count.contains("caps"), "{count}");
         let plan = facts.plans.count;
         assert_eq!(plan.backend, PlanBackend::CountKernel(CountKernel::Record));
         assert_eq!(plan.candidate, CandidateSource::Literal);
@@ -3577,8 +3589,22 @@ fn finite_hybrid_count_cps_alternative_keeps_the_primary_and_local_entry() {
         assert_eq!(selected.backends.chosen, PlanBackend::Dfa);
         assert_eq!(
             selected.operations.count().backends.chosen,
-            PlanBackend::Dfa
+            PlanBackend::CountKernel(CountKernel::Record)
         );
+        let (_, automatic) = emitted_count_proof(&builder, "HybridCountCps");
+        for required in [
+            "BOUNDED_FIELD_OPENER",
+            "while length < 2usize",
+            "while length < 4usize",
+            "starts_with (b\"HP \")",
+            "starts_with (b\" Build\")",
+            "starts_with (b\") AppleWebKit\")",
+            "from = end",
+            "from = start + 1",
+        ] {
+            assert!(automatic.contains(required), "{required}: {automatic}");
+        }
+        assert!(!automatic.contains("count_spans"), "{automatic}");
         assert!(
             selected
                 .operations
@@ -3656,9 +3682,15 @@ fn transferred_dfa_count_owns_tables_unless_onepass_operations_already_do() {
         assert_eq!(facts.operations.count().plan.backend, PlanBackend::Dfa);
         let out = tokens.to_string();
         let count = public_count_body(&out, "OwnedDfaCount");
-        assert!(count.contains("count_run_span_from"), "{count}");
-        let span = public_module_function_body(&out, "OwnedDfaCount", "count_run_span_from");
-        assert!(span.contains("find_end (& count_f_tables"), "{span}");
+        assert!(count.contains("count_f_find_end (bytes , from , COUNT_TERMINATOR)"), "{count}");
+        assert!(count.contains("DfaOutcome :: Found (end)"), "{count}");
+        assert!(count.contains("from = end"), "{count}");
+        assert!(count.contains("nonquitting DFA returned Quit"), "{count}");
+        assert!(!count.contains("count_run_span_from"), "{count}");
+        assert!(!count.contains("run_from"), "{count}");
+        let finder = public_module_function_body(&out, "OwnedDfaCount", "count_f_find_end");
+        assert!(finder.contains("count_f_tables"), "{finder}");
+        assert!(!finder.contains("caps"), "{finder}");
         if shared_tables {
             assert_eq!(facts.operations.is_match().plan.backend, PlanBackend::Dfa);
             assert_eq!(out.matches("fn f_tables").count(), 1);
@@ -3674,17 +3706,28 @@ fn transferred_dfa_count_owns_tables_unless_onepass_operations_already_do() {
 
 #[test]
 fn nonempty_hybrid_dfa_count_uses_forward_ends_without_capture_confirmation() {
-    let (tokens, facts) = crate::RegexBuilder::new(
+    let builder = crate::RegexBuilder::new(
         "HybridSpanCount",
         r"; {0,2}HP ([^/]{1,4})(?: Build|\) AppleWebKit)",
-    )
-    .build_reporting()
-    .unwrap();
+    );
+    let (_, selected) = builder.build_reporting().unwrap();
+    assert_eq!(
+        selected.operations.count().backends.chosen,
+        PlanBackend::CountKernel(CountKernel::Record)
+    );
+    let (_, automatic) = emitted_count_proof(&builder, "HybridSpanCount");
+    for required in ["BOUNDED_FIELD_OPENER", "while length < 4usize", "from = end", "from = start + 1"] {
+        assert!(automatic.contains(required), "{required}: {automatic}");
+    }
+    let (tokens, facts) = builder
+        .force_operation_backend(RegexOperation::Count, PlanBackend::Dfa)
+        .build_reporting()
+        .unwrap();
     assert_eq!(facts.backends.chosen, PlanBackend::Dfa);
     assert_eq!(facts.operations.count().backends.chosen, PlanBackend::Dfa);
     let out = tokens.to_string();
     let count = public_count_body(&out, "HybridSpanCount");
-    assert!(count.contains("find_end (& count_f_tables () , bytes , scan_from , COUNT_TERMINATOR"));
+    assert!(count.contains("count_f_find_end (bytes , scan_from , COUNT_TERMINATOR)"), "{count}");
     assert!(count.contains("required_at . saturating_sub"));
     assert!(count.contains("scan_from += 1"));
     assert!(count.contains("DfaOutcome :: Quit"));
@@ -3704,6 +3747,7 @@ fn nonempty_hybrid_dfa_count_uses_forward_ends_without_capture_confirmation() {
     let span = public_module_function_body(&out, "HybridSpanCount", "count_run_span_from");
     assert!(span.contains("DfaSpanOutcome :: Quit"), "{span}");
     assert!(!span.contains("let mut caps"), "{span}");
+    assert!(span.contains("run_from (bytes , from)"), "{span}");
 }
 
 #[test]
@@ -3722,7 +3766,15 @@ fn nullable_hybrid_dfa_count_retains_span_and_empty_match_handling() {
 #[test]
 fn bounded_guarded_count_keeps_its_direct_cps_entry() {
     let pattern = r"; {0,2}HP ([^/]{1,50})(?: Build|\) AppleWebKit)";
-    let (tokens, facts) = crate::RegexBuilder::new("BoundedGuardedCount", pattern)
+    let builder = crate::RegexBuilder::new("BoundedGuardedCount", pattern);
+    let (_, automatic) = emitted_count_proof(&builder, "BoundedGuardedCount");
+    for required in ["BOUNDED_FIELD_OPENER", "while length < 50usize", "from = end", "from = start + 1"] {
+        assert!(automatic.contains(required), "{required}: {automatic}");
+    }
+    let selected = builder.codegen_facts().unwrap();
+    assert_eq!(selected.operations.count().backends.chosen, PlanBackend::CountKernel(CountKernel::Record));
+    let (tokens, facts) = builder
+        .force_operation_backend(RegexOperation::Count, PlanBackend::Cps)
         .build_reporting()
         .unwrap();
     assert_eq!(facts.backends.chosen, PlanBackend::Cps);
@@ -6698,7 +6750,35 @@ fn selective_fixed_openers_drive_terminal_field_branches() {
     let builder = crate::RegexBuilder::new("VersionNumber", r"v\d+")
         .dialect(crate::dialect::Dialect::Rust);
     let (_, version) = emitted_count_proof(&builder, "VersionNumber");
-    assert!(version.contains("count_fixed_single_fields"), "{version}");
+    assert!(version.contains("count_numeric_token_sequences"), "{version}");
+    for required in [
+        "bytes , b\"v\" , b\"\"",
+        "min : 1",
+        "max : usize :: MAX",
+        "group_optional : false",
+        "separator_optional : false",
+        "field_optional : false",
+        "is_digit (ch)",
+    ] {
+        assert!(version.contains(required), "{required}: {version}");
+    }
+    let fields = [::regexity::NumericTokenField {
+        separator: b"",
+        min: 1,
+        max: usize::MAX,
+        group_optional: false,
+        separator_optional: false,
+        field_optional: false,
+        predicate: ::regexity::is_digit,
+    }];
+    for (input, expected) in [
+        ("", 0), ("v", 0), ("vA", 0), ("v1", 1),
+        ("v123", 1), ("v\u{660}", 1), ("v1v2", 2), ("xv1!", 1),
+    ] {
+        assert_eq!(::regexity::count_numeric_token_sequences(
+            input.as_bytes(), b"v", b"", &fields, None, b"", 0, 10,
+        ), expected, "{input:?}");
+    }
     assert!(!version.contains("count_spans"), "{version}");
 
     let builder = crate::RegexBuilder::new(
