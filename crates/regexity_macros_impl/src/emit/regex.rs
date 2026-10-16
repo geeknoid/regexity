@@ -9802,7 +9802,7 @@ fn single_result_count_dfa(cx: &RegexCountContext<'_>) -> Option<(TokenStream, T
     let terminator = Literal::u8_unsuffixed(dfa.terminator);
     Some((
         table,
-        quote! { #rt::dfa_is_match(&single_count_f_tables(), bytes, 0, #terminator) },
+        quote! { single_count_f_is_match(bytes, 0, #terminator) },
     ))
 }
 
