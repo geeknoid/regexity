@@ -47043,7 +47043,9 @@ fn lower_primary_family(
                 chosen,
                 &declines,
                 SearchStrategy::LazyAnySuffix,
-                CountPlanSpec::literal_validated(CountKernel::LazySuffix, false),
+                // The public @ltr count iterates the outer run_from, not the
+                // suffix companion's independently selected count kernel.
+                CountPlanSpec::span(),
             ),
         ),
         PrimaryBody::UnicodeWordRuns { width, separators } => (
