@@ -275,6 +275,14 @@ fn public_count_body(source: &str, public_type: &str) -> String {
 }
 
 fn public_module_function_body(source: &str, public_type: &str, function: &str) -> String {
+    bound_public_body(source, public_type, Some(function))
+}
+
+fn public_module_source(source: &str, public_type: &str) -> String {
+    bound_public_body(source, public_type, None)
+}
+
+fn bound_public_body(source: &str, public_type: &str, function: Option<&str>) -> String {
     use proc_macro2::{Delimiter, TokenStream, TokenTree};
 
     fn ident(token: &TokenTree, name: &str) -> bool {
@@ -349,7 +357,10 @@ fn public_module_function_body(source: &str, public_type: &str, function: &str) 
     let module: Vec<_> = item_body(&tokens, "mod", &module.to_string())
         .into_iter()
         .collect();
-    item_body(&module, "fn", function).to_string()
+    match function {
+        Some(function) => item_body(&module, "fn", function).to_string(),
+        None => module.into_iter().collect::<TokenStream>().to_string(),
+    }
 }
 
 fn emitted_count_proof(builder: &crate::RegexBuilder, public_type: &str) -> (String, String) {
@@ -2621,7 +2632,8 @@ fn portable_nfa_span_count_prices_replay_after_guards_pass() {
                             .backends
                             .decline_reason(backend)
                             .is_some(),
-                        "{pattern}: {backend:?}"
+                        "{pattern}: {backend:?}: {:#?}",
+                        facts.operations.count().backends
                     );
                 }
             }
@@ -10733,15 +10745,21 @@ fn gettext_tokenizer_span_count_prices_nfa_state_width() {
     assert_eq!(count_op.work.worst_case_per_byte, None);
     let source = tokens.to_string();
     let count = public_count_body(&source, "GettextProbe");
-    assert!(count.contains("compact_count_spans (bytes , MIN_LEN"), "{count}");
-    let iterator = public_module_function_body(&source, "GettextProbe", "compact_count_spans");
+    assert!(count.contains("! :: regexity :: contains_byte (bytes , 0 , 10)"), "{count}");
+    assert!(count.contains("byte & 0xc0 != 0x80"), "{count}");
+    assert!(count.contains(". count () + 1"), "{count}");
+    assert!(count.contains("__regexity_gettextprobespanonly :: count (bytes)"), "{count}");
+    let module = public_module_source(&source, "GettextProbe");
+    let delegated = public_count_body(&module, "GettextProbeSpanOnly");
+    assert!(delegated.contains("compact_count_spans (bytes , MIN_LEN"), "{delegated}");
+    let iterator = public_module_function_body(&module, "GettextProbeSpanOnly", "compact_count_spans");
     assert!(iterator.contains(":: count_spans (bytes , UTF8 , min_len"), "{iterator}");
     assert!(iterator.contains("prepare (bytes , from) ?"), "{iterator}");
     assert!(iterator.contains("compact_find_span (bytes , from)"), "{iterator}");
-    let span = public_module_function_body(&source, "GettextProbe", "compact_find_span");
+    let span = public_module_function_body(&module, "GettextProbeSpanOnly", "compact_find_span");
     assert!(span.contains("pike_find_span"), "{span}");
     assert!(span.contains("& program ()"), "{span}");
-    for body in [&count, &iterator, &span] {
+    for body in [&count, &delegated, &iterator, &span] {
         for forbidden in ["run_from", "slots", "captures"] {
             assert!(!body.contains(forbidden), "{body}");
         }
