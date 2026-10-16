@@ -1,0 +1,22 @@
+{
+  "schema": "regexity-reviewer-selected-instruction-controls-v1",
+  "selection": "Iteration controls for invalid/Unicode tail members followed by 33 legal ASCII members, so terminal-member validation cannot substitute for scanning the interior. Before is candidate1.",
+  "patterns": [
+    {
+      "id": "iteration-envelope-ascii-interior", "family": "anchored-envelope", "partition": "iteration_control",
+      "pattern": "^\\{[A-Za-z][A-Za-z0-9:._+-]*\\}$",
+      "inputs": [
+        {"id": "interior-unicode-reject", "prefix": "{a", "unit": "B", "suffix": "\u00e9BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB}", "lengths": [31, 32, 33, 4096, 65536]},
+        {"id": "interior-ascii-reject", "prefix": "{a", "unit": "B", "suffix": "!BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB}", "lengths": [31, 33, 4096]}
+      ]
+    },
+    {
+      "id": "iteration-envelope-unicode-interior", "family": "anchored-envelope", "partition": "iteration_control",
+      "pattern": "^<[^0-9<>][^<>]*>$",
+      "inputs": [
+        {"id": "interior-unicode-hit", "prefix": "<a", "unit": "B", "suffix": "\u00e9BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB>", "lengths": [31, 32, 33, 4096, 65536]},
+        {"id": "interior-ascii-reject", "prefix": "<a", "unit": "B", "suffix": "<BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB>", "lengths": [31, 33, 4096]}
+      ]
+    }
+  ]
+}
