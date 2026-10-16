@@ -955,18 +955,41 @@ pub(super) fn leading_class_run(node: &Node) -> Option<(&CharClass, u32, u32)> {
 /// reads are excluded by the caller because changing the run's captured prefix
 /// can change a later backreference.
 pub(super) fn leading_unbounded_unit(node: &Node) -> Option<&SingleUnit> {
-    fn visit(node: &Node, has_continuation: bool) -> Option<&SingleUnit> {
+    leading_unbounded_unit_with_assertions(node, true)
+}
+
+/// Unlike a content guard, skipping failed starts must not skip a leading
+/// assertion whose answer can change inside the run.
+pub(super) fn retryable_leading_unbounded_unit(node: &Node) -> Option<&SingleUnit> {
+    leading_unbounded_unit_with_assertions(node, false)
+}
+
+fn leading_unbounded_unit_with_assertions(
+    node: &Node,
+    skip_assertions: bool,
+) -> Option<&SingleUnit> {
+    fn visit(
+        node: &Node,
+        has_continuation: bool,
+        skip_assertions: bool,
+    ) -> Option<&SingleUnit> {
         match node {
             Node::SingleLoop {
                 unit,
                 max: INFINITE,
                 ..
             } if has_continuation => Some(unit),
-            Node::Capture { child, .. } | Node::Atomic(child) => visit(child, has_continuation),
-            Node::Loop { child, min, .. } if *min > 0 => visit(child, has_continuation),
+            Node::Capture { child, .. } | Node::Atomic(child) => {
+                visit(child, has_continuation, skip_assertions)
+            }
+            Node::Loop { child, min, .. } if *min > 0 => {
+                visit(child, has_continuation, skip_assertions)
+            }
             Node::Concatenate(children) => {
                 let first = children.iter().position(|child| {
-                    !matches!(child, Node::Anchor(_) | Node::Boundary(_) | Node::Empty)
+                    !matches!(child, Node::Empty)
+                        && !(skip_assertions
+                            && matches!(child, Node::Anchor(_) | Node::Boundary(_)))
                 })?;
                 let suffix = &children[first + 1..];
                 let substantial = match suffix {
@@ -975,13 +998,17 @@ pub(super) fn leading_unbounded_unit(node: &Node) -> Option<&SingleUnit> {
                     [Node::Lookaround { negative: true, .. }] => false,
                     _ => true,
                 };
-                visit(&children[first], has_continuation || substantial)
+                visit(
+                    &children[first],
+                    has_continuation || substantial,
+                    skip_assertions,
+                )
             }
             _ => None,
         }
     }
 
-    visit(node, false)
+    visit(node, false, skip_assertions)
 }
 
 /// Whether a leading run has no assertion that may fail before it is entered.

@@ -46108,8 +46108,9 @@ fn lower_primary_family(
             // lowering while still emitting no alternate automaton.
             let cps_opts = EmitContext {
                 dfa: None,
-                dfa_decline: Some(BackendDecline::HeuristicsDisabled),
+                dfa_decline: Some(BackendDecline::NotCompetitive),
                 programs: Rc::new(BackendPrograms::none()),
+                forced_backend: opts.forced_backend,
                 ..opts.without_forced_backend()
             };
             let (tokens, mut facts) = emit_regex_selected(root, &cps_opts, tables, &mut None, true);
@@ -50373,8 +50374,7 @@ fn emit_regex_selected(
     };
     let failed_run_skip = if strategy != SearchStrategy::Disabled
         && root.memo_safe()
-        && super::analysis::leading_run_start_is_unconditional(root)
-        && let Some(unit) = leading_unbounded_unit(root)
+        && let Some(unit) = retryable_leading_unbounded_unit(root)
     {
         let mut skip_em = Emitter::new(rt.clone(), Dir::Forward, 0);
         skip_em.bytes = opts.bytes;
