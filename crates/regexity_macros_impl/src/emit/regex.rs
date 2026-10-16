@@ -4470,7 +4470,11 @@ fn paired_class_segment_span(plan: &ClassSegmentsCount, opts: &EmitContext) -> T
                 (|character| #test) as fn(char) -> bool,
                 (|character| #test) as fn(char) -> bool,
             );
-            let candidate = (#first)(bytes, from)?;
+            let candidate = if bytes.len().saturating_sub(from) < 32 {
+                from
+            } else {
+                (#first)(bytes, from)?
+            };
             let (start, end) = find_run(candidate)?;
             if end < bytes.len() {
                 let (character, width) = #rt::decode_char(bytes, end);
