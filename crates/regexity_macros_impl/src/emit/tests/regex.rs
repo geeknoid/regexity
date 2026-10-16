@@ -7677,12 +7677,12 @@ fn fixed_opener_numeric_fields_emit_compact_runtime_counts() {
     let builder = crate::RegexBuilder::new("Version", r"-[0-9]+-g[0-9a-f]{7,}")
         .dialect(crate::dialect::Dialect::Go);
     let reduced = builder.zz_reduced();
-    let (_, count) = emitted_count_proof(&builder, "Version");
+    let out = builder.build().unwrap().to_string();
     assert!(
-        count.contains("count_fixed_ascii_field_sequences"),
-        "{reduced:#?}\n{count}"
+        out.contains("count_fixed_ascii_field_sequences"),
+        "{reduced:#?}\n{out}"
     );
-    assert!(!count.contains("count_spans"), "{count}");
+    assert!(!out.contains("count_spans"), "{out}");
 }
 
 #[test]
