@@ -6451,6 +6451,11 @@ struct GreedyAnyLiteralChainCount {
     terminator: Option<u8>,
 }
 
+struct GreedyAnyLiteralChainCount {
+    literals: Vec<String>,
+    terminator: Option<u8>,
+}
+
 struct NullableGreedySuffixCount {
     suffix: u8,
     terminator: Option<u8>,
