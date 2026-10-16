@@ -587,6 +587,9 @@ def build_snapshot(args):
         origin = "sha256:" + digest
         reports.append((origin, raw))
         context = normalized["validated_source_identity"]
+        for reference, value in normalized["evidence_contexts"].items():
+            if reference in contexts and contexts[reference] != value:
+                raise ValueError(f"conflicting evidence context: {reference}")
         contexts.update(normalized["evidence_contexts"])
         for row in normalized["cells"]:
             previous = selected.get(row["id"])
