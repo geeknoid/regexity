@@ -464,8 +464,9 @@ pub(super) fn emit_table(
                         })
                         .collect();
                     let ascii_count = exits.iter().take_while(|&&byte| byte < 128).count();
-                    let ranges =
-                        ascii_member_ranges(|byte| exits[..ascii_count].binary_search(&byte).is_ok());
+                    let ranges = ascii_member_ranges(|byte| {
+                        exits[..ascii_count].binary_search(&byte).is_ok()
+                    });
                     // Stop at every high byte even when some would also loop.
                     // Only the proven ASCII self transitions are skipped.
                     ((1..128).contains(&ascii_count) && ranges.len() <= 4).then(|| {
@@ -493,8 +494,14 @@ pub(super) fn emit_table(
         } else {
             exits.iter().map(|&byte| (byte, byte)).collect()
         };
-        let lower: Vec<_> = ranges.iter().map(|&(lo, _)| Literal::u8_suffixed(lo)).collect();
-        let upper: Vec<_> = ranges.iter().map(|&(_, hi)| Literal::u8_suffixed(hi)).collect();
+        let lower: Vec<_> = ranges
+            .iter()
+            .map(|&(lo, _)| Literal::u8_suffixed(lo))
+            .collect();
+        let upper: Vec<_> = ranges
+            .iter()
+            .map(|&(_, hi)| Literal::u8_suffixed(hi))
+            .collect();
         let scan = if include_high || exits.len() > 4 {
             quote! {
                 {
