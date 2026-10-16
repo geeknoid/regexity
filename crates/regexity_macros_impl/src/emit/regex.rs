@@ -39653,17 +39653,19 @@ fn emit_numeric_token_alternation(
     let digit_class = crate::reduce::unit_to_class(&plan.digit);
     let (digit_ranges, _) =
         class_run_ranges(&digit_class).expect("numeric token admission requires ASCII digits");
-    let digit_ranges = digit_ranges.iter().map(|(start, end)| {
-        let start = Literal::u8_unsuffixed(*start);
-        let end = Literal::u8_unsuffixed(*end);
-        quote! { (#start, #end) }
-    });
+    let digit_ranges = digit_ranges
+        .iter()
+        .map(|(start, end)| {
+            let start = Literal::u8_unsuffixed(*start);
+            let end = Literal::u8_unsuffixed(*end);
+            quote! { (#start, #end) }
+        })
+        .collect::<Vec<_>>();
     let disjoint_prefix_markers = plan.branches.iter().all(|branch| match branch {
         NumericTokenBranch::Prefixed { marker, .. } => {
             let marker = crate::reduce::unit_to_class(marker);
-            (0u8..128).all(|byte| {
-                !digit_class.contains(byte as char) || !marker.contains(byte as char)
-            })
+            (0u8..128)
+                .all(|byte| !digit_class.contains(byte as char) || !marker.contains(byte as char))
         }
         _ => true,
     });
@@ -39672,12 +39674,16 @@ fn emit_numeric_token_alternation(
         let end = Literal::u8_unsuffixed(*end);
         quote! { (#start, #end) }
     });
-    let prefix_markers = plan.branches.iter().filter_map(|branch| {
-        let NumericTokenBranch::Prefixed { marker, .. } = branch else {
-            return None;
-        };
-        Some(emitter.unit_test(marker, &quote! { marker }))
-    }).collect::<Vec<_>>();
+    let prefix_markers = plan
+        .branches
+        .iter()
+        .filter_map(|branch| {
+            let NumericTokenBranch::Prefixed { marker, .. } = branch else {
+                return None;
+            };
+            Some(emitter.unit_test(marker, &quote! { marker }))
+        })
+        .collect::<Vec<_>>();
     let skip_digits = if disjoint_prefix_markers {
         quote! {
             let mut next = NUMERIC_DIGIT_SCANNER
@@ -39713,13 +39719,7 @@ fn emit_numeric_token_alternation(
             from = next;
         }
     };
-    let (digit_scan_ranges, _) =
-        class_run_ranges(&digit_class).expect("numeric token admission requires ASCII digits");
-    let digit_scan_ranges = digit_scan_ranges.iter().map(|(start, end)| {
-        let start = Literal::u8_unsuffixed(*start);
-        let end = Literal::u8_unsuffixed(*end);
-        quote! { (#start, #end) }
-    });
+    let digit_scan_ranges = &digit_ranges;
     let branches = plan.branches.iter().map(|branch| match branch {
         NumericTokenBranch::Prefixed { marker, body } => {
             let marker = emitter.unit_test(marker, &quote! { marker });
