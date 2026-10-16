@@ -2,6 +2,7 @@
 
 import argparse
 import copy
+from itertools import combinations
 import json
 from pathlib import Path
 import sys
@@ -97,6 +98,27 @@ class SnapshotMergeTests(unittest.TestCase):
             self.args.results.append(path)
         with patch.object(snapshot, "production_identity", return_value=self.identity):
             return snapshot.build_snapshot(self.args)
+
+    def publish_real(self, report):
+        path = self.args.output.with_name("report-real.json")
+        snapshot.save(path, report)
+        self.args.results = [path]
+        return snapshot.build_snapshot(self.args)
+
+    def reject_real(self, report):
+        before = copy.deepcopy(report)
+        expressions = self.args.expressions.read_bytes()
+        with self.assertRaises(ValueError):
+            snapshot.validate_report(report, SOURCE)
+        with self.assertRaises(ValueError):
+            self.publish_real(report)
+        self.assertFalse(self.args.output.exists())
+        self.assertEqual(self.args.expressions.read_bytes(), expressions)
+        self.assertEqual(report, before)
+
+    @staticmethod
+    def set_executable_alias(row, field, digest):
+        row[field] = digest if field.endswith("_sha256") else {"sha256": digest}
 
     def test_archive_has_exact_original_contract_hash_and_historical_pin(self):
         before = copy.deepcopy(self.original)
@@ -386,6 +408,141 @@ class SnapshotMergeTests(unittest.TestCase):
         }
         result = self.publish(report)
         self.assertEqual(result["summary"]["comparisons"], {"win": 1})
+
+    def test_real_final_scalar_aliases_reject_conflicts_and_invalid_values(self):
+        for field in ("final_regexity_ir", "final_reference_ir", "final_current_regex_ir"):
+            for value in (999, -1, True, 11.0, "11", None):
+                with self.subTest(field=field, value=value):
+                    report = self.report()
+                    report["cells"][0][field] = value
+                    self.reject_real(report)
+
+    def test_real_equal_final_aliases_and_reference_fallback_preserve_historical_ir(self):
+        for fallback, zero in ((False, False), (True, False), (False, True)):
+            with self.subTest(fallback=fallback, zero=zero):
+                report = self.report()
+                row = report["cells"][0]
+                row["final_current_regex_ir"] = row["final_reference_ir"]
+                if fallback:
+                    row.pop("final_reference_ir")
+                if zero:
+                    row.update(final_regexity_ir=0, final_reference_ir=0,
+                               final_current_regex_ir=0)
+                    for profile in row["final_raw_profiles"].values():
+                        profile["Ir"] = 0
+                before = copy.deepcopy(report)
+                normalized = snapshot.validate_report(report, SOURCE)["cells"][0]
+                result = self.publish_real(report)
+                current = result["cells"][0]
+                expected = (0, 0) if zero else (7, 11)
+                self.assertEqual((normalized["final_regexity_ir"],
+                                  normalized["final_reference_ir"]), expected)
+                self.assertEqual((current["final_regexity_ir"],
+                                  current["current_regex_ir"]), expected)
+                self.assertEqual(current["archived_baseline"]["reference_ir"], 200)
+                self.assertEqual(current["current_evidence"]["profiles"],
+                                 row["final_raw_profiles"])
+                self.assertEqual(report, before)
+
+    def test_real_null_final_aliases_require_a_genuinely_unmeasured_row(self):
+        for value in (999, -1, True, "11"):
+            with self.subTest(value=value):
+                report = self.pending()
+                report["cells"][0].update(
+                    final_regexity_ir=None, final_reference_ir=None,
+                    final_current_regex_ir=value,
+                )
+                self.reject_real(report)
+        report = self.pending()
+        report["cells"][0].update(
+            final_regexity_ir=None, final_reference_ir=None, final_current_regex_ir=None,
+        )
+        snapshot.validate_report(report, SOURCE)
+        current = self.publish_real(report)["cells"][0]
+        self.assertIsNone(current["final_regexity_ir"])
+        self.assertIsNone(current["current_regex_ir"])
+        self.assertIsNone(current["comparison"])
+        self.assertNotIn("current_evidence", current)
+
+    def test_real_all_six_executable_alias_conflict_pairs_reject(self):
+        fields = ("final_executable_sha256", "executable_sha256",
+                  "final_executable", "executable_record")
+        for first, second in combinations(fields, 2):
+            with self.subTest(first=first, second=second):
+                report = self.report()
+                row = report["cells"][0]
+                row.pop("final_executable_sha256")
+                self.set_executable_alias(row, first, HASH)
+                self.set_executable_alias(row, second, "b" * 64)
+                self.reject_real(report)
+
+    def test_real_every_executable_alias_rejects_invalid_hidden_digests(self):
+        for field in ("final_executable_sha256", "executable_sha256",
+                      "final_executable", "executable_record"):
+            for value in (None, "", "invalid", "A" * 64, "a" * 63, 7, True):
+                with self.subTest(field=field, value=value):
+                    report = self.report()
+                    self.set_executable_alias(report["cells"][0], field, value)
+                    self.reject_real(report)
+        for field in ("final_executable", "executable_record"):
+            for value in (None, [], {}, "invalid"):
+                with self.subTest(field=field, record=value):
+                    report = self.report()
+                    report["cells"][0][field] = value
+                    self.reject_real(report)
+
+    def test_real_standalone_and_equal_executable_aliases_accept_equivalent_labels(self):
+        fields = ("final_executable_sha256", "executable_sha256",
+                  "final_executable", "executable_record")
+        for aliases in tuple((field,) for field in fields) + (fields,):
+            with self.subTest(aliases=aliases):
+                report = self.report()
+                row = report["cells"][0]
+                row.pop("final_executable_sha256")
+                for field in aliases:
+                    self.set_executable_alias(row, field, HASH)
+                row["provenance"] = {"executables": {"paired": HASH}}
+                row["final_provenance"] = {"executables": {"native": HASH}}
+                normalized = snapshot.validate_report(report, SOURCE)["cells"][0]
+                result = self.publish_real(report)
+                self.assertEqual(normalized["provenance"]["executables"], {"native": HASH})
+                self.assertEqual(result["summary"]["comparisons"], {"win": 1})
+                self.assertEqual(result["cells"][0]["current_evidence"]["provenance"]
+                                 ["executables"], {"native": HASH})
+
+    def test_real_executable_aliases_must_match_both_original_provenances(self):
+        for field in ("provenance", "final_provenance"):
+            for executables in ({"paired": "b" * 64}, {"paired": "invalid"},
+                                {"paired": HASH, "reference": "b" * 64}, {}, None):
+                with self.subTest(field=field, executables=executables):
+                    report = self.report()
+                    report["cells"][0][field] = {"executables": executables}
+                    self.reject_real(report)
+        report = self.report()
+        row = report["cells"][0]
+        row.pop("final_executable_sha256")
+        row["provenance"] = {"executables": {"regexity": HASH, "reference": "c" * 64}}
+        row["final_provenance"] = {"executables": {"regexity": HASH, "reference": "b" * 64}}
+        self.reject_real(report)
+
+    def test_real_distinct_engine_executables_preserve_multiple_identities(self):
+        report = self.report()
+        row = report["cells"][0]
+        row.pop("final_executable_sha256")
+        executables = {"regexity": HASH, "reference": "b" * 64}
+        row["provenance"] = {"executables": executables}
+        row["final_provenance"] = {"executables": {
+            "ours": HASH, "other": "b" * 64,
+        }}
+        before = copy.deepcopy(report)
+        normalized = snapshot.validate_report(report, SOURCE)["cells"][0]
+        result = self.publish_real(report)
+        self.assertEqual(set(normalized["provenance"]["executables"].values()),
+                         set(executables.values()))
+        self.assertEqual(result["summary"]["comparisons"], {"win": 1})
+        self.assertEqual(set(result["cells"][0]["current_evidence"]["provenance"]
+                             ["executables"].values()), set(executables.values()))
+        self.assertEqual(report, before)
 
     def test_update_retains_metadata_baseline_and_history_without_duplicate_entries(self):
         self.args.update_expressions = True
