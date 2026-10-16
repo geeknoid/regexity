@@ -41176,6 +41176,12 @@ fn greedy_any_literal_chain_count(
     root: &Node,
     terminator: u8,
 ) -> Option<GreedyAnyLiteralChainCount> {
+    #[derive(Clone, Copy, PartialEq, Eq)]
+    enum Gap {
+        All,
+        Line(u8),
+    }
+
     fn parts<'a>(node: &'a Node, out: &mut Vec<&'a Node>) {
         match node {
             Node::Capture { child, .. } => parts(child, out),
@@ -41189,21 +41195,21 @@ fn greedy_any_literal_chain_count(
         }
     }
 
-    fn gap(node: &Node, terminator: u8) -> Option<Option<u8>> {
+    fn gap(node: &Node, terminator: u8) -> Option<Gap> {
         match node {
             Node::SingleLoop {
                 unit: SingleUnit::Set(class),
                 min: 0,
                 max: INFINITE,
                 kind: LoopKind::Greedy,
-            } if class_is_any(class) => Some(None),
+            } if class_is_any(class) => Some(Gap::All),
             Node::SingleLoop {
                 unit: SingleUnit::Notone(character),
                 min: 0,
                 max: INFINITE,
                 kind: LoopKind::Greedy,
             } if terminator.is_ascii() && u32::from(terminator) == *character as u32 => {
-                Some(Some(terminator))
+                Some(Gap::Line(terminator))
             }
             Node::Loop {
                 child,
@@ -41211,11 +41217,11 @@ fn greedy_any_literal_chain_count(
                 max: INFINITE,
                 kind: LoopKind::Greedy,
             } => match child.as_ref() {
-                Node::Set(class) if class_is_any(class) => Some(None),
+                Node::Set(class) if class_is_any(class) => Some(Gap::All),
                 Node::Notone(character)
                     if terminator.is_ascii() && u32::from(terminator) == *character as u32 =>
                 {
-                    Some(Some(terminator))
+                    Some(Gap::Line(terminator))
                 }
                 _ => None,
             },
@@ -41226,12 +41232,12 @@ fn greedy_any_literal_chain_count(
     let mut nodes = Vec::new();
     parts(root, &mut nodes);
     let (&first, rest) = nodes.split_first()?;
-    let terminator = gap(first, terminator)?;
+    let mode = gap(first, terminator)?;
     let mut literals = Vec::new();
     let mut literal = String::new();
     for node in rest {
-        if let Some(boundary) = gap(node, terminator.unwrap_or(b'\n')) {
-            if boundary != terminator || literal.is_empty() {
+        if let Some(boundary) = gap(node, terminator) {
+            if boundary != mode || literal.is_empty() {
                 return None;
             }
             literals.push(std::mem::take(&mut literal));
@@ -41246,6 +41252,10 @@ fn greedy_any_literal_chain_count(
     if !literal.is_empty() {
         literals.push(literal);
     }
+    let terminator = match mode {
+        Gap::All => None,
+        Gap::Line(byte) => Some(byte),
+    };
     if literals.len() < 2
         || terminator.is_some_and(|byte| literals.iter().any(|s| s.as_bytes().contains(&byte)))
     {
