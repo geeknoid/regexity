@@ -82,7 +82,7 @@ def validate_source_aliases(value, context, label, complete=True):
         for field in fields:
             if field in value and value[field] != expected:
                 raise ValueError(f"conflicting current source {field}: {label}")
-    if value.get("source_unchanged") is False:
+    if "source_unchanged" in value and value["source_unchanged"] is not True:
         raise ValueError(f"collection reports changed sources: {label}")
     if "source_sha256" in value:
         sources = value["source_sha256"]
@@ -104,6 +104,8 @@ def validate_source_aliases(value, context, label, complete=True):
 
 
 def current_source_hashes(report, originals, context):
+    verified = {}
+
     def identity(value, label):
         validate_source_aliases(value, context, label)
         if ("source_sha256" not in value
@@ -111,8 +113,11 @@ def current_source_hashes(report, originals, context):
                 or not any(key in value for key in
                            ("production_fingerprint", "source_fingerprint_sha256"))):
             raise ValueError(f"incomplete current source identity: {label}")
-        return sha(json.dumps(value, sort_keys=True).encode())
+        digest = sha(json.dumps(value, sort_keys=True).encode())
+        verified[digest] = copy.deepcopy(value)
+        return digest
 
+    report_hash = identity(context, "report identity")
     validate_source_aliases(report, context, "report")
     for field in ("native_source_identity", "source_identity", "identity"):
         if field in report:
@@ -132,10 +137,18 @@ def current_source_hashes(report, originals, context):
             identity(value, label)
         else:
             validate_source_aliases(value, context, label, complete=False)
+        verified[key] = copy.deepcopy(value)
         return key
 
     hashes = []
     for original in originals:
+        # A scalar source_sha256 is an archived artifact digest, not a current
+        # production map. Explicit current source aliases still apply to the row.
+        validate_source_aliases(
+            {key: value for key, value in original.items()
+             if key != "source_sha256" or isinstance(value, dict)},
+            context, original["id"], complete=False,
+        )
         identities = []
         if "source_identity" in original:
             value = original["source_identity"]
@@ -144,9 +157,15 @@ def current_source_hashes(report, originals, context):
             identities.append(resolve(original["source_identity_ref"], original["id"]))
         if len(set(identities)) > 1:
             raise ValueError(f"conflicting current source identity aliases: {original['id']}")
+        source_hash = identities[0] if identities else report_hash
+        if ("source_identity_sha256" in original
+                and original["source_identity_sha256"] != source_hash):
+            raise ValueError(f"conflicting current source identity hash: {original['id']}")
         for field in ("provenance", "final_provenance"):
             if field in original:
                 provenance = original[field]
+                if not isinstance(provenance, dict):
+                    raise ValueError(f"invalid {field}: {original['id']}")
                 # Source maps here may describe archived contract files; current
                 # collector maps are explicitly bound through context_ref instead.
                 validate_source_aliases(
@@ -155,8 +174,11 @@ def current_source_hashes(report, originals, context):
                 )
                 if "context_ref" in provenance:
                     resolve(provenance["context_ref"], original["id"], complete=False)
-        hashes.append(identities[0] if identities else None)
-    return hashes
+                if ("source_identity_sha256" in provenance
+                        and provenance["source_identity_sha256"] != source_hash):
+                    raise ValueError(f"conflicting provenance source_identity_sha256: {original['id']}")
+        hashes.append(source_hash)
+    return hashes, verified
 
 
 def validate_executable_aliases(original):
@@ -308,7 +330,8 @@ def validate_report(report, reference):
         raise ValueError("current snapshot report lacks a validated source identity")
     if context.get("production_ref", context.get("frozen_production_ref")) != reference:
         raise ValueError("current snapshot report source differs from --source-ref")
-    source_hashes = current_source_hashes(report, originals, context)
+    source_hashes, verified_contexts = current_source_hashes(report, originals, context)
+    normalized["evidence_contexts"] = verified_contexts
     if report.get("source_unchanged") is False:
         raise ValueError("collection reports changed sources")
     description = report.get("measurement", report.get("provenance", {}).get(
@@ -317,6 +340,8 @@ def validate_report(report, reference):
         raise ValueError("measurement must be actual warmed Gungraun; no subtraction")
     for original, row, binary, source_hash in zip(
             originals, normalized["cells"], binaries, source_hashes):
+        row["provenance"]["source_identity_sha256"] = source_hash
+        row["source_identity_ref"] = source_hash
         ours, other = row.get("final_regexity_ir"), row.get("final_reference_ir")
         for name, metric in (("final_regexity_ir", ours), ("final_reference_ir", other),
                              ("final_current_regex_ir", other)):
@@ -552,6 +577,7 @@ def build_snapshot(args):
         origin = "sha256:" + digest
         reports.append((origin, raw))
         context = normalized["validated_source_identity"]
+        contexts.update(normalized["evidence_contexts"])
         for row in normalized["cells"]:
             previous = selected.get(row["id"])
             if previous is not None:
@@ -605,7 +631,13 @@ def build_snapshot(args):
                 "collection_options", "measurement", "source_unchanged")
             if key in report
         })
-    merge_results(merged, reports, args.source_ref, contexts, selected_rows=selected_rows)
+    merge_results(merged, reports, args.source_ref, selected_rows=selected_rows)
+    # The shared inventory merger normalizes raw reports again with the report
+    # identity. Publish the selected, fully validated per-row provenance instead.
+    for current in merged:
+        final = current.get("measurement_evidence", {}).get("final")
+        if final:
+            final["provenance"] = copy.deepcopy(selected[final["row_id"]]["provenance"])
     recipes = dict(registry["inputs"])
     cells = [compact_cell(original, current, recipes, profiles)
              for original, current in zip(originals, merged)]
@@ -640,7 +672,7 @@ def build_snapshot(args):
             "ids_hash": "SHA256(sorted IDs joined LF; no trailing LF)",
             "partitions": partition_inventory(cells),
         },
-        "result_sources": headers,
+        "result_sources": headers, "evidence_contexts": contexts,
         "inputs": {key: recipes[key] for key in sorted(used_recipes) if key in recipes},
         "cells": cells, "expressions": expression_rows,
         "notes": [
