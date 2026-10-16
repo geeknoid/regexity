@@ -4130,7 +4130,7 @@ fn assert_finite_onepass_span_count(
     }
 }
 
-fn assert_nonquitting_deterministic_count(
+fn assert_nonquitting_dfa_count(
     builder: &crate::RegexBuilder,
     source: &str,
     public_type: &str,
@@ -4138,10 +4138,11 @@ fn assert_nonquitting_deterministic_count(
 ) {
     let facts = builder.codegen_facts().unwrap();
     let count_facts = facts.operations.count();
-    assert_eq!(count_facts.plan.backend, PlanBackend::CountKernel(CountKernel::Deterministic));
-    assert_eq!(count_facts.plan.lowering, LoweringMode::RuntimeDescriptor);
+    assert_eq!(count_facts.plan.backend, PlanBackend::Dfa);
+    assert_eq!(count_facts.plan.lowering, LoweringMode::SharedGenerated);
     assert_eq!(chosen_complexity(&count_facts.backends),
-        ComplexityBound::LinearWithRestart { max_validation_bytes: None, max_candidates: None });
+        ComplexityBound::PolynomialBytes { degree: 2 });
+    assert_eq!(count_facts.plan.per_byte_work, None);
     assert!(crate::reduce::min_length(&builder.analyze().unwrap().root) > 0);
     let count = public_count_body(source, public_type);
     assert_literal_guard_before(&count, literal, ":: regexity :: helpers :: find_end");
@@ -7277,7 +7278,7 @@ fn fixed_opener_field_sequences_emit_compact_parser() {
         }
         if name == "InfoRecord" || name == "OnHandler" {
             let literal = if name == "InfoRecord" { "INFO" } else { "on" };
-            assert_nonquitting_deterministic_count(&builder, &source, name, literal);
+            assert_nonquitting_dfa_count(&builder, &source, name, literal);
             continue;
         }
         if name == "SlackRelease" {
