@@ -1,0 +1,124 @@
+{
+  "schema": "regexity-finite-tooling-readiness-v1",
+  "ready_for_combined_performance_acceptance": false,
+  "branch": "main",
+  "inherited_snapshot": "bb292f23e22756a8401cdd990be0f5b41413b034",
+  "production_changed": false,
+  "delta": "Replace unsupported pike_existing.py --generate-only recipe with data-only count/unique-ID validation and a supported final paired collector command; refresh its indexed digest. No controller feature or measurement added.",
+  "delivery": {
+    "canonical_index": "benches/performance_runs/central_delivery_files.json",
+    "canonical_index_sha256": "132219946a5454840930435675c36b88a3101a7eb37b6aa62497f4dc03166b03",
+    "indexed_paths": 367,
+    "indexed_unique_paths": 367,
+    "verified_path_hashes_and_lengths": 367,
+    "prior_import_fixture_dependencies": 67,
+    "fixture_verification_scope": "Byte-exact import and hash verification inherited from WallE ff1554ae; not reimported or independently recounted here.",
+    "unindexed_supplement": "benches/performance_runs/tooling_readiness.json"
+  },
+  "inventory": {
+    "registry": "benches/performance_runs/canonical_registry.json.gz",
+    "registry_sha256": "c8b463caf64c2fb80f770a7a0e723e32f0724f5b89f2c6ef226bc0565a4727a1",
+    "declared_records": 41154,
+    "unique_ids": 41154,
+    "combined_final_counter_records": 0,
+    "records_without_combined_final_counters": 41154,
+    "missing_membership": "Every exact ID in registry.cells whose final_regexity_ir is null; all 41154 records are retained unchanged, including aliases, failures, exclusions and non-matching metrics.",
+    "missing_membership_command": "gzip -cd benches/performance_runs/canonical_registry.json.gz | jq -r '.cells[] | select(.final_regexity_ir == null) | .id'",
+    "counts_by_retained_status": {
+      "measured": 37966,
+      "measured_compile": 23,
+      "measured_provenance_incomplete": 2298,
+      "measured_reference_unsupported": 43,
+      "unmeasured": 584,
+      "not_applicable_matching_ir": 226,
+      "unsupported_operation": 3,
+      "blocked_source_exclusion_not_approved": 1,
+      "resource_timeout": 5,
+      "semantic_failure": 5
+    },
+    "baseline_paired_records": 37527,
+    "baseline_unique_comparable_operations": 36820,
+    "baseline_comparable_alias_records": 707,
+    "declared_extension_records": 731,
+    "non_matching_metric_records": 249,
+    "interpretation": "Status counts describe existing historical/baseline evidence, not final measurements. A null matching Ir for compiler/build/memory or unsupported contracts is not a request to fabricate a matching counter."
+  },
+  "original_count": {
+    "inventory": "benches/performance_runs/corpus_scope_inventory.json.gz",
+    "inventory_sha256": "b2d6fc8504a98d7ffa0c2e0061067d80a1eb92a27e1ba646ff673f1352e042f0",
+    "records": 33699,
+    "patterns": 9332,
+    "unowned_records": 0,
+    "baseline_measured_pairs": 33694,
+    "retained_timeouts": 5,
+    "combined_final_counter_records": 0,
+    "records_without_combined_final_counters": 33699,
+    "isolated_paired_records_on_six_different_source_pins": 20648,
+    "records_outside_those_six_isolated_cohorts": 13051,
+    "remaining_non_corpus_registry_records_without_combined_counters": 7455,
+    "mechanism_counts": {
+      "span": 6411,
+      "anchor_count": 4852,
+      "literal": 4392,
+      "structural_count": 4676,
+      "cps": 3565,
+      "dfa": 6218,
+      "anchor": 2155,
+      "classrun": 1008,
+      "onepass": 42,
+      "nfa": 379,
+      "unicode": 1
+    },
+    "full_collector_manifest": "benches/performance_runs/corpus_source_manifest.json.gz",
+    "full_collector_manifest_records": 33714,
+    "additional_cps_bound_geometric_records": 15,
+    "cohort_provenance": "benches/performance_runs/compact_delivery.json#/completed_isolated_current_cohorts",
+    "policy": "Six isolated pins are not one combined candidate. No isolated counter fills a combined-final column, including for the 20648 already measured isolated records."
+  },
+  "commands": {
+    "controller_help": "python benches/performance_runs/pike_existing.py --help",
+    "existing_inventory_validation": "python -c \"import json; from pathlib import Path; cells = json.loads(Path('benches/performance_runs/pike_existing_baseline.json').read_text())['cells']; assert len(cells) == 68; assert len({cell['id'] for cell in cells}) == 68; print('68 existing Pike records validated; no export or measurement')\"",
+    "native_fingerprint": "python tools/batch-instructions/run.py --print-source-fingerprint",
+    "corpus_fingerprint": "python -c \"import sys; sys.path.insert(0, 'benches/performance_runs'); from corpus_batch_measure import fingerprints, production_fingerprint; print(production_fingerprint(fingerprints()))\"",
+    "final_existing_pike": "python benches/performance_runs/pike_existing.py --stage final --source-ref \"$APPROVED_SOURCE_REF\" --expected-source-sha256 \"$EXPECTED_NATIVE_SOURCE_FP\" --approved-combined-source-ref \"$APPROVED_SOURCE_REF\" --work target/final/pike-existing --publish target/final/pike-existing.json",
+    "final_original_count_each_shard_0_through_7": "python benches/performance_runs/corpus_batch_measure.py --manifest benches/performance_runs/corpus_source_manifest.json.gz --shard-index \"$SHARD\" --shard-count 8 --stage final --production-ref \"$APPROVED_SOURCE_REF\" --expected-source-fingerprint \"$EXPECTED_CORPUS_SOURCE_FP\" --approved-combined-source-ref \"$APPROVED_SOURCE_REF\" --output \"target/final/corpus-$SHARD.json.gz\" --work \"$PWD/target/final/corpus-$SHARD-work\" --target-dir \"$PWD/target/final/corpus-build\"",
+    "other_exact_native_commands": "benches/performance_runs/compact_delivery.json: original_features, original_native_63, bounded, pike, original_pike_extensions, p12 and batch",
+    "scope": "Full original inventories, no favorable-only filters. Use fresh root-contained work/output/profile paths. Inventory validation and fingerprint printing are not source approval or performance collection."
+  },
+  "required_before_final_replay": {
+    "combined_source": "Supervisor-approved full 40-character source pin after unified source build/test/strict-lint gates; not this historical provisional production snapshot.",
+    "known_peer_gate_snapshot": "Chef Terminator reported combined build success and runtime suite underway at f8c8470c004d625d7f8eeb2ad6f0c6da9f457659 after 77a5765e. Completion is not independently asserted here.",
+    "approval_inputs": ["APPROVED_SOURCE_REF", "EXPECTED_NATIVE_SOURCE_FP", "EXPECTED_CORPUS_SOURCE_FP"],
+    "toolchain": "Recorded Valgrind 3.26.0, Gungraun 0.19.4, reference regex 1.13.1 and exact committed native wrappers; Valgrind is not present in this image.",
+    "measurement": "Immutable private paired executables, warmed named Gungraun regions, retained raw profiles/header hashes, exact source/input/options/tool identities, before/after attestations; no cold, process-subtracted Callgrind or wallclock acceptance.",
+    "historical_gaps": "Missing historical ELF/profile/source linkage and incomplete historical per-file maps remain provenance gaps, not repaired measurements. Prior actual native guard controls remain retained; no new control or performance run was claimed here."
+  },
+  "tooling_outcomes": {
+    "baseline_and_post_change": "Same outcomes on both runs; assertions and source guards unchanged.",
+    "native_provenance": {
+      "command": "python -m unittest discover -s tools -p test_native_provenance.py -q",
+      "run": 52,
+      "passed": 51,
+      "errors": 1,
+      "error": "StageContractTests.test_original_baseline_source_is_admitted: production differs from required frozen 1f46101dcaaa9fbea8a93d346768ffc6838b0c8c. Existing positive baseline fixture correctly rejects this non-baseline checkout; not weakened, skipped or removed."
+    },
+    "corpus_attested_resume": {
+      "command": "python -m unittest discover -s tools -p test_corpus_attested_resume.py -q",
+      "run": 38,
+      "passed": 38
+    },
+    "inventory": {
+      "command": "python -m unittest discover -s tools/expression-bench -p test_inventory.py -q",
+      "run": 7,
+      "passed": 7
+    },
+    "total_passed": 96,
+    "total_errors": 1,
+    "pytest": "python -m pytest tools/test_native_provenance.py tools/test_corpus_attested_resume.py tools/expression-bench/test_inventory.py -q: unavailable (No module named pytest); existing unittest suites executed instead.",
+    "mypy": "python -m mypy --version: unavailable (No module named mypy); no type-check pass claimed.",
+    "ruff": "ruff --version: unavailable (command not found); no lint pass claimed.",
+    "corrected_inventory_command": "Passed: 68 records and 68 unique IDs; no measurement or recipe export.",
+    "rust_build": "Not run: source union and Rust gates belong to source integrator; this task changes JSON tooling/evidence only.",
+    "performance_collection": "Not run; combined-final inventory remains wholly unmeasured."
+  }
+}
