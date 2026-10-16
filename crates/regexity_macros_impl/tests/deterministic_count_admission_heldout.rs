@@ -36,8 +36,12 @@ fn compiled_nonempty_deterministic_count_uses_forward_end_and_keeps_quit_replay(
             .find(|attempt| attempt.backend == PlanBackend::Dfa)
             .expect("selected DFA attempt")
             .complexity,
-        ComplexityBound::PolynomialBytes { degree: 2 }
+        ComplexityBound::LinearWithRestart {
+            max_validation_bytes: None,
+            max_candidates: None,
+        }
     );
+    assert_eq!(facts.operations.count().work.worst_case_per_byte, None);
     assert_eq!(
         facts.plans.count.backend,
         facts.operations.count().backends.chosen
@@ -68,14 +72,8 @@ fn forced_deterministic_without_compiled_dfa_keeps_original_fallback() {
     assert_eq!(facts.backends.chosen, PlanBackend::Cps);
     assert_eq!(facts.plans.count.backend, PlanBackend::Span);
     assert_eq!(facts.plans.count.lowering, LoweringMode::SharedGenerated);
-    let search_degree = facts
-        .backends
-        .iter()
-        .find(|attempt| attempt.backend == PlanBackend::Cps)
-        .expect("selected CPS search")
-        .complexity
-        .proven_degree()
-        .expect("bounded CPS search");
+    // The generic iterator restarts the cubic CPS bound; this is not the
+    // primary search's independently selected, narrower work bound.
     assert_eq!(
         facts
             .operations
@@ -85,10 +83,9 @@ fn forced_deterministic_without_compiled_dfa_keeps_original_fallback() {
             .find(|attempt| attempt.backend == PlanBackend::Span)
             .expect("selected Span attempt")
             .complexity,
-        ComplexityBound::PolynomialBytes {
-            degree: search_degree + 1
-        }
+        ComplexityBound::PolynomialBytes { degree: 4 }
     );
+    assert_eq!(facts.operations.count().work.worst_case_per_byte, None);
     let body = selected_count::body(tokens, "HeldoutForced");
     assert!(body.contains("count_matches"), "{body}");
     assert!(!body.contains("count_f_tables"), "{body}");

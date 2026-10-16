@@ -158,14 +158,6 @@ fn unicode_boundary_public_count_is_cps_not_advisory_dfa() {
     );
     assert_eq!(facts.operations.count().backends.chosen, PlanBackend::Span);
     assert_eq!(facts.plans.count.lowering, LoweringMode::SharedGenerated);
-    let search_degree = facts
-        .backends
-        .iter()
-        .find(|attempt| attempt.backend == PlanBackend::Cps)
-        .expect("selected CPS search")
-        .complexity
-        .proven_degree()
-        .expect("bounded CPS search");
     assert_eq!(
         facts
             .operations
@@ -175,10 +167,9 @@ fn unicode_boundary_public_count_is_cps_not_advisory_dfa() {
             .find(|attempt| attempt.backend == PlanBackend::Span)
             .expect("selected Span attempt")
             .complexity,
-        ComplexityBound::PolynomialBytes {
-            degree: search_degree + 1
-        }
+        ComplexityBound::PolynomialBytes { degree: 4 }
     );
+    assert_eq!(facts.operations.count().work.worst_case_per_byte, None);
     let calls = count_driver(tokens);
     assert!(calls.contains("count_matches"), "{calls:?}");
     assert!(calls.contains("run_from"), "{calls:?}");

@@ -118,7 +118,7 @@ fn collect_initializers(stream: TokenStream, out: &mut Vec<Initializer>) {
     let tokens = stream.into_iter().collect::<Vec<_>>();
     for (index, window) in tokens.windows(4).enumerate() {
         if let [
-            TokenTree::Ident(cell),
+            cell,
             TokenTree::Punct(dot),
             TokenTree::Ident(method),
             TokenTree::Group(arguments),
@@ -416,10 +416,11 @@ fn the_scanner_distinguishes_source_literals_from_quoted_code() {
             BAD.get_or_init(|| { side_effect(); #rt::X::new(1) });
             OTHER.get_or_init(|| { state = 1; #rt::X::new(2) });
             LOCAL.get_or_init(|| { let value = 1; #rt::X::new(value) });
+            factory().get_or_init(|| side_effect());
         }
     "###;
     let found = initializers(src);
-    assert_eq!(found.len(), 4, "{found:?}");
+    assert_eq!(found.len(), 5, "{found:?}");
     assert_eq!(found[0].cell, "#cell");
     assert_eq!(
         found[0].body,
@@ -433,4 +434,12 @@ fn the_scanner_distinguishes_source_literals_from_quoted_code() {
         assert_eq!(site.cell, cell);
         assert!(site.body.contains(forbidden), "{site:?}");
     }
+    assert_eq!(found[4].cell, "()");
+    assert_eq!(found[4].body, token_text("|| side_effect()"));
+}
+
+#[test]
+#[should_panic(expected = "valid Rust source tokens")]
+fn the_scanner_rejects_unbalanced_source() {
+    initializers("CELL.get_or_init(|| #rt::X::new(1)");
 }
