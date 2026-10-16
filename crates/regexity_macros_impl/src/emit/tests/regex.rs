@@ -9716,13 +9716,7 @@ fn an_end_anchored_pattern_with_a_forward_candidate_compares_reverse_normally() 
     }
 }
 
-/// P10's remaining gap: `\Z`/`$`-outside-multiline (`AnchorKind::EndZ`) and
-/// its dialect `EndZAny` sibling admit more than one end position, which
-/// used to make the whole reverse backend decline outright rather than
-/// enumerate the admissible candidates. `end_anchor_to_end` rewrites the tail
-/// anchor to a plain `AnchorKind::End` before the reverse automaton compiles,
-/// so a wholly end-constrained pattern still gets a bounded reverse
-/// candidate no matter which of the three tail-anchor shapes it ends in.
+/// Soft ends require forward ordering across their final-terminator candidates.
 #[test]
 fn end_z_and_end_z_any_tail_anchors_get_a_reverse_candidate() {
     // `\z` is the absolute end in every dialect (`AnchorKind::End`, not
@@ -9767,19 +9761,60 @@ fn end_z_and_end_z_any_tail_anchors_get_a_reverse_candidate() {
             want_any,
             "{name}: {pattern} under {dialect:?} produced {anchor:?}"
         );
-        assert!(
-            analyzed.ctx.reverse().is_some(),
-            "{name}: {pattern} under {dialect:?} must have a bounded reverse candidate"
+        assert!(analyzed.ctx.reverse().is_none(), "{name}: {pattern}");
+        let (tokens, facts) = builder.build_reporting().unwrap();
+        assert_eq!(facts.backends.chosen, PlanBackend::Nfa);
+        assert_eq!(facts.plans.count.backend, PlanBackend::Span);
+        assert_eq!(facts.plans.count.captures, CapturePlan::Erased);
+        assert_eq!(facts.plans.count.advance, AdvancePlan::NonOverlappingForward);
+        assert_eq!(facts.operations.count().plan, facts.plans.count);
+        let source = tokens.to_string();
+        let count = public_count_body(&source, name);
+        assert!(count.contains("compact_count_spans (bytes , MIN_LEN"), "{count}");
+        let iterator = public_module_function_body(&source, name, "compact_count_spans");
+        assert!(iterator.contains("count_spans (bytes , UTF8 , min_len"), "{iterator}");
+        assert!(iterator.contains("prepare (bytes , from) ?"), "{iterator}");
+        assert!(iterator.contains("compact_find_span (bytes , from)"), "{iterator}");
+        let find = public_module_function_body(&source, name, "run_span_from");
+        assert!(find.contains("compact_find_span (bytes , from)"), "{find}");
+        let span = public_module_function_body(&source, name, "compact_find_span");
+        assert!(span.contains("pike_find_span (& program () , bytes , from)"), "{span}");
+        for body in [&count, &iterator, &find, &span] {
+            for forbidden in ["find_start", "run_from", "slots", "captures"] {
+                assert!(!body.contains(forbidden), "{name}: {body}");
+            }
+        }
+        let forced = builder.clone().force_backend(PlanBackend::Reverse).codegen_facts().unwrap();
+        assert_eq!(
+            forced.backends.decline_reason(PlanBackend::Reverse),
+            Some(BackendDecline::Other("final-terminator anchors require forward-ordered search"))
         );
+        let program = analyzed.ctx.nfa().expect("selected forward Pike program");
+        let (tags, arg_a, arg_b, arg_c) = program.flat_arrays();
+        let tables = crate::nfa_search::PikeTables {
+            tags: &tags, arg_a: &arg_a, arg_b: &arg_b, arg_c: &arg_c,
+            splits: &program.splits, start: program.start, terminator: b'\n', utf8: true,
+        };
+        for (haystack, first, total) in [
+            ("", (0, 0), 1), ("abc", (0, 3), 1),
+            ("abc\n", (0, 3), 2), ("!\n", (1, 1), 2),
+            ("abc\n\n", (4, 4), 2), ("ABC", (3, 3), 1),
+        ] {
+            assert_eq!(
+                crate::nfa_search::find_span(&tables, haystack.as_bytes(), 0),
+                Some(first), "{name}: {haystack:?}"
+            );
+            assert_eq!(
+                regexity::count_spans(haystack.as_bytes(), true, 0, |bytes, from| {
+                    crate::nfa_search::find_span(&tables, bytes, from)
+                }),
+                total, "{name}: {haystack:?}"
+            );
+        }
     }
 }
 
-/// The same gap, but with a capturing group: `reverse_confirmation` cannot
-/// reuse the shared, memoized one-pass/Pike programs for `EndZ`/`EndZAny`
-/// (those are compiled from the un-rewritten tree, which the automaton
-/// layer still declines), so it must fall back to a fresh compile from the
-/// rewritten tree. This is the one path gap 1 added that the anchor-only
-/// test above cannot exercise.
+/// Captures must confirm the same forward-ordered soft-end match, including empties.
 #[test]
 fn end_z_and_end_z_any_with_captures_still_confirm_through_the_reverse_backend() {
     for (name, pattern, dialect) in [
@@ -9796,14 +9831,45 @@ fn end_z_and_end_z_any_with_captures_still_confirm_through_the_reverse_backend()
     ] {
         let builder = crate::RegexBuilder::new(name, pattern).dialect(dialect);
         let analyzed = builder.analyze().expect("pattern compiles");
-        let plan = analyzed
-            .ctx
-            .reverse()
-            .unwrap_or_else(|| panic!("{name}: {pattern} must have a reverse candidate"));
+        assert!(analyzed.ctx.reverse().is_none(), "{name}: {pattern}");
+        let (tokens, facts) = builder.build_reporting().unwrap();
+        assert_eq!(facts.backends.chosen, PlanBackend::Nfa);
+        assert_eq!(facts.plans.captures.backend, PlanBackend::Nfa);
+        assert_eq!(facts.plans.count.backend, PlanBackend::Span);
+        assert_eq!(facts.plans.count.captures, CapturePlan::Erased);
+        let source = tokens.to_string();
         assert!(
-            plan.confirm_factor().is_some(),
-            "{name}: a capturing group must still get a forward confirmation"
+            source.contains(&format!("impl_regex ! (@ ltr_span_memo {name} , __regexity_{}",
+                name.to_lowercase())),
+            "{source}"
         );
+        let run = public_module_function_body(&source, name, "run_from");
+        assert!(run.contains("compact_find_span_captures"), "{run}");
+        assert!(run.contains("slots"), "{run}");
+        let confirm = public_module_function_body(&source, name, "compact_find_span_captures");
+        assert!(confirm.contains("pike_find_span_captures (& program () , bytes , from , slots)"), "{confirm}");
+        assert!(!run.contains("find_start"), "{run}");
+        let count = public_count_body(&source, name);
+        assert!(count.contains("compact_count_spans"), "{count}");
+        assert!(!count.contains("captures"), "{count}");
+        let program = analyzed.ctx.nfa().expect("selected tagged forward program");
+        let (tags, arg_a, arg_b, arg_c) = program.flat_arrays();
+        let tables = crate::nfa_search::PikeTables {
+            tags: &tags, arg_a: &arg_a, arg_b: &arg_b, arg_c: &arg_c,
+            splits: &program.splits, start: program.start, terminator: b'\n', utf8: true,
+        };
+        for (haystack, span) in [
+            ("", (0, 0)), ("abc", (0, 3)), ("abc\n", (0, 3)),
+            ("!\n", (1, 1)), ("abc\n\n", (4, 4)),
+        ] {
+            let mut slots = [None; 4];
+            assert_eq!(
+                crate::nfa_search::find_span_captures(&tables, haystack.as_bytes(), 0, &mut slots),
+                Some(span), "{name}: {haystack:?}"
+            );
+            assert_eq!(slots, [Some(span.0), Some(span.1), Some(span.0), Some(span.1)],
+                "{name}: {haystack:?}");
+        }
     }
 }
 
