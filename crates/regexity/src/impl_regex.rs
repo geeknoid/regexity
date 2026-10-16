@@ -169,7 +169,9 @@ macro_rules! impl_regex {
             ) -> bool {
                 let haystack = haystack.as_ref();
                 $crate::check_start(haystack, start);
-                if $crate::too_short(haystack, start, $m::MIN_LEN) {
+                if start > $crate::Haystack::as_bytes(haystack).len()
+                    || $crate::too_short(haystack, start, $m::MIN_LEN)
+                {
                     return false;
                 }
                 ($is_match_run)($crate::Haystack::as_bytes(haystack), start)
@@ -180,7 +182,9 @@ macro_rules! impl_regex {
                 start: usize,
             ) -> ::core::option::Option<$crate::Match<'h, $hay>> {
                 $crate::check_start(haystack, start);
-                if $crate::too_short(haystack, start, $m::MIN_LEN) {
+                if start > $crate::Haystack::as_bytes(haystack).len()
+                    || $crate::too_short(haystack, start, $m::MIN_LEN)
+                {
                     return ::core::option::Option::None;
                 }
                 $m::run_span_from($crate::Haystack::as_bytes(haystack), start)
@@ -192,7 +196,9 @@ macro_rules! impl_regex {
                 start: usize,
             ) -> ::core::option::Option<$crate::Captures<'h, $hay>> {
                 $crate::check_start(haystack, start);
-                if $crate::too_short(haystack, start, $m::MIN_LEN) {
+                if start > $crate::Haystack::as_bytes(haystack).len()
+                    || $crate::too_short(haystack, start, $m::MIN_LEN)
+                {
                     return ::core::option::Option::None;
                 }
                 let (s, e, caps) = $capture_run($crate::Haystack::as_bytes(haystack), start)?;
@@ -207,7 +213,9 @@ macro_rules! impl_regex {
                 start: usize,
             ) -> ::core::option::Option<$crate::Match<'h, $hay>> {
                 $crate::check_start(haystack, start);
-                if $crate::too_short(haystack, start, $m::MIN_LEN) {
+                if start > $crate::Haystack::as_bytes(haystack).len()
+                    || $crate::too_short(haystack, start, $m::MIN_LEN)
+                {
                     return ::core::option::Option::None;
                 }
                 let (s, e, caps) = $capture_run($crate::Haystack::as_bytes(haystack), start)?;
@@ -315,7 +323,9 @@ macro_rules! impl_regex {
             ) -> bool {
                 let haystack = haystack.as_ref();
                 $crate::check_start(haystack, start);
-                if $crate::too_short(haystack, start, $m::MIN_LEN) {
+                if start > $crate::Haystack::as_bytes(haystack).len()
+                    || $crate::too_short(haystack, start, $m::MIN_LEN)
+                {
                     return false;
                 }
                 ($is_match_run)($crate::Haystack::as_bytes(haystack), start)
@@ -327,7 +337,9 @@ macro_rules! impl_regex {
                 start: usize,
             ) -> ::core::option::Option<$crate::Match<'h, $hay>> {
                 $crate::check_start(haystack, start);
-                if $crate::too_short(haystack, start, $m::MIN_LEN) {
+                if start > $crate::Haystack::as_bytes(haystack).len()
+                    || $crate::too_short(haystack, start, $m::MIN_LEN)
+                {
                     return ::core::option::Option::None;
                 }
                 $find_run($crate::Haystack::as_bytes(haystack), start)
@@ -340,7 +352,9 @@ macro_rules! impl_regex {
                 start: usize,
             ) -> ::core::option::Option<$crate::Captures<'h, $hay>> {
                 $crate::check_start(haystack, start);
-                if $crate::too_short(haystack, start, $m::MIN_LEN) {
+                if start > $crate::Haystack::as_bytes(haystack).len()
+                    || $crate::too_short(haystack, start, $m::MIN_LEN)
+                {
                     return ::core::option::Option::None;
                 }
                 let (s, e, caps) = $capture_run($crate::Haystack::as_bytes(haystack), start)?;
@@ -361,7 +375,9 @@ macro_rules! impl_regex {
                 start: usize,
             ) -> ::core::option::Option<$crate::Match<'h, $hay>> {
                 $crate::check_start(haystack, start);
-                if $crate::too_short(haystack, start, $m::MIN_LEN) {
+                if start > $crate::Haystack::as_bytes(haystack).len()
+                    || $crate::too_short(haystack, start, $m::MIN_LEN)
+                {
                     return ::core::option::Option::None;
                 }
                 let (s, e, caps) = $capture_run($crate::Haystack::as_bytes(haystack), start)?;
