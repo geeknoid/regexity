@@ -39597,7 +39597,9 @@ fn emit_numeric_token_alternation(
             let separator = emitter.unit_test(separator, &quote! { ch });
             quote! {
                 if matched_end.is_none() {
-                    if let ::core::option::Option::Some(mut end) = parse_decimal(bytes, start) {
+                    if let ::core::option::Option::Some(mut end) =
+                        *decimal_end.get_or_insert_with(|| parse_decimal(bytes, start))
+                    {
                         let mut last_good = ::core::option::Option::None;
                         loop {
                             if end == bytes.len() {
@@ -39631,7 +39633,7 @@ fn emit_numeric_token_alternation(
                     } {
                         parse_digits(bytes, start + 1)
                     } else {
-                        parse_decimal(bytes, start)
+                        *decimal_end.get_or_insert_with(|| parse_decimal(bytes, start))
                     };
                     if let ::core::option::Option::Some(mut end) = mantissa_end {
                         if end < bytes.len() {
@@ -39718,6 +39720,7 @@ fn emit_numeric_token_alternation(
             #[inline]
             fn match_at(bytes: &[u8], start: usize) -> ::core::option::Option<usize> {
                 let mut matched_end = ::core::option::Option::None;
+                let mut decimal_end = ::core::option::Option::None;
                 #(#branches)*
                 matched_end
             }
