@@ -3589,20 +3589,25 @@ fn finite_hybrid_count_cps_alternative_keeps_the_primary_and_local_entry() {
         assert_eq!(selected.backends.chosen, PlanBackend::Dfa);
         assert_eq!(
             selected.operations.count().backends.chosen,
-            PlanBackend::CountKernel(CountKernel::Record)
+            if bytes { PlanBackend::Dfa } else { PlanBackend::CountKernel(CountKernel::Record) }
         );
         let (_, automatic) = emitted_count_proof(&builder, "HybridCountCps");
-        for required in [
-            "BOUNDED_FIELD_OPENER",
-            "while length < 2usize",
-            "while length < 4usize",
-            "starts_with (b\"HP \")",
-            "starts_with (b\" Build\")",
-            "starts_with (b\") AppleWebKit\")",
-            "from = end",
-            "from = start + 1",
-        ] {
-            assert!(automatic.contains(required), "{required}: {automatic}");
+        if bytes {
+            assert!(automatic.contains("count_f_find_end (bytes , from , COUNT_TERMINATOR)"), "{automatic}");
+            assert!(automatic.contains("from = end"), "{automatic}");
+        } else {
+            for required in [
+                "BOUNDED_FIELD_OPENER",
+                "while length < 2usize",
+                "while length < 4usize",
+                "starts_with (b\"HP \")",
+                "starts_with (b\" Build\")",
+                "starts_with (b\") AppleWebKit\")",
+                "from = end",
+                "from = start + 1",
+            ] {
+                assert!(automatic.contains(required), "{required}: {automatic}");
+            }
         }
         assert!(!automatic.contains("count_spans"), "{automatic}");
         let (tokens, forced) = builder
@@ -3738,7 +3743,7 @@ fn nonempty_hybrid_dfa_count_uses_forward_ends_without_capture_confirmation() {
     assert!(!count.contains("run_from"), "{count}");
     let (tokens, facts) = crate::RegexBuilder::new(
         "QuittingHybridSpanCount",
-        r"; {0,2}HP (\w{1,4})(?: Build|\) AppleWebKit)",
+        r"; {0,2}HP (\w{1,4})\b(?: Build|\) AppleWebKit)",
     )
     .force_operation_backend(RegexOperation::Count, PlanBackend::Dfa)
     .build_reporting()
@@ -6739,11 +6744,29 @@ fn suffix_anchored_fields_share_an_opener_only_with_bounded_verification() {
             .unwrap();
         let output = tokens.to_string();
         let count = public_count_body(&output, "Field");
-        assert_eq!(
-            count.contains("count_fixed_opener_field_sequences"),
-            direct,
-            "{pattern}\n{count}"
-        );
+        if pattern.starts_with('é') {
+            assert!(direct);
+            for required in [
+                "BOUNDED_FIELD_OPENER",
+                "Substring :: new (b\"\\xC3\\xA9\")",
+                "start + 2usize",
+                "while length < 50usize",
+                "if length < 1usize",
+                "starts_with (b\"END\")",
+                "starts_with (b\"DONED\")",
+                "from = end",
+                "from = start + 1",
+            ] {
+                assert!(count.contains(required), "{required}: {count}");
+            }
+            assert!(!count.contains("count_spans"), "{count}");
+        } else {
+            assert_eq!(
+                count.contains("count_fixed_opener_field_sequences"),
+                direct,
+                "{pattern}\n{count}"
+            );
+        }
         assert_eq!(count.contains("let opener ="), skip, "{pattern}\n{count}");
         assert_eq!(
             facts.plans.count.backend,
@@ -8246,15 +8269,28 @@ fn large_structured_literal_alternation_uses_compact_count_set() {
     let builder =
         crate::RegexBuilder::new("LargeCommands", pattern).dialect(crate::dialect::Dialect::Go);
     let reduced = builder.zz_reduced();
-    let out = builder.build().unwrap().to_string();
+    let (out, count) = emitted_count_proof(&builder, "LargeCommands");
 
     assert!(
         out.contains("CAPTURED_COMPACT_LITERAL_SET"),
         "{reduced}\n{out}"
     );
-    assert!(out.contains("find_pattern"), "{out}");
-    assert!(out.contains("CAPTURED_COMPACT_LITERAL_PREFIXES"), "{out}");
-    assert!(out.contains("new_dfa"), "{out}");
+    assert!(count.contains("set () . find_pattern (bytes , from)"), "{count}");
+    assert!(count.contains("CAPTURED_COMPACT_LITERAL_PREFIXES"), "{count}");
+    assert!(count.contains("LiteralSet :: new_filtered"), "{count}");
+    assert!(count.contains("validate (bytes , start , literal_end , pattern)"), "{count}");
+    assert!(count.contains("from = end"), "{count}");
+    assert!(count.contains("from = start + 1"), "{count}");
+    assert!(!count.contains("count_spans"), "{count}");
+    let set = public_module_function_body(&out, "LargeCommands", "set");
+    assert!(set.contains("CAPTURED_COMPACT_LITERAL_SET"), "{set}");
+    assert!(set.contains("LiteralSet :: new_filtered"), "{set}");
+    for literal in ["\"go test\"", "\"go build\"", "\"npm\"", "\"git \"", "\"clang++\""] {
+        assert!(set.contains(literal), "{literal}: {set}");
+    }
+    let validate = public_module_function_body(&out, "LargeCommands", "validate");
+    assert!(validate.contains("match pattern"), "{validate}");
+    assert!(validate.contains("literal_end"), "{validate}");
     assert!(out.len() < 80_000, "generated {} bytes\n{out}", out.len());
 
     let small = crate::RegexBuilder::new("SmallCommands", r"\b(foo|bar|baz)")
