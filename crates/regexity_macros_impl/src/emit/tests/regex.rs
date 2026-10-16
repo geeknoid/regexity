@@ -6676,45 +6676,37 @@ fn suffix_anchored_fields_share_an_opener_only_with_bounded_verification() {
 
 #[test]
 fn selective_fixed_openers_drive_terminal_field_branches() {
-    let chinchilla = crate::RegexBuilder::new(
+    let builder = crate::RegexBuilder::new(
         "ChinchillaOptimizer",
         r"-chinchilla-([0-9.]+)-(adamw|muon)-",
     )
-    .dialect(crate::dialect::Dialect::Rust)
-    .build()
-    .unwrap()
-    .to_string();
+    .dialect(crate::dialect::Dialect::Rust);
+    let (_, chinchilla) = emitted_count_proof(&builder, "ChinchillaOptimizer");
     assert!(
         chinchilla.contains("count_fixed_opener_field_sequences"),
         "{chinchilla}"
     );
 
-    let version = crate::RegexBuilder::new("VersionNumber", r"v\d+")
-        .dialect(crate::dialect::Dialect::Rust)
-        .build()
-        .unwrap()
-        .to_string();
+    let builder = crate::RegexBuilder::new("VersionNumber", r"v\d+")
+        .dialect(crate::dialect::Dialect::Rust);
+    let (_, version) = emitted_count_proof(&builder, "VersionNumber");
     assert!(version.contains("count_fixed_single_fields"), "{version}");
     assert!(!version.contains("count_spans"), "{version}");
 
-    let redirect = crate::RegexBuilder::new(
+    let builder = crate::RegexBuilder::new(
         "LocalRedirect",
         r"(?:0\.0\.0\.0|\[::\]|127\.0\.0\.1):(\d+)->",
     )
-    .dialect(crate::dialect::Dialect::Rust)
-    .build()
-    .unwrap()
-    .to_string();
+    .dialect(crate::dialect::Dialect::Rust);
+    let (_, redirect) = emitted_count_proof(&builder, "LocalRedirect");
     assert!(
         redirect.contains("count_fixed_field_sequences"),
         "{redirect}"
     );
 
-    let adreno = crate::RegexBuilder::new("AdrenoModel", r"adreno[-_](\d+)")
-        .dialect(crate::dialect::Dialect::Rust)
-        .build()
-        .unwrap()
-        .to_string();
+    let builder = crate::RegexBuilder::new("AdrenoModel", r"adreno[-_](\d+)")
+        .dialect(crate::dialect::Dialect::Rust);
+    let (_, adreno) = emitted_count_proof(&builder, "AdrenoModel");
     assert!(adreno.contains("count_fixed_field_sequence"), "{adreno}");
     assert!(!adreno.contains("count_spans"), "{adreno}");
 }
@@ -7876,12 +7868,10 @@ fn bounded_capitalized_tokens_emit_linear_sequence_counts() {
             crate::dialect::Dialect::Pcre,
         ),
     ] {
-        let out = crate::RegexBuilder::new(name, pattern)
+        let builder = crate::RegexBuilder::new(name, pattern)
             .dialect(dialect)
-            .unicode(false)
-            .build()
-            .unwrap()
-            .to_string();
+            .unicode(false);
+        let (_, out) = emitted_count_proof(&builder, name);
         assert!(out.contains("count_capitalized_token_sequences"), "{out}");
         assert!(!out.contains("count_spans"), "{out}");
     }
@@ -7891,12 +7881,10 @@ fn bounded_capitalized_tokens_emit_linear_sequence_counts() {
         ("RequiredSpace", r"(?:[A-Z][a-z]+\s+){2,10}"),
         ("ExtraUppercase", r"(?:[A-Z_][a-z]+\s*){2,10}"),
     ] {
-        let out = crate::RegexBuilder::new(name, pattern)
+        let builder = crate::RegexBuilder::new(name, pattern)
             .dialect(crate::dialect::Dialect::Rust)
-            .unicode(false)
-            .build()
-            .unwrap()
-            .to_string();
+            .unicode(false);
+        let (_, out) = emitted_count_proof(&builder, name);
         assert!(
             !out.contains("count_capitalized_token_sequences"),
             "{pattern}: {out}"
