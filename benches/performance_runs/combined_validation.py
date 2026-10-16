@@ -8,9 +8,7 @@ reports, raw metadata, recipe files and historical source objects.
 
 import argparse
 import hashlib
-import importlib.util
 import json
-import os
 from pathlib import Path
 import re
 import subprocess
@@ -36,13 +34,6 @@ def sha(data):
 
 def load(path):
     return json.loads(path.read_text())
-
-
-def module(name, path):
-    spec = importlib.util.spec_from_file_location(name, path)
-    imported = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(imported)
-    return imported
 
 
 def git(*args):

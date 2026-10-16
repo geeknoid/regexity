@@ -55,6 +55,9 @@ def check_sources(summary):
     current = {path for path in expected if (ROOT / path).is_file()}
     for crate in ("regexity", "regexity_macros", "regexity_macros_impl"):
         current.update(str(path.relative_to(ROOT))
+                       for path in (ROOT / "crates" / crate).iterdir()
+                       if path.is_file() and applicable(str(path.relative_to(ROOT))))
+        current.update(str(path.relative_to(ROOT))
                        for path in (ROOT / "crates" / crate / "src").rglob("*.rs"))
     current.update(str(path.relative_to(ROOT))
                    for path in (ROOT / "tools/focused-instructions").rglob("*")
@@ -105,12 +108,19 @@ def materialize(family, recipe):
 
 def cells(summary, baseline):
     corpus = dict(p20_measure.corpora())
+    p20_baseline = {(row["regime"], row["operation"]): row
+                    for row in summary["p20"]["cells"] if row["source"] == "original"}
     for row in summary["p20"]["cells"]:
         if row["source"] != "combined9f55806":
             continue
+        before = p20_baseline[row["regime"], row["operation"]]
+        if before["input_sha256"] != row["input_sha256"]:
+            raise RuntimeError(f"P20 baseline input differs: {row['regime']}")
         yield {
             **row, "family": "p20", "case": row["regime"],
             "pattern": p20_measure.PATTERN,
+            "baseline_Ir": before["regexity_Ir"],
+            "baseline_reference_Ir": before["reference_Ir"],
         }, corpus[row["regime"]]
     originals = {row["id"]: row for row in baseline["cases"]}
     patterns = {row["id"]: row for row in baseline["corpus"]["patterns"]}
@@ -141,8 +151,8 @@ def main(argv=None):
     output = args.output.resolve() if args.output else work / "replay.json"
     if not work.is_relative_to(ROOT) or not output.is_relative_to(ROOT):
         parser.error("work and output must be inside the repository")
-    if output in (HERE / "project_summary.json", HERE / "combined_critical.json"):
-        parser.error("historical evidence must not be overwritten")
+    if output.is_relative_to(HERE) or work.is_relative_to(HERE):
+        parser.error("replay outputs must be outside the historical evidence directory")
     summary_path = HERE / "project_summary.json"
     summary = load(summary_path)
     baseline_path = HERE / "onepass_baseline_compact.json"
@@ -177,6 +187,7 @@ def main(argv=None):
         "onepass_baseline_subset_sha256": sha(baseline_path.read_bytes()),
         "original_onepass_report": baseline["source_report"],
         "mode": "inputs_only" if args.generate_only else "measurement",
+        "status": "in_progress",
         "cells": selected, "measurements": [],
     }
     # Validate every recipe before writing any input or starting a measurement.
@@ -206,6 +217,7 @@ def main(argv=None):
                           historical_reference_Ir=row["reference_Ir"])
             manifest["measurements"].append(result)
         output.parent.mkdir(parents=True, exist_ok=True)
+        manifest["status"] = "complete"
         output.write_text(json.dumps(manifest, indent=2) + "\n")
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(manifest, indent=2) + "\n")
