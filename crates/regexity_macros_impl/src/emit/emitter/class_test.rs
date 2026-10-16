@@ -123,7 +123,7 @@ impl Emitter {
             ClassItem::Range(lo, hi) => {
                 let lo = Literal::character(*lo);
                 let hi = Literal::character(*hi);
-                quote! { (#lo..=#hi).contains(&#cexpr) }
+                quote! { (#lo..=#hi).contains(&(#cexpr)) }
             }
             ClassItem::Builtin(b) => self.builtin_test(b, cexpr),
         }
