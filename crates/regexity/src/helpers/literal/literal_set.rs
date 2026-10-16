@@ -1080,11 +1080,9 @@ impl WordSet {
             let end = suffix_start + suffix.needle().len();
             let start = end - self.min_len;
             // Equal widths make suffix order identical to leftmost-start order.
-            let input = aho_corasick::Input::new(&bytes[start..suffix_start])
-                .anchored(aho_corasick::Anchored::Yes);
             let mut state = self
                 .matcher
-                .start_state(&input)
+                .start_state(aho_corasick::Anchored::Yes)
                 .expect("anchored word-literal verification");
             for &byte in &bytes[start..suffix_start] {
                 state = self
