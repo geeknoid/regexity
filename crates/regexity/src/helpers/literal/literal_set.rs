@@ -1672,11 +1672,16 @@ mod tests {
             .collect();
         let refs: Vec<&str> = patterns.iter().map(String::as_str).collect();
         let ls = LiteralSet::new(&refs, false);
-        let Matcher::Aho(ac) = &ls.matcher else {
+        let Matcher::Aho { matcher: ac, .. } = &ls.matcher else {
             panic!("expected Aho-Corasick matcher");
         };
         assert_eq!(ac.kind(), aho_corasick::AhoCorasickKind::DFA);
         assert_eq!(ls.find(b"--dictionary-word-0100--", 0), Some((2, 22)));
+        assert_eq!(
+            ls.find_pattern(b"--dictionary-word-0100--", 1),
+            Some((2, 22, 50))
+        );
+        assert_eq!(ls.count(b"dictionary-word-0000 dictionary-word-0100"), 2);
     }
 
     #[test]
@@ -1710,9 +1715,14 @@ mod tests {
         let patterns: Vec<String> = (0..1_024).map(|i| format!("{long}{:04}", i * 2)).collect();
         let refs: Vec<&str> = patterns.iter().map(String::as_str).collect();
         let ls = LiteralSet::new(&refs, false);
-        let Matcher::Aho(ac) = &ls.matcher else {
+        let Matcher::Aho { matcher: ac, .. } = &ls.matcher else {
             panic!("expected Aho-Corasick matcher");
         };
         assert_eq!(ac.kind(), aho_corasick::AhoCorasickKind::ContiguousNFA);
+        assert_eq!(
+            ls.find_pattern(refs[1].as_bytes(), 0),
+            Some((0, refs[1].len(), 1))
+        );
+        assert_eq!(ls.count(format!("{} {}", refs[0], refs[1]).as_bytes()), 2);
     }
 }
