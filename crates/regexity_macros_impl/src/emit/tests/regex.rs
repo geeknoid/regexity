@@ -2613,6 +2613,17 @@ fn portable_nfa_span_count_prices_replay_after_guards_pass() {
                 }
                 assert!(source.contains("const UTF8 : bool = true"), "{source}");
                 assert_eq!(facts.plans.count.fallback, FallbackPlan::None);
+                if backend != PlanBackend::NotGenerated {
+                    assert!(
+                        facts
+                            .operations
+                            .count()
+                            .backends
+                            .decline_reason(backend)
+                            .is_some(),
+                        "{pattern}: {backend:?}"
+                    );
+                }
             }
         }
     }
@@ -10676,15 +10687,8 @@ fn an_unfoldable_ambiguous_unbounded_loop_reroutes_so_recursion_stays_bounded() 
     assert_eq!(cps_attempt.outcome, Err(BackendDecline::UnboundedWorstCase));
 }
 
-/// Regression test for `expression-bench` index 8 (a real-world Python
-/// `gettext.py` tokenizer): the `count` family this pattern selects is
-/// `PlanBackend::Span` backed by an `Nfa` (Pike-VM) program, whose real
-/// per-byte cost scales with the program's instruction count -- previously
-/// mispriced as flat `ComplexityBound::LinearBytes` (`worst_case_per_byte:
-/// Some(2)`, off by roughly four orders of magnitude from the measured
-/// Callgrind reality; see PERF-PLAN.md's "New cliff" entry). Pins that this
-/// family now reports a state-count-scaled bound instead of silently
-/// claiming to be nearly free.
+/// The gettext fixture's Pike search retains its real instruction width, while
+/// Count prices the complete iterator, including unsuccessful-tail replays.
 #[test]
 fn gettext_tokenizer_span_count_prices_nfa_state_width() {
     let pattern = r#"
@@ -10699,38 +10703,52 @@ fn gettext_tokenizer_span_count_prices_nfa_state_width() {
                                                              # not allowed
                 (?P<INVALID>\w+|.)                           # invalid token
             "#;
-    let (_tokens, facts) = crate::RegexBuilder::new("GettextProbe", pattern)
-        .dialect(crate::dialect::Dialect::Rust)
-        .build_reporting()
-        .unwrap();
+    let builder = crate::RegexBuilder::new("GettextProbe", pattern)
+        .dialect(crate::dialect::Dialect::Rust);
+    let analyzed = builder.analyze().unwrap();
+    let states = u32::try_from(analyzed.ctx.nfa().expect("Pike program").insts.len()).unwrap();
+    assert!(states > 100, "the tokenizer must exercise a nontrivial Pike program");
+    let (tokens, facts) = builder.build_reporting().unwrap();
+    assert_eq!(facts.backends.chosen, PlanBackend::Nfa);
+    let search = facts
+        .backends
+        .iter()
+        .find(|attempt| attempt.backend == PlanBackend::Nfa)
+        .expect("the selected Pike search is reported");
+    assert_eq!(
+        search.complexity,
+        ComplexityBound::LinearBytesTimesStates { states }
+    );
     let count_op = facts.operations.get(RegexOperation::Count);
     assert_eq!(count_op.backends.chosen, PlanBackend::Span);
+    assert_eq!(count_op.plan, facts.plans.count);
+    assert_eq!(count_op.plan.captures, CapturePlan::Erased);
+    assert_eq!(count_op.plan.advance, AdvancePlan::NonOverlappingForward);
     let span_attempt = count_op
         .backends
         .iter()
         .find(|attempt| attempt.backend == PlanBackend::Span)
         .expect("the selected Span count family is reported");
-    match span_attempt.complexity {
-        ComplexityBound::LinearBytesTimesStates { states } => {
-            assert!(
-                states > 1,
-                "the shared-span count family's real per-byte cost must \
-                 scale with its backing Nfa program's instruction count, \
-                 not collapse to a trivial width"
-            );
-        }
-        other => panic!(
-            "expected a state-width-scaled bound for this Nfa-backed span \
-             count family, got {other:?} (would silently underprice this \
-             route again)"
-        ),
-    }
-    assert!(
-        count_op.work.worst_case_per_byte.unwrap_or(0) > 100,
-        "the reported per-byte cost must reflect the real Nfa walk, not the \
-         near-free constant this family used to report: {:?}",
-        count_op.work.worst_case_per_byte
+    assert_eq!(
+        span_attempt.complexity,
+        ComplexityBound::PolynomialBytes { degree: 2 }
     );
+    assert_eq!(count_op.work.worst_case_per_byte, None);
+    let source = tokens.to_string();
+    let count = public_count_body(&source, "GettextProbe");
+    assert!(count.contains("compact_count_spans (bytes , MIN_LEN"), "{count}");
+    let iterator = public_module_function_body(&source, "GettextProbe", "compact_count_spans");
+    assert!(iterator.contains(":: count_spans (bytes , UTF8 , min_len"), "{iterator}");
+    assert!(iterator.contains("prepare (bytes , from) ?"), "{iterator}");
+    assert!(iterator.contains("compact_find_span (bytes , from)"), "{iterator}");
+    let span = public_module_function_body(&source, "GettextProbe", "compact_find_span");
+    assert!(span.contains("pike_find_span"), "{span}");
+    assert!(span.contains("& program ()"), "{span}");
+    for body in [&count, &iterator, &span] {
+        for forbidden in ["run_from", "slots", "captures"] {
+            assert!(!body.contains(forbidden), "{body}");
+        }
+    }
 }
 
 #[test]
