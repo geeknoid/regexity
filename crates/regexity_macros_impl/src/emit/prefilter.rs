@@ -246,12 +246,15 @@ pub(super) fn positional_class_literal(root: &Node) -> Option<(&SingleUnit, u32,
     }
     let mut nodes = Vec::new();
     parts(root, &mut nodes);
-    let [Node::SingleLoop {
-        unit,
-        min,
-        max: crate::ast::INFINITE,
-        kind: crate::ast::LoopKind::Greedy | crate::ast::LoopKind::Atomic,
-    }, rest @ ..] = nodes.as_slice()
+    let [
+        Node::SingleLoop {
+            unit,
+            min,
+            max: crate::ast::INFINITE,
+            kind: crate::ast::LoopKind::Greedy | crate::ast::LoopKind::Atomic,
+        },
+        rest @ ..,
+    ] = nodes.as_slice()
     else {
         return None;
     };
@@ -288,7 +291,11 @@ pub(super) fn positional_class_literal_scan(
     let density = best_literal_plan(std::slice::from_ref(&literal), false).density;
     let (mut defs, mut prep, find) = if let [byte] = literal.as_bytes() {
         let byte = Literal::u8_unsuffixed(*byte);
-        (quote! {}, quote! {}, quote! { #rt::find_byte_set(bytes, at, &[#byte])? })
+        (
+            quote! {},
+            quote! {},
+            quote! { #rt::find_byte_set(bytes, at, &[#byte])? },
+        )
     } else {
         let needle = Literal::byte_string(literal.as_bytes());
         (
@@ -339,31 +346,34 @@ pub(super) fn positional_class_literal_scan(
             let enough = count >= #min as usize;
         }
     };
-    Some(NextStart::new_hoisted(
-        defs,
-        prep,
-        quote! {
-            let mut at = start;
-            loop {
-                let literal_at = #find;
-                #reconstruct
-                if enough {
-                    return ::core::option::Option::Some(pos);
+    Some(
+        NextStart::new_hoisted(
+            defs,
+            prep,
+            quote! {
+                let mut at = start;
+                loop {
+                    let literal_at = #find;
+                    #reconstruct
+                    if enough {
+                        return ::core::option::Option::Some(pos);
+                    }
+                    at = literal_at + 1;
                 }
-                at = literal_at + 1;
-            }
-        },
-    ).via(
-        SearchStrategy::ReverseInner { precheck: false },
-        RequiredFact {
-            position: RequiredPosition::VariableOffset,
-            content: RequiredContent::Literal { bytes: bytes_len },
-            exactness: RequiredExactness::Superset,
-            estimated_density: density,
-            verification_cost: bytes_len,
-            ..RequiredFact::UNFILTERED
-        },
-    ))
+            },
+        )
+        .via(
+            SearchStrategy::ReverseInner { precheck: false },
+            RequiredFact {
+                position: RequiredPosition::VariableOffset,
+                content: RequiredContent::Literal { bytes: bytes_len },
+                exactness: RequiredExactness::Superset,
+                estimated_density: density,
+                verification_cost: bytes_len,
+                ..RequiredFact::UNFILTERED
+            },
+        ),
+    )
 }
 
 fn partitioned_short_fixed_scan(
