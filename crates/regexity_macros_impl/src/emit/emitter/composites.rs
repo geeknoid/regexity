@@ -458,10 +458,13 @@ impl Emitter {
             }
             let unknown_fns: Vec<Ident> = unknown.iter().map(|&index| fns[index].clone()).collect();
             let fallback = calls(&unknown_fns);
+            // ASCII fold hints do not exclude multibyte scalars at this offset.
+            let high_fallback = calls(fns);
             Some(quote! {
                 if pos + 1 < bytes.len() {
                     match bytes[pos + 1] {
                         #( #arms )*
+                        0x80..=0xFF => { #high_fallback }
                         _ => { #fallback }
                     }
                 } else {
