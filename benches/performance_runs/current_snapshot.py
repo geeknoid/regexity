@@ -90,10 +90,12 @@ def validate_source_aliases(value, context, label, complete=True):
             raise ValueError(f"invalid current source map: {label}")
         for digest in sources.values():
             require_hash(digest, f"current source hash: {label}")
-        production = lambda mapping: {
-            name: digest for name, digest in mapping.items()
-            if any(name == path or name.startswith(path + "/") for path in PRODUCTION)
-        }
+        def production(mapping):
+            return {
+                name: digest for name, digest in mapping.items()
+                if any(name == path or name.startswith(path + "/") for path in PRODUCTION)
+            }
+
         supplied = production(sources)
         expected = production(context["source_sha256"])
         if (complete and supplied != expected
