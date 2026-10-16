@@ -10021,6 +10021,11 @@ fn lower_end_anchored_reverse(module: &Ident, cx: &RegexCountContext<'_>) -> Tok
         .opts
         .reverse()
         .expect("the reverse count family is offered only with a reverse plan");
+    let reverse_probe_guard = if required_count_guard.is_empty() {
+        TokenStream::new()
+    } else {
+        super::reverse::reverse_program_guard(plan, &cx.opts.runtime_path, quote! { return 0; })
+    };
     let module_defs = emit_reverse_count(plan, cx.opts, module, !required_count_guard.is_empty());
     if plan.positional_pike() {
         let max = Literal::u64_unsuffixed(ASSERTION_REVERSE_MIN_LEN);
@@ -10038,6 +10043,7 @@ fn lower_end_anchored_reverse(module: &Ident, cx: &RegexCountContext<'_>) -> Tok
                 #end_suffix_count_guard
                 #end_class_count_guard
                 #terminal_guard
+                #reverse_probe_guard
                 #required_count_guard
                 #module_defs
                 if bytes.len() <= #max || #dense {
@@ -10054,6 +10060,7 @@ fn lower_end_anchored_reverse(module: &Ident, cx: &RegexCountContext<'_>) -> Tok
             #end_suffix_count_guard
             #end_class_count_guard
             #terminal_guard
+            #reverse_probe_guard
             #required_count_guard
             #module_defs
             usize::from(#module::is_match(bytes))
