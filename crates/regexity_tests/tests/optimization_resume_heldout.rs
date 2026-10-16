@@ -82,9 +82,13 @@ operation_oracle!(text_operations, str, regex::Regex);
 operation_oracle!(byte_operations, [u8], regex::bytes::Regex);
 
 fn check_text<R: Regex>(matcher: &R, text: &str) {
-    let reference = regex::Regex::new(matcher.as_str()).expect("shared Rust syntax");
     let offsets = text.char_indices().map(|(at, _)| at).chain([text.len()]).collect::<Vec<_>>();
-    text_operations(matcher, &reference, text, &offsets);
+    check_selected_text(matcher, text, &offsets);
+}
+
+fn check_selected_text<R: Regex>(matcher: &R, text: &str, offsets: &[usize]) {
+    let reference = regex::Regex::new(matcher.as_str()).expect("shared Rust syntax");
+    text_operations(matcher, &reference, text, offsets);
 }
 
 fn check_bytes<R: Regex<[u8]>>(matcher: &R, text: &[u8]) {
@@ -139,17 +143,10 @@ fn marker_resume_crosses_dispatch_and_index_width_boundaries() {
             let text = format!("!{}{tail}", "a".repeat(size - tail.len() - 1));
             assert_eq!(text.len(), size);
             let offsets = [0, 1, size / 2, size - tail.len(), size];
-            for matcher in [&BareLast as &dyn Regex, &BareFirstNfa, &AssertTail, &Rerouted] {
-                let reference = regex::Regex::new(matcher.as_str()).expect("Rust marker syntax");
-                // The operation helper accepts concrete matcher types; keep this loop Count-only.
-                assert_eq!(matcher.count(&text), reference.find_iter(&text).count());
-                assert_eq!(
-                    matcher.count_span_bytes(&text),
-                    reference.find_iter(&text).map(|m| m.len()).sum::<usize>()
-                );
-            }
-            let reference = regex::Regex::new(BareLast.as_str()).expect("Rust marker syntax");
-            text_operations(&BareLast, &reference, &text, &offsets);
+            check_selected_text(&BareLast, &text, &offsets);
+            check_selected_text(&BareFirstNfa, &text, &offsets);
+            check_selected_text(&AssertTail, &text, &offsets);
+            check_selected_text(&Rerouted, &text, &offsets);
         }
     }
 }
@@ -196,9 +193,9 @@ fn byte_marker_count_checks_invalid_utf8_and_all_byte_offsets() {
 }
 
 regex!(FoldS, r"(?i:seam)[0-9]{2}\b", dialect = Rust, force_backend = OnePass);
-regex!(FoldK, r"(?i:kite)[0-9]{2}\b", dialect = Rust, force_backend = Backtrack);
+regex!(FoldK, r"(?i:kite)[0-9]{2}\b", dialect = Rust, force_backend = Cps);
 regex!(FoldAuto, r"(?i:seam)[0-9]{2}\b", dialect = Rust);
-regex!(FoldInner, r"[ab]{2}(?i:skiff)[0-9]\b", dialect = Rust, force_backend = Backtrack);
+regex!(FoldInner, r"[ab]{2}(?i:skiff)[0-9]\b", dialect = Rust, force_backend = Cps);
 
 #[test]
 fn folded_scan_guards_keep_exceptional_folds_before_and_after_start() {
@@ -237,7 +234,7 @@ fn folded_guards_handle_many_rejected_candidates_and_late_unicode() {
 #[test]
 fn byte_folded_count_uses_ascii_folding_and_original_byte_offsets() {
     regex!(Forward, r"(?i:seam)[0-9]{2}\b", bytes, dialect = Rust, force_backend = OnePass);
-    regex!(Inner, r"[ab]{2}(?i:skiff)[0-9]\b", bytes, dialect = Rust, force_backend = Backtrack);
+    regex!(Inner, r"[ab]{2}(?i:skiff)[0-9]\b", bytes, dialect = Rust, force_backend = Cps);
     for text in [
         b"".as_slice(), b"\xffSEAM12\x80aaskiff7!", b"seam1!seam123!seam12",
         "\u{17f}eam12 aaskiff7\u{212a}".as_bytes(), b"xxskiff1!bbSKIFF8!\xff",
