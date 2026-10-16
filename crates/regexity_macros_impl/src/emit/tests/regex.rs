@@ -10849,17 +10849,49 @@ fn optional_count_prefixes_keep_consumed_and_skipped_paths() {
 
 #[test]
 fn nonabsolute_reverse_primary_preserves_count_iteration() {
-    let (tokens, facts) = crate::RegexBuilder::new(
+    let builder = crate::RegexBuilder::new(
         "ReverseEndZCount",
         r"\s*(.+?)\s*=\s*([\w.]+)\s*(:\s*([\w.]+))?\s*(\[.*\])?\s*$",
     )
-    .dialect(crate::dialect::Dialect::DotNet)
-    .build_reporting()
-    .expect("pattern compiles");
-    assert_eq!(facts.backends.chosen, PlanBackend::Reverse);
+    .dialect(crate::dialect::Dialect::DotNet);
+    let (tokens, facts) = builder.build_reporting().expect("pattern compiles");
+    assert_eq!(facts.backends.chosen, PlanBackend::Cps);
+    assert_eq!(facts.plans.count.backend, PlanBackend::Span);
+    assert_eq!(facts.plans.count.lowering, LoweringMode::SharedGenerated);
+    assert_eq!(facts.plans.count.advance, AdvancePlan::NonOverlappingForward);
+    assert_eq!(facts.plans.count.captures, CapturePlan::Erased);
+    assert_eq!(facts.operations.count().plan, facts.plans.count);
     let out = tokens.to_string();
-    assert!(out.contains("impl_regex ! (@ ltr "), "{out}");
+    assert!(out.contains("impl_regex ! (@ ltr_memo ReverseEndZCount , __regexity_reverseendzcount"),
+        "{out}");
     assert!(!out.contains("impl_regex ! (@ ltr_count "), "{out}");
+    let count = public_count_body(&out, "ReverseEndZCount");
+    assert!(count.contains("contains_byte (bytes , 0 , 61)"), "{count}");
+    assert!(count.contains("count_matches :: < NCAPS , _ > (bytes , true , MIN_LEN , run_from , true"),
+        "{count}");
+    assert!(count.find("contains_byte").unwrap() < count.find("count_matches").unwrap(), "{count}");
+    assert!(!count.contains("usize :: from"), "{count}");
+    let callback = public_module_function_body(&out, "ReverseEndZCount", "run_from");
+    assert!(callback.contains("contains_byte (bytes , from , 61u8)"), "{callback}");
+    assert!(callback.contains("Memo :: new"), "{callback}");
+    assert!(callback.contains("run_forward_skip_run :: < NCAPS"), "{callback}");
+    assert!(callback.contains("memo : & mut memo"), "{callback}");
+    assert!(!callback.contains("find_start"), "{callback}");
+    let analyzed = builder.analyze().unwrap();
+    let CpsWorkBound::Polynomial { degree } = analyzed.ctx.cps_bound(&analyzed.root) else {
+        panic!("this memoized callback has a polynomial bound");
+    };
+    assert_eq!(
+        chosen_complexity(&facts.operations.count().backends),
+        ComplexityBound::PolynomialBytes { degree: degree.saturating_add(1) }
+    );
+    let forced = builder.force_operation_backend(
+        RegexOperation::Count, PlanBackend::CountKernel(CountKernel::Deterministic)
+    ).codegen_facts().unwrap();
+    assert_eq!(forced.plans.count.backend, PlanBackend::Span);
+    assert!(forced.operations.count().backends.decline_reason(
+        PlanBackend::CountKernel(CountKernel::Deterministic)
+    ).is_some());
 }
 
 /// The other half of gap 3: with the reverse candidate structurally
