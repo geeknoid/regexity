@@ -369,6 +369,18 @@ fn implementation_span_arm_uses_supplied_capture_and_sum_paths_not_defaults() {
 }
 
 #[test]
+#[should_panic(expected = "actual named macro arm exists")]
+fn span_arm_inspection_rejects_an_unknown_directive_instead_of_reusing_an_arm() {
+    expand_binding(quote::quote! { @missing_span_arm Matcher, module });
+}
+
+#[test]
+#[should_panic(expected = "actual named macro arm exists")]
+fn span_arm_inspection_rejects_wrong_arity_instead_of_selecting_the_first_overload() {
+    expand_binding(quote::quote! { @common_span Matcher, module });
+}
+
+#[test]
 fn actual_public_span_binder_routes_find_is_match_captures_and_count() {
     let (generated, _) = program("(a|ab)");
     let mut common = expand_binding(binding(generated));
