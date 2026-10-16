@@ -99,9 +99,7 @@ fn mandatory_leading_byte(program: &OnePassProgram, bytes: bool) -> Option<u8> {
             return None;
         }
         for transition in &state.transitions {
-            if transition.lo != transition.hi
-                || leading.is_some_and(|byte| byte != transition.lo)
-            {
+            if transition.lo != transition.hi || leading.is_some_and(|byte| byte != transition.lo) {
                 return None;
             }
             leading = Some(transition.lo);
@@ -270,76 +268,77 @@ pub(super) fn emit_onepass(
         None
     };
     let uses_candidate_start = uses_required_candidate || leading_byte.is_some();
-    let (candidate_defs, candidate_funcs, candidate_factory, candidate_call) =
-        if let Some(byte) = leading_byte {
-            let byte = Literal::u8_unsuffixed(byte);
+    let (candidate_defs, candidate_funcs, candidate_factory, candidate_call) = if let Some(byte) =
+        leading_byte
+    {
+        let byte = Literal::u8_unsuffixed(byte);
+        (
+            quote! {
+                #[inline]
+                fn next_candidate(bytes: &[u8], start: usize) -> ::core::option::Option<usize> {
+                    #rt::find_byte_set(bytes, start, &[#byte])
+                }
+            },
+            Vec::new(),
+            TokenStream::new(),
+            quote! { next_candidate(bytes, search)? },
+        )
+    } else if uses_required_candidate {
+        let mut emitter = Emitter::new(
+            opts.runtime_path.clone(),
+            super::Dir::Forward,
+            opts.capture_count as usize + 1,
+        );
+        emitter.line_terminator = opts.line_terminator;
+        emitter.unset_backref = opts.unset_backref;
+        emitter.bytes = opts.bytes;
+        let scan = emit_next_start(
+            &mut emitter,
+            root,
+            &opts.runtime_path,
+            true,
+            &opts.required_facts,
+            None,
+        );
+        let (defs, prep, body) = (scan.defs, scan.prep, scan.body);
+        let funcs = emitter.funcs;
+        if prep.is_empty() {
             (
                 quote! {
+                    #defs
                     #[inline]
                     fn next_candidate(bytes: &[u8], start: usize) -> ::core::option::Option<usize> {
-                        #rt::find_byte_set(bytes, start, &[#byte])
+                        #body
                     }
                 },
-                Vec::new(),
-                TokenStream::new(),
+                funcs,
+                quote! {},
                 quote! { next_candidate(bytes, search)? },
             )
-        } else if uses_required_candidate {
-            let mut emitter = Emitter::new(
-                opts.runtime_path.clone(),
-                super::Dir::Forward,
-                opts.capture_count as usize + 1,
-            );
-            emitter.line_terminator = opts.line_terminator;
-            emitter.unset_backref = opts.unset_backref;
-            emitter.bytes = opts.bytes;
-            let scan = emit_next_start(
-                &mut emitter,
-                root,
-                &opts.runtime_path,
-                true,
-                &opts.required_facts,
-                None,
-            );
-            let (defs, prep, body) = (scan.defs, scan.prep, scan.body);
-            let funcs = emitter.funcs;
-            if prep.is_empty() {
-                (
-                    quote! {
-                        #defs
-                        #[inline]
-                        fn next_candidate(bytes: &[u8], start: usize) -> ::core::option::Option<usize> {
-                            #body
-                        }
-                    },
-                    funcs,
-                    quote! {},
-                    quote! { next_candidate(bytes, search)? },
-                )
-            } else {
-                (
-                    quote! {
-                        #defs
-                        #[inline]
-                        fn next_candidate(
-                        ) -> impl ::core::ops::Fn(&[u8], usize) -> ::core::option::Option<usize> {
-                            #prep
-                            move |bytes: &[u8], start: usize| { #body }
-                        }
-                    },
-                    funcs,
-                    quote! { let next_candidate = next_candidate(); },
-                    quote! { next_candidate(bytes, search)? },
-                )
-            }
         } else {
             (
-                TokenStream::new(),
-                Vec::new(),
-                TokenStream::new(),
-                TokenStream::new(),
+                quote! {
+                    #defs
+                    #[inline]
+                    fn next_candidate(
+                    ) -> impl ::core::ops::Fn(&[u8], usize) -> ::core::option::Option<usize> {
+                        #prep
+                        move |bytes: &[u8], start: usize| { #body }
+                    }
+                },
+                funcs,
+                quote! { let next_candidate = next_candidate(); },
+                quote! { next_candidate(bytes, search)? },
             )
-        };
+        }
+    } else {
+        (
+            TokenStream::new(),
+            Vec::new(),
+            TokenStream::new(),
+            TokenStream::new(),
+        )
+    };
     let is_match_body = if dfa_is_match {
         quote! { run_dfa_is_match(bytes, from) }
     } else if anchored {
