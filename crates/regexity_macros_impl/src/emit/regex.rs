@@ -43201,6 +43201,19 @@ fn nfa_span_count_metadata(
     let plan = early_count_plan(opts, CountPlanSpec::span());
     let mut backends = BackendPortfolio::unconditional(plan.backend, candidate.cost);
     backends.set_chosen_complexity(complexity);
+    if let Some(forced) = opts
+        .forced_for(RegexOperation::Count)
+        .or(opts.forced_backend)
+        && forced != plan.backend
+    {
+        backends.push(BackendAttempt {
+            backend: forced,
+            outcome: Err(BackendDecline::Other(
+                "no count family for this pattern lowers through this backend",
+            )),
+            complexity: ComplexityBound::Unspecified,
+        });
+    }
     (
         backends,
         RegimeDispatch::single(plan.backend, complexity),
