@@ -992,10 +992,10 @@ fn leading_unbounded_unit_with_assertions(
                 visit(child, has_continuation, skip_assertions)
             }
             Node::Concatenate(children) => {
-                let first = children.iter().position(|child| {
-                    !matches!(child, Node::Empty)
-                        && !(skip_assertions
-                            && matches!(child, Node::Anchor(_) | Node::Boundary(_)))
+                let first = children.iter().position(|child| match child {
+                    Node::Empty => false,
+                    Node::Anchor(_) | Node::Boundary(_) => !skip_assertions,
+                    _ => true,
                 })?;
                 let suffix = &children[first + 1..];
                 let substantial = match suffix {
