@@ -7190,7 +7190,9 @@ impl<'a> CountLowering<RegexCountContext<'a>> for RegexCountBody {
                     }
                 }
             }
-            Self::InitialEmptyLiterals(literals) => lower_initial_empty_literals(&literals, context),
+            Self::InitialEmptyLiterals(literals) => {
+                lower_initial_empty_literals(&literals, context)
+            }
             Self::NewlineCandidate(plan) => lower_newline_candidate(*plan, context),
             Self::CapitalizedTokenSequence(plan) => {
                 lower_capitalized_token_sequence(*plan, context)
