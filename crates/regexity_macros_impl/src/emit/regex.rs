@@ -30394,11 +30394,51 @@ fn nfa_absent_alternative_count_guard(root: &Node, opts: &EmitContext) -> TokenS
             }
         });
     let literals = absent_alternative_literal_count_guard(root, opts);
+    let empty = absent_alternative_empty_count_guard(root, opts);
     let runs = absent_alternative_class_run_count_guard(root, opts);
     quote! {
         #required
         #literals
+        #empty
         #runs
+    }
+}
+
+fn absent_alternative_empty_count_guard(root: &Node, opts: &EmitContext) -> TokenStream {
+    let erased = erase_captures(root);
+    let Node::Alternate(branches) = &erased else {
+        return TokenStream::new();
+    };
+    let mut has_empty = false;
+    let mut common: Option<HashSet<u8>> = None;
+    for branch in branches {
+        if matches!(branch, Node::Empty) {
+            has_empty = true;
+            continue;
+        }
+        let required = required_ascii_bytes(branch);
+        if let Some(common) = &mut common {
+            common.retain(|byte| required.contains(byte));
+        } else {
+            common = Some(required);
+        }
+    }
+    if !has_empty {
+        return TokenStream::new();
+    }
+    let Some(required) = common.and_then(|bytes| {
+        bytes
+            .into_iter()
+            .min_by_key(|&byte| (byte_rank(byte), byte))
+    }) else {
+        return TokenStream::new();
+    };
+    let rt = &opts.runtime_path;
+    let required = Literal::u8_unsuffixed(required);
+    quote! {
+        if !#rt::contains_byte(bytes, 0, #required) {
+            return bytes.iter().filter(|&&byte| byte & 0xc0 != 0x80).count() + 1;
+        }
     }
 }
 
@@ -51098,7 +51138,7 @@ fn emit_regex_selected(
         && em.memo
         && opts.capture_count > 0;
     let single_class_count = (opts.heuristics && !opts.right_to_left && !k_reset)
-        .then(|| single_match_class(root))
+        .then(|| single_count_class(root))
         .flatten()
         .map(Box::new)
         .map(RegexCountBody::SingleClass);

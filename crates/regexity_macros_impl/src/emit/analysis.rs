@@ -8,7 +8,7 @@ use std::collections::HashSet;
 use std::ptr;
 
 use crate::ast::{AnchorKind, BoundaryKind, INFINITE, LoopKind, Node, SingleUnit};
-use crate::char_class::{Builtin, CharClass, ClassItem, case_variants};
+use crate::char_class::{Builtin, CharClass, ClassItem, SetOp, case_variants};
 use crate::dir::Dir;
 use crate::follow::Follow;
 use crate::reduce::{FirstSet, adjacent_required_set, classes_disjoint};
@@ -154,6 +154,38 @@ pub(super) fn single_match_class(node: &Node) -> Option<CharClass> {
             Some(class)
         }
         _ => None,
+    }
+}
+
+/// Exact consumed-character union for Count, which does not publish captures.
+pub(super) fn single_count_class(node: &Node) -> Option<CharClass> {
+    match node {
+        Node::Capture { child, .. } | Node::Atomic(child) => single_count_class(child),
+        Node::Concatenate(children) if children.len() == 1 => single_count_class(&children[0]),
+        Node::Alternate(branches) => {
+            let classes = branches
+                .iter()
+                .map(single_count_class)
+                .collect::<Option<Vec<_>>>()?;
+            if classes.is_empty() {
+                return None;
+            }
+            let mut union = CharClass::empty();
+            if classes.iter().all(|class| !class.negated && !class.has_ops()) {
+                for class in classes {
+                    union.items.extend(class.items);
+                }
+            } else {
+                // Keep outer negation and compound operands inside their own
+                // union node rather than extending their left-hand items.
+                union.ops = classes
+                    .into_iter()
+                    .map(|class| (SetOp::Union, class))
+                    .collect();
+            }
+            Some(union)
+        }
+        _ => single_match_class(node),
     }
 }
 
