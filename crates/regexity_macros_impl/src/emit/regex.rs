@@ -1315,10 +1315,22 @@ fn emit_class_run_suffix(plan: &ClassRunSuffix, opts: &EmitContext) -> TokenStre
     let span = if let Some((min, max)) = plan.bounds {
         let min = Literal::usize_unsuffixed(min as usize);
         let max = Literal::usize_unsuffixed(max as usize);
+        let (prepare, find) = if let [byte] = plan.suffix.as_bytes() {
+            let byte = Literal::u8_unsuffixed(*byte);
+            (
+                quote! {},
+                quote! { #rt::find_byte_set(bytes, search, &[#byte]) },
+            )
+        } else {
+            (
+                quote! { let suffix = SUFFIX.get_or_init(|| #rt::Substring::new(#suffix)); },
+                quote! { suffix.find(bytes, search) },
+            )
+        };
         quote! {
-            let suffix = SUFFIX.get_or_init(|| #rt::Substring::new(#suffix));
+            #prepare
             let mut search = from.checked_add(#min)?;
-            while let ::core::option::Option::Some(candidate) = suffix.find(bytes, search) {
+            while let ::core::option::Option::Some(candidate) = #find {
                 let limit = candidate.saturating_sub(#max).max(from);
                 let mut start = candidate;
                 while start > limit {
@@ -5637,7 +5649,11 @@ pub(super) fn as_pure_literal_set(root: &Node) -> Option<RequiredLiteralSet> {
             limit: usize,
             atomic_expandable: bool,
         ) -> Option<Vec<(String, Option<bool>)>> {
-            if max == INFINITE || (kind == LoopKind::Atomic && min != max && !atomic_expandable) {
+            if max == INFINITE
+                || (kind == LoopKind::Atomic
+                    && (min != max || base.len() > 1)
+                    && !atomic_expandable)
+            {
                 return None;
             }
             let min = usize::try_from(min).ok()?;

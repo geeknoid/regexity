@@ -864,8 +864,8 @@ impl Emitter {
                 // overhead -- measurably so: it cost `loop/nested` 19.6%.
                 //
                 // When the walk back *is* wanted the boundaries are recovered by
-                // replaying the optional tail from its initial position. That is sound for exactly the
-                // reason this driver exists at all: the body has no choice point
+                // replaying the optional tail from its initial position. That is
+                // sound for exactly the reason this driver exists at all: the body has no choice point
                 // and no capture, so it is deterministic, and running it again
                 // from the same position retraces the same iterations. The
                 // replay is O(count) body calls against a walk back that is
