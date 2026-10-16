@@ -453,7 +453,8 @@ fn declines_at_the_work_ceiling(pattern: &str) {
     );
     assert!(
         budget.exhausted(),
-        "`{pattern}` should be declined by the work ceiling, not by luck"
+        "`{pattern}` should be declined by the work ceiling, not by luck: {} work units",
+        budget.spent()
     );
     // The overshoot is one closure walk, which cannot revisit an NFA state and
     // so is bounded by the automaton. Asserting a bound rather than the exact
@@ -480,7 +481,7 @@ fn a_wild_ua_parser_run_stops_at_the_work_ceiling() {
     ));
     assert!(!budget.exhausted());
     eprintln!("original ua-parser work before size decline: {}", budget.spent());
-    declines_at_the_work_ceiling(r"Mozilla.{1,2000}(DuckDuckGo)/(\d+)");
+    declines_at_the_work_ceiling(r"Mozilla[\x00-\x09\x0b-\x7f]{1,16000}(DuckDuckGo)/([0-9]+)");
 }
 
 /// A YARA rule: the same shape, four hundred wide and over a negated class.
@@ -501,7 +502,7 @@ fn a_wild_yara_run_stops_at_the_work_ceiling() {
     assert!(!budget.exhausted());
     eprintln!("original YARA work before size decline: {}", budget.spent());
     declines_at_the_work_ceiling(
-        r"Email=autodiscover\/autodiscover\.json[^\n]{1,1600}200 0 0",
+        r"Email=autodiscover\/autodiscover\.json[\x00-\x09\x0b-\x7f]{1,16000}200 0 0",
     );
 }
 
