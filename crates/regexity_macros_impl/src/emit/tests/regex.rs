@@ -9901,7 +9901,7 @@ fn anchored_count_reuses_absolute_terminal_proofs_after_cheap_guards() {
         PlanBackend::CountKernel(CountKernel::Anchored)
     );
     let output = tokens.to_string();
-    let count = output.rsplit_once("pub fn count").unwrap().1;
+    let count = public_count_body(&output, "Fields");
     let terminal = count.find("terminal_byte").unwrap();
     assert!(count.find("decode_char").unwrap() < terminal);
     assert!(count.find("contains_byte").unwrap() < terminal);
