@@ -7169,7 +7169,7 @@ impl<'a> CountLowering<RegexCountContext<'a>> for RegexCountBody {
             }
             Self::BoundaryNumericFields(plan) => lower_boundary_numeric_fields(*plan, context),
             Self::EdgePairAlternation(plan) => lower_edge_pair_alternation(*plan, context),
-            Self::LiteralSpan(span_module) => lower_literal_span(&span_module, context),
+            Self::LiteralSpan(span_module) => lower_literal_span(&span_module),
             Self::Delimited(openings, closings) => lower_delimited(&openings, &closings, context),
             Self::FoldedFixedNumericRecord(plan) => {
                 lower_folded_fixed_numeric_record(*plan, context)
@@ -14956,12 +14956,10 @@ fn lower_edge_pair_alternation(
     }
 }
 
-fn lower_literal_span(span_module: &Ident, cx: &RegexCountContext<'_>) -> TokenStream {
-    let required_count_guard = cx.required_count_guard;
+fn lower_literal_span(span_module: &Ident) -> TokenStream {
     quote! {
         #[inline]
         pub fn count(bytes: &[u8]) -> usize {
-            #required_count_guard
             #span_module::count(bytes)
         }
     }
