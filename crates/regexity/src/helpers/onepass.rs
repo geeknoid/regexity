@@ -233,7 +233,7 @@ pub fn try_at(
 
 /// Find the anchored span without initializing or writing capture slots.
 #[must_use]
-#[inline(always)]
+#[inline]
 pub fn find_span(
     t: &OnePassTables<'_>,
     haystack: &[u8],
@@ -243,7 +243,7 @@ pub fn find_span(
     try_at_impl::<false>(t, haystack, at, terminator, &mut [])
 }
 
-#[inline(always)]
+#[inline]
 fn try_at_impl<const CAPTURES: bool>(
     t: &OnePassTables<'_>,
     haystack: &[u8],
