@@ -30421,7 +30421,7 @@ fn capitalized_token_sequence_count(root: &Node) -> Option<CapitalizedTokenSeque
     Some(CapitalizedTokenSequenceCount {
         min: *min,
         max: *max,
-        unicode_whitespace: (!class_ascii_ranges_only(whitespace)).then(|| whitespace.clone()),
+        unicode_whitespace: (!class_matches_no_non_ascii(whitespace)).then(|| whitespace.clone()),
     })
 }
 
