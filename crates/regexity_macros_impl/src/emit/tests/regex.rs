@@ -1650,7 +1650,8 @@ fn assert_fixed_end_reverse_module(
     entry: &str,
     reverse_module: &str,
 ) {
-    let body = public_module_function_body(source, public_type, entry);
+    let scope = suffix_count_scope(source, public_type);
+    let body = direct_item_body(&scope, "fn", entry);
     assert!(body.contains(&format!("{reverse_module} :: is_match (bytes)")), "{body}");
     let reverse = direct_item_body(&body, "mod", reverse_module);
     let entry = direct_item_body(&reverse, "fn", "is_match");
@@ -1665,6 +1666,24 @@ fn assert_fixed_end_reverse_module(
         for forbidden in ["count_spans", "run_from", "caps", "find_end"] {
             assert!(!function.contains(forbidden), "{function}");
         }
+    }
+}
+
+fn suffix_count_scope(source: &str, public_type: &str) -> String {
+    let scope = public_module_source(source, public_type);
+    let count = direct_item_body(&scope, "fn", "count");
+    let companion_name = format!("__regexity_{}spanonly", public_type.to_lowercase());
+    if count.contains(&format!("{companion_name} :: count (bytes)")) {
+        let companion = direct_item_body(&scope, "mod", &companion_name);
+        assert_eq!(
+            direct_item_body(&companion, "fn", "count"),
+            format!("self :: {companion_name} :: count (bytes)")
+        );
+        let erased = direct_item_body(&companion, "mod", &companion_name);
+        assert!(erased.contains("NCAPS : usize = 1 as usize"), "{erased}");
+        erased
+    } else {
+        scope
     }
 }
 
@@ -1796,17 +1815,18 @@ fn optional_separator_pairs_require_safe_merged_runs() {
         assert!(crate::reduce::min_length(&builder.analyze().unwrap().root) >= 3);
         let (tokens, facts) = builder.build_reporting().unwrap();
         let source = tokens.to_string();
-        let count = public_count_body(&source, "Pair");
+        let scope = suffix_count_scope(&source, "Pair");
+        let count = direct_item_body(&scope, "fn", "count");
         if count.contains("optional_separator_pair_hybrid (bytes)") {
             assert_fixed_end_reverse_module(&source, "Pair", "optional_separator_pair_hybrid", "__optional_separator_reverse");
-            let entry = public_module_function_body(&source, "Pair", "optional_separator_pair_hybrid");
+            let entry = direct_item_body(&scope, "fn", "optional_separator_pair_hybrid");
             assert!(entry.contains("bytes . len () < 1024"), "{entry}");
             assert!(entry.contains("bytes [bytes . len () - 1] >= 0x80"), "{entry}");
             assert!(entry.contains("optional_separator_pair_match (bytes)"), "{entry}");
         } else {
             assert!(count.contains("usize :: from (optional_separator_pair_match (bytes))"), "{count}");
         }
-        let fast = public_module_function_body(&source, "Pair", "optional_separator_pair_match");
+        let fast = direct_item_body(&scope, "fn", "optional_separator_pair_match");
         assert!(fast.contains("let mut pos = bytes . len ()"), "{fast}");
         assert!(fast.contains("while pos > 0"), "{fast}");
         assert!(fast.contains("pos -= 1"), "{fast}");
@@ -2060,17 +2080,18 @@ fn numeric_keyword_suffixes_require_deterministic_reverse_boundaries() {
         assert!(crate::reduce::min_length(&builder.analyze().unwrap().root) > 0);
         let (tokens, facts) = builder.build_reporting().unwrap();
         let source = tokens.to_string();
-        let count = public_count_body(&source, "Suffix");
+        let scope = suffix_count_scope(&source, "Suffix");
+        let count = direct_item_body(&scope, "fn", "count");
         if count.contains("numeric_suffix_is_match (bytes)") {
             assert_fixed_end_reverse_module(&source, "Suffix", "numeric_suffix_is_match", "__numeric_suffix_reverse");
-            let entry = public_module_function_body(&source, "Suffix", "numeric_suffix_is_match");
+            let entry = direct_item_body(&scope, "fn", "numeric_suffix_is_match");
             assert!(entry.contains("bytes . len () < 1024"), "{entry}");
             assert!(entry.contains("numeric . last () . is_some_and"), "{entry}");
             assert!(entry.contains("reverse_numeric_suffix_matches (bytes)"), "{entry}");
         } else {
             assert!(count.contains("usize :: from (reverse_numeric_suffix_matches (bytes))"), "{count}");
         }
-        let fast = public_module_function_body(&source, "Suffix", "reverse_numeric_suffix_matches");
+        let fast = direct_item_body(&scope, "fn", "reverse_numeric_suffix_matches");
         assert!(fast.contains("let mut pos = bytes . len ()"), "{fast}");
         assert!(fast.contains("while pos > 0"), "{fast}");
         assert!(fast.contains("pos -= 1"), "{fast}");
