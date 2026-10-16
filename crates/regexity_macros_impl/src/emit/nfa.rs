@@ -234,7 +234,7 @@ pub(super) fn emit_nfa(
         _ => None,
     };
     let count_guard = match count {
-        NfaCount::Guarded(tokens) if deterministic_span.is_none() => Some(tokens),
+        NfaCount::Guarded(tokens) => Some(tokens),
         _ => None,
     };
     let erased_count = specialized_count.is_none()
@@ -514,6 +514,7 @@ pub(super) fn emit_nfa(
         quote! {
             #[inline]
             pub fn count(bytes: &[u8]) -> usize {
+                #count_guard
                 positional_count(bytes)
             }
         }
