@@ -3916,9 +3916,11 @@ fn assert_nonquitting_forward_count(source: &str, public_type: &str) {
         assert!(!count.contains(forbidden), "{count}");
     }
     let scope = public_module_source(source, public_type);
-    let prefix = if scope.contains(
-        "use self :: { TERMINATOR as COUNT_TERMINATOR , f_tables as count_f_tables , f_find_end as count_f_find_end , r_tables as count_r_tables , }"
-    ) {
+    let alias = direct_self_alias(&scope, "count_f_find_end");
+    let prefix = if let Some(alias) = alias {
+        assert_eq!(alias, "f_find_end");
+        assert_eq!(direct_self_alias(&scope, "count_f_tables").as_deref(), Some("f_tables"));
+        assert_eq!(direct_self_alias(&scope, "COUNT_TERMINATOR").as_deref(), Some("TERMINATOR"));
         "f"
     } else {
         "count_f"
@@ -3929,6 +3931,31 @@ fn assert_nonquitting_forward_count(source: &str, public_type: &str) {
     assert!(walk.contains(&format!("{prefix}_tables")), "{walk}");
     let tables = direct_item_body(&scope, "fn", &format!("{prefix}_tables"));
     assert!(tables.contains("quit_non_ascii : false"), "{tables}");
+}
+
+fn direct_self_alias(scope: &str, alias: &str) -> Option<String> {
+    use proc_macro2::{Delimiter, TokenStream, TokenTree};
+    let tokens: Vec<_> = scope.parse::<TokenStream>().unwrap().into_iter().collect();
+    let mut matches = Vec::new();
+    for window in tokens.windows(5) {
+        let [TokenTree::Ident(keyword), TokenTree::Ident(root),
+            TokenTree::Punct(first), TokenTree::Punct(second), TokenTree::Group(group)] = window else {
+            continue;
+        };
+        if keyword != "use" || root != "self" || first.as_char() != ':'
+            || second.as_char() != ':' || group.delimiter() != Delimiter::Brace {
+            continue;
+        }
+        let items: Vec<_> = group.stream().into_iter().collect();
+        for item in items.split(|token| matches!(token, TokenTree::Punct(mark) if mark.as_char() == ',')) {
+            if let [TokenTree::Ident(original), TokenTree::Ident(keyword), TokenTree::Ident(name)] = item
+                && keyword == "as" && name == alias {
+                matches.push(original.to_string());
+            }
+        }
+    }
+    assert!(matches.len() <= 1, "duplicate direct self alias {alias}");
+    matches.pop()
 }
 
 fn assert_banded_span_count(source: &str, public_type: &str, literal: &str) {
@@ -3961,8 +3988,11 @@ fn assert_banded_span_count(source: &str, public_type: &str, literal: &str) {
     if runner == "compact_find_span" {
         assert!(walk.contains(":: pike_find_span (& program () , bytes , from)"), "{walk}");
     } else {
-        assert!(walk.contains("pos += width") || walk.contains("pos += 1"), "{walk}");
+        assert_eq!(walk, ":: regexity :: helpers :: pike_find_span_indexed (& program () , bytes , from)");
     }
+    let program = direct_item_body(&long, "fn", "program");
+    assert!(program.contains("utf8 : UTF8"), "{program}");
+    assert!(long.contains("const UTF8 : bool = true"), "{long}");
     for body in [&count, &iterator, &span, &long_run, &walk] {
         for forbidden in ["let mut caps", "slots", "find_span_captures"] {
             assert!(!body.contains(forbidden), "{body}");
@@ -6760,8 +6790,8 @@ fn reverse_end_finite_shapes_emit_direct_validation() {
         let (_, out) = emitted_count_proof(&builder, name);
         if name == "OptionalPlural" {
             let facts = builder.codegen_facts().unwrap();
-            assert_eq!(facts.operations.count().plan.backend, PlanBackend::Span);
-            assert_eq!(facts.operations.count().plan.lowering, LoweringMode::SharedGenerated);
+            assert_eq!(facts.operations.count().plan.backend, PlanBackend::Cps);
+            assert_eq!(facts.operations.count().plan.lowering, LoweringMode::Generated);
             assert_eq!(
                 chosen_complexity(&facts.operations.count().backends),
                 ComplexityBound::LinearWithRestart {
