@@ -79,6 +79,7 @@ struct AnchoredClassSegmentsCount {
 struct ClassRunCount {
     first: CharClass,
     tail: CharClass,
+    tail_min: u32,
 }
 
 struct GreedyClassSegmentCount {
@@ -702,6 +703,37 @@ fn lower_byte_class_run(class: &CharClass, rt: &TokenStream) -> Option<TokenStre
 
 fn lower_class_run(plan: ClassRunCount, cx: &mut RegexCountContext<'_>) -> TokenStream {
     let rt = &cx.opts.runtime_path;
+    if plan.tail_min > 0 {
+        let first = emit_class_start(&plan.first, cx.opts);
+        let tail = utf8_class_unit(&plan.tail, cx.opts);
+        let min = Literal::usize_unsuffixed(plan.tail_min as usize);
+        return quote! {
+            #[inline]
+            pub fn count(bytes: &[u8]) -> usize {
+                let first = #first;
+                let tail = #tail;
+                let mut count = 0usize;
+                let mut from = 0usize;
+                while let ::core::option::Option::Some(start) = first(bytes, from) {
+                    let (_, width) = #rt::decode_char(bytes, start);
+                    let mut end = start + width;
+                    let mut chars = 0usize;
+                    while end < bytes.len() {
+                        let (member, width) = tail(bytes, end);
+                        if !member {
+                            break;
+                        }
+                        chars += 1;
+                        end += width;
+                    }
+                    count += usize::from(chars >= #min);
+                    // A failed tail is too short for every later start within it.
+                    from = end;
+                }
+                count
+            }
+        };
+    }
     if plan.first == plan.tail
         && let Some(count) = lower_byte_class_run(&plan.first, rt)
     {
@@ -13613,17 +13645,16 @@ fn utf8_class_unit(class: &CharClass, opts: &EmitContext) -> TokenStream {
     let rt = &opts.runtime_path;
     let emitter = Emitter::new(rt.clone(), Dir::Forward, 1);
     let test = emitter.class_test(class, &quote! { character });
-    let mut members = [0u64; 32];
-    for value in 0u32..0x800 {
-        let character = char::from_u32(value).expect("short UTF-8 scalar");
-        if class.contains(character) {
+    let mut members = [0u64; 1024];
+    for value in 0u32..0x10000 {
+        if char::from_u32(value).is_some_and(|character| class.contains(character)) {
             members[value as usize >> 6] |= 1u64 << (value & 63);
         }
     }
     let members = members.map(Literal::u64_suffixed);
     quote! {
         |bytes: &[u8], at: usize| {
-            const MEMBERS: [u64; 32] = [#(#members),*];
+            const MEMBERS: [u64; 1024] = [#(#members),*];
             let byte = bytes[at];
             if byte.is_ascii() {
                 ((MEMBERS[usize::from(byte >> 6)] >> (byte & 63)) & 1 != 0, 1usize)
@@ -13631,6 +13662,10 @@ fn utf8_class_unit(class: &CharClass, opts: &EmitContext) -> TokenStream {
                 // Each two-byte UTF-8 scalar has an exact, inexpensive bitmap entry.
                 let member = (MEMBERS[usize::from(byte & 31)] >> (bytes[at + 1] & 63)) & 1;
                 (member != 0, 2usize)
+            } else if byte < 0xF0 {
+                let row = (usize::from(byte & 15) << 6) | usize::from(bytes[at + 1] & 63);
+                let member = (MEMBERS[row] >> (bytes[at + 2] & 63)) & 1;
+                (member != 0, 3usize)
             } else {
                 let (character, width) = #rt::decode_char(bytes, at);
                 (#test, width)
@@ -13654,45 +13689,27 @@ fn lower_maximal_class_run(
         class_run_ranges(class).is_some_and(|(_, include_high)| !include_high || min == 1);
     let min = Literal::usize_unsuffixed(min as usize);
     if matches!(plan, MaximalClassRunCount::Pure { .. })
-        && (0u8..=127).all(|byte| !class.contains(byte as char))
+        && !byte_countable
     {
         let classify = utf8_class_unit(class, opts);
-        return quote! {
-            static NON_ASCII_RUN_SCANNER: #rt::OnceLock<#rt::RangeScanner> =
-                #rt::OnceLock::new();
-
-            #[inline]
-            pub fn count(bytes: &[u8]) -> usize {
-                let scanner = NON_ASCII_RUN_SCANNER
-                    .get_or_init(|| #rt::RangeScanner::new(&[], true));
-                let classify = #classify;
-                let mut count = 0usize;
-                let mut from = 0usize;
-                while let Some(start) = scanner.find(bytes, from) {
-                    let (member, width) = classify(bytes, start);
-                    if member {
-                        let mut end = start + width;
-                        let mut chars = 1usize;
-                        while end < bytes.len() {
-                            let (member, width) = classify(bytes, end);
-                            if !member {
-                                break;
-                            }
-                            chars += 1;
-                            end += width;
-                        }
-                        count += usize::from(chars >= #min);
-                        from = end;
-                    } else {
-                        from = start + width;
+        if matches!(plan, MaximalClassRunCount::Pure { min: 1, .. }) {
+            return quote! {
+                #[inline]
+                pub fn count(bytes: &[u8]) -> usize {
+                    let classify = #classify;
+                    let mut count = 0usize;
+                    let mut in_run = false;
+                    let mut pos = 0usize;
+                    while pos < bytes.len() {
+                        let (member, width) = classify(bytes, pos);
+                        count += usize::from(member && !in_run);
+                        in_run = member;
+                        pos += width;
                     }
+                    count
                 }
-                count
-            }
-        };
-    }
-    if matches!(plan, MaximalClassRunCount::Pure { .. }) && !byte_countable {
-        let classify = utf8_class_unit(class, opts);
+            };
+        }
         let skip = class_ascii_membership_exact(class).then(|| {
             let first = emit_class_start(class, opts);
             quote! {
@@ -36449,6 +36466,28 @@ fn class_run_count(root: &Node) -> Option<ClassRunCount> {
     (!first.has_ops() && !tail.has_ops()).then(|| ClassRunCount {
         first: first.clone(),
         tail: tail.clone(),
+        tail_min: 0,
+    })
+}
+
+fn required_class_run_count(root: &Node) -> Option<ClassRunCount> {
+    let Node::Concatenate(nodes) = root else {
+        return None;
+    };
+    let [Node::Set(first), Node::SingleLoop {
+        unit: SingleUnit::Set(tail),
+        min,
+        max: INFINITE,
+        kind: LoopKind::Greedy | LoopKind::Atomic,
+    }] = nodes.as_slice() else {
+        return None;
+    };
+    (*min > 0 && *min != INFINITE && !first.has_ops() && !tail.has_ops()).then(|| {
+        ClassRunCount {
+            first: first.clone(),
+            tail: tail.clone(),
+            tail_min: *min,
+        }
     })
 }
 
@@ -38590,9 +38629,9 @@ fn emit_literal_set_planned(literals: &[String], ci: bool, opts: &EmitContext) -
             .then(|| (first.as_bytes().to_vec(), second.as_bytes().to_vec()))
         })
         .flatten();
-    let merged_unicode_literals = (!ci
-        && !opts.bytes
+    let merged_unicode_literals = (!opts.bytes
         && (2..=8).contains(&literals.len())
+        && literals.iter().all(|literal| !literal.is_empty())
         && literals.iter().any(|literal| !literal.is_ascii())
         && literals
             .iter()
@@ -48642,7 +48681,7 @@ fn emit_regex_selected(
         .filter(|plan| !opts.bytes || plan.ascii_word_min.is_some());
     let class_run_count = (opts.heuristics && !opts.right_to_left && !opts.bytes && !k_reset)
         .then(|| erased_for_count.as_ref().map_or(root, |erased| erased))
-        .and_then(class_run_count);
+        .and_then(|node| class_run_count(node).or_else(|| required_class_run_count(node)));
     let class_segments_count = (opts.heuristics && !opts.right_to_left && !opts.bytes && !k_reset)
         .then(|| erased_for_count.as_ref().map_or(root, |erased| erased))
         .and_then(class_segments_count);
