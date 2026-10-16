@@ -39,6 +39,7 @@ struct FixedByteSet {
     scanner: RangeScanner,
     probe_bytes: Box<[u8]>,
     probe_offset: usize,
+    packed: Option<aho_corasick::packed::Searcher>,
     patterns: Vec<Box<[u8]>>,
 }
 

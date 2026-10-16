@@ -383,7 +383,7 @@ pub fn count_folded_bare_suffix_literals(
 }
 
 impl CiFoldedLiteralSet {
-    /// Build a folded set, using ci-Teddy when code generation judged it worthwhile.
+    /// Build a folded set, using ci-Teddy for small ASCII sets or when preferred.
     #[must_use]
     pub fn new(patterns: &[&str], prefer_teddy: bool) -> Self {
         Self::new_with_fallback(patterns, patterns, prefer_teddy)
@@ -415,11 +415,13 @@ impl CiFoldedLiteralSet {
     ) -> Self {
         const MAX_UNICODE_VARIANTS: usize = 32;
 
+        let small_ascii = patterns.len() <= CiTeddy::MAX_LITS
+            && patterns.iter().all(|pattern| pattern.is_ascii());
         let fast = if stable_teddy {
             FoldedFastSet::Teddy(
                 CiTeddy::new(patterns).expect("stable three-byte ci-teddy buildable"),
             )
-        } else if prefer_teddy && let Some(teddy) = CiTeddy::new(patterns) {
+        } else if (prefer_teddy || small_ascii) && let Some(teddy) = CiTeddy::new(patterns) {
             if patterns.len() > CiTeddy::MAX_LITS {
                 FoldedFastSet::Adaptive {
                     teddy,
