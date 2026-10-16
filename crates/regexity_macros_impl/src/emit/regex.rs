@@ -4657,9 +4657,7 @@ struct EarlyEmission {
 
 fn best_mandatory_literal_alternation(root: &Node) -> Option<Vec<String>> {
     let mut alternatives = mandatory_literal_alternations(root);
-    if alternatives.is_empty() {
-        alternatives.extend(longest_mandatory_literal(root).map(|literal| vec![literal]));
-    }
+    alternatives.extend(longest_mandatory_literal(root).map(|literal| vec![literal]));
     alternatives
         .into_iter()
         .filter(|literals| {
@@ -4668,7 +4666,31 @@ fn best_mandatory_literal_alternation(root: &Node) -> Option<Vec<String>> {
                     .iter()
                     .all(|literal| literal.len() >= 2 && literal.is_ascii())
         })
-        .max_by_key(|literals| literals.iter().map(String::len).sum::<usize>())
+        .min_by_key(|literals| {
+            let mut first_bytes = literals
+                .iter()
+                .map(|literal| literal.as_bytes()[0])
+                .collect::<Vec<_>>();
+            first_bytes.sort_unstable();
+            first_bytes.dedup();
+            // Distinct first bytes use RangeScanner below; a single literal
+            // or LiteralSet can instead filter on the literals' rare bytes.
+            let density = if literals.len() > 1 && first_bytes.len() == literals.len() {
+                first_bytes
+                    .iter()
+                    .map(|&byte| u32::from(byte_rank(byte)))
+                    .sum::<u32>()
+            } else {
+                literals
+                    .iter()
+                    .map(|literal| rarest_byte_rank(literal.as_bytes()))
+                    .sum::<u32>()
+            };
+            (
+                density,
+                std::cmp::Reverse(literals.iter().map(String::len).min().unwrap_or(0)),
+            )
+        })
 }
 
 fn module_exports_function(tokens: &TokenStream, module: &Ident, function: &str) -> bool {
@@ -50153,9 +50175,7 @@ fn emit_regex_selected(
         independent_bytes.dedup();
         independent_bytes.sort_unstable_by_key(|&byte| byte_rank(byte));
         independent_bytes.truncate(2);
-        let independent_bytes = independent_bytes
-            .iter()
-            .map(|byte| Literal::u8_suffixed(*byte));
+        let independent_bytes = independent_bytes.iter().map(|byte| Literal::u8_suffixed(*byte));
         let literal_guard =
             emit_required_literal_guard_with(&literals, rt, &quote! { 0 }, &quote! { return 0; });
         quote! {
