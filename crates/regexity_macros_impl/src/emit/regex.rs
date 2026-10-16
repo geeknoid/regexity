@@ -6451,11 +6451,6 @@ struct GreedyAnyLiteralChainCount {
     terminator: Option<u8>,
 }
 
-struct GreedyAnyLiteralChainCount {
-    literals: Vec<String>,
-    terminator: Option<u8>,
-}
-
 struct NullableGreedySuffixCount {
     suffix: u8,
     terminator: Option<u8>,
@@ -16645,6 +16640,22 @@ fn lower_prefix_any_end(plan: PrefixAnyEndCount, cx: &mut RegexCountContext<'_>)
             #count
         }
     }
+}
+
+fn emit_dfa_literal_chain_count(root: &Node, opts: &EmitContext) -> Option<TokenStream> {
+    if !opts.heuristics || opts.right_to_left || opts.bytes {
+        return None;
+    }
+    let plan = greedy_any_literal_chain_count(root, opts.line_terminator)?;
+    let count = emit_greedy_any_literal_chain_count(plan, opts);
+    let rt = &opts.runtime_path;
+    Some(quote! {
+        #count
+        #[inline]
+        pub fn run_is_match(bytes: &[u8], from: usize) -> bool {
+            #rt::dfa_is_match(&f_tables(), bytes, from, TERMINATOR)
+        }
+    })
 }
 
 fn emit_greedy_any_literal_chain_count(
@@ -47115,32 +47126,18 @@ fn lower_primary_family(
                         })
                 })
                 .flatten();
-            let chain_count = (opts.heuristics && !opts.right_to_left && !opts.bytes)
-                .then(|| greedy_any_literal_chain_count(root, opts.line_terminator))
-                .flatten();
+            let chain_count = emit_dfa_literal_chain_count(root, opts);
             let direct_count_plan = if chain_count.is_some() {
                 CountPlanSpec::dfa()
             } else {
                 CountPlanSpec::linear_literal_validated(CountKernel::Record, false)
             };
-            let direct_count = chain_count
-                .map(|plan| {
-                    let count = emit_greedy_any_literal_chain_count(plan, opts);
-                    let rt = &opts.runtime_path;
-                    quote! {
-                        #count
-                        #[inline]
-                        pub fn run_is_match(bytes: &[u8], from: usize) -> bool {
-                            #rt::dfa_is_match(&f_tables(), bytes, from, TERMINATOR)
-                        }
-                    }
-                })
-                .or_else(|| {
-                    (opts.heuristics && !opts.right_to_left && !opts.bytes)
-                        .then(|| greedy_any_literal_count(root))
-                        .flatten()
-                        .map(|plan| emit_greedy_any_literal_count(plan, opts))
-                });
+            let direct_count = chain_count.or_else(|| {
+                (opts.heuristics && !opts.right_to_left && !opts.bytes)
+                    .then(|| greedy_any_literal_count(root))
+                    .flatten()
+                    .map(|plan| emit_greedy_any_literal_count(plan, opts))
+            });
             let mut facts = early_codegen_facts_from_candidate(
                 opts,
                 root,
@@ -47532,7 +47529,8 @@ fn emit_forced_backend(
                 && !dfa.quit_non_ascii
             {
                 let suffix_guard = dfa_end_guard(root, opts);
-                let tokens = emit_dfa(dfa, root, opts, None, suffix_guard, tables, None);
+                let count = emit_dfa_literal_chain_count(root, opts);
+                let tokens = emit_dfa(dfa, root, opts, None, suffix_guard, tables, count.as_ref());
                 let candidate = dfa_plan_candidate();
                 let count_spec = CountPlanSpec::dfa();
                 let count = early_count_plan(opts, count_spec);
