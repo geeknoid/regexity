@@ -258,7 +258,7 @@ pub(super) fn emit_nfa(
                 pub fn run_is_match(bytes: &[u8], from: usize) -> bool {
                     assert!(from <= bytes.len(), "search start past the end of the haystack");
                     let pos = from;
-                    (#accept) || run_from(bytes, from).is_some()
+                    (#accept) || run_span_from(bytes, from).is_some()
                 }
 
                 #[inline]
@@ -266,7 +266,8 @@ pub(super) fn emit_nfa(
                     bytes: &[u8],
                     from: usize,
                 ) -> ::core::option::Option<(usize, usize, Caps)> {
-                    run_from(bytes, from)
+                    run_span_from(bytes, from)
+                        .map(|(s, e)| (s, e, [::core::option::Option::None; NCAPS]))
                 }
 
                 #[inline]
