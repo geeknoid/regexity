@@ -199,6 +199,7 @@ pub(crate) fn determinize(
         nfa,
         semantics,
         terminator,
+        track_prev: nfa.states.iter().any(|state| matches!(state, State::Look { .. })),
         class_count,
         ids: HashMap::new(),
         sets: Vec::new(),
@@ -264,6 +265,7 @@ struct Determinizer<'a> {
     nfa: &'a Nfa,
     semantics: Semantics,
     terminator: u8,
+    track_prev: bool,
     class_count: usize,
     ids: HashMap<(Vec<StateId>, Prev), u16>,
     sets: Vec<(Vec<StateId>, Prev)>,
@@ -298,6 +300,9 @@ impl Determinizer<'_> {
         if !self.budget.charge(set.len() as u64) {
             return None;
         }
+        // Without look assertions no closure observes left context. Keeping it
+        // in the key duplicates states and hides otherwise exact self loops.
+        let prev = if self.track_prev { prev } else { Prev::Start };
         let key = (set.to_vec(), prev);
         if let Some(&id) = self.ids.get(&key) {
             return Some(id);
