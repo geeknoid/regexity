@@ -10123,7 +10123,7 @@ fn end_anchored_unicode_count_has_an_independent_ascii_terminal_guard() {
             assert!(!body.contains(forbidden), "{body}");
         }
     }
-    let parsed = parse(r"[+-]\d+:?\d+$", RegexOptions::NONE).unwrap();
+    let parsed = parse(r"[+-]\d+:?\d+\z", RegexOptions::NONE).unwrap();
     let dfa = compile(&parsed.root, b'\n', false).unwrap();
     let reverse = &dfa.reverse;
     let tables = crate::dfa_search::DfaTables {
