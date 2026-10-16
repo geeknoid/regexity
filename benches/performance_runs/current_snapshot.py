@@ -67,6 +67,40 @@ def require_hash(value, label):
         raise ValueError(f"missing or invalid {label}")
 
 
+def validate_executable_aliases(original):
+    """Validate original executable identities before alias precedence is applied."""
+    digests = []
+    for field in ("final_executable_sha256", "executable_sha256"):
+        if field in original:
+            require_hash(original[field], f"{field}: {original['id']}")
+            digests.append(original[field])
+    for field in ("final_executable", "executable_record"):
+        if field in original:
+            record = original[field]
+            if not isinstance(record, dict):
+                raise ValueError(f"invalid {field}: {original['id']}")
+            require_hash(record.get("sha256"), f"{field} hash: {original['id']}")
+            digests.append(record["sha256"])
+    if len(set(digests)) > 1:
+        raise ValueError(f"conflicting executable aliases: {original['id']}")
+    for field in ("provenance", "final_provenance"):
+        if field not in original:
+            continue
+        provenance = original[field]
+        if not isinstance(provenance, dict):
+            raise ValueError(f"invalid {field}: {original['id']}")
+        if "executables" not in provenance:
+            continue
+        executables = provenance["executables"]
+        if not isinstance(executables, dict) or not executables:
+            raise ValueError(f"invalid provenance executables: {original['id']}")
+        for digest in executables.values():
+            require_hash(digest, f"executable hash: {original['id']}")
+        if digests and digests[0] not in executables.values():
+            raise ValueError(f"conflicting provenance executables: {original['id']}")
+    return digests[0] if digests else None
+
+
 def validate_profile_aliases(row, original):
     """Check all raw evidence before normalization can hide conflicting aliases."""
     identities = {}
@@ -122,6 +156,9 @@ def validate_profile_aliases(row, original):
 
 
 def validate_report(report, reference):
+    originals = report["cells"]
+    originals = list(originals.values()) if isinstance(originals, dict) else originals
+    binaries = [validate_executable_aliases(original) for original in originals]
     normalized = normalize_report(copy.deepcopy(report), reference)
     if normalized.get("stage") != "final":
         raise ValueError("current snapshots accept only guarded final-stage reports")
@@ -136,17 +173,22 @@ def validate_report(report, reference):
         "measurement", "")).lower()
     if any(term not in description for term in ("gungraun", "warm", "no subtraction")):
         raise ValueError("measurement must be actual warmed Gungraun; no subtraction")
-    originals = report["cells"]
-    originals = list(originals.values()) if isinstance(originals, dict) else originals
-    for original, row in zip(originals, normalized["cells"]):
+    for original, row, binary in zip(originals, normalized["cells"], binaries):
         ours, other = row.get("final_regexity_ir"), row.get("final_reference_ir")
+        for name, metric in (("final_regexity_ir", ours), ("final_reference_ir", other),
+                             ("final_current_regex_ir", other)):
+            if metric is not None and (type(metric) is not int or metric < 0):
+                raise ValueError(f"invalid named-region counter: {row['id']}: {name}")
+            if name in original:
+                value = original[name]
+                if value is not None and (type(value) is not int or value < 0):
+                    raise ValueError(f"invalid named-region counter: {row['id']}: {name}")
+                if value != metric:
+                    raise ValueError(f"conflicting named-region counter: {row['id']}: {name}")
         if ours is None and other is None:
             if row.get("status") == "measured":
                 raise ValueError(f"measured status without counters: {row['id']}")
             continue
-        for name, metric in (("final_regexity_ir", ours), ("final_reference_ir", other)):
-            if metric is not None and (type(metric) is not int or metric < 0):
-                raise ValueError(f"invalid named-region counter: {row['id']}: {name}")
         if (row.get("status") != "measured" or row.get("parity") not in ("matched", "parity")
                 or not row.get("final_parity_evidence", row.get("parity_evidence"))):
             raise ValueError(f"current counters require measured oracle parity: {row['id']}")
@@ -155,6 +197,8 @@ def validate_report(report, reference):
             require_hash(digest, f"executable hash: {row['id']}")
         if not row["provenance"].get("executables"):
             raise ValueError(f"current counters lack executable identity: {row['id']}")
+        if binary is not None and binary not in row["provenance"]["executables"].values():
+            raise ValueError(f"conflicting normalized executable identity: {row['id']}")
     return normalized
 
 
