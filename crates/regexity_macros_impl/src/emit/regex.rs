@@ -4466,8 +4466,10 @@ fn paired_class_segment_span(plan: &ClassSegmentsCount, opts: &EmitContext) -> T
                 let (character, width) = #rt::decode_char(bytes, end);
                 if #separator {
                     let next = end + width;
-                    if let ::core::option::Option::Some((second, finish)) = find_run(next) {
-                        if second == next {
+                    if next < bytes.len() {
+                        let (character, _) = #rt::decode_char(bytes, next);
+                        if #test {
+                            let (_, finish) = find_run(next)?;
                             return ::core::option::Option::Some((start, finish));
                         }
                     }
@@ -36448,9 +36450,6 @@ fn repeated_class_pairs(root: &Node) -> Option<ClassSegmentsCount> {
 }
 
 fn class_segments_count(root: &Node) -> Option<ClassSegmentsCount> {
-    if let Some(plan) = repeated_class_pairs(root) {
-        return Some(plan);
-    }
     fn peel(node: &Node) -> &Node {
         match node {
             Node::Capture { child, .. } | Node::Atomic(child) => peel(child),
@@ -36471,6 +36470,9 @@ fn class_segments_count(root: &Node) -> Option<ClassSegmentsCount> {
         (*min > 0).then_some(class)
     }
 
+    if let Some(plan) = repeated_class_pairs(root) {
+        return Some(plan);
+    }
     let Node::Concatenate(nodes) = peel(root) else {
         return None;
     };
