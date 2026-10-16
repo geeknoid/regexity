@@ -800,37 +800,37 @@ pub(super) fn anchor_start_candidate(
             let shifted_start = quote! { anchor_from };
             let start = if offset == 0 { start } else { &shifted_start };
             let candidate = match look {
-            Look::Start => quote! { (#start == 0).then_some(0usize) },
-            Look::End => quote! { ::core::option::Option::Some(bytes.len()) },
-            Look::StartLine(terminator) => {
-                let terminator = Literal::u8_unsuffixed(terminator);
-                quote! {{
+                Look::Start => quote! { (#start == 0).then_some(0usize) },
+                Look::End => quote! { ::core::option::Option::Some(bytes.len()) },
+                Look::StartLine(terminator) => {
+                    let terminator = Literal::u8_unsuffixed(terminator);
+                    quote! {{
+                        if #start == 0 {
+                            ::core::option::Option::Some(0usize)
+                        } else {
+                            let line_end = #rt::scan_to(bytes, #start - 1, &[#terminator]);
+                            (line_end < bytes.len()).then_some(line_end + 1)
+                        }
+                    }}
+                }
+                Look::EndLine(terminator) => {
+                    let terminator = Literal::u8_unsuffixed(terminator);
+                    quote! { ::core::option::Option::Some(
+                        #rt::scan_to(bytes, #start, &[#terminator])
+                    ) }
+                }
+                Look::StartLineCrlf => quote! {{
                     if #start == 0 {
                         ::core::option::Option::Some(0usize)
                     } else {
-                        let line_end = #rt::scan_to(bytes, #start - 1, &[#terminator]);
+                        let line_end = #rt::scan_to(bytes, #start - 1, &[b'\r', b'\n']);
                         (line_end < bytes.len()).then_some(line_end + 1)
                     }
-                }}
-            }
-            Look::EndLine(terminator) => {
-                let terminator = Literal::u8_unsuffixed(terminator);
-                quote! { ::core::option::Option::Some(
-                    #rt::scan_to(bytes, #start, &[#terminator])
-                ) }
-            }
-            Look::StartLineCrlf => quote! {{
-                if #start == 0 {
-                    ::core::option::Option::Some(0usize)
-                } else {
-                    let line_end = #rt::scan_to(bytes, #start - 1, &[b'\r', b'\n']);
-                    (line_end < bytes.len()).then_some(line_end + 1)
-                }
-            }},
-            Look::EndLineCrlf => quote! {
-                ::core::option::Option::Some(#rt::scan_to(bytes, #start, &[b'\r', b'\n']))
-            },
-            _ => unreachable!("the anchor frontier contains only searchable anchors"),
+                }},
+                Look::EndLineCrlf => quote! {
+                    ::core::option::Option::Some(#rt::scan_to(bytes, #start, &[b'\r', b'\n']))
+                },
+                _ => unreachable!("the anchor frontier contains only searchable anchors"),
             };
             if offset == 0 {
                 candidate
@@ -875,11 +875,18 @@ fn fixed_offset_anchor_frontier(program: &PikeProgram) -> Option<Vec<(Look, usiz
                 ..
             } => anchors.push((look, offset)),
             PikeInst::Byte { next, .. } => pending.push((next, offset.checked_add(1)?)),
-            PikeInst::Save { next, .. } | PikeInst::Look { next, .. } => pending.push((next, offset)),
-            PikeInst::Split { off, len, zero_progress_exit } => {
+            PikeInst::Save { next, .. } | PikeInst::Look { next, .. } => {
+                pending.push((next, offset))
+            }
+            PikeInst::Split {
+                off,
+                len,
+                zero_progress_exit,
+            } => {
                 pending.extend(
                     program.splits[off as usize..(off + len) as usize]
-                        .iter().map(|&next| (next, offset)),
+                        .iter()
+                        .map(|&next| (next, offset)),
                 );
                 pending.extend(zero_progress_exit.map(|next| (next, offset)));
             }
