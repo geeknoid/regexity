@@ -836,7 +836,7 @@ fn indexed_count_shortcuts_require_a_shared_first_nonclass_marker() {
         let span = public_module_function_body(&output, "Local", "compact_find_span");
         if pattern == r#"(?:\w|\w="[^"]*"|\w=\w)+"# {
             assert!(
-                iterator.contains("pike_count_spans_indexed_shortcut (& program ()"),
+                iterator.contains("pike_count_spans_indexed_prefix_shortcut (& program ()"),
                 "{iterator}"
             );
             assert!(iterator.contains(&shortcut), "{iterator}");
@@ -896,6 +896,10 @@ fn indexed_count_shortcuts_require_a_shared_first_nonclass_marker() {
         assert!(count.contains("compact_count_spans"), "{pattern}: {count}");
         assert!(
             !output.contains("pike_count_spans_indexed_shortcut"),
+            "{pattern}"
+        );
+        assert!(
+            !output.contains("pike_count_spans_indexed_prefix_shortcut"),
             "{pattern}"
         );
     }
