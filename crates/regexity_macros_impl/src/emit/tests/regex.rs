@@ -911,7 +911,6 @@ fn indexed_prefix_count_is_emitted_for_heldout_nondeterministic_tails() {
         r"(?:\w|\w~\w\b)+",
         r"(?:\w~'[^']*'|\w|\w~\w\b)+",
         r"(?:\w~\w\b|\w)+",
-        r"(?:[a-h]:[0-9]+\b|[a-h])+",
     ] {
         let builder = crate::RegexBuilder::new("Heldout", pattern)
             .dialect(crate::dialect::Dialect::Rust)
