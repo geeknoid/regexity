@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "status": "pending_execution",
+  "status": "library_failures_reported_awaiting_production_successor",
   "baseline_ref": "69bf7760475e2caf3d37a66bc746b5c36df210fc",
   "runtime_test_source_ref": "66b84c28c78d64a6db1cc9462bc18ff8f6ee378e",
   "compiler_source_ref": "5e1734219f218f8d187f124246fa6bfa5e0fc951",
@@ -16,10 +16,24 @@
     "features": ["default", "unicode-properties"],
     "command": "RUSTC_WRAPPER= CARGO_BUILD_JOBS=1 REGEXITY_MUTANTS=1 cargo test --manifest-path target/runtime-library-validation/Cargo.toml --target-dir target --features unicode-properties --lib",
     "prior_actual_source_count": 316,
-    "new_test_count": 3,
+    "new_test_count": 14,
     "canonical_original_manifest": "Not executed here: unconditional regexity_bench_corpus dev dependency previously blocked canonical cargo test --lib in giant CTFE. This harness tests the actual original library source, not canonical workspace dev-dependency compilation or benchmark/fuzz targets.",
     "lock_recipe": "cp Cargo.lock target/runtime-library-validation/Cargo.lock before final execution; Cargo may prune unrelated workspace packages without updating registry versions",
-    "result": null
+    "result": {
+      "executed_test_source_ref": "847dbab",
+      "executed_compiler_source_ref": "5e1734219f218f8d187f124246fa6bfa5e0fc951",
+      "total": 319,
+      "passed": 315,
+      "failed": 4,
+      "ignored": 0,
+      "log": "target/runtime-library-validation/library-final.log",
+      "failures": [
+        {"test": "helpers::count_kernel::tests::count_helper_inventory_is_exhaustive_and_classified", "actual": [36, 126, 1], "expected": [31, 124, 1], "note": "Exhaustive discovered/expected set equality passes; exact classification totals fail"},
+        {"test": "route_regressions::priority_and_nullable_repetitions_preserve_public_operations", "pattern": "((a?)*)((b?)*)c", "text": "abc", "group": 4, "actual": [2, 2], "expected": [1, 2]},
+        {"test": "route_regressions::nullable_rust_routes_preserve_consuming_and_initial_empty_captures", "pattern": "((a?)*)((b?)*)c", "text": "bc", "group": 4, "actual": [1, 1], "expected": [0, 1]},
+        {"test": "route_regressions::nullable_rust_loop_bounds_and_backtracking_preserve_capture_priority", "pattern": "((a?)+)b", "text": "ab", "group": 2, "actual": [1, 1], "expected": [0, 1]}
+      ]
+    }
   },
   "runtime_validation": {
     "existing_manifest": "crates/regexity_tests/Cargo.toml",

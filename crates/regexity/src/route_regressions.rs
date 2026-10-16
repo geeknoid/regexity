@@ -14,11 +14,12 @@ crate::regex!(SoftEnd, r"([ab]+)(b?)\Z", dialect = Pcre);
 
 fn assert_oracle(matcher: &impl Regex, pattern: &str, haystacks: &[&str]) {
     let reference = ::regex::Regex::new(pattern).unwrap();
+    let route = core::any::type_name_of_val(matcher);
     for &haystack in haystacks {
         assert_eq!(
             matcher.count(haystack),
             reference.find_iter(haystack).count(),
-            "{pattern:?} {haystack:?}"
+            "{route} {pattern:?} {haystack:?}"
         );
         assert_eq!(
             matcher
@@ -29,7 +30,7 @@ fn assert_oracle(matcher: &impl Regex, pattern: &str, haystacks: &[&str]) {
                 .find_iter(haystack)
                 .map(|matched| (matched.start(), matched.end()))
                 .collect::<Vec<_>>(),
-            "{pattern:?} {haystack:?}"
+            "{route} {pattern:?} {haystack:?}"
         );
         for from in (0..=haystack.len()).filter(|&from| haystack.is_char_boundary(from)) {
             assert_eq!(
@@ -39,12 +40,12 @@ fn assert_oracle(matcher: &impl Regex, pattern: &str, haystacks: &[&str]) {
                 reference
                     .find_at(haystack, from)
                     .map(|matched| (matched.start(), matched.end())),
-                "{pattern:?} {haystack:?} from={from}"
+                "{route} {pattern:?} {haystack:?} from={from}"
             );
             assert_eq!(
                 matcher.is_match_at(haystack, from),
                 reference.is_match_at(haystack, from),
-                "{pattern:?} {haystack:?} from={from}"
+                "{route} {pattern:?} {haystack:?} from={from}"
             );
             assert_eq!(
                 matcher.captures_at(haystack, from).map(|captures| {
@@ -59,7 +60,7 @@ fn assert_oracle(matcher: &impl Regex, pattern: &str, haystacks: &[&str]) {
                         .map(|matched| matched.map(|matched| (matched.start(), matched.end())))
                         .collect::<Vec<_>>()
                 }),
-                "{pattern:?} {haystack:?} from={from}"
+                "{route} {pattern:?} {haystack:?} from={from}"
             );
         }
     }
@@ -73,8 +74,25 @@ fn priority_and_nullable_repetitions_preserve_public_operations() {
 }
 
 #[test]
-fn nullable_rust_routes_preserve_consuming_and_initial_empty_captures() {
+fn nullable_rust_cps_preserves_consuming_and_initial_empty_captures() {
     crate::regex!(Cps, r"((a?)*)((b?)*)c", dialect = Rust, force_backend = Cps);
+    let haystacks = [
+        "",
+        "c",
+        "ac",
+        "bc",
+        "abc",
+        "aaabbc",
+        "acbc",
+        "ab",
+        "cc",
+        "\u{e9}abc\u{1f600}c",
+    ];
+    assert_oracle(&Cps, r"((a?)*)((b?)*)c", &haystacks);
+}
+
+#[test]
+fn nullable_rust_pike_preserves_consuming_and_initial_empty_captures() {
     crate::regex!(
         Pike,
         r"((a?)*)((b?)*)c",
@@ -93,18 +111,17 @@ fn nullable_rust_routes_preserve_consuming_and_initial_empty_captures() {
         "cc",
         "\u{e9}abc\u{1f600}c",
     ];
-    assert_oracle(&Nullable, r"((a?)*)((b?)*)c", &haystacks);
-    assert_oracle(&Cps, r"((a?)*)((b?)*)c", &haystacks);
     assert_oracle(&Pike, r"((a?)*)((b?)*)c", &haystacks);
 }
 
-#[test]
-fn nullable_rust_loop_bounds_and_backtracking_preserve_capture_priority() {
-    macro_rules! check {
-        ($pattern:literal) => {{
+macro_rules! nullable_loop_cases {
+    ($name:ident, $pattern:literal) => {
+        mod $name {
+            use super::*;
+
             crate::regex!(Automatic, $pattern, dialect = Rust);
             crate::regex!(Forced, $pattern, dialect = Rust, force_backend = Cps);
-            let haystacks = [
+            const HAYSTACKS: &[&str] = &[
                 "",
                 "b",
                 "ab",
@@ -116,16 +133,23 @@ fn nullable_rust_loop_bounds_and_backtracking_preserve_capture_priority() {
                 "a",
                 "\u{e9}ab\u{1f600}b",
             ];
-            assert_oracle(&Automatic, $pattern, &haystacks);
-            assert_oracle(&Forced, $pattern, &haystacks);
-        }};
-    }
-    check!(r"((a?)+)b");
-    check!(r"((a?){2,})b");
-    check!(r"((a?)*?)b");
-    check!(r"(((a?)*)*)b");
-    check!(r"((a?)*)(a)c");
+            #[test]
+            fn automatic_preserves_capture_priority() {
+                assert_oracle(&Automatic, $pattern, HAYSTACKS);
+            }
+            #[test]
+            fn forced_cps_preserves_capture_priority() {
+                assert_oracle(&Forced, $pattern, HAYSTACKS);
+            }
+        }
+    };
 }
+
+nullable_loop_cases!(nullable_plus, r"((a?)+)b");
+nullable_loop_cases!(nullable_minimum_two, r"((a?){2,})b");
+nullable_loop_cases!(nullable_lazy, r"((a?)*?)b");
+nullable_loop_cases!(nullable_nested_outer, r"(((a?)*)*)b");
+nullable_loop_cases!(nullable_backtracking, r"((a?)*)(a)c");
 
 #[test]
 fn nullable_pcre_routes_retain_final_empty_captures() {
@@ -203,6 +227,62 @@ fn nullable_pcre_routes_retain_final_empty_captures() {
     }
     check(&Automatic);
     check(&Forced);
+}
+
+#[test]
+fn single_character_fold_scanners_preserve_unicode_and_byte_membership() {
+    crate::regex!(Kelvin, r"(?i:[Kk])", dialect = Rust);
+    crate::regex!(KelvinCps, r"(?i:[Kk])", dialect = Rust, force_backend = Cps);
+    crate::regex!(LongS, r"(?i:[Ss])", dialect = Rust);
+    crate::regex!(LongSCps, r"(?i:[Ss])", dialect = Rust, force_backend = Cps);
+    let haystacks = [
+        "",
+        "ASCII",
+        "KkSs",
+        "\u{212a}\u{17f}",
+        "\u{212b}\u{2129}\u{17e}\u{180}",
+        "\u{e9}\u{1f600}k\u{212a}xS\u{17f}",
+        "\u{212a}tail\u{17f}\n\u{212b}K",
+    ];
+    assert_oracle(&Kelvin, r"(?i:[Kk])", &haystacks);
+    assert_oracle(&KelvinCps, r"(?i:[Kk])", &haystacks);
+    assert_oracle(&LongS, r"(?i:[Ss])", &haystacks);
+    assert_oracle(&LongSCps, r"(?i:[Ss])", &haystacks);
+
+    crate::regex!(ByteKelvin, r"(?i-u:[Kk])", bytes, dialect = Rust);
+    crate::regex!(ByteLongS, r"(?i-u:[Ss])", bytes, dialect = Rust);
+    fn bytes(matcher: &impl Regex<[u8]>, pattern: &str, haystacks: &[&str]) {
+        let reference = ::regex::bytes::Regex::new(pattern).unwrap();
+        for haystack in haystacks {
+            let haystack = haystack.as_bytes();
+            assert_eq!(
+                matcher.count(haystack),
+                reference.find_iter(haystack).count()
+            );
+            assert_eq!(
+                matcher
+                    .find_iter(haystack)
+                    .map(|m| m.range())
+                    .collect::<Vec<_>>(),
+                reference
+                    .find_iter(haystack)
+                    .map(|m| m.range())
+                    .collect::<Vec<_>>()
+            );
+            for from in 0..=haystack.len() {
+                assert_eq!(
+                    matcher.is_match_at(haystack, from),
+                    reference.is_match_at(haystack, from)
+                );
+                assert_eq!(
+                    matcher.find_at(haystack, from).map(|m| m.range()),
+                    reference.find_at(haystack, from).map(|m| m.range())
+                );
+            }
+        }
+    }
+    bytes(&ByteKelvin, r"(?i-u:[Kk])", &haystacks);
+    bytes(&ByteLongS, r"(?i-u:[Ss])", &haystacks);
 }
 
 #[test]
