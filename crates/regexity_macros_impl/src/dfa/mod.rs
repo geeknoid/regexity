@@ -98,7 +98,18 @@ fn compile_within(
     bytes: bool,
     budget: &mut Budget,
 ) -> Result<CompiledDfa, Unsupported> {
-    let fwd_nfa = nfa::build(root, terminator, true, false, bytes, false)?;
+    fn anchored_to_beginning(root: &Node) -> bool {
+        match root {
+            Node::Anchor(crate::ast::AnchorKind::Beginning) => true,
+            Node::Capture { child, .. } | Node::Atomic(child) => anchored_to_beginning(child),
+            Node::Concatenate(children) => children.first().is_some_and(anchored_to_beginning),
+            Node::Alternate(children) => {
+                !children.is_empty() && children.iter().all(anchored_to_beginning)
+            }
+            _ => false,
+        }
+    }
+    let fwd_nfa = nfa::build(root, terminator, !anchored_to_beginning(root), false, bytes, false)?;
     let mirrored = mirror::mirror(root);
     let rev_nfa = nfa::build(&mirrored, terminator, false, true, bytes, false)?;
     if fwd_nfa.positional_look || rev_nfa.positional_look {
