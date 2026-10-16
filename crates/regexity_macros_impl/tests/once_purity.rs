@@ -243,14 +243,6 @@ fn every_emitted_initializer_is_a_single_constructor_call() {
 /// This is the weaker test of the two -- it only sees the call sites these
 /// patterns happen to reach -- which is exactly why it is the *second* test and
 /// not the only one.
-// A floor on distinct constructors prevents vacuous generated coverage.
-assert!(
-    constructors.len() >= 4,
-    "the corpus reached only {constructors:?}; it must exercise several \
-     scanner families for this test to mean anything"
-);
-}
-
 #[test]
 fn every_generated_initializer_is_a_single_constructor_call() {
     // One pattern per shape that installs a cell: a class run, a trailing
@@ -296,6 +288,14 @@ fn every_generated_initializer_is_a_single_constructor_call() {
             constructors.insert(name.to_string());
         }
     }
+
+    // A floor on distinct constructors prevents vacuous generated coverage.
+    assert!(
+        constructors.len() >= 4,
+        "the corpus reached only {constructors:?}; it must exercise several \
+         scanner families for this test to mean anything"
+    );
+}
 
     #[test]
     fn captured_literal_initializer_branches_are_single_pure_constructors() {
