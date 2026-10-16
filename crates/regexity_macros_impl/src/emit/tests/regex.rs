@@ -282,34 +282,41 @@ fn public_module_source(source: &str, public_type: &str) -> String {
     bound_public_body(source, public_type, None)
 }
 
-fn bound_public_body(source: &str, public_type: &str, function: Option<&str>) -> String {
+fn direct_item_body(source: &str, kind: &str, name: &str) -> String {
     use proc_macro2::{Delimiter, TokenStream, TokenTree};
-
     fn ident(token: &TokenTree, name: &str) -> bool {
         matches!(token, TokenTree::Ident(value) if value == name)
     }
 
-    fn item_body(tokens: &[TokenTree], kind: &str, name: &str) -> TokenStream {
-        let matches: Vec<_> = tokens
-            .windows(2)
-            .enumerate()
-            .filter(|(_, pair)| ident(&pair[0], kind) && ident(&pair[1], name))
-            .map(|(index, _)| index)
-            .collect();
-        assert_eq!(matches.len(), 1, "expected one bound {kind} {name}");
-        let start = matches[0];
-        tokens[start + 2..]
-            .iter()
-            .take_while(
-                |token| !matches!(token, TokenTree::Punct(mark) if mark.as_char() == ';'),
-            )
-            .find_map(|token| match token {
-                TokenTree::Group(group) if group.delimiter() == Delimiter::Brace => {
-                    Some(group.stream())
-                }
-                _ => None,
-            })
-            .expect("bound item has a body")
+    let tokens: Vec<_> = source
+        .parse::<TokenStream>()
+        .expect("emitted items tokenize")
+        .into_iter()
+        .collect();
+    let matches: Vec<_> = tokens
+        .windows(2)
+        .enumerate()
+        .filter(|(_, pair)| ident(&pair[0], kind) && ident(&pair[1], name))
+        .map(|(index, _)| index)
+        .collect();
+    assert_eq!(matches.len(), 1, "expected one bound {kind} {name}");
+    let start = matches[0];
+    tokens[start + 2..]
+        .iter()
+        .take_while(|token| !matches!(token, TokenTree::Punct(mark) if mark.as_char() == ';'))
+        .find_map(|token| match token {
+            TokenTree::Group(group) if group.delimiter() == Delimiter::Brace => {
+                Some(group.stream().to_string())
+            }
+            _ => None,
+        })
+        .expect("bound item has a body")
+}
+
+fn bound_public_body(source: &str, public_type: &str, function: Option<&str>) -> String {
+    use proc_macro2::{TokenStream, TokenTree};
+    fn ident(token: &TokenTree, name: &str) -> bool {
+        matches!(token, TokenTree::Ident(value) if value == name)
     }
 
     let tokens: Vec<_> = source
@@ -354,12 +361,10 @@ fn bound_public_body(source: &str, public_type: &str, function: Option<&str>) ->
     let TokenTree::Ident(module) = &args[4] else {
         panic!("public implementation names its module")
     };
-    let module: Vec<_> = item_body(&tokens, "mod", &module.to_string())
-        .into_iter()
-        .collect();
+    let module = direct_item_body(source, "mod", &module.to_string());
     match function {
-        Some(function) => item_body(&module, "fn", function).to_string(),
-        None => module.into_iter().collect::<TokenStream>().to_string(),
+        Some(function) => direct_item_body(&module, "fn", function),
+        None => module,
     }
 }
 
@@ -10750,17 +10755,27 @@ fn gettext_tokenizer_span_count_prices_nfa_state_width() {
     assert!(count.contains(". count () + 1"), "{count}");
     assert!(count.contains("__regexity_gettextprobespanonly :: count (bytes)"), "{count}");
     let module = public_module_source(&source, "GettextProbe");
-    let delegated = public_count_body(&module, "GettextProbeSpanOnly");
-    assert!(delegated.contains("compact_count_spans (bytes , MIN_LEN"), "{delegated}");
-    let iterator = public_module_function_body(&module, "GettextProbeSpanOnly", "compact_count_spans");
-    assert!(iterator.contains(":: count_spans (bytes , UTF8 , min_len"), "{iterator}");
-    assert!(iterator.contains("prepare (bytes , from) ?"), "{iterator}");
-    assert!(iterator.contains("compact_find_span (bytes , from)"), "{iterator}");
-    let span = public_module_function_body(&module, "GettextProbeSpanOnly", "compact_find_span");
+    let companion = direct_item_body(&module, "mod", "__regexity_gettextprobespanonly");
+    let delegated = direct_item_body(&companion, "fn", "count");
+    assert!(
+        delegated.contains(":: count_spans (bytes , true , __regexity_gettextprobespanonly :: MIN_LEN , run_from"),
+        "{delegated}"
+    );
+    let wrapper = direct_item_body(&companion, "fn", "run_from");
+    assert!(
+        wrapper.contains("__regexity_gettextprobespanonly :: run_from (bytes , from)"),
+        "{wrapper}"
+    );
+    assert!(wrapper.contains(". map (| (start , end , _) | (start , end))"), "{wrapper}");
+    let erased = direct_item_body(&companion, "mod", "__regexity_gettextprobespanonly");
+    assert!(erased.contains("NCAPS : usize = 1 as usize"), "{erased}");
+    let erased_run = direct_item_body(&erased, "fn", "run_from");
+    assert!(erased_run.contains("compact_find_span (bytes , from)"), "{erased_run}");
+    let span = direct_item_body(&erased, "fn", "compact_find_span");
     assert!(span.contains("pike_find_span"), "{span}");
     assert!(span.contains("& program ()"), "{span}");
-    for body in [&count, &delegated, &iterator, &span] {
-        for forbidden in ["run_from", "slots", "captures"] {
+    for body in [&count, &delegated, &wrapper, &erased_run, &span] {
+        for forbidden in ["slots", "captures"] {
             assert!(!body.contains(forbidden), "{body}");
         }
     }
