@@ -1644,6 +1644,30 @@ fn anchored_keyword_fields_require_backtrackable_bodies() {
     }
 }
 
+fn assert_fixed_end_reverse_module(
+    source: &str,
+    public_type: &str,
+    entry: &str,
+    reverse_module: &str,
+) {
+    let body = public_module_function_body(source, public_type, entry);
+    assert!(body.contains(&format!("{reverse_module} :: is_match (bytes)")), "{body}");
+    let reverse = direct_item_body(&body, "mod", reverse_module);
+    let entry = direct_item_body(&reverse, "fn", "is_match");
+    assert!(entry.contains("let len = bytes . len ()"), "{entry}");
+    assert!(entry.contains("let from = 0"), "{entry}");
+    assert!(entry.contains("find_start (bytes , len , from)"), "{entry}");
+    let find = direct_item_body(&reverse, "fn", "find_start");
+    assert!(find.contains("dfa_find_any_start (& r_tables ()"), "{find}");
+    let tables = direct_item_body(&reverse, "fn", "r_tables");
+    assert!(tables.contains("quit_non_ascii : false"), "{tables}");
+    for function in [&entry, &find] {
+        for forbidden in ["count_spans", "run_from", "caps", "find_end"] {
+            assert!(!function.contains(forbidden), "{function}");
+        }
+    }
+}
+
 #[test]
 fn segmented_suffixes_require_disjoint_unbounded_segments() {
     let pattern = r"[-_]v?\d+(\.\d+)*(-[a-zA-Z0-9]+(\.\d+)?)?$";
@@ -1697,29 +1721,6 @@ fn segmented_suffixes_require_disjoint_unbounded_segments() {
         );
     }
 
-    fn assert_fixed_end_reverse_module(
-        source: &str,
-        public_type: &str,
-        entry: &str,
-        reverse_module: &str,
-    ) {
-        let body = public_module_function_body(source, public_type, entry);
-        assert!(body.contains(&format!("{reverse_module} :: is_match (bytes)")), "{body}");
-        let reverse = direct_item_body(&body, "mod", reverse_module);
-        let entry = direct_item_body(&reverse, "fn", "is_match");
-        assert!(entry.contains("let len = bytes . len ()"), "{entry}");
-        assert!(entry.contains("let from = 0"), "{entry}");
-        assert!(entry.contains("find_start (bytes , len , from)"), "{entry}");
-        let find = direct_item_body(&reverse, "fn", "find_start");
-        assert!(find.contains("dfa_find_any_start (& r_tables ()"), "{find}");
-        let tables = direct_item_body(&reverse, "fn", "r_tables");
-        assert!(tables.contains("quit_non_ascii : false"), "{tables}");
-        for function in [&entry, &find] {
-            for forbidden in ["count_spans", "run_from", "caps", "find_end"] {
-                assert!(!function.contains(forbidden), "{function}");
-            }
-        }
-    }
     for excluded in [
         r"[-_]v?\d+(\.\d+){0,3}(-[a-zA-Z0-9]+(\.\d+)?)?\z",
         r"[-_]v?\d+(\.\d+)+(-[a-zA-Z0-9]+(\.\d+)?)?\z",
