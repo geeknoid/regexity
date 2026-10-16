@@ -32477,7 +32477,7 @@ fn whitespace_delimited_suffix_count(root: &Node) -> Option<WhitespaceDelimitedS
 fn fixed_opener_field_count(root: &Node) -> Option<FixedOpenerFieldCount> {
     fn peel(node: &Node) -> &Node {
         match node {
-            Node::Capture { child, .. } | Node::Atomic(child) => peel(child),
+            Node::Capture { child, .. } => peel(child),
             _ => node,
         }
     }
@@ -32529,6 +32529,27 @@ fn fixed_opener_field_count(root: &Node) -> Option<FixedOpenerFieldCount> {
         }
     }
 
+    fn run_can_backtrack(node: &Node, unit: &SingleUnit, next: Option<&Node>) -> bool {
+        if !matches!(
+            peel(node),
+            Node::SingleLoop {
+                kind: LoopKind::Atomic,
+                ..
+            }
+        ) {
+            return true;
+        }
+        let Some((literal, false)) = next.and_then(|next| pure_literal(peel(next))) else {
+            return false;
+        };
+        // Retreating an atomic run is harmless only when its continuation
+        // cannot start with any character the run consumed.
+        literal
+            .chars()
+            .next()
+            .is_some_and(|first| !crate::reduce::unit_to_class(unit).contains(first))
+    }
+
     fn bounded_suffix_fields(root: &Node) -> Option<FixedOpenerFieldCount> {
         fn captures(node: &Node) -> &Node {
             match node {
@@ -32573,19 +32594,8 @@ fn fixed_opener_field_count(root: &Node) -> Option<FixedOpenerFieldCount> {
                 pieces.push(FixedFieldPiecePlan::Literal(core::mem::take(&mut literal)));
             }
             let (unit, ascii_mask, ascii_only, min, max) = run(node)?;
-            if matches!(
-                node,
-                Node::SingleLoop {
-                    kind: LoopKind::Atomic,
-                    ..
-                }
-            ) {
-                let (next, false) = pure_literal(captures(prefix.get(index + 1)?))? else {
-                    return None;
-                };
-                if crate::reduce::unit_to_class(&unit).contains(next.chars().next()?) {
-                    return None;
-                }
+            if !run_can_backtrack(node, &unit, prefix.get(index + 1)) {
+                return None;
             }
             pieces.push(FixedFieldPiecePlan::Run {
                 unit,
@@ -32667,7 +32677,7 @@ fn fixed_opener_field_count(root: &Node) -> Option<FixedOpenerFieldCount> {
     for nodes in &raw_branches {
         let mut pieces = Vec::new();
         let mut literal = Vec::new();
-        for node in nodes {
+        for (index, node) in nodes.iter().enumerate() {
             if append_literal(node, &mut literal) {
                 continue;
             }
@@ -32675,6 +32685,9 @@ fn fixed_opener_field_count(root: &Node) -> Option<FixedOpenerFieldCount> {
                 pieces.push(FixedFieldPiecePlan::Literal(core::mem::take(&mut literal)));
             }
             let (unit, ascii_mask, ascii_only, min, max) = run(node)?;
+            if !run_can_backtrack(node, &unit, nodes.get(index + 1)) {
+                return None;
+            }
             if max != INFINITE && max > 1_024 {
                 return None;
             }
