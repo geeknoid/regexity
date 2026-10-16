@@ -1,0 +1,31 @@
+{
+  "schema": "regexity-reviewer-selected-instruction-controls-v1",
+  "selection": "Iteration controls declared after first paired campaign exposed strict late-Unicode reject regressions. These are tuning controls, not unseen holdouts; before is candidate1, not original production.",
+  "patterns": [
+    {
+      "id": "iteration-envelope-ascii-strict", "family": "anchored-envelope", "partition": "iteration_control",
+      "pattern": "^\\{[A-Za-z][A-Za-z0-9:._+-]*\\}$",
+      "inputs": [
+        {"id": "tiny-hit", "prefix": "{a", "unit": "B", "suffix": "}", "lengths": [0, 1, 15, 16, 31, 32, 33]},
+        {"id": "full-run-hit", "prefix": "{a", "unit": "B", "suffix": "}", "lengths": [4096, 65536]},
+        {"id": "late-ascii-reject", "prefix": "{a", "unit": "B", "suffix": "!}", "lengths": [31, 32, 33, 4096, 65536]},
+        {"id": "late-unicode-reject", "prefix": "{a", "unit": "B", "suffix": "\u00e9}", "lengths": [31, 32, 33, 4096, 65536]}
+      ]
+    },
+    {
+      "id": "iteration-envelope-unicode-strict", "family": "anchored-envelope", "partition": "iteration_control",
+      "pattern": "^<[^0-9<>][^<>]*>$",
+      "inputs": [
+        {"id": "unicode-seam-hit", "prefix": "<a", "unit": "B", "suffix": "\u00e9>", "lengths": [31, 32, 33, 4096]},
+        {"id": "late-ascii-reject", "prefix": "<a", "unit": "B", "suffix": "<>", "lengths": [31, 32, 33, 4096]}
+      ]
+    },
+    {
+      "id": "iteration-envelope-prefix-only", "family": "anchored-envelope", "partition": "iteration_control",
+      "pattern": "^\\{[A-Za-z][A-Za-z0-9:._+-]*\\}",
+      "inputs": [
+        {"id": "completed-prefix-trailing-unicode", "prefix": "{abc}", "unit": "x", "suffix": "\u00e9", "lengths": [0, 31, 32, 33]}
+      ]
+    }
+  ]
+}
