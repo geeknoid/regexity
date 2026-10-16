@@ -649,38 +649,167 @@ fn atomic_general_loop_max_cap_tracks_finiteness() {
 }
 
 #[test]
-fn build_next_start_uses_a_ci_substring_for_a_case_pair_class() {
+fn build_next_start_uses_exact_byte_candidates_for_an_ascii_case_pair_class() {
     let rt = quote! { ::regexity };
-    // `[aA]` is a single character under case folding, so the scan is a
-    // case-insensitive substring search rather than a range scan or a set.
-    let mut pair = CharClass::default();
-    pair.items.push(ClassItem::Range('a', 'a'));
-    pair.items.push(ClassItem::Range('A', 'A'));
-    let scan = build_next_start(
-        &Emitter::new(rt.clone(), Dir::Forward, 1),
-        &Node::Set(pair),
-        &rt,
-    );
-    let s = format!("{} {}", scan.prep, scan.body);
-    assert!(s.contains("CiSubstring"), "{s}");
-    assert!(s.contains("\"a\""), "{s}");
+    // A one-character folded needle needs both cases, not a substring engine.
+    for (first, second) in [('a', 'A'), ('A', 'a'), ('z', 'Z'), ('Z', 'z')] {
+        let root = Node::Set(cc(false, vec![range(first, first), range(second, second)]));
+        assert!(matches!(
+            compute_start_opt(&root, false),
+            StartOpt::Literals { literals, ci: true }
+                if literals == [first.to_ascii_lowercase().to_string()]
+        ));
+        let scan = build_next_start(&Emitter::new(rt.clone(), Dir::Forward, 1), &root, &rt);
+        let upper = proc_macro2::Literal::u8_unsuffixed(first.to_ascii_uppercase() as u8);
+        let lower = proc_macro2::Literal::u8_unsuffixed(first.to_ascii_lowercase() as u8);
+        assert_eq!(scan.strategy, SearchStrategy::Literals);
+        assert_eq!(scan.required, RequiredFacts::analyze(&root, false, true).selected.fact());
+        assert!(scan.defs.is_empty());
+        assert!(scan.prep.is_empty());
+        assert_eq!(
+            scan.body.to_string(),
+            quote! { ::regexity::find_byte_set(bytes, start, &[#upper, #lower]) }.to_string()
+        );
+    }
 }
 
 #[test]
 fn ascii_fold_scanner_keeps_non_ascii_simple_fold_candidates() {
     let rt = quote! { ::regexity };
-    let mut pair = CharClass::default();
-    pair.items.push(ClassItem::Range('k', 'k'));
-    pair.items.push(ClassItem::Range('K', 'K'));
-    let scan = build_next_start(
-        &Emitter::new(rt.clone(), Dir::Forward, 1),
-        &Node::Set(pair),
-        &rt,
-    );
-    let s = format!("{} {} {}", scan.defs, scan.prep, scan.body);
-    assert!(s.contains("CiSubstring"), "{s}");
-    assert!(s.contains("FoldedPrefilter"), "{s}");
-    assert!(s.contains("contains_folded_ascii_lead"), "{s}");
+    for (lower, upper, unicode, lead) in [
+        ('k', 'K', '\u{212a}', 0xe2),
+        ('s', 'S', '\u{017f}', 0xc5),
+    ] {
+        let root = Node::Set(cc(false, vec![range(lower, lower), range(upper, upper)]));
+        let scan = build_next_start(&Emitter::new(rt.clone(), Dir::Forward, 1), &root, &rt);
+        let upper_byte = proc_macro2::Literal::u8_unsuffixed(upper as u8);
+        let lower_byte = proc_macro2::Literal::u8_unsuffixed(lower as u8);
+        let lead = proc_macro2::Literal::u8_unsuffixed(lead);
+        let upper = proc_macro2::Literal::character(upper);
+        let lower = proc_macro2::Literal::character(lower);
+        // Construct the expected literal from its code point, not a lookalike K.
+        let unicode = proc_macro2::Literal::character(unicode);
+        assert_eq!(scan.strategy, SearchStrategy::Literals);
+        assert_eq!(scan.required, RequiredFacts::analyze(&root, false, true).selected.fact());
+        assert!(scan.defs.is_empty());
+        assert!(scan.prep.is_empty());
+        assert_eq!(
+            scan.body.to_string(),
+            quote! {
+                let mut probe = start;
+                loop {
+                    let p = ::regexity::find_byte_set(bytes, probe, &[#upper_byte, #lower_byte, #lead])?;
+                    let (ch, clen) = ::regexity::decode_char(bytes, p);
+                    if matches!(ch, #upper | #lower | #unicode) {
+                        return ::core::option::Option::Some(p);
+                    }
+                    probe = p + clen;
+                }
+            }.to_string(),
+            "a shared UTF-8 lead is only a candidate; decode, verify, and advance a whole scalar"
+        );
+    }
+}
+
+#[test]
+fn case_pair_scanner_byte_mode_excludes_unicode_fold_candidates() {
+    let rt = quote! { ::regexity };
+    for (lower, upper) in [('k', 'K'), ('s', 'S')] {
+        let root = Node::Set(cc(false, vec![range(lower, lower), range(upper, upper)]));
+        let mut em = Emitter::new(rt.clone(), Dir::Forward, 1);
+        em.bytes = true;
+        let scan = build_next_start(&em, &root, &rt);
+        let upper = proc_macro2::Literal::u8_unsuffixed(upper as u8);
+        let lower = proc_macro2::Literal::u8_unsuffixed(lower as u8);
+        assert_eq!(scan.strategy, SearchStrategy::Literals);
+        assert!(scan.defs.is_empty());
+        assert!(scan.prep.is_empty());
+        assert_eq!(
+            scan.body.to_string(),
+            quote! { ::regexity::find_byte_set(bytes, start, &[#upper, #lower]) }.to_string()
+        );
+    }
+}
+
+#[test]
+fn case_pair_scanner_rejects_non_pairs_negation_and_set_operations() {
+    use crate::char_class::SetOp;
+
+    let rt = quote! { ::regexity };
+    let mut difference = cc(false, vec![range('a', 'a'), range('A', 'A')]);
+    difference.ops.push((SetOp::Difference, CharClass::single('a')));
+    for class in [
+        cc(true, vec![range('a', 'a'), range('A', 'A')]),
+        cc(false, vec![range('a', 'z'), range('A', 'Z')]),
+        cc(false, vec![range('a', 'a'), range('b', 'b')]),
+        cc(false, vec![range('a', 'a'), range('a', 'a')]),
+        cc(false, vec![range('1', '1'), range('2', '2')]),
+        difference,
+    ] {
+        assert_eq!(set_as_case_pair(&class), None);
+        let root = Node::Set(class);
+        assert!(!matches!(compute_start_opt(&root, false), StartOpt::Literals { ci: true, .. }));
+        let scan = build_next_start(&Emitter::new(rt.clone(), Dir::Forward, 1), &root, &rt);
+        assert_ne!(scan.strategy, SearchStrategy::Literals);
+    }
+}
+
+#[test]
+fn case_pair_scanner_preserves_multichar_folded_substring_guards() {
+    let rt = quote! { ::regexity };
+    for literal in ["ab", "sk"] {
+        let root = Node::Concatenate(literal.chars().map(|lower| {
+            let upper = lower.to_ascii_uppercase();
+            Node::Set(cc(false, vec![range(lower, lower), range(upper, upper)]))
+        }).collect());
+        let scan = build_next_start(&Emitter::new(rt.clone(), Dir::Forward, 1), &root, &rt);
+        assert_eq!(scan.strategy, SearchStrategy::Literals);
+        let defs = scan.defs.to_string();
+        assert!(defs.contains("CiSubstring") && defs.contains("FoldedPrefilter"), "{defs}");
+        let body = scan.body.to_string().replace(' ', "");
+        assert!(body.contains("contains_folded_ascii_lead(bytes.get(start..)?,"),
+            "{body}");
+        let mask = literal.bytes().fold(0u128, |mask, byte| mask | (1u128 << byte));
+        assert!(body.contains(&format!("{mask}u128")), "{body}");
+        assert!(body.contains("FoldedPrefilter::new"), "{body}");
+        assert!(body.contains(".find(bytes,start)"), "{body}");
+        assert!(scan.prep.to_string().contains(literal));
+    }
+}
+
+#[test]
+fn case_pair_scanner_does_not_skip_nullable_or_anchored_starts() {
+    let rt = quote! { ::regexity };
+    let pair = cc(false, vec![range('a', 'a'), range('A', 'A')]);
+    let nullable = Node::SingleLoop {
+        unit: SingleUnit::Set(pair.clone()),
+        min: 0,
+        max: 1,
+        kind: LoopKind::Greedy,
+    };
+    let scan = build_next_start(&Emitter::new(rt.clone(), Dir::Forward, 1), &nullable, &rt);
+    assert_eq!(scan.strategy, SearchStrategy::None);
+    assert_eq!(scan.required, RequiredFact::UNFILTERED);
+    assert_eq!(scan.body.to_string(), quote! {
+        if start <= bytes.len() {
+            ::core::option::Option::Some(start)
+        } else {
+            ::core::option::Option::None
+        }
+    }.to_string());
+    let anchored = Node::Concatenate(vec![
+        Node::Anchor(crate::ast::AnchorKind::Beginning),
+        Node::Set(pair),
+    ]);
+    let scan = build_next_start(&Emitter::new(rt.clone(), Dir::Forward, 1), &anchored, &rt);
+    assert_eq!(scan.strategy, SearchStrategy::AnchoredStart);
+    assert_eq!(scan.body.to_string(), quote! {
+        if start == 0 {
+            ::core::option::Option::Some(0)
+        } else {
+            ::core::option::Option::None
+        }
+    }.to_string());
 }
 
 #[test]
