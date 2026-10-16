@@ -90,7 +90,7 @@
   ],
   "integrated_final_validation": {
     "source_head": "6d85914688ad0057714cb3f9300353975c3bfdc6",
-    "status": "library_complete_14_of_41_integrations_complete_unexpected_metadata_failures",
+    "status": "library_complete_28_of_41_integrations_complete_unexpected_failures",
     "environment": {
       "RUSTC_WRAPPER": "",
       "CARGO_BUILD_JOBS": "1",
@@ -131,15 +131,16 @@
       "source_head": "6d85914688ad0057714cb3f9300353975c3bfdc6",
       "command_template": "env RUSTC_WRAPPER= CARGO_BUILD_JOBS=1 REGEXITY_MUTANTS=1 cargo test --locked -p regexity_macros_impl --test {target}",
       "all_targets_attempted_despite_library_failure": true,
-      "targets_completed": 14,
-      "targets_passed": 13,
-      "targets_failed": 1,
-      "total": 235,
-      "passed": 233,
-      "failed": 2,
+      "targets_completed": 28,
+      "targets_passed": 26,
+      "targets_failed": 2,
+      "total": 337,
+      "passed": 334,
+      "failed": 3,
       "ignored": 0,
       "filtered_out": 0,
       "batch_1_invocation_head": "90f0fda074fab4fa9f151763bbc3a16b4f12c0d2",
+      "batch_2_invocation_head": "04f955957efb91e25f44be10cf401184044589f4",
       "target_results": [
         {"target": "anchored_count_kernel_admission", "total": 5, "passed": 5, "failed": 0, "exit_code": 0},
         {"target": "batch", "total": 22, "passed": 22, "failed": 0, "exit_code": 0},
@@ -154,7 +155,21 @@
         {"target": "end_anchored_reverse_count_admission", "total": 8, "passed": 8, "failed": 0, "exit_code": 0},
         {"target": "execution_plan", "total": 82, "passed": 82, "failed": 0, "exit_code": 0},
         {"target": "filtered_literal_ci_count_admission", "total": 4, "passed": 4, "failed": 0, "exit_code": 0},
-        {"target": "fixed_capture_proof_admission_heldout", "total": 5, "passed": 5, "failed": 0, "exit_code": 0}
+        {"target": "fixed_capture_proof_admission_heldout", "total": 5, "passed": 5, "failed": 0, "exit_code": 0},
+        {"target": "fixed_segments_admission", "total": 7, "passed": 7, "failed": 0, "exit_code": 0},
+        {"target": "folded_prefix_bounded_admission", "total": 2, "passed": 2, "failed": 0, "exit_code": 0},
+        {"target": "frozen_count_public_binding", "total": 8, "passed": 8, "failed": 0, "exit_code": 0},
+        {"target": "frozen_runtime_count_binding", "total": 4, "passed": 4, "failed": 0, "exit_code": 0},
+        {"target": "general_class_run_admission_heldout", "total": 5, "passed": 5, "failed": 0, "exit_code": 0},
+        {"target": "greedy_chain_count_admission", "total": 13, "passed": 13, "failed": 0, "exit_code": 0},
+        {"target": "legion_v2_count_binding", "total": 14, "passed": 14, "failed": 0, "exit_code": 0},
+        {"target": "nullable_soft_end_admission", "total": 7, "passed": 7, "failed": 0, "exit_code": 0},
+        {"target": "once_purity", "total": 5, "passed": 4, "failed": 1, "exit_code": 101},
+        {"target": "onepass_span_count_admission", "total": 6, "passed": 6, "failed": 0, "exit_code": 0},
+        {"target": "onepass_start_scan_plan", "total": 6, "passed": 6, "failed": 0, "exit_code": 0},
+        {"target": "p20_heldout_admission", "total": 6, "passed": 6, "failed": 0, "exit_code": 0},
+        {"target": "p20_yuzu_admission", "total": 3, "passed": 3, "failed": 0, "exit_code": 0},
+        {"target": "parse_errors", "total": 16, "passed": 16, "failed": 0, "exit_code": 0}
       ],
       "failures": [
         {
@@ -171,6 +186,14 @@
           "location": "crates/regexity_macros_impl/tests/deterministic_count_admission_heldout.rs:50:5",
           "diagnostic": "assertion left == right failed: actual Span, expected CountKernel(Deterministic)",
           "classification": "unexpected_final_integrated_metadata_contract_mismatch",
+          "supervisor_notified_immediately": true
+        },
+        {
+          "target": "once_purity",
+          "test": "every_emitted_initializer_is_a_single_constructor_call",
+          "location": "crates/regexity_macros_impl/tests/once_purity.rs:208:13",
+          "diagnostic": "src/emit/tests/regex.rs: an initializer must construct a runtime type directly, found `:: regexity :: LiteralSet :: new (& [\"*\"] , false)`",
+          "classification": "unexpected_final_integrated_source_scanner_contract_failure",
           "supervisor_notified_immediately": true
         }
       ],
