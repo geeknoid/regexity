@@ -679,27 +679,32 @@ fn anchored_class_segments_count(root: &Node) -> Option<AnchoredClassSegmentsCou
     })
 }
 
+fn lower_byte_class_run(class: &CharClass, rt: &TokenStream) -> Option<TokenStream> {
+    let (ranges, include_high) = class_run_ranges(class)?;
+    let ranges = ranges.iter().map(|(lo, hi)| {
+        let lo = Literal::u8_unsuffixed(*lo);
+        let hi = Literal::u8_unsuffixed(*hi);
+        quote! { (#lo, #hi) }
+    });
+    Some(quote! {
+        static CLASS_RUN_SCANNER: #rt::OnceLock<#rt::RangeScanner> =
+            #rt::OnceLock::new();
+
+        #[inline]
+        pub fn count(bytes: &[u8]) -> usize {
+            CLASS_RUN_SCANNER
+                .get_or_init(|| #rt::RangeScanner::new(&[#(#ranges),*], #include_high))
+                .count_runs(bytes, 1)
+        }
+    })
+}
+
 fn lower_class_run(plan: ClassRunCount, cx: &mut RegexCountContext<'_>) -> TokenStream {
     let rt = &cx.opts.runtime_path;
     if plan.first == plan.tail
-        && let Some((ranges, include_high)) = class_run_ranges(&plan.first)
+        && let Some(count) = lower_byte_class_run(&plan.first, rt)
     {
-        let ranges = ranges.iter().map(|(lo, hi)| {
-            let lo = Literal::u8_unsuffixed(*lo);
-            let hi = Literal::u8_unsuffixed(*hi);
-            quote! { (#lo, #hi) }
-        });
-        return quote! {
-            static CLASS_RUN_SCANNER: #rt::OnceLock<#rt::RangeScanner> =
-                #rt::OnceLock::new();
-
-            #[inline]
-            pub fn count(bytes: &[u8]) -> usize {
-                CLASS_RUN_SCANNER
-                    .get_or_init(|| #rt::RangeScanner::new(&[#(#ranges),*], #include_high))
-                    .count_runs(bytes, 1)
-            }
-        };
+        return count;
     }
     let em = &mut *cx.emitter;
     let first = em.class_test(&plan.first, &quote! { character });
@@ -745,6 +750,25 @@ fn emit_class_run(plan: &ClassRunCount, opts: &EmitContext) -> TokenStream {
     };
     let first_mask = Literal::u128_suffixed(mask(&plan.first));
     let tail_mask = Literal::u128_suffixed(mask(&plan.tail));
+    let count = if plan.first == plan.tail {
+        lower_byte_class_run(&plan.first, rt)
+    } else {
+        None
+    }
+    .unwrap_or_else(|| {
+        quote! {
+            #[inline]
+            pub fn count(bytes: &[u8]) -> usize {
+                #rt::count_class_runs(
+                    bytes,
+                    #first_mask,
+                    #tail_mask,
+                    (|character| #first) as fn(char) -> bool,
+                    (|character| #tail) as fn(char) -> bool,
+                )
+            }
+        }
+    });
     let pattern = &opts.pattern;
     let mut scan_defs = TokenStream::new();
     let contains = if let Some((ranges, include_high)) = class_run_ranges(&plan.first) {
@@ -803,17 +827,6 @@ fn emit_class_run(plan: &ClassRunCount, opts: &EmitContext) -> TokenStream {
         quote! {
             #rt::find_class_run(
                 bytes, from, #first_mask, #tail_mask,
-                (|character| #first) as fn(char) -> bool,
-                (|character| #tail) as fn(char) -> bool,
-            )
-        }
-    };
-    let count = if plan.first == plan.tail && class_run_ranges(&plan.first).is_some() {
-        quote! { first_scanner().count_runs(bytes, 1) }
-    } else {
-        quote! {
-            #rt::count_class_runs(
-                bytes, #first_mask, #tail_mask,
                 (|character| #first) as fn(char) -> bool,
                 (|character| #tail) as fn(char) -> bool,
             )
@@ -881,10 +894,7 @@ fn emit_class_run(plan: &ClassRunCount, opts: &EmitContext) -> TokenStream {
                 run_find_from(bytes, from)
             }
 
-            #[inline]
-            pub fn count(bytes: &[u8]) -> usize {
-                #count
-            }
+            #count
         }
 
         #rt::impl_regex!(@ltr_operations_count #type_ident, #module, str, true);
