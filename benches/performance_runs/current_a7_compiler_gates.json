@@ -2159,5 +2159,114 @@
     "test_files_added_or_modified": 0,
     "no_production_fixture_or_configuration_edits": true
   },
+  "finite_successor_closure": {
+    "status": "owned_scope_passed_and_independently_approved",
+    "source_ref": "ab994f9b2d31bb3bba1b8e5ad24a2c4989f8b20e",
+    "branch": "sswork",
+    "scope": "Only the assigned twenty compiler contracts and three original-source public Count integration tests. Historical full-suite failures above are retained, not superseded by this focused result.",
+    "imports": {
+      "base_ref": "69bf776",
+      "approved_sloe_commit": "ccc20a3e499f353a0f0c75937f514086fc4aedaa",
+      "sloe_import_ref": "d4c5d92",
+      "sloe_stable_patch_id": "52ac10dca011c35d00b20dc4f062b61991779a8d",
+      "finn_range": "69bf776..223caa5",
+      "finn_range_import_tip": "8bdb58b",
+      "duplicate_finn_ccc_import_skipped": "c23d2f9",
+      "own_source_changes": "Only the new nonquitting Count helper name and exact DFA backend/lowering/whole-iteration facts. No production code authored."
+    },
+    "environment": {
+      "rustc": "rustc 1.97.1 (f4154c5f17 2026-09-01) (1.97.1-ms-20260901.3+f4154c5f17)",
+      "RUSTC_WRAPPER": "",
+      "CARGO_BUILD_JOBS": "1",
+      "REGEXITY_MUTANTS": "1",
+      "compiler_features": "default (no Unicode property feature flags)",
+      "runtime_features": "default std,macros; production build only"
+    },
+    "compiler20": {
+      "command_prefix": "env RUSTC_WRAPPER= CARGO_BUILD_JOBS=1 REGEXITY_MUTANTS=1 cargo test -p regexity_macros_impl --lib --",
+      "filter_arguments_in_order": [
+        "shared_opener_record_count_reports_necessary_prefix_and_field_validation",
+        "finite_hybrid_count_cps_alternative_keeps_the_primary_and_local_entry",
+        "transferred_dfa_count_owns_tables_unless_onepass_operations_already_do",
+        "bounded_guarded_count_keeps_its_direct_cps_entry",
+        "reverse_end_anchored_class_fields_emit_validation",
+        "finite_exact_labeled_numeric_identifiers_emit_literal_set_parser",
+        "suffix_anchored_fields_share_an_opener_only_with_bounded_verification",
+        "small_ascii_class_runs_select_the_cheapest_count_route",
+        "bounded_capitalized_tokens_emit_linear_sequence_counts",
+        "large_structured_literal_alternation_uses_compact_count_set",
+        "segmented_suffixes_require_disjoint_unbounded_segments",
+        "optional_separator_pairs_require_safe_merged_runs",
+        "reverse_field_chains_preserve_ambiguous_field_prefixes",
+        "repeated_suffix_count_requires_a_single_disjoint_terminal_group",
+        "numeric_keyword_suffixes_require_deterministic_reverse_boundaries",
+        "nonempty_hybrid_dfa_count_uses_forward_ends_without_capture_confirmation",
+        "whitespace_and_quoted_fields_emit_fixed_field_counts",
+        "reverse_end_finite_shapes_emit_direct_validation",
+        "fixed_opener_field_sequences_emit_compact_parser",
+        "selective_fixed_openers_drive_terminal_field_branches"
+      ],
+      "test_file": "crates/regexity_macros_impl/src/emit/tests/regex.rs",
+      "test_source_sha256": "08e462138d22dbe890249cd2a3197a8967d390f0f8b3ff25a404ae090ccce94b",
+      "exit_code": 0,
+      "passed": 20,
+      "failed": 0,
+      "ignored": 0,
+      "filtered_out": 959,
+      "test_execution_seconds": 29.73,
+      "output_sha256": "db6e51fa2830abf7e1b9c81ef7b2fa63dc444f12130624c4ae042f86efa925be"
+    },
+    "build": {
+      "command": "env RUSTC_WRAPPER= CARGO_BUILD_JOBS=1 REGEXITY_MUTANTS=1 cargo build -p regexity -p regexity_macros_impl",
+      "exit_code": 0,
+      "elapsed_seconds": 306,
+      "output_sha256": "2ce27dd2b337f7b623e69ee7ef65503aa645aab977f9912f58f044b13acab18f",
+      "dev_benchmark_corpus_built": false
+    },
+    "runtime3": {
+      "method": "Authorized direct rustc --test of the original committed integration file against locally built production dependencies; not canonical cargo integration/dev-corpus success.",
+      "source": "crates/regexity/tests/finite_successor_count_contracts.rs",
+      "source_sha256": "6ba3636b2ac61fcd34440c56b7d829f4578cc2026e6563c42b7aaeef30d7059b",
+      "compile_command": "env RUSTC_WRAPPER= REGEXITY_MUTANTS=1 rustc --edition=2024 --test crates/regexity/tests/finite_successor_count_contracts.rs -L dependency=target/debug/deps --extern regexity=target/debug/libregexity.rlib --extern regexity_macros_impl=target/debug/libregexity_macros_impl.rlib --extern regex=target/debug/deps/libregex-f2191e36a950b8cd.rlib -o target/finite-successor/runtime3",
+      "run_command": "target/finite-successor/runtime3 --test-threads=1",
+      "compile_exit_code": 0,
+      "run_exit_code": 0,
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "filtered_out": 0,
+      "test_execution_seconds": 0.31,
+      "compile_output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "run_output_sha256": "fd11f78aa5edde5d26976beb4257dfd2b60d668b89912da115ec310121866f27",
+      "local_artifact_sha256": {
+        "target/debug/libregexity.rlib": "fdf03298d0fec5e73dd03a7381e53fa8ddd24bcecdd79be553bc9ab087e11405",
+        "target/debug/libregexity_macros_impl.rlib": "553f72d5e2bafe29678fe4dda5074d365d0d7c679eb23dcd11f3db00a2d6e178",
+        "target/debug/deps/libregex-f2191e36a950b8cd.rlib": "4dcb1b3709f1ee76cb9f6a3d58415d549cb5de10d295cd3240c4dee817ecfbcb"
+      },
+      "coverage": "Python final-newline suffix semantics and captures; Go send records and Rust Adreno identifiers across exact dispatch threshold-1/threshold/threshold+1, empty/malformed/Unicode/multiple-match inputs; public count/find_iter/captures_iter reference oracles."
+    },
+    "strict_clippy": {
+      "command": "env RUSTC_WRAPPER= CARGO_BUILD_JOBS=1 REGEXITY_MUTANTS=1 cargo clippy -p regexity_macros_impl --lib -- -D warnings",
+      "exit_code": 101,
+      "production_diagnostics": 204,
+      "status": "blocked_by_existing_production_lints",
+      "output_sha256": "f1094f434feb8ede00df7235637c5398e4c944e01dca7907923bc3b8d5b52857",
+      "no_suppressions_or_unrelated_fixes": true
+    },
+    "independent_review": {
+      "reviewer": "President Fennel",
+      "worker_id": "01a145f9-4ab7-7140-b11c-e8b56ad3d2d1",
+      "decision": "APPROVE",
+      "source_ref": "ab994f9b2d31bb3bba1b8e5ad24a2c4989f8b20e",
+      "channel_report_at": "2026-10-16T19:36:11.967+00:00",
+      "open_findings": 0,
+      "basis": "Exact owned20 source net plus actual single final-head20/20 gate. Supervisor authorized reuse of Finn's prior original-source3/3 because fixture/runtime bodies were unchanged by CCC; reviewer approved on that basis before receiving this successor's additional final-source3/3 rerun.",
+      "closed_findings": [
+        "E0425 fixed-end reverse helper scope",
+        "False Deterministic/RuntimeDescriptor assertion on actual InfoRecord/OnHandler nonquitting DFA Count"
+      ]
+    },
+    "coverage_notes": "All public module/alias/callee bindings, exact guards, table ownership, nonquit eligibility, fixed-end validation, monotonic progress, capture observability and negative controls retained. Genuine DFA facts are Dfa/SharedGenerated/PolynomialBytes degree2 with no worst-case per-byte claim. Prior approved10 and frozen helper controls preserved. No full workspace or 41-target duplicate execution; dedicated final runner owns consolidated broad gates."
+  },
   "evidence_format": "Self-contained target summaries, every failed ID and deduplicated primary diagnostic messages/locations. Complete command-output hashes retained; large raw logs not persisted. All repeated strict-lint attempts independently executed."
 }
