@@ -3,6 +3,8 @@
   "repository": "geeknoid/regexity",
   "branch": "sswork",
   "scope": "The 18 originally failing compiler integration targets only",
+  "historical_repair_scope_only": true,
+  "authoritative_integrated_matrix": "integrated_final_validation",
   "baseline_head": "69bf7760475e2caf3d37a66bc746b5c36df210fc",
   "validated_source_head": "7ff3c575df8a5d76f1c3988ff9bbb53e339a9a2a",
   "baseline_artifact": "benches/performance_runs/current_a7_compiler_gates.json",
@@ -90,7 +92,7 @@
   ],
   "integrated_final_validation": {
     "source_head": "6d85914688ad0057714cb3f9300353975c3bfdc6",
-    "status": "library_complete_28_of_41_integrations_complete_unexpected_failures",
+    "status": "complete_with_known_library_size_failure_and_four_unexpected_integration_failures",
     "environment": {
       "RUSTC_WRAPPER": "",
       "CARGO_BUILD_JOBS": "1",
@@ -131,16 +133,23 @@
       "source_head": "6d85914688ad0057714cb3f9300353975c3bfdc6",
       "command_template": "env RUSTC_WRAPPER= CARGO_BUILD_JOBS=1 REGEXITY_MUTANTS=1 cargo test --locked -p regexity_macros_impl --test {target}",
       "all_targets_attempted_despite_library_failure": true,
-      "targets_completed": 28,
-      "targets_passed": 26,
-      "targets_failed": 2,
-      "total": 337,
-      "passed": 334,
-      "failed": 3,
+      "targets_completed": 41,
+      "targets_passed": 38,
+      "targets_failed": 3,
+      "total": 416,
+      "passed": 412,
+      "failed": 4,
       "ignored": 0,
       "filtered_out": 0,
       "batch_1_invocation_head": "90f0fda074fab4fa9f151763bbc3a16b4f12c0d2",
       "batch_2_invocation_head": "04f955957efb91e25f44be10cf401184044589f4",
+      "batch_3_invocation_head": "ad5bdbfd636e0966238bcad20e991d3472efdbea",
+      "raw_exit_status_ledger_sha256": "5453a6babc5b6b1534ea4f865ba45daddf040476acb0d7fd44f953600917cf85",
+      "failed_target_log_sha256": {
+        "deterministic_count_admission_heldout": "febee94f7496f365f3de6db23b937e0c2dfcc2498502b1f4915f6f8ab864bb0b",
+        "once_purity": "87247a7618fb496dba064ca052d7b007921f4b0504d2b89b079836e885a8cc27",
+        "root_search_admission": "8011970293a35edb5af39384ebf0730831f36d62adb5a25328817e07bfdd55ab"
+      },
       "target_results": [
         {"target": "anchored_count_kernel_admission", "total": 5, "passed": 5, "failed": 0, "exit_code": 0},
         {"target": "batch", "total": 22, "passed": 22, "failed": 0, "exit_code": 0},
@@ -169,7 +178,20 @@
         {"target": "onepass_start_scan_plan", "total": 6, "passed": 6, "failed": 0, "exit_code": 0},
         {"target": "p20_heldout_admission", "total": 6, "passed": 6, "failed": 0, "exit_code": 0},
         {"target": "p20_yuzu_admission", "total": 3, "passed": 3, "failed": 0, "exit_code": 0},
-        {"target": "parse_errors", "total": 16, "passed": 16, "failed": 0, "exit_code": 0}
+        {"target": "parse_errors", "total": 16, "passed": 16, "failed": 0, "exit_code": 0},
+        {"target": "positional_class_marker_admission_heldout", "total": 4, "passed": 4, "failed": 0, "exit_code": 0},
+        {"target": "public_surface", "total": 7, "passed": 7, "failed": 0, "exit_code": 0},
+        {"target": "record_required_piece_binding", "total": 7, "passed": 7, "failed": 0, "exit_code": 0},
+        {"target": "reverse_candidate_admission", "total": 8, "passed": 8, "failed": 0, "exit_code": 0},
+        {"target": "root_search_admission", "total": 4, "passed": 3, "failed": 1, "exit_code": 101},
+        {"target": "selected_cps_proofs_admission", "total": 9, "passed": 9, "failed": 0, "exit_code": 0},
+        {"target": "selected_nfa_span_admission", "total": 11, "passed": 11, "failed": 0, "exit_code": 0},
+        {"target": "tagged_arena_routes", "total": 5, "passed": 5, "failed": 0, "exit_code": 0},
+        {"target": "tangerine_acceleration_admission", "total": 8, "passed": 8, "failed": 0, "exit_code": 0},
+        {"target": "tangerine_nullable_oracle", "total": 1, "passed": 1, "failed": 0, "exit_code": 0},
+        {"target": "tuning", "total": 4, "passed": 4, "failed": 0, "exit_code": 0},
+        {"target": "whole_ascii_count_guard", "total": 8, "passed": 8, "failed": 0, "exit_code": 0},
+        {"target": "whole_ci_nullable_admission_heldout", "total": 3, "passed": 3, "failed": 0, "exit_code": 0}
       ],
       "failures": [
         {
@@ -195,9 +217,42 @@
           "diagnostic": "src/emit/tests/regex.rs: an initializer must construct a runtime type directly, found `:: regexity :: LiteralSet :: new (& [\"*\"] , false)`",
           "classification": "unexpected_final_integrated_source_scanner_contract_failure",
           "supervisor_notified_immediately": true
+        },
+        {
+          "target": "root_search_admission",
+          "test": "unicode_boundary_public_count_is_cps_not_advisory_dfa",
+          "location": "crates/regexity_macros_impl/tests/root_search_admission.rs:155:5",
+          "diagnostic": "assertion left == right failed: actual Span, expected CountKernel(Deterministic)",
+          "classification": "unexpected_final_integrated_metadata_contract_mismatch",
+          "supervisor_notified_immediately": true
         }
       ],
       "source_repairs_authored_by_final_validator": false
+    },
+    "compiler_totals": {
+      "total": 1400,
+      "passed": 1395,
+      "failed": 5,
+      "ignored": 0,
+      "filtered_out": 0,
+      "known_non_correctness_size_failures": 1,
+      "unexpected_integration_failures": 4,
+      "all_green_claim": false
+    },
+    "production_source_changed_during_run": false,
+    "compiler_source_or_assertions_changed_by_final_validator": false,
+    "python_positive_fixture_only_commit": "0e7ecbba0a224e998ee8df3351d73c24ac098070",
+    "python_focused_methods_passed": 196,
+    "python_evidence": "benches/performance_runs/current_correctness_provenance.json",
+    "unexpected_failure_repair_handoff": {
+      "owner": "Captain Megatron",
+      "worker": "01a1465f-5516-74c5-9f72-66388a3b7981",
+      "all_four_exact_failures_sent": true,
+      "final_validator_attempted_repairs": false
+    },
+    "protected_files_check": {
+      "command": "git diff --exit-code 6d85914688ad0057714cb3f9300353975c3bfdc6 -- expressions.json benches/performance_runs/current_snapshot.json.gz benches/performance_runs/expression_snapshot_refs.py",
+      "exit_code": 0
     },
     "root_generated_benchmark_or_fuzz_ctfe_invoked": false,
     "canonical_runtime_library_pass_claimed": false,
