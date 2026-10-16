@@ -475,6 +475,7 @@ pub(super) fn positional_class_span(root: &Node, opts: &EmitContext) -> Option<T
             static POSITIONAL_STOPS: #rt::OnceLock<#rt::RangeScanner> = #rt::OnceLock::new();
             static POSITIONAL_TAIL: #rt::OnceLock<#rt::RangeScanner> = #rt::OnceLock::new();
             let mut at = from;
+            let mut tail_end = 0usize;
             loop {
                 let marker_at = #find_literal;
                 let tail_at = marker_at + #literal_len;
@@ -500,7 +501,10 @@ pub(super) fn positional_class_span(root: &Node, opts: &EmitContext) -> Option<T
                         let tail = POSITIONAL_TAIL.get_or_init(|| {
                             #rt::RangeScanner::new(&[#(#tail_ranges),*], false)
                         });
-                        let end = tail.find_complement(bytes, tail_at).unwrap_or(bytes.len());
+                        if tail_at >= tail_end {
+                            tail_end = tail.find_complement(bytes, tail_at).unwrap_or(bytes.len());
+                        }
+                        let end = tail_end;
                         if end - tail_at >= #tail_min as usize {
                             return ::core::option::Option::Some((start, marker_at, end));
                         }
