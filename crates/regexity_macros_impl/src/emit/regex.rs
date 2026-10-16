@@ -6545,6 +6545,7 @@ struct ClassRunSuffixCount {
 struct CapitalizedTokenSequenceCount {
     min: u32,
     max: u32,
+    unicode_whitespace: Option<CharClass>,
 }
 
 struct KeywordTokenTailCount {
@@ -13213,6 +13214,21 @@ fn lower_capitalized_token_sequence(
     let rt = &cx.opts.runtime_path;
     let min = Literal::usize_unsuffixed(plan.min as usize);
     let max = Literal::usize_unsuffixed(plan.max as usize);
+    let count = if let Some(whitespace) = plan.unicode_whitespace {
+        let test = cx.emitter.class_test(&whitespace, &quote! { character });
+        quote! {
+            #rt::count_capitalized_token_sequences_with_whitespace(
+                bytes, #min, #max, uppercase, lowercase,
+                (|character| #test) as fn(char) -> bool,
+            )
+        }
+    } else {
+        quote! {
+            #rt::count_capitalized_token_sequences(
+                bytes, #min, #max, uppercase, lowercase,
+            )
+        }
+    };
     quote! {
         static CAPITALIZED_UPPERCASE: #rt::OnceLock<#rt::RangeScanner> = #rt::OnceLock::new();
         static CAPITALIZED_LOWERCASE: #rt::OnceLock<#rt::RangeScanner> = #rt::OnceLock::new();
@@ -13223,13 +13239,7 @@ fn lower_capitalized_token_sequence(
                 .get_or_init(|| #rt::RangeScanner::new(&[(b'A', b'Z')], false));
             let lowercase = CAPITALIZED_LOWERCASE
                 .get_or_init(|| #rt::RangeScanner::new(&[(b'a', b'z')], false));
-            #rt::count_capitalized_token_sequences(
-                bytes,
-                #min,
-                #max,
-                uppercase,
-                lowercase,
-            )
+            #count
         }
     }
 }
@@ -30414,14 +30424,16 @@ fn capitalized_token_sequence_count(root: &Node) -> Option<CapitalizedTokenSeque
     if !exact_ranges(uppercase, &[(b'A', b'Z')])
         || !class_run_ranges(lowercase)
             .is_some_and(|(ranges, high)| !high && ranges == [(b'a', b'z')])
-        || !class_run_ranges(whitespace)
-            .is_some_and(|(ranges, high)| !high && ranges == [(b'\t', b'\r'), (b' ', b' ')])
+        || (0u8..=127).any(|byte| {
+            whitespace.contains(byte as char) != matches!(byte, b'\t'..=b'\r' | b' ')
+        })
     {
         return None;
     }
     Some(CapitalizedTokenSequenceCount {
         min: *min,
         max: *max,
+        unicode_whitespace: (!class_ascii_ranges_only(whitespace)).then(|| whitespace.clone()),
     })
 }
 

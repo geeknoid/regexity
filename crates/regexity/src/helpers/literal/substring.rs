@@ -10785,6 +10785,40 @@ pub fn count_capitalized_token_sequences(
     uppercase: &crate::helpers::RangeScanner,
     lowercase: &crate::helpers::RangeScanner,
 ) -> usize {
+    count_capitalized_token_sequences_impl::<false>(
+        bytes, min, max, uppercase, lowercase, |_| false,
+    )
+}
+
+/// Count bounded ASCII capitalized tokens separated by Unicode whitespace.
+///
+/// ASCII whitespace is fixed to `\t..=\r` and space. The predicate classifies
+/// non-ASCII characters according to the pattern's dialect.
+#[doc(hidden)]
+#[inline(never)]
+#[must_use]
+pub fn count_capitalized_token_sequences_with_whitespace(
+    bytes: &[u8],
+    min: usize,
+    max: usize,
+    uppercase: &crate::helpers::RangeScanner,
+    lowercase: &crate::helpers::RangeScanner,
+    whitespace: fn(char) -> bool,
+) -> usize {
+    count_capitalized_token_sequences_impl::<true>(
+        bytes, min, max, uppercase, lowercase, whitespace,
+    )
+}
+
+#[inline]
+fn count_capitalized_token_sequences_impl<const UNICODE: bool>(
+    bytes: &[u8],
+    min: usize,
+    max: usize,
+    uppercase: &crate::helpers::RangeScanner,
+    lowercase: &crate::helpers::RangeScanner,
+    whitespace: fn(char) -> bool,
+) -> usize {
     assert!(
         min > 0 && min <= max,
         "capitalized-token repetition bounds must be nonempty and ordered"
@@ -10803,11 +10837,21 @@ pub fn count_capitalized_token_sequences(
             while bytes.get(at).is_some_and(u8::is_ascii_lowercase) {
                 at += 1;
             }
-            while bytes
-                .get(at)
-                .is_some_and(|byte| matches!(byte, b'\t'..=b'\r' | b' '))
-            {
-                at += 1;
+            while let Some(&byte) = bytes.get(at) {
+                if byte.is_ascii() {
+                    if !matches!(byte, b'\t'..=b'\r' | b' ') {
+                        break;
+                    }
+                    at += 1;
+                } else if UNICODE {
+                    let (character, width) = crate::helpers::decode_char(bytes, at);
+                    if !whitespace(character) {
+                        break;
+                    }
+                    at += width;
+                } else {
+                    break;
+                }
             }
             repetitions += 1;
         }

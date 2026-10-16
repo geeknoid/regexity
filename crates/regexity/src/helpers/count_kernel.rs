@@ -257,6 +257,8 @@ mod tests {
         "literal/substring.rs::count_anchored_numeric_product#1",
         "literal/substring.rs::count_anchored_requirement#1",
         "literal/substring.rs::count_capitalized_token_sequences#1",
+        "literal/substring.rs::count_capitalized_token_sequences_with_whitespace#1",
+        "literal/substring.rs::count_capitalized_token_sequences_impl#1",
         "literal/substring.rs::count_numeric_token_sequences#1",
         "literal/substring.rs::count_grouped_numeric_fields#1",
         "literal/substring.rs::count_delimited_spans#1",
