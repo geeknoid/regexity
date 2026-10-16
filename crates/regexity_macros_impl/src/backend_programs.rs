@@ -174,10 +174,11 @@ impl BackendPrograms {
                 return (None, Some(refusal));
             }
 
-            Inputs::judge(dfa::onepass::compile(
+            Inputs::judge(dfa::onepass::compile_in(
                 &inputs.root,
                 inputs.line_terminator,
                 inputs.bytes,
+                inputs.dialect,
             ))
         })
     }
@@ -385,7 +386,12 @@ impl BackendPrograms {
         if matches!(anchor, AnchorKind::EndZ | AnchorKind::EndZAny(_)) {
             let rewritten = end_anchor_to_end(&inputs.root);
             if let Some(program) =
-                dfa::onepass::compile(&rewritten, inputs.line_terminator, inputs.bytes)
+                dfa::onepass::compile_in(
+                    &rewritten,
+                    inputs.line_terminator,
+                    inputs.bytes,
+                    inputs.dialect,
+                )
                     .ok()
                     .filter(|program| !program.quit_non_ascii)
             {

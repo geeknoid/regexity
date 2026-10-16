@@ -49,6 +49,7 @@ use super::budget::Budget;
 use super::determinize::{Prev, compute_byte_classes, is_word_byte};
 use super::nfa::{self, Look, Nfa, State, StateId, Unsupported as NfaUnsupported};
 use crate::ast::Node;
+use crate::dialect::Dialect;
 
 /// The most states [`compile`] will build before it gives up.
 ///
@@ -302,7 +303,21 @@ pub(crate) fn compile(
     terminator: u8,
     bytes: bool,
 ) -> Result<OnePassProgram, OnePassUnsupported> {
-    compile_within(root, terminator, bytes, &mut Budget::new())
+    compile_within(root, terminator, bytes, Dialect::Rust, &mut Budget::new())
+}
+
+/// Compile capture histories with the selected dialect's empty-loop priority.
+pub(crate) fn compile_in(
+    root: &Node,
+    terminator: u8,
+    bytes: bool,
+    dialect: Dialect,
+) -> Result<OnePassProgram, OnePassUnsupported> {
+    if dialect == Dialect::Rust {
+        compile(root, terminator, bytes)
+    } else {
+        compile_within(root, terminator, bytes, dialect, &mut Budget::new())
+    }
 }
 
 /// [`compile`], with the work ceiling supplied.
@@ -310,13 +325,18 @@ fn compile_within(
     root: &Node,
     terminator: u8,
     bytes: bool,
+    dialect: Dialect,
     budget: &mut Budget,
 ) -> Result<OnePassProgram, OnePassUnsupported> {
     let mut numbers = Vec::new();
     root.capture_numbers(&mut numbers);
     let group_count = numbers.into_iter().max().unwrap_or(0);
 
-    let nfa = nfa::build(root, terminator, false, false, bytes, true)?;
+    let nfa = if dialect == Dialect::Rust {
+        nfa::build_rust_tagged(root, terminator, bytes)?
+    } else {
+        nfa::build(root, terminator, false, false, bytes, true)?
+    };
     if nfa.positional_look {
         return Err(OnePassUnsupported::Nfa(NfaUnsupported::LineAnchor));
     }
