@@ -32,6 +32,7 @@
 use proc_macro2::{Ident, Literal, Span, TokenStream};
 use quote::quote;
 
+use super::analysis::fixed_byte_width;
 use super::dfa::{DfaTableSource, emit_dfa_tables, emit_span_search};
 use super::generated_attr::{default_derives, default_doc, describe_pattern, generated_code_attr};
 use super::regex::{
@@ -107,6 +108,37 @@ fn mandatory_leading_byte(program: &OnePassProgram, bytes: bool) -> Option<u8> {
     }
     // A continuation byte alone cannot identify a legal `str` start.
     leading.filter(|byte| bytes || byte & 0xC0 != 0x80)
+}
+
+/// Recover captures whose positions cannot depend on a successful path.
+///
+/// Alternation, repeated captures and contextual capture-producing constructs
+/// deliberately retain the tagged walk, even when their total width is fixed.
+fn fixed_capture_offsets(
+    node: &Node,
+    bytes: bool,
+    start: u32,
+    captures: &mut Vec<(u32, u32, u32)>,
+) -> Option<u32> {
+    match node {
+        Node::Capture { number, child, .. } => {
+            let end = fixed_capture_offsets(child, bytes, start, captures)?;
+            captures.push((*number, start, end));
+            Some(end)
+        }
+        Node::Concatenate(children) => children.iter().try_fold(start, |offset, child| {
+            fixed_capture_offsets(child, bytes, offset, captures)
+        }),
+        Node::Empty
+        | Node::Anchor(_)
+        | Node::Boundary(_)
+        | Node::One(_)
+        | Node::Notone(_)
+        | Node::Multi(_)
+        | Node::Set(_)
+        | Node::SingleLoop { .. } => start.checked_add(fixed_byte_width(node, bytes)?),
+        _ => None,
+    }
 }
 
 /// Whether the selected required-candidate stream is selective enough to
@@ -262,7 +294,37 @@ pub(super) fn emit_onepass(
     } else {
         quote! { run_from(bytes, from) }
     };
-    let captures_body = if dfa_captures {
+    let capture_layout = super::CaptureLayout::new(opts.capture_count as usize + 1);
+    let whole_slot = capture_layout
+        .user_slot(0)
+        .expect("every published capture layout contains the whole match");
+    let mut fixed_captures = Vec::new();
+    let fixed_width = fixed_capture_offsets(root, opts.bytes, 0, &mut fixed_captures);
+    let captures_body = if dfa_captures && let Some(width) = fixed_width {
+        let width = Literal::u32_unsuffixed(width);
+        let assignments = fixed_captures.iter().map(|&(group, start, end)| {
+            let slot = capture_layout
+                .user_slot(group)
+                .expect("one-pass groups belong to the published capture layout");
+            let start = Literal::u32_unsuffixed(start);
+            let end = Literal::u32_unsuffixed(end);
+            quote! {
+                caps[#slot] = ::core::option::Option::Some((
+                    start + #start as usize, start + #end as usize,
+                ));
+            }
+        });
+        quote! {
+            let (start, end, _) = run_dfa_find_from(bytes, from)?;
+            if end - start != #width as usize {
+                return run_from(bytes, start).filter(|&(_, actual_end, _)| actual_end == end);
+            }
+            let mut caps: Caps = [::core::option::Option::None; NCAPS];
+            caps[#whole_slot] = ::core::option::Option::Some((start, end));
+            #(#assignments)*
+            ::core::option::Option::Some((start, end, caps))
+        }
+    } else if dfa_captures {
         quote! {
             let (start, expected_end, _) = run_dfa_find_from(bytes, from)?;
             run_from(bytes, start).filter(|&(_, end, _)| end == expected_end)
@@ -271,10 +333,6 @@ pub(super) fn emit_onepass(
         quote! { run_from(bytes, from) }
     };
 
-    let capture_layout = super::CaptureLayout::new(opts.capture_count as usize + 1);
-    let whole_slot = capture_layout
-        .user_slot(0)
-        .expect("every published capture layout contains the whole match");
     let cap_assignments = (1..=opts.capture_count).map(|group| {
         let group_slot = capture_layout
             .user_slot(group)
