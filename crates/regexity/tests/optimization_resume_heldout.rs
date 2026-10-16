@@ -1,4 +1,4 @@
-//! Held-out contracts for indexed resume, folded scanning, and anchored envelopes.
+//! Public held-out contracts for indexed resume, folded scanning, and anchored envelopes.
 
 use regexity::{Regex, regex};
 

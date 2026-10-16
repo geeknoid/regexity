@@ -110,7 +110,8 @@ fn token_text(src: &str) -> String {
 fn initializers(src: &str) -> Vec<Initializer> {
     let mut out = Vec::new();
     collect_initializers(
-        src.parse::<TokenStream>().expect("valid Rust source tokens"),
+        src.parse::<TokenStream>()
+            .expect("valid Rust source tokens"),
         &mut out,
         &BTreeSet::new(),
     );
@@ -125,8 +126,13 @@ fn collect_initializers(
     let tokens = stream.into_iter().collect::<Vec<_>>();
     let mut locals = inherited_locals.clone();
     for (index, token) in tokens.iter().enumerate() {
-        if let Some([TokenTree::Ident(keyword), TokenTree::Ident(name), TokenTree::Punct(eq)]) =
-            tokens.get(index..index + 3)
+        if let Some(
+            [
+                TokenTree::Ident(keyword),
+                TokenTree::Ident(name),
+                TokenTree::Punct(eq),
+            ],
+        ) = tokens.get(index..index + 3)
             && keyword == "let"
             && eq.as_char() == '='
         {
