@@ -171,7 +171,10 @@ pub(super) fn single_count_class(node: &Node) -> Option<CharClass> {
                 return None;
             }
             let mut union = CharClass::empty();
-            if classes.iter().all(|class| !class.negated && !class.has_ops()) {
+            if classes
+                .iter()
+                .all(|class| !class.negated && !class.has_ops())
+            {
                 for class in classes {
                     union.items.extend(class.items);
                 }

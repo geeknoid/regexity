@@ -35,8 +35,8 @@ use quote::quote;
 use super::dfa::{DfaTableSource, emit_dfa_tables, emit_span_search};
 use super::generated_attr::{default_derives, default_doc, describe_pattern, generated_code_attr};
 use super::regex::{
-    EmitContext, RegexImplShape, as_pure_literal_set, capture_names_array, emit_name_index, emit_push_type,
-    emit_regex_impl,
+    EmitContext, RegexImplShape, as_pure_literal_set, capture_names_array, emit_name_index,
+    emit_push_type, emit_regex_impl,
 };
 use super::{CandidateStream, Emitter, StartOpt, emit_next_start};
 use crate::ast::{AnchorKind, Node};
@@ -107,7 +107,10 @@ fn simple_count_body(root: &Node, opts: &EmitContext) -> Option<TokenStream> {
             Some(quote! { #rt::count_byte(bytes, #terminator) + 1 })
         }
         Node::Alternate(branches)
-            if matches!(branches.first().map(peel), Some(Node::Anchor(AnchorKind::Beginning))) =>
+            if matches!(
+                branches.first().map(peel),
+                Some(Node::Anchor(AnchorKind::Beginning))
+            ) =>
         {
             let mut literals = Vec::new();
             for branch in &branches[1..] {
