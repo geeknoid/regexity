@@ -10535,7 +10535,7 @@ fn optional_count_prefixes_keep_consumed_and_skipped_paths() {
                     crate::emit::regex::optional_literal_count_prefixes(&analyzed.root).is_none(),
                     "merged bounded run is not an optional-prefix syntax node"
                 );
-            } else {
+            } else if pattern == r"^a??ab([0-9]+)$" {
                 let mut reduced_prefixes =
                     crate::emit::regex::optional_literal_count_prefixes(&analyzed.root).unwrap();
                 reduced_prefixes.sort();
@@ -10938,7 +10938,8 @@ fn a_pike_floor_count_keeps_its_mandatory_content_guard() {
         let parent = public_module_source(&out, name);
         let short = direct_item_body(&parent, "mod", &short_name);
         let short_run = direct_item_body(&short, "fn", "run_from");
-        assert!(short_run.contains("run_cps"), "{short_run}");
+        assert!(short_run.contains("run_forward :: < NCAPS"), "{short_run}");
+        assert!(short_run.contains("bytes , true , from , next_start , capopen_"), "{short_run}");
         let long = direct_item_body(&parent, "mod", &long_name);
         let long_run = direct_item_body(&long, "fn", "run_span_from");
         assert!(long_run.contains("compact_find_span (bytes , from)"), "{long_run}");
