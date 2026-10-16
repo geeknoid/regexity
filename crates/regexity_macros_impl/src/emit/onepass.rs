@@ -35,11 +35,11 @@ use quote::quote;
 use super::dfa::{DfaTableSource, emit_dfa_tables, emit_span_search};
 use super::generated_attr::{default_derives, default_doc, describe_pattern, generated_code_attr};
 use super::regex::{
-    EmitContext, RegexImplShape, as_pure_literal_set, capture_names_array, emit_name_index,
-    emit_push_type, emit_regex_impl,
+    EmitContext, RegexImplShape, capture_names_array, emit_name_index, emit_push_type,
+    emit_regex_impl,
 };
 use super::{CandidateStream, Emitter, StartOpt, emit_next_start};
-use crate::ast::{AnchorKind, Node};
+use crate::ast::Node;
 use crate::dfa::{CompiledDfa, onepass::OnePassProgram};
 
 /// The most states [`emit_onepass`] will lower to a literal `match` arm per
@@ -84,61 +84,6 @@ fn direct_code_units(program: &OnePassProgram) -> usize {
 pub(super) fn uses_direct_lowering(program: &OnePassProgram) -> bool {
     program.states.len() <= DIRECT_STATE_THRESHOLD
         && direct_code_units(program) <= DIRECT_CODE_UNIT_THRESHOLD
-}
-
-fn simple_count_body(root: &Node, opts: &EmitContext) -> Option<TokenStream> {
-    fn peel(node: &Node) -> &Node {
-        match node {
-            Node::Capture { child, .. } | Node::Atomic(child) => peel(child),
-            Node::Concatenate(children) if children.len() == 1 => peel(&children[0]),
-            _ => node,
-        }
-    }
-
-    if !opts.heuristics || opts.right_to_left {
-        return None;
-    }
-    let rt = &opts.runtime_path;
-    match peel(root) {
-        Node::Anchor(AnchorKind::Bol | AnchorKind::Eol)
-            if opts.bytes || opts.line_terminator.is_ascii() =>
-        {
-            let terminator = Literal::u8_unsuffixed(opts.line_terminator);
-            Some(quote! { #rt::count_byte(bytes, #terminator) + 1 })
-        }
-        Node::Alternate(branches)
-            if matches!(
-                branches.first().map(peel),
-                Some(Node::Anchor(AnchorKind::Beginning))
-            ) =>
-        {
-            let mut literals = Vec::new();
-            for branch in &branches[1..] {
-                let (set, insensitive) = as_pure_literal_set(peel(branch))?.into_parts();
-                if insensitive || set.iter().any(String::is_empty) {
-                    return None;
-                }
-                literals.extend(set);
-            }
-            if literals.is_empty()
-                || (opts.bytes && literals.iter().any(|literal| !literal.is_ascii()))
-            {
-                return None;
-            }
-            let literals = literals.iter().map(|literal| Literal::string(literal));
-            Some(quote! {
-                if bytes.is_empty() {
-                    return 1;
-                }
-                static LITERALS: #rt::OnceLock<#rt::LiteralSet> = #rt::OnceLock::new();
-                let from = #rt::onepass_next_start(bytes, 0, UTF8);
-                1 + LITERALS
-                    .get_or_init(|| #rt::LiteralSet::new(&[#(#literals),*], false))
-                    .count(&bytes[from..])
-            })
-        }
-        _ => None,
-    }
 }
 
 /// Prove a mandatory first byte across every possible left context.
@@ -540,14 +485,6 @@ pub(super) fn emit_onepass(
     let fallback_count =
         opts.specialized_count && specialized_count.is_none_or(TokenStream::is_empty);
     let span_count = fallback_count.then(|| {
-        if let Some(body) = simple_count_body(root, opts) {
-            return quote! {
-                #[inline]
-                pub fn count(bytes: &[u8]) -> usize {
-                    #body
-                }
-            };
-        }
         let walk = if uses_direct_lowering(program) {
             emit_onepass_direct_walk(program, opts, nslots, false)
         } else {

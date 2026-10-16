@@ -6972,6 +6972,8 @@ enum RegexCountBody {
     ByteRun(u8, u32),
     CommonLineSeparator,
     LineStartClass(Vec<u8>),
+    ZeroWidthLine(u8),
+    InitialEmptyLiterals(Vec<String>),
     NewlineCandidate(Box<NewlineCandidateCount>),
     CapitalizedTokenSequence(Box<CapitalizedTokenSequenceCount>),
     BoundaryFixedClass(Box<BoundaryFixedClassCount>),
@@ -7179,6 +7181,16 @@ impl<'a> CountLowering<RegexCountContext<'a>> for RegexCountBody {
             Self::ByteRun(byte, min) => lower_byte_run(byte, min, context),
             Self::CommonLineSeparator => lower_common_line_separator(context),
             Self::LineStartClass(bytes) => lower_line_start_class(&bytes, context),
+            Self::ZeroWidthLine(terminator) => {
+                let rt = &context.opts.runtime_path;
+                quote! {
+                    #[inline]
+                    pub fn count(bytes: &[u8]) -> usize {
+                        #rt::count_byte(bytes, #terminator) + 1
+                    }
+                }
+            }
+            Self::InitialEmptyLiterals(literals) => lower_initial_empty_literals(&literals, context),
             Self::NewlineCandidate(plan) => lower_newline_candidate(*plan, context),
             Self::CapitalizedTokenSequence(plan) => {
                 lower_capitalized_token_sequence(*plan, context)
@@ -15012,6 +15024,71 @@ fn lower_literal_span(span_module: &Ident) -> TokenStream {
         #[inline]
         pub fn count(bytes: &[u8]) -> usize {
             #span_module::count(bytes)
+        }
+    }
+}
+
+fn structural_continuation_count(root: &Node, opts: &EmitContext) -> Option<RegexCountBody> {
+    fn peel(node: &Node) -> &Node {
+        match node {
+            Node::Capture { child, .. } | Node::Atomic(child) => peel(child),
+            Node::Concatenate(children) if children.len() == 1 => peel(&children[0]),
+            _ => node,
+        }
+    }
+
+    if !opts.heuristics || opts.right_to_left {
+        return None;
+    }
+    match peel(root) {
+        Node::Anchor(AnchorKind::Bol | AnchorKind::Eol)
+            if opts.bytes || opts.line_terminator.is_ascii() =>
+        {
+            Some(RegexCountBody::ZeroWidthLine(opts.line_terminator))
+        }
+        Node::Alternate(branches)
+            if matches!(
+                branches.first().map(peel),
+                Some(Node::Anchor(AnchorKind::Beginning))
+            ) =>
+        {
+            let mut literals = Vec::new();
+            for branch in &branches[1..] {
+                let (set, insensitive) = as_pure_literal_set(peel(branch))?.into_parts();
+                if insensitive || set.iter().any(String::is_empty) {
+                    return None;
+                }
+                literals.extend(set);
+            }
+            if literals.is_empty()
+                || (opts.bytes && literals.iter().any(|literal| !literal.is_ascii()))
+            {
+                return None;
+            }
+            Some(RegexCountBody::InitialEmptyLiterals(literals))
+        }
+        _ => None,
+    }
+}
+
+fn lower_initial_empty_literals(
+    literals: &[String],
+    context: &RegexCountContext<'_>,
+) -> TokenStream {
+    let rt = &context.opts.runtime_path;
+    let utf8 = !context.opts.bytes;
+    let literals = literals.iter().map(|literal| Literal::string(literal));
+    quote! {
+        #[inline]
+        pub fn count(bytes: &[u8]) -> usize {
+            if bytes.is_empty() {
+                return 1;
+            }
+            static LITERALS: #rt::OnceLock<#rt::LiteralSet> = #rt::OnceLock::new();
+            let from = #rt::onepass_next_start(bytes, 0, #utf8);
+            1 + LITERALS
+                .get_or_init(|| #rt::LiteralSet::new(&[#(#literals),*], false))
+                .count(&bytes[from..])
         }
     }
 }
@@ -51142,6 +51219,7 @@ fn emit_regex_selected(
         .flatten()
         .map(Box::new)
         .map(RegexCountBody::SingleClass);
+    let structural_continuation_count = structural_continuation_count(root, opts);
     let line_start_class_count = (opts.heuristics && !opts.right_to_left && !k_reset)
         .then(|| line_start_single_class(root, opts.line_terminator))
         .flatten()
@@ -51724,7 +51802,7 @@ fn emit_regex_selected(
             boundary_numeric_fields_count,
             edge_pair_alternation_count,
         ],
-        CountPlanSpec::span() => [literal_span_count],
+        CountPlanSpec::span() => [structural_continuation_count, literal_span_count],
         CountPlanSpec::linear_forward(CountKernel::Record) => [
             nullable_greedy_suffix_count,
             unicode_nullable_greedy_suffix_count,
@@ -52022,6 +52100,7 @@ fn emit_regex_selected(
         line_start_class_count,
         fixed_opener_field_count,
         single_class_count,
+        structural_continuation_count,
         anchored_count,
         end_class_literal_count,
         independent_end_literal_count,
