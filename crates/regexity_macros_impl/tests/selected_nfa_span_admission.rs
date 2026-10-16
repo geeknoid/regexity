@@ -190,7 +190,49 @@ fn exact_selected_loss_fixtures_bind_the_actual_nfa_span_program() {
     }
 }
 
-fn macro_arm(name: &str, required_call: &str) -> TokenStream {
+fn arguments(tokens: TokenStream) -> Vec<TokenStream> {
+    let mut arguments = vec![TokenStream::new()];
+    let mut closure = false;
+    for token in tokens {
+        if matches!(&token, TokenTree::Punct(mark) if mark.as_char() == '|') {
+            closure = !closure;
+        }
+        if matches!(&token, TokenTree::Punct(mark) if mark.as_char() == ',') && !closure {
+            arguments.push(TokenStream::new());
+        } else {
+            arguments.last_mut().expect("current argument").extend([token]);
+        }
+    }
+    arguments
+}
+
+fn substitute(
+    tokens: TokenStream,
+    values: &std::collections::BTreeMap<String, TokenStream>,
+) -> TokenStream {
+    let mut result = TokenStream::new();
+    let mut tokens = tokens.into_iter().peekable();
+    while let Some(token) = tokens.next() {
+        if matches!(&token, TokenTree::Punct(mark) if mark.as_char() == '$')
+            && let Some(TokenTree::Ident(name)) = tokens.peek()
+            && let Some(value) = values.get(&name.to_string())
+        {
+            result.extend(value.clone());
+            tokens.next();
+            continue;
+        }
+        result.extend([match token {
+            TokenTree::Group(group) => TokenTree::Group(proc_macro2::Group::new(
+                group.delimiter(),
+                substitute(group.stream(), values),
+            )),
+            token => token,
+        }]);
+    }
+    result
+}
+
+fn expand_binding(invocation: TokenStream) -> TokenStream {
     let source: TokenStream = include_str!("../../regexity/src/impl_regex.rs")
         .parse()
         .expect("runtime binder tokenizes");
@@ -212,6 +254,8 @@ fn macro_arm(name: &str, required_call: &str) -> TokenStream {
             _ => None,
         })
         .expect("actual impl_regex macro exists");
+    let invocation: Vec<_> = invocation.into_iter().collect();
+    let supplied = arguments(invocation[2..].iter().cloned().collect());
     let tokens: Vec<_> = body.into_iter().collect();
     tokens
         .windows(4)
@@ -223,13 +267,27 @@ fn macro_arm(name: &str, required_call: &str) -> TokenStream {
                 TokenTree::Group(expansion),
             ] if eq.as_char() == '=' && gt.as_char() == '>' => {
                 let matcher: Vec<_> = matcher.stream().into_iter().collect();
-                if matcher.get(1).is_some_and(|token| ident(token, name))
-                    && has_ident(expansion.stream(), required_call)
-                {
-                    Some(expansion.stream())
-                } else {
-                    None
+                if matcher.get(1).map(TokenTree::to_string) != Some(invocation[1].to_string()) {
+                    return None;
                 }
+                let parameters = arguments(matcher[2..].iter().cloned().collect());
+                if parameters.len() != supplied.len() {
+                    return None;
+                }
+                let values = parameters
+                    .into_iter()
+                    .zip(&supplied)
+                    .filter_map(|(parameter, value)| {
+                        let parameter: Vec<_> = parameter.into_iter().collect();
+                        if matches!(&parameter[0], TokenTree::Group(_)) {
+                            assert!(matches!(value.clone().into_iter().next(), Some(TokenTree::Group(group)) if group.stream().is_empty()));
+                            return None;
+                        }
+                        assert!(matches!(&parameter[0], TokenTree::Punct(mark) if mark.as_char() == '$'));
+                        Some((parameter[1].to_string(), value.clone()))
+                    })
+                    .collect();
+                Some(substitute(expansion.stream(), &values))
             }
             _ => None,
         })
@@ -238,10 +296,14 @@ fn macro_arm(name: &str, required_call: &str) -> TokenStream {
 
 #[test]
 fn actual_public_span_binder_routes_find_is_match_captures_and_count() {
-    let selected = macro_arm("ltr_span_memo", "common_span");
-    assert!(calls(selected.clone(), "run_span_from"));
-    assert!(calls(selected, "count"));
-    let common = macro_arm("common_span", "run_span_from");
+    let (generated, _) = program("(a|ab)");
+    let mut common = expand_binding(binding(generated));
+    for _ in 0..3 {
+        if has_ident(common.clone(), "impl") {
+            break;
+        }
+        common = expand_binding(binding(common));
+    }
     let tokens: Vec<_> = common.into_iter().collect();
     let implementation = tokens
         .into_iter()
@@ -262,20 +324,14 @@ fn actual_public_span_binder_routes_find_is_match_captures_and_count() {
     }
     for method in ["is_match", "is_match_at"] {
         let body = named_body(implementation.clone(), "fn", method);
-        let tokens: Vec<_> = body.clone().into_iter().collect();
-        assert!(tokens.windows(2).any(|pair| {
-            matches!(&pair[0], TokenTree::Group(group)
-                if group.delimiter() == Delimiter::Parenthesis
-                    && has_ident(group.stream(), "is_match_run"))
-                && matches!(&pair[1], TokenTree::Group(group)
-                    if group.delimiter() == Delimiter::Parenthesis)
-        }));
+        assert!(calls(body.clone(), "run_span_from"));
+        assert!(calls(body.clone(), "is_some"));
         assert!(!calls(body, "run_from"));
     }
-    assert!(has_ident(
-        named_body(implementation, "fn", "count"),
-        "count"
-    ));
+    let count = named_body(implementation, "fn", "count");
+    assert!(calls(count.clone(), "count"));
+    assert!(!calls(count.clone(), "run_from"));
+    assert!(!calls(count, "run_span_from"));
 }
 
 #[test]
