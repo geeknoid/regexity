@@ -36,7 +36,7 @@ use crate::dfa::{
     self, CompiledDfa, LazyProgram, OnePassProgram, PikeProgram, ReverseConfirm, ReverseEngine,
     ReversePlan,
 };
-use crate::emit::{BackendDecline, end_anchor_kind, end_anchor_to_end};
+use crate::emit::{BackendDecline, SemanticProfile, end_anchor_kind, end_anchor_to_end};
 
 /// One backend's compile attempt: the program it produced, or the reason it
 /// declined. Both are `None` only for a backend nothing has asked for yet.
@@ -49,13 +49,10 @@ struct Inputs {
     /// the atomicity pass a compiler-derived atomic loop is indistinguishable
     /// from one the user wrote, and only the latter changes the language.
     root: Node,
-    line_terminator: u8,
-    bytes: bool,
-    right_to_left: bool,
+    semantics: SemanticProfile,
     push: bool,
     capture_count: u32,
     heuristics: bool,
-    dialect: Dialect,
 }
 
 /// The alternative backends' programs, each compiled at most once and only
@@ -91,13 +88,13 @@ impl BackendPrograms {
         Self {
             inputs: Some(Inputs {
                 root,
-                line_terminator,
-                bytes,
-                right_to_left,
+                line_terminator: semantics.line_terminator,
+                bytes: semantics.bytes,
+                right_to_left: semantics.right_to_left,
                 push,
                 capture_count,
                 heuristics,
-                dialect,
+                dialect: semantics.dialect,
             }),
             nfa: OnceCell::new(),
             onepass: OnceCell::new(),

@@ -230,9 +230,12 @@ pub(crate) fn build(
     bytes: bool,
     captures: bool,
 ) -> Result<Nfa, Unsupported> {
-    build_with_capture_priority(
-        root, line_terminator, unanchored, reversed, bytes, captures, false,
-    )
+    let priority = if captures {
+        CapturePriority::ReplayEmpty
+    } else {
+        CapturePriority::Erased
+    };
+    build_with_capture_priority(root, line_terminator, unanchored, reversed, bytes, priority)
 }
 
 /// Build tagged Rust loops without publishing a final non-progressing iteration.
@@ -241,7 +244,21 @@ pub(crate) fn build_rust_tagged(
     line_terminator: u8,
     bytes: bool,
 ) -> Result<Nfa, Unsupported> {
-    build_with_capture_priority(root, line_terminator, false, false, bytes, true, true)
+    build_with_capture_priority(
+        root,
+        line_terminator,
+        false,
+        false,
+        bytes,
+        CapturePriority::PreserveConsuming,
+    )
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum CapturePriority {
+    Erased,
+    ReplayEmpty,
+    PreserveConsuming,
 }
 
 fn build_with_capture_priority(
@@ -250,8 +267,7 @@ fn build_with_capture_priority(
     unanchored: bool,
     reversed: bool,
     bytes: bool,
-    captures: bool,
-    preserve_consuming_captures: bool,
+    capture_priority: CapturePriority,
 ) -> Result<Nfa, Unsupported> {
     let mut b = Builder {
         states: Vec::new(),
@@ -262,8 +278,8 @@ fn build_with_capture_priority(
         positional_look: false,
         reversed,
         bytes,
-        captures,
-        preserve_consuming_captures,
+        captures: capture_priority != CapturePriority::Erased,
+        capture_priority,
     };
     let accept = b.push(State::Match);
     let pattern = b.node(root, accept)?;
@@ -316,7 +332,7 @@ struct Builder {
     /// closures stay ignorant that captures exist at all. `true` only for
     /// [`super::onepass`], which needs the slot positions to write directly.
     captures: bool,
-    preserve_consuming_captures: bool,
+    capture_priority: CapturePriority,
 }
 
 impl Builder {
@@ -536,7 +552,7 @@ impl Builder {
             let entry = self.push(State::Split(Vec::new()));
             let body_start = self.node(body, entry)?;
             let nullable = self.epsilon_reaches(body_start, entry);
-            if nullable && !self.preserve_consuming_captures {
+            if nullable && self.capture_priority != CapturePriority::PreserveConsuming {
                 for state in entry as usize + 1..self.states.len() {
                     if matches!(self.states[state], State::Save(..))
                         && self.epsilon_reaches(state as StateId, entry)
@@ -553,7 +569,7 @@ impl Builder {
                 vec![next, body_start]
             };
             self.states[entry as usize] = State::Split(targets.clone());
-            if nullable && self.preserve_consuming_captures {
+            if nullable && self.capture_priority == CapturePriority::PreserveConsuming {
                 // Put the cycle after the first body, so an initially empty
                 // capture can exit but a later empty iteration cannot bypass
                 // the already visited cycle with a new capture history.

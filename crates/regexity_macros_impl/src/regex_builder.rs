@@ -678,13 +678,10 @@ impl RegexBuilder {
         // eager table is built from and for the same reason.
         let programs = Rc::new(BackendPrograms::new(
             dfa_root.clone(),
-            self.opts.line_terminator(),
-            bytes,
-            options.contains(RegexOptions::RIGHT_TO_LEFT),
+            semantic_profile,
             self.push,
             parsed.capture_count,
             self.heuristics,
-            profile.dialect,
         ));
         let push = self
             .push
