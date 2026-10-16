@@ -28972,9 +28972,8 @@ pub(super) fn nfa_class_run_span_shortcut(root: &Node, opts: &EmitContext) -> Op
     })
 }
 
-fn emit_class_run_operations(
+fn emit_class_run_is_match(
     class: &CharClass,
-    marker: u8,
     opts: &EmitContext,
     inner: TokenStream,
     inner_module: &Ident,
@@ -28992,15 +28991,16 @@ fn emit_class_run_operations(
     let mask = Literal::u128_suffixed((0u8..=127).fold(0u128, |mask, byte| {
         mask | (u128::from(class.contains(byte as char)) << byte)
     }));
-    let ranges = ascii_member_ranges(|byte| class.contains(byte as char))
-        .into_iter()
-        .map(|(lo, hi)| {
-            let lo = Literal::u8_unsuffixed(lo);
-            let hi = Literal::u8_unsuffixed(hi);
-            quote! { (#lo, #hi) }
-        })
-        .collect::<Vec<_>>();
-    let marker = Literal::u8_unsuffixed(marker);
+    let find = if module_exports_function(&inner, inner_module, "run_find_from") {
+        format_ident!("run_find_from")
+    } else {
+        format_ident!("run_from")
+    };
+    let captures = if module_exports_function(&inner, inner_module, "run_captures_from") {
+        format_ident!("run_captures_from")
+    } else {
+        format_ident!("run_from")
+    };
     let count = if module_exports_function(&inner, inner_module, "count") {
         quote! { #inner_module::count(bytes) }
     } else {
@@ -29021,9 +29021,8 @@ fn emit_class_run_operations(
         mod #module {
             #inner
             pub use #inner_module::{
-                NCAPS, NGROUPS, MIN_LEN, STATIC_NGROUPS, PATTERN, Caps, CAPTURE_NAMES,
+                NCAPS, NGROUPS, MIN_LEN, STATIC_NGROUPS, PATTERN, Caps, CAPTURE_NAMES, run_from,
             };
-            static ASCII_CLASS: #rt::OnceLock<#rt::RangeScanner> = #rt::OnceLock::new();
 
             #[inline]
             fn first(bytes: &[u8], mut at: usize) -> ::core::option::Option<usize> {
@@ -29051,44 +29050,11 @@ fn emit_class_run_operations(
             }
 
             #[inline]
-            pub fn run_from(
-                bytes: &[u8],
-                from: usize,
-            ) -> ::core::option::Option<(usize, usize, Caps)> {
-                let start = first(bytes, from)?;
-                let scanner = ASCII_CLASS.get_or_init(|| {
-                    #rt::RangeScanner::new(&[#(#ranges),*], false)
-                });
-                let mut end = start;
-                loop {
-                    end = scanner.find_complement(bytes, end).unwrap_or(bytes.len());
-                    let ::core::option::Option::Some(&byte) = bytes.get(end) else {
-                        break;
-                    };
-                    if byte.is_ascii() {
-                        break;
-                    }
-                    let (character, width) = #rt::decode_char(bytes, end);
-                    if !(#test) {
-                        break;
-                    }
-                    end += width;
-                }
-                // A marker may activate a higher-priority residual branch.
-                if bytes.get(end) == ::core::option::Option::Some(&#marker) {
-                    return #inner_module::run_from(bytes, from);
-                }
-                ::core::option::Option::Some((
-                    start, end, [::core::option::Option::None; NCAPS],
-                ))
-            }
-
-            #[inline]
             pub fn run_find_from(
                 bytes: &[u8],
                 from: usize,
             ) -> ::core::option::Option<(usize, usize, Caps)> {
-                run_from(bytes, from)
+                #inner_module::#find(bytes, from)
             }
 
             #[inline]
@@ -29096,7 +29062,7 @@ fn emit_class_run_operations(
                 bytes: &[u8],
                 from: usize,
             ) -> ::core::option::Option<(usize, usize, Caps)> {
-                run_from(bytes, from)
+                #inner_module::#captures(bytes, from)
             }
 
             #[inline]
@@ -46179,7 +46145,7 @@ pub(crate) fn emit_regex_reporting_with(
     if opts.forced_backend.is_none()
         && opts.forced_operation.is_none()
         && !has_match_start_reset(root)
-        && let Some((class, marker)) = class_run_alternative(root, opts)
+        && let Some((class, _)) = class_run_alternative(root, opts)
     {
         let inner_opts = opts.nested(format!("{}ClassRunFallback", opts.type_name), None);
         let inner_module = format_ident!("__regexity_{}", inner_opts.type_name.to_lowercase());
@@ -46188,7 +46154,7 @@ pub(crate) fn emit_regex_reporting_with(
         let (tokens, facts) =
             bounded_floor(root, &inner_opts, &selected.1, count_fn.as_ref()).unwrap_or(selected);
         return (
-            emit_class_run_operations(class, marker, opts, tokens, &inner_module),
+            emit_class_run_is_match(class, opts, tokens, &inner_module),
             facts,
         );
     }

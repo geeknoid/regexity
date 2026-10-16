@@ -494,9 +494,7 @@ fn look_holds_between(look: u8, terminator: u8, prev: Option<u8>, next: Option<u
 /// grow, so this is `O((haystack.len() - at) × prog.tags.len())` time and
 /// `O(prog.tags.len())` additional memory, regardless of the haystack.
 ///
-/// # Panics
-///
-/// If `at` is past the end of `haystack`.
+/// Returns `None` if `at` is past the end of `haystack`.
 #[must_use]
 pub fn find_span(prog: &PikeTables<'_>, haystack: &[u8], at: usize) -> Option<(usize, usize)> {
     find_span_impl::<false, false>(prog, &[], &[], haystack, at)
@@ -539,10 +537,9 @@ fn find_span_impl<const STATIC_CLOSURE: bool, const INDEXED: bool>(
     haystack: &[u8],
     at: usize,
 ) -> Option<(usize, usize)> {
-    assert!(
-        at <= haystack.len(),
-        "search start past the end of the haystack"
-    );
+    if at > haystack.len() {
+        return None;
+    }
     let n = prog.tags.len();
     if n == 0 {
         return None;
