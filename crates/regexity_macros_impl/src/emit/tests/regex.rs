@@ -3954,11 +3954,19 @@ fn tagged_nfa_default_count_erases_capture_history() {
             );
             let iterator = public_module_function_body(&source, "ErasedCount", "compact_count_spans");
             assert!(
-                iterator.contains("pike_count_spans_indexed (& program () , bytes , min_len , prepare)"),
+                iterator.contains(":: count_spans (bytes , UTF8 , min_len"),
                 "{pattern}: {iterator}"
             );
+            assert!(iterator.contains("prepare (bytes , from) ?"), "{iterator}");
+            assert!(iterator.contains("compact_find_span (bytes , from)"), "{iterator}");
             assert!(count.contains("Option :: Some (from)"), "{count}");
+            let span = public_module_function_body(&source, "ErasedCount", runner);
+            assert!(span.contains(":: pike_find_span (& program () , bytes , from)"), "{span}");
+            let program = public_module_function_body(&source, "ErasedCount", "program");
+            assert!(program.contains("utf8 : UTF8"), "{program}");
+            assert!(source.contains("const UTF8 : bool = true"), "{source}");
             reachable.push(iterator);
+            reachable.push(span);
         } else {
             assert!(count.contains(":: count_spans (bytes , true , MIN_LEN"), "{count}");
             assert!(count.contains(runner), "{pattern}: {count}");
