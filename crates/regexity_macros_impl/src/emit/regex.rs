@@ -41230,7 +41230,10 @@ fn greedy_any_literal_count(root: &Node) -> Option<GreedyAnyLiteralCount> {
     {
         return None;
     }
-    Some(GreedyAnyLiteralCount { literal, terminator })
+    Some(GreedyAnyLiteralCount {
+        literal,
+        terminator,
+    })
 }
 
 fn nullable_greedy_suffix_count(root: &Node) -> Option<NullableGreedySuffixCount> {
