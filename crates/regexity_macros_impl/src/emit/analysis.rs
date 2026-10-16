@@ -586,7 +586,10 @@ pub(super) fn is_common_line_separator(node: &Node) -> bool {
 }
 
 fn required_class_union(classes: &[CharClass]) -> Option<CharClass> {
-    if classes.iter().all(|class| !class.negated && !class.has_ops()) {
+    if classes
+        .iter()
+        .all(|class| !class.negated && !class.has_ops())
+    {
         let mut classes = classes.iter().cloned();
         let mut union = classes.next()?;
         for class in classes {
@@ -725,7 +728,9 @@ pub(super) fn required_character_classes(node: &Node) -> Vec<CharClass> {
                     for branch in &branch_required[1..] {
                         let next = branch
                             .iter()
-                            .filter_map(|class| required_class_union(&[union.clone(), class.clone()]))
+                            .filter_map(|class| {
+                                required_class_union(&[union.clone(), class.clone()])
+                            })
                             .min_by_key(&score);
                         let Some(next) = next else {
                             complete = false;
@@ -968,11 +973,7 @@ fn leading_unbounded_unit_with_assertions(
     node: &Node,
     skip_assertions: bool,
 ) -> Option<&SingleUnit> {
-    fn visit(
-        node: &Node,
-        has_continuation: bool,
-        skip_assertions: bool,
-    ) -> Option<&SingleUnit> {
+    fn visit(node: &Node, has_continuation: bool, skip_assertions: bool) -> Option<&SingleUnit> {
         match node {
             Node::SingleLoop {
                 unit,
