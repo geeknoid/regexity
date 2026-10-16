@@ -396,13 +396,6 @@ fn every_early_route_reports_its_actual_count_family() {
             "count",
         ),
         (
-            "LazySuffixEarlyPlan",
-            r"(?s:.*?)needle",
-            Dialect::Rust,
-            PlanBackend::CountKernel(CountKernel::LazySuffix),
-            "finder () . count",
-        ),
-        (
             "UnicodeWordsEarlyPlan",
             r"\b(?:\w{3}\W){2}\w{3}\b",
             Dialect::Rust,
@@ -427,12 +420,47 @@ fn every_early_route_reports_its_actual_count_family() {
         let (tokens, facts) = reporting(name, pattern, dialect);
         assert_eq!(facts.plans.count.backend, expected_backend, "{tokens}");
         assert!(tokens.contains(token), "{tokens}");
-        if name == "LazySuffixEarlyPlan" {
-            let body = selected_count::body(tokens.parse().expect("generated tokens"), name);
-            assert!(body.contains("find_byte_set (bytes , 0"), "{body}");
-            assert!(body.contains("found . saturating_sub (4)"), "{body}");
-            assert!(body.contains("finder () . count (remaining , 6)"), "{body}");
-        }
+    }
+}
+
+#[test]
+fn lazy_suffix_count_reports_the_public_generic_loop_not_the_companion_kernel() {
+    for dialect in [Dialect::Rust, Dialect::Pcre] {
+        let (tokens, facts) = reporting("LazySuffixPublicCount", r"(?s:.*?)needle", dialect);
+        assert_eq!(facts.plans.count.backend, PlanBackend::Span);
+        assert_eq!(facts.operations.count().backends.chosen, PlanBackend::Span);
+        assert_eq!(facts.plans.count.candidate, CandidateSource::EveryPosition);
+        assert_eq!(facts.plans.count.validator, ValidatorPlan::SpanThenCaptures);
+        assert_eq!(
+            facts.plans.count.advance,
+            AdvancePlan::NonOverlappingForward
+        );
+        assert_eq!(facts.plans.count.lowering, LoweringMode::SharedGenerated);
+        assert!(tokens.contains("impl_regex ! (@ ltr LazySuffixPublicCount , __regexity_lazysuffixpubliccount , str , true)"), "{tokens}");
+        assert!(
+            tokens.contains(
+                "super :: __regexity_lazysuffixpubliccountlazysuffix :: run_from (bytes , from)"
+            ),
+            "{tokens}"
+        );
+        assert!(tokens.contains("let start = from"), "{tokens}");
+
+        let binder = include_str!("../../regexity/src/impl_regex.rs")
+            .split_once("(@ltr $ty:ty, $m:ident, $hay:ty, $utf8:expr, $names:expr) => {")
+            .expect("the exact implementation arm, not its forwarding overload")
+            .1
+            .split_once("(@ltr_count")
+            .expect("next named arm")
+            .0;
+        assert!(
+            binder.contains("count_matches::<{ $m::NCAPS }, _>"),
+            "{binder}"
+        );
+        assert!(
+            binder.contains("$m::MIN_LEN,\n                $m::run_from,"),
+            "{binder}"
+        );
+        assert!(!binder.contains("$m::count("), "{binder}");
     }
 }
 
