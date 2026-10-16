@@ -45,8 +45,8 @@ pub use backref::{
 };
 pub use dfa::{
     DFA_DEAD, DFA_MATCH_FLAG, DfaOutcome, DfaSpanOutcome, DfaTables, decode_classes, decode_flags,
-    decode_u16s, find_any_start as dfa_find_any_start, find_end, find_end_accelerated, find_span,
-    find_start, is_match as dfa_is_match, try_find_span,
+    decode_u16s, find_any_end, find_any_start as dfa_find_any_start, find_end, find_end_accelerated,
+    find_span, find_start, is_match as dfa_is_match, try_find_span,
 };
 pub use frames::Frames;
 pub use lazydfa::{

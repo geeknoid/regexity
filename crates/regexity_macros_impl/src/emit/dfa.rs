@@ -347,7 +347,9 @@ pub(super) fn emit_dfa_tables(
             // than re-exporting keeps the matcher module's own surface exactly
             // what it was, so the walk sites read identically either way.
             quote! {
-                use super::#module::{TERMINATOR, f_tables, r_tables, f_find_end, f_is_match};
+                use super::#module::{
+                    TERMINATOR, f_tables, r_tables, f_find_end, f_find_any_end, f_is_match,
+                };
             }
         }
     }
@@ -430,6 +432,10 @@ pub(super) fn emit_table(
         &format!("{}_is_match", prefix.to_lowercase()),
         Span::call_site(),
     );
+    let find_any_end = Ident::new(
+        &format!("{}_find_any_end", prefix.to_lowercase()),
+        Span::call_site(),
+    );
     let acceleration = (1..d.eoi_match.len())
         .filter_map(|state| {
             let state_id = u16::try_from(state).ok()?;
@@ -508,11 +514,7 @@ pub(super) fn emit_table(
     } else {
         quote! {
             if EARLY {
-                if #rt::dfa_is_match(&#tables(), bytes, from, terminator) {
-                    #rt::DfaOutcome::Found(from)
-                } else {
-                    #rt::DfaOutcome::NoMatch
-                }
+                #rt::helpers::find_any_end(&#tables(), bytes, from, terminator)
             } else {
                 #rt::helpers::find_end(&#tables(), bytes, from, terminator)
             }
@@ -552,8 +554,13 @@ pub(super) fn emit_table(
         }
 
         #[inline]
+        #vis fn #find_any_end(bytes: &[u8], from: usize, terminator: u8) -> #rt::DfaOutcome {
+            #walk_ident::<true>(bytes, from, terminator)
+        }
+
+        #[inline]
         #vis fn #is_match(bytes: &[u8], from: usize, terminator: u8) -> bool {
-            matches!(#walk_ident::<true>(bytes, from, terminator), #rt::DfaOutcome::Found(_))
+            matches!(#find_any_end(bytes, from, terminator), #rt::DfaOutcome::Found(_))
         }
     }
 }

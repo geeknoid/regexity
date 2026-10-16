@@ -129,6 +129,15 @@ pub fn find_end(t: &DfaTables<'_>, haystack: &[u8], at: usize, terminator: u8) -
     find_end_impl::<false, false>(t, haystack, at, terminator, DFA_DEAD, |_, _| None)
 }
 
+/// Find any accepting end, preserving a request to use the fallback matcher.
+///
+/// Unlike [`find_end`], the returned end need not be the preferred greedy end.
+#[must_use]
+#[inline]
+pub fn find_any_end(t: &DfaTables<'_>, haystack: &[u8], at: usize, terminator: u8) -> DfaOutcome {
+    find_end_impl::<true, false>(t, haystack, at, terminator, DFA_DEAD, |_, _| None)
+}
+
 /// Walk a table while skipping unflagged self transitions of `accelerated_state`.
 ///
 /// `next_exit` must not skip any byte whose transition is not an unflagged self
