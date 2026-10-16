@@ -61,9 +61,11 @@ fn bounded_repeat_onepass_admission_keeps_the_capture_walk_and_candidate_scan() 
         .expect("bounded repeat compiles");
     assert_eq!(facts.plans.captures.backend, PlanBackend::OnePass);
     let source = tokens.to_string();
-    assert!(source.contains("find_byte_set (bytes , start"), "{source}");
+    assert!(source.contains(r#"Substring :: new (b"a")"#), "{source}");
+    assert!(source.contains("let at = next_candidate (bytes , search) ?"), "{source}");
     assert!(source.contains("walk (bytes , at)"), "{source}");
     assert!(source.contains("let mut caps : Caps"), "{source}");
+    assert!(source.contains("caps [2] = match (slots [4] , slots [5])"), "{source}");
     assert!(source.contains("Some ((start , end , caps))"), "{source}");
     assert!(source.contains("impl_regex ! (@ ltr_operations_count"), "{source}");
 }

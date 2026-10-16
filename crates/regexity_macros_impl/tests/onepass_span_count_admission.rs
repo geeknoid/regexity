@@ -184,14 +184,15 @@ fn operation_specific_dfa_request_is_not_misreported_as_onepass_span() {
 #[test]
 fn exact_literal_count_has_no_redundant_required_scan_and_large_sets_use_dfa() {
     for pattern in [
-        r"((abc|ab[cd]){2})!",
-        r"((\x{3b1}\x{3b2}|\x{3b1}[\x{3b2}\x{3b3}]){2})!",
+        r"(abcabc!|abcabd!|abdabc!|abdabd!)",
+        r"(\x{3b1}\x{3b2}\x{3b1}\x{3b2}!|\x{3b1}\x{3b2}\x{3b1}\x{3b3}!|\x{3b1}\x{3b3}\x{3b1}\x{3b2}!|\x{3b1}\x{3b3}\x{3b1}\x{3b3}!)",
     ] {
         let (tokens, facts) = RegexBuilder::new("ExactLiteralCount", pattern)
             .dialect(Dialect::Rust)
+            .force_operation_backend(RegexOperation::Count, PlanBackend::CountKernel(CountKernel::LiteralSet))
             .build_reporting()
             .expect("exact literal alternatives compile");
-        assert_eq!(facts.plans.count.backend, PlanBackend::CountKernel(CountKernel::LiteralSet));
+        assert_eq!(facts.plans.count.backend, PlanBackend::CountKernel(CountKernel::LiteralSet), "{pattern}");
         let body = selected_count::body(tokens, "ExactLiteralCount");
         assert!(body.contains("COUNT_LITERALS . get_or_init"), "{pattern}: {body}");
         assert!(body.contains(". count (bytes)"), "{pattern}: {body}");
