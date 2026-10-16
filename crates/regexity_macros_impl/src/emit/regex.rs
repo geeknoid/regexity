@@ -30373,6 +30373,83 @@ fn emit_class_run_is_match(
 }
 
 fn nfa_absent_alternative_count_guard(root: &Node, opts: &EmitContext) -> TokenStream {
+    if !opts.heuristics
+        || opts.bytes
+        || opts.right_to_left
+        || !root.memo_safe()
+        || has_match_start_reset(root)
+    {
+        return TokenStream::new();
+    }
+    let rt = &opts.runtime_path;
+    let required = required_ascii_bytes(root)
+        .into_iter()
+        .min_by_key(|&byte| (byte_rank(byte), byte))
+        .map(|byte| {
+            let byte = Literal::u8_unsuffixed(byte);
+            quote! {
+                if !#rt::contains_byte(bytes, 0, #byte) {
+                    return 0;
+                }
+            }
+        });
+    let literals = absent_alternative_literal_count_guard(root, opts);
+    let runs = absent_alternative_class_run_count_guard(root, opts);
+    quote! {
+        #required
+        #literals
+        #runs
+    }
+}
+
+fn absent_alternative_literal_count_guard(root: &Node, opts: &EmitContext) -> TokenStream {
+    let erased = erase_captures(root);
+    let Node::Alternate(branches) = &erased else {
+        return TokenStream::new();
+    };
+    let mut literals = Vec::new();
+    let mut common: Option<HashSet<u8>> = None;
+    for branch in branches {
+        if let Some(set) = as_pure_literal_set(branch) {
+            let (branch_literals, case_insensitive) = set.into_parts();
+            if case_insensitive || branch_literals.iter().any(String::is_empty) {
+                return TokenStream::new();
+            }
+            literals.extend(branch_literals);
+        } else {
+            let required = required_ascii_bytes(branch);
+            if let Some(common) = &mut common {
+                common.retain(|byte| required.contains(byte));
+            } else {
+                common = Some(required);
+            }
+        }
+    }
+    if literals.is_empty() {
+        return TokenStream::new();
+    }
+    let Some(required) =
+        common.and_then(|bytes| bytes.into_iter().min_by_key(|&byte| (byte_rank(byte), byte)))
+    else {
+        return TokenStream::new();
+    };
+    let rt = &opts.runtime_path;
+    let required = Literal::u8_unsuffixed(required);
+    let literals = literals.iter().map(|literal| Literal::string(literal));
+    // An absent mandatory byte eliminates every nonliteral branch for the
+    // entire iterator, not just its first search. Keep the surviving priority.
+    quote! {
+        if !#rt::contains_byte(bytes, 0, #required) {
+            static SURVIVING_LITERALS: #rt::OnceLock<#rt::LiteralSet> =
+                #rt::OnceLock::new();
+            return SURVIVING_LITERALS
+                .get_or_init(|| #rt::LiteralSet::new(&[#(#literals),*], false))
+                .count(bytes);
+        }
+    }
+}
+
+fn absent_alternative_class_run_count_guard(root: &Node, opts: &EmitContext) -> TokenStream {
     fn peel(node: &Node) -> &Node {
         match node {
             Node::Capture { child, .. } => peel(child),
