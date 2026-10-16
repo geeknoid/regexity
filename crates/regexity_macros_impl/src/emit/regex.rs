@@ -50332,6 +50332,7 @@ fn emit_regex_selected(
     };
     let failed_run_skip = if strategy != SearchStrategy::Disabled
         && root.memo_safe()
+        && super::analysis::leading_run_start_is_unconditional(root)
         && let Some(unit) = leading_unbounded_unit(root)
     {
         let mut skip_em = Emitter::new(rt.clone(), Dir::Forward, 0);
