@@ -7106,6 +7106,7 @@ struct RegexCountContext<'a> {
     entry_arg: &'a TokenStream,
     nfa_anchored_count: Option<TokenStream>,
     uses_dfa_count_tables: bool,
+    uses_guarded_generic_count: bool,
 }
 
 impl<'a> CountLowering<RegexCountContext<'a>> for RegexCountBody {
@@ -10343,6 +10344,53 @@ fn lower_guarded_dfa(required: Option<u8>, cx: &mut RegexCountContext<'_>) -> To
     }
 }
 
+fn guarded_deterministic_count_plan(
+    root: &Node,
+    opts: &EmitContext,
+    cps_bound: CpsWorkBound,
+) -> (CountPlanSpec, ComplexityBound, Option<CpsWorkBound>) {
+    if !opts.bytes
+        && !opts.right_to_left
+        && greedy_any_literal_chain_count(root, opts.line_terminator).is_some()
+    {
+        return (
+            CountPlanSpec::linear_literal_validated(CountKernel::Deterministic, false),
+            ComplexityBound::LinearBytes,
+            None,
+        );
+    }
+    // Each run_from owns a fresh search. Count can restart it O(n) times,
+    // including after a short match whose search inspected a much longer tail.
+    let iteration_bound = match cps_bound {
+        CpsWorkBound::Polynomial { degree } => CpsWorkBound::Polynomial {
+            degree: degree.saturating_add(u32::from(!anchored_to_start(root))),
+        },
+        CpsWorkBound::Unbounded => CpsWorkBound::Unbounded,
+    };
+    if let Some(dfa) = opts.dfa.as_deref().or_else(|| opts.operation_dfa())
+        && crate::reduce::min_length(root) > 0
+    {
+        return if dfa.quit_non_ascii {
+            (
+                CountPlanSpec::dfa_validated(),
+                iteration_bound.complexity(),
+                Some(iteration_bound),
+            )
+        } else {
+            (
+                CountPlanSpec::dfa(),
+                ComplexityBound::PolynomialBytes { degree: 2 },
+                None,
+            )
+        };
+    }
+    (
+        CountPlanSpec::span(),
+        iteration_bound.complexity(),
+        Some(iteration_bound),
+    )
+}
+
 fn lower_guarded_deterministic(cx: &mut RegexCountContext<'_>) -> TokenStream {
     if !cx.opts.bytes
         && !cx.opts.right_to_left
@@ -10390,6 +10438,7 @@ fn lower_guarded_deterministic(cx: &mut RegexCountContext<'_>) -> TokenStream {
             }
         };
     }
+    cx.uses_guarded_generic_count = true;
     quote! {
         #[inline]
         pub fn count(bytes: &[u8]) -> usize {
@@ -51565,20 +51614,8 @@ fn emit_regex_selected(
         || nullable_guarded_count
         || end_suffix_guarded_count
         || hybrid_cps_count;
-    // Unlike `guarded_count`/`shared_memo_count`/the other `_guarded_count`
-    // flags above, this offer does not exclude `hybrid_dfa`: its lowering
-    // (`lower_guarded_deterministic`) only ever calls the pattern's own
-    // `run_from`, so it is exactly as correct when Primary already chose a
-    // hybrid DFA as when it did not. Keeping the `hybrid_dfa.is_none()`
-    // exclusion here left every hybrid-DFA pattern with no route to
-    // `CountKernel::Deterministic` at all -- not even as a losing
-    // candidate -- so an operation-scoped force onto it (P11) had nothing to
-    // select and silently reported whatever `GuardedDfa` offers instead.
-    // `retain_uncalibrated_winner`'s offer-order bias keeps `GuardedDfa`
-    // (offered earlier, above) the unforced winner; this only makes the
-    // deterministic family a real, comparable, forceable candidate alongside
-    // it, per the documented invariant that counting selects independently
-    // of the primary matcher.
+    // Hybrid primaries are eligible too, but this family's metadata follows
+    // its actual lowering: a literal chain, Count DFA, or shared run_from.
     let guard_only_count = !required_count_guard.is_empty()
         && !k_reset
         && !opts.right_to_left
@@ -52638,8 +52675,12 @@ fn emit_regex_selected(
         );
     }
     if guard_only_count {
-        count_portfolio.offer_deferred(
-            CountPlanSpec::forward(CountKernel::Deterministic),
+        let (plan, complexity, bound) =
+            guarded_deterministic_count_plan(reverse_count_root, opts, cps_count_bound);
+        count_portfolio.offer_bounded_deferred(
+            plan,
+            complexity,
+            bound,
             RegexCountBody::GuardedDeterministic,
         );
     }
@@ -52733,11 +52774,13 @@ fn emit_regex_selected(
         entry_arg: &count_entry_arg,
         nfa_anchored_count: None,
         uses_dfa_count_tables: false,
+        uses_guarded_generic_count: false,
     };
     let selected_count = count_portfolio
         .lower(&mut count_context)
         .expect("the not-generated family is offered unconditionally");
     let uses_dfa_count_tables = count_context.uses_dfa_count_tables;
+    let uses_guarded_generic_count = count_context.uses_guarded_generic_count;
     let nfa_anchored_count = if selected_count.plan.backend
         == PlanBackend::CountKernel(CountKernel::Anchored)
         && !selected_count.dispatch.banded
@@ -52785,6 +52828,8 @@ fn emit_regex_selected(
     // reason. Requiring an NFA program keeps every case `bounded_floor`
     // could actually reroute unchanged.
     let portable_guarded_span = matches!(count_plan.backend, PlanBackend::Cps | PlanBackend::Span)
+        // Reporting the existing captured iterator as Span must not replace it.
+        && !uses_guarded_generic_count
         && opts.forced_for(RegexOperation::Count) != Some(PlanBackend::Cps)
         && (!required_count_guard.is_empty() || !nullable_count_guard.is_empty())
         && !opts.right_to_left
