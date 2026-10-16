@@ -644,8 +644,8 @@ macro_rules! span_walk {
                 $seeds.clear();
             }
             let mut seed_index = 0;
-            loop {
-                let (state, start) = if let Some(thread) = $stack.pop() {
+            'closure: loop {
+                let (mut state, start) = if let Some(thread) = $stack.pop() {
                     thread
                 } else if $indexed {
                     // Pending seeds are lower priority than every descendant
@@ -658,59 +658,68 @@ macro_rules! span_walk {
                 } else {
                     break;
                 };
-                let idx = state as usize;
-                if $visited[idx] == $epoch {
-                    continue;
-                }
-                $visited[idx] = $epoch;
-                if $indexed && $prog.tags[idx] == PIKE_BYTE_SPLIT {
-                    // Indexed targets already match this byte. Consume them in
-                    // priority order without another stack round trip.
-                    for &target in byte_split_targets($prog, idx, byte) {
-                        let target = target as usize;
-                        if $visited[target] != $epoch {
-                            $visited[target] = $epoch;
-                            $next_seeds.push(($prog.arg_c[target], start));
-                        }
-                    }
-                    continue;
-                }
-                match $prog.tags[idx] {
-                    PIKE_BYTE => {
-                        if let Some(byte) = byte
-                            && $prog.arg_a[idx] as u8 <= byte
-                            && byte <= $prog.arg_b[idx] as u8
-                        {
-                            $next_seeds.push(($prog.arg_c[idx], start));
-                        }
-                    }
-                    PIKE_SPLIT => {
-                        let off = $prog.arg_a[idx] as usize;
-                        let len = $prog.arg_b[idx] as usize;
-                        for &target in $prog.splits[off..off + len].iter().rev() {
-                            let idx = target as usize;
-                            if $prog.tags[idx] == PIKE_BYTE
-                                && !byte.is_some_and(|byte| {
-                                    $prog.arg_a[idx] as u8 <= byte && byte <= $prog.arg_b[idx] as u8
-                                })
-                            {
-                                continue;
-                            }
-                            $stack.push((target, start));
-                        }
-                    }
-                    PIKE_LOOK => {
-                        if look_holds($prog.arg_a[idx], $prog.terminator, $prog.utf8, $haystack, pos) {
-                            $stack.push(($prog.arg_b[idx], start));
-                        }
-                    }
-                    PIKE_SAVE => $stack.push(($prog.arg_b[idx], start)),
-                    _ => {
-                        // `PIKE_MATCH`: leftmost-first, so a match reached here
-                        // beats every alternative that has not been popped yet.
-                        best = Some((start, pos));
-                        $stack.clear();
+                loop {
+                    let idx = state as usize;
+                    if $visited[idx] == $epoch {
                         break;
+                    }
+                    $visited[idx] = $epoch;
+                    if $indexed && $prog.tags[idx] == PIKE_BYTE_SPLIT {
+                        // Indexed targets already match this byte. Consume them in
+                        // priority order without another stack round trip.
+                        for &target in byte_split_targets($prog, idx, byte) {
+                            let target = target as usize;
+                            if $visited[target] != $epoch {
+                                $visited[target] = $epoch;
+                                $next_seeds.push(($prog.arg_c[target], start));
+                            }
+                        }
+                        break;
+                    }
+                    match $prog.tags[idx] {
+                        PIKE_BYTE => {
+                            if let Some(byte) = byte
+                                && $prog.arg_a[idx] as u8 <= byte
+                                && byte <= $prog.arg_b[idx] as u8
+                            {
+                                $next_seeds.push(($prog.arg_c[idx], start));
+                            }
+                            break;
+                        }
+                        PIKE_SPLIT => {
+                            let off = $prog.arg_a[idx] as usize;
+                            let len = $prog.arg_b[idx] as usize;
+                            let Some((&first, rest)) = $prog.splits[off..off + len].split_first() else {
+                                break;
+                            };
+                            for &target in rest.iter().rev() {
+                                let idx = target as usize;
+                                if $prog.tags[idx] == PIKE_BYTE
+                                    && !byte.is_some_and(|byte| {
+                                        $prog.arg_a[idx] as u8 <= byte && byte <= $prog.arg_b[idx] as u8
+                                    })
+                                {
+                                    continue;
+                                }
+                                $stack.push((target, start));
+                            }
+                            // The first branch is next in DFS order; only its
+                            // lower-priority siblings need an explicit frame.
+                            state = first;
+                        }
+                        PIKE_LOOK => {
+                            if !look_holds($prog.arg_a[idx], $prog.terminator, $prog.utf8, $haystack, pos) {
+                                break;
+                            }
+                            state = $prog.arg_b[idx];
+                        }
+                        PIKE_SAVE => state = $prog.arg_b[idx],
+                        _ => {
+                            // `PIKE_MATCH` beats every alternative still pending.
+                            best = Some((start, pos));
+                            $stack.clear();
+                            break 'closure;
+                        }
                     }
                 }
             }
