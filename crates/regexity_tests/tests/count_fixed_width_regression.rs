@@ -63,7 +63,7 @@ fn check(
         if actual_spans != expected
             || actual_count != expected.len()
             || actual_find.as_ref() != expected.first()
-            || actual_is_match != !expected.is_empty()
+            || actual_is_match == expected.is_empty()
         {
             let preview: String = text.chars().take(80).collect();
             failures.push(format!(
