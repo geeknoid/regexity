@@ -122,6 +122,13 @@ pub(super) fn uses_candidate_start(root: &Node, opts: &EmitContext) -> bool {
     if super::prefilter::positional_class_literal(root).is_some() {
         return true;
     }
+    if (opts.bytes || opts.line_terminator.is_ascii())
+        && opts
+            .nfa()
+            .is_some_and(|program| super::nfa::initial_anchor_frontier(program).is_some())
+    {
+        return true;
+    }
     let short_folded = matches!(
         opts.required_facts.selected.stream(),
         CandidateStream::Forward(StartOpt::Literals { literals, ci: true })
@@ -292,6 +299,14 @@ pub(super) fn emit_onepass(
         ::core::option::Option::Some((start, end, caps))
     };
     let uses_required_candidate = uses_candidate_start(root, opts);
+    let anchor_candidate = (opts.heuristics
+        && !anchored
+        && (opts.bytes || opts.line_terminator.is_ascii()))
+    .then(|| {
+        opts.nfa()
+            .and_then(|program| super::nfa::anchor_start_candidate(program, rt, &quote! { start }))
+    })
+    .flatten();
     let leading_byte = if opts.heuristics && !anchored && !uses_required_candidate {
         mandatory_leading_byte(program, opts.bytes)
     } else {
@@ -311,6 +326,18 @@ pub(super) fn emit_onepass(
                     } else {
                         #rt::find_byte_set(bytes, start, &[#byte])
                     }
+                }
+            },
+            Vec::new(),
+            TokenStream::new(),
+            quote! { next_candidate(bytes, search)? },
+        )
+    } else if let Some(candidate) = anchor_candidate {
+        (
+            quote! {
+                #[inline]
+                fn next_candidate(bytes: &[u8], start: usize) -> ::core::option::Option<usize> {
+                    #candidate
                 }
             },
             Vec::new(),

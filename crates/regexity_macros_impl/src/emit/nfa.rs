@@ -600,7 +600,7 @@ fn start_byte_literals(program: &PikeProgram) -> Option<Vec<Literal>> {
 
 /// Find an anchor cut between the entry and every consuming or accepting state.
 /// Ignoring other assertions widens the candidates; an unanchored path declines.
-fn initial_anchor_frontier(program: &PikeProgram) -> Option<Vec<Look>> {
+pub(super) fn initial_anchor_frontier(program: &PikeProgram) -> Option<Vec<Look>> {
     let mut visited = vec![false; program.insts.len()];
     let mut pending = vec![program.start];
     let mut anchors = Vec::new();
@@ -634,7 +634,7 @@ fn initial_anchor_frontier(program: &PikeProgram) -> Option<Vec<Look>> {
     (!anchors.is_empty()).then_some(anchors)
 }
 
-fn anchor_start_candidate(
+pub(super) fn anchor_start_candidate(
     program: &PikeProgram,
     rt: &TokenStream,
     start: &TokenStream,
