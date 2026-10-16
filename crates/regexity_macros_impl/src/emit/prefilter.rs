@@ -1898,11 +1898,14 @@ pub(super) fn emit_next_start(
             )
         } else if case_insensitive && !em.bytes && literal.is_ascii() {
             let needle = Literal::string(literal);
-            let fold_sensitive_mask = literal.bytes().fold(0u128, |mask, byte| {
-                mask | (1u128 << byte.to_ascii_lowercase())
-            });
-            let fold_sensitive_mask = Literal::u128_suffixed(fold_sensitive_mask);
             let folded_cell = em.fresh("inner_folded");
+            let folded_finder = em.fresh("inner_folded_finder");
+            let folded_prep = super::next_start::prepare_folded_ascii_finder(
+                rt,
+                &folded_cell,
+                &folded_finder,
+                literal,
+            );
             (
                 quote! {
                     static #finder_cell: #rt::OnceLock<#rt::CiSubstring> = #rt::OnceLock::new();
@@ -1911,17 +1914,12 @@ pub(super) fn emit_next_start(
                 },
                 quote! {
                     let #finder = #finder_cell.get_or_init(|| #rt::CiSubstring::new(#needle));
+                    #folded_prep
                 },
                 quote! {
-                    if #rt::contains_folded_ascii_lead(
-                        &bytes[at..],
-                        #fold_sensitive_mask,
-                    ) {
-                        #folded_cell
-                            .get_or_init(|| #rt::FoldedPrefilter::new(#needle))
-                            .find(bytes, at)
-                    } else {
-                        #finder.find(bytes, at)
+                    match #folded_finder(bytes) {
+                        ::core::option::Option::Some(folded) => folded.find(bytes, at),
+                        ::core::option::Option::None => #finder.find(bytes, at),
                     }
                 },
             )

@@ -1,7 +1,7 @@
 //! The body of the `next_start` skip function, which decides which haystack
 //! positions are worth attempting a match from.
 
-use proc_macro2::{Literal, TokenStream};
+use proc_macro2::{Ident, Literal, TokenStream};
 use quote::quote;
 
 use crate::ast::Node;
@@ -36,6 +36,36 @@ impl NextStart {
     /// from the sibling [`prefilter`](super::prefilter) module.
     pub(super) fn plain_body(body: TokenStream) -> Self {
         Self::plain(body)
+    }
+
+    /// Prepare a per-search scanner choice without requiring the haystack at construction.
+    pub(super) fn prepare_folded_ascii_finder(
+        rt: &TokenStream,
+        folded_cell: &Ident,
+        finder: &Ident,
+        literal: &str,
+    ) -> TokenStream {
+        let mask = literal.bytes().fold(0u128, |mask, byte| {
+            mask | (1u128 << byte.to_ascii_lowercase())
+        });
+        let mask = Literal::u128_suffixed(mask);
+        let literal = Literal::string(literal);
+        quote! {
+            let #finder = {
+                let selected = ::core::cell::OnceCell::new();
+                move |bytes: &[u8]| {
+                    *selected.get_or_init(|| {
+                        if #rt::contains_folded_ascii_lead(bytes, #mask) {
+                            ::core::option::Option::Some(
+                                #folded_cell.get_or_init(|| #rt::FoldedPrefilter::new(#literal))
+                            )
+                        } else {
+                            ::core::option::Option::None
+                        }
+                    })
+                }
+            };
+        }
     }
 
     /// A scanner whose `OnceLock` probe is hoisted into `prep`, for use from the
@@ -169,30 +199,27 @@ pub(super) fn build_next_start_selected(
                 // positions, followed by ASCII case-insensitive verification. `k`
                 // and `s` also fold to non-ASCII scalars, so switch to the complete
                 // folded scanner only when the haystack actually contains one.
+                // Cache that immutable choice across verifier retries.
                 let lit = Literal::string(&literals[0]);
-                let fold_sensitive_mask = literals[0].bytes().fold(0u128, |mask, byte| {
-                    mask | (1u128 << byte.to_ascii_lowercase())
-                });
-                let fold_sensitive_mask = Literal::u128_suffixed(fold_sensitive_mask);
+                let folded_cell = em.fresh("folded_find");
+                let folded_finder = em.fresh("folded_finder");
+                let folded_prep =
+                    prepare_folded_ascii_finder(rt, &folded_cell, &folded_finder, &literals[0]);
                 NextStart::new(
                     quote! {
                         static CIFIND: #rt::OnceLock<#rt::CiSubstring> = #rt::OnceLock::new();
-                        static FOLDED_FIND: #rt::OnceLock<#rt::FoldedPrefilter> =
+                        static #folded_cell: #rt::OnceLock<#rt::FoldedPrefilter> =
                             #rt::OnceLock::new();
                     },
                     quote! {
                         let f = CIFIND.get_or_init(|| #rt::CiSubstring::new(#lit));
+                        #folded_prep
                     },
                     quote! {
-                        if #rt::contains_folded_ascii_lead(
-                            bytes.get(start..)?,
-                            #fold_sensitive_mask,
-                        ) {
-                            FOLDED_FIND
-                                .get_or_init(|| #rt::FoldedPrefilter::new(#lit))
-                                .find(bytes, start)
-                        } else {
-                            f.find(bytes, start)
+                        bytes.get(start..)?;
+                        match #folded_finder(bytes) {
+                            ::core::option::Option::Some(folded) => folded.find(bytes, start),
+                            ::core::option::Option::None => f.find(bytes, start),
                         }
                     },
                 )
