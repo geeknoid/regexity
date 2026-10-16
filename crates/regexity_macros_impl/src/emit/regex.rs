@@ -13668,24 +13668,48 @@ fn utf8_class_unit(class: &CharClass, opts: &EmitContext) -> TokenStream {
             members[value as usize >> 6] |= 1u64 << (value & 63);
         }
     }
+    let ascii = (0u8..128).map(|byte| class.contains(char::from(byte)));
+    let mut prefixes = [0u8; 4096];
+    for lead in 0xC2u8..=0xF4 {
+        for second in 0u8..64 {
+            let (candidate, width) = if lead < 0xE0 {
+                ((members[usize::from(lead & 31)] >> second) & 1 != 0, 2)
+            } else if lead < 0xF0 {
+                let row = (usize::from(lead & 15) << 6) | usize::from(second);
+                (members[row] != 0, 3)
+            } else {
+                (true, 4)
+            };
+            prefixes[(usize::from(lead & 63) << 6) | usize::from(second)] =
+                (width << 1) | u8::from(candidate);
+        }
+    }
+    let prefixes = prefixes.map(Literal::u8_suffixed);
     let members = members.map(Literal::u64_suffixed);
     quote! {
         |bytes: &[u8], at: usize| {
+            const ASCII: [bool; 128] = [#(#ascii),*];
+            const PREFIXES: [u8; 4096] = [#(#prefixes),*];
             const MEMBERS: [u64; 1024] = [#(#members),*];
             let byte = bytes[at];
             if byte.is_ascii() {
-                ((MEMBERS[usize::from(byte >> 6)] >> (byte & 63)) & 1 != 0, 1usize)
-            } else if byte < 0xE0 {
-                // Each two-byte UTF-8 scalar has an exact, inexpensive bitmap entry.
-                let member = (MEMBERS[usize::from(byte & 31)] >> (bytes[at + 1] & 63)) & 1;
-                (member != 0, 2usize)
-            } else if byte < 0xF0 {
-                let row = (usize::from(byte & 15) << 6) | usize::from(bytes[at + 1] & 63);
-                let member = (MEMBERS[row] >> (bytes[at + 2] & 63)) & 1;
-                (member != 0, 3usize)
+                (ASCII[usize::from(byte)], 1usize)
             } else {
-                let (character, width) = #rt::decode_char(bytes, at);
-                (#test, width)
+                let prefix = (usize::from(byte & 63) << 6) | usize::from(bytes[at + 1] & 63);
+                let state = PREFIXES[prefix];
+                let width = usize::from(state >> 1);
+                if state & 1 == 0 {
+                    (false, width)
+                } else if width == 2 {
+                    (true, 2usize)
+                } else if width == 3 {
+                    let row = (usize::from(byte & 15) << 6) | usize::from(bytes[at + 1] & 63);
+                    let member = (MEMBERS[row] >> (bytes[at + 2] & 63)) & 1;
+                    (member != 0, 3usize)
+                } else {
+                    let (character, width) = #rt::decode_char(bytes, at);
+                    (#test, width)
+                }
             }
         }
     }
@@ -13710,44 +13734,35 @@ fn lower_maximal_class_run(
     {
         let classify = utf8_class_unit(class, opts);
         if matches!(plan, MaximalClassRunCount::Pure { min: 1, .. }) {
-            if (0u8..=127).any(|byte| class.contains(char::from(byte))) {
-                let first = emit_class_start(class, opts);
-                return quote! {
-                    #[inline]
-                    pub fn count(bytes: &[u8]) -> usize {
-                        let first = #first;
-                        let classify = #classify;
-                        let mut count = 0usize;
-                        let mut from = 0usize;
-                        while let ::core::option::Option::Some(start) = first(bytes, from) {
-                            count += 1;
-                            let (_, width) = #rt::decode_char(bytes, start);
-                            let mut end = start + width;
-                            while end < bytes.len() {
-                                let (member, width) = classify(bytes, end);
-                                if !member {
-                                    break;
-                                }
-                                end += width;
-                            }
-                            from = end;
-                        }
-                        count
-                    }
-                };
-            }
+            let ranges = ascii_member_ranges(|byte| class.contains(char::from(byte)))
+                .into_iter().map(|(lo, hi)| quote! { (#lo, #hi) });
             return quote! {
                 #[inline]
                 pub fn count(bytes: &[u8]) -> usize {
                     let classify = #classify;
                     let mut count = 0usize;
-                    let mut in_run = false;
                     let mut pos = 0usize;
                     while pos < bytes.len() {
                         let (member, width) = classify(bytes, pos);
-                        count += usize::from(member && !in_run);
-                        in_run = member;
                         pos += width;
+                        if !member {
+                            if width == 1 && pos & 15 == 0 {
+                                static FIRST: #rt::OnceLock<#rt::RangeScanner> =
+                                    #rt::OnceLock::new();
+                                pos = FIRST.get_or_init(|| {
+                                    #rt::RangeScanner::new(&[#(#ranges),*], true)
+                                }).find(bytes, pos).unwrap_or(bytes.len());
+                            }
+                            continue;
+                        }
+                        count += 1;
+                        while pos < bytes.len() {
+                            let (member, width) = classify(bytes, pos);
+                            pos += width;
+                            if !member {
+                                break;
+                            }
+                        }
                     }
                     count
                 }
