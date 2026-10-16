@@ -288,6 +288,9 @@ fn public_count_body(source: &str, public_type: &str) -> String {
         let start = matches[0];
         tokens[start + 2..]
             .iter()
+            .take_while(
+                |token| !matches!(token, TokenTree::Punct(mark) if mark.as_char() == ';'),
+            )
             .find_map(|token| match token {
                 TokenTree::Group(group) if group.delimiter() == Delimiter::Brace => {
                     Some(group.stream())
@@ -435,6 +438,26 @@ fn count_body_proof_rejects_a_nested_only_counter() {
 fn count_body_proof_rejects_duplicate_direct_counters() {
     public_count_body(
         "mod bound { fn count() {} fn count() {} }
+         ::regexity::impl_regex!(@ltr_memo Probe, bound, str, true);",
+        "Probe",
+    );
+}
+
+#[test]
+#[should_panic(expected = "bound item has a body")]
+fn count_body_proof_rejects_a_declaration_before_another_function() {
+    public_count_body(
+        "mod bound { fn count(); fn decoy() { desired_kernel() } }
+         ::regexity::impl_regex!(@ltr_memo Probe, bound, str, true);",
+        "Probe",
+    );
+}
+
+#[test]
+#[should_panic(expected = "bound item has a body")]
+fn count_body_proof_rejects_an_external_module_before_a_decoy() {
+    public_count_body(
+        "mod bound; mod decoy { fn count() { desired_kernel() } }
          ::regexity::impl_regex!(@ltr_memo Probe, bound, str, true);",
         "Probe",
     );
@@ -3899,7 +3922,7 @@ fn unconditional_nfa_anchored_count_keeps_guards_without_capture_confirmation() 
             PlanBackend::CountKernel(CountKernel::Anchored)
         );
         let source = tokens.to_string();
-        let count = terminal_proof_body(tokens.clone(), "count");
+        let count = public_count_body(&source, "SpanAnchoredCount");
         assert!(count.contains(&format!("bytes . len () > {maximum}")));
         assert_eq!(facts.plans.count.advance, AdvancePlan::SingleResult);
         assert_eq!(facts.plans.count.captures, CapturePlan::Erased);
