@@ -5642,38 +5642,54 @@ pub(super) fn as_pure_literal_set(root: &Node) -> Option<RequiredLiteralSet> {
             }
             let min = usize::try_from(min).ok()?;
             let max = usize::try_from(max).ok()?;
-            if max > limit {
+            if min > max
+                || max > limit
+                || base.is_empty()
+                || (min != max
+                    && max > 1
+                    && base.iter().any(|(literal, _)| literal.is_empty()))
+            {
                 return None;
             }
-            let mut by_count = vec![vec![(String::new(), None)]];
-            for _ in 0..max {
-                let previous = by_count.last()?;
-                if previous.len().checked_mul(base.len())? > limit {
+            let mut width = 1usize;
+            let mut outputs = usize::from(min == 0);
+            for count in 1..=max {
+                width = width.checked_mul(base.len())?;
+                if width > limit {
                     return None;
                 }
-                let mut next = Vec::with_capacity(previous.len() * base.len());
-                for (left_text, left_ci) in previous {
-                    for (right_text, right_ci) in base {
-                        let ci = merge_sensitivity(*left_ci, *right_ci)?;
-                        let mut text = String::with_capacity(left_text.len() + right_text.len());
-                        text.push_str(left_text);
-                        text.push_str(right_text);
-                        next.push((text, ci));
+                if count >= min {
+                    outputs = outputs.checked_add(width)?;
+                    if outputs > limit {
+                        return None;
                     }
                 }
-                by_count.push(next);
             }
-            let counts: Box<dyn Iterator<Item = usize>> = if kind == LoopKind::Lazy {
-                Box::new(min..=max)
-            } else {
-                Box::new((min..=max).rev())
-            };
-            let mut out = Vec::new();
-            for count in counts {
-                if out.len().checked_add(by_count[count].len())? > limit {
-                    return None;
+            let mut out = Vec::with_capacity(outputs);
+            let mut pending = vec![(String::new(), None, 0usize, true)];
+            while let Some((text, ci, count, visit)) = pending.pop() {
+                if !visit {
+                    out.push((text, ci));
+                    continue;
                 }
-                out.extend(by_count[count].iter().cloned());
+                // A repetition's stop choice is inside each child choice, not
+                // outside all choices at the same count. Preserve that DFS
+                // priority when replacing it with ordered literal alternatives.
+                if kind != LoopKind::Lazy && count >= min {
+                    pending.push((text.clone(), ci, count, false));
+                }
+                if count < max {
+                    for (right, right_ci) in base.iter().rev() {
+                        let next_ci = merge_sensitivity(ci, *right_ci)?;
+                        let mut next = String::with_capacity(text.len() + right.len());
+                        next.push_str(&text);
+                        next.push_str(right);
+                        pending.push((next, next_ci, count + 1, true));
+                    }
+                }
+                if kind == LoopKind::Lazy && count >= min {
+                    pending.push((text, ci, count, false));
+                }
             }
             Some(out)
         }

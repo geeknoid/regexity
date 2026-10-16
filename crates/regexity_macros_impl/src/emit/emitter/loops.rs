@@ -864,7 +864,7 @@ impl Emitter {
                 // overhead -- measurably so: it cost `loop/nested` 19.6%.
                 //
                 // When the walk back *is* wanted the boundaries are recovered by
-                // replaying the loop from `pos`. That is sound for exactly the
+                // replaying the optional tail from its initial position. That is sound for exactly the
                 // reason this driver exists at all: the body has no choice point
                 // and no capture, so it is deterministic, and running it again
                 // from the same position retraces the same iterations. The
@@ -886,6 +886,7 @@ impl Emitter {
                     quote! { while count < #max_lit { #extend } }
                 };
                 quote! {
+                    let mandatory_end = p;
                     #extend
                     if let ::core::option::Option::Some(end) = #cont(bytes, caps, p) {
                         return ::core::option::Option::Some(end);
@@ -894,8 +895,8 @@ impl Emitter {
                         return ::core::option::Option::None;
                     }
                     let mut trail = #rt::Trail::new();
-                    let mut q = pos;
-                    let mut seen: u32 = 0;
+                    let mut q = mandatory_end;
+                    let mut seen: u32 = #min_lit;
                     while seen < count {
                         match #body(bytes, caps, q) {
                             ::core::option::Option::Some(nq) => {
@@ -1584,10 +1585,10 @@ impl Emitter {
                     if let ::core::option::Option::Some(end) = #child_then(bytes, caps, pos) {
                         return ::core::option::Option::Some(end);
                     }
-                    #inner(bytes, caps, pos)
+                    #cont(bytes, caps, pos)
                 },
                 LoopKind::Lazy => quote! {
-                    if let ::core::option::Option::Some(end) = #inner(bytes, caps, pos) {
+                    if let ::core::option::Option::Some(end) = #cont(bytes, caps, pos) {
                         return ::core::option::Option::Some(end);
                     }
                     #child_then(bytes, caps, pos)
