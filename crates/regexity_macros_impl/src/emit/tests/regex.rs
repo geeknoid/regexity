@@ -4724,14 +4724,17 @@ fn unconditional_nfa_anchored_count_keeps_guards_without_capture_confirmation() 
             count.contains("usize :: from (single_count_f_is_match (bytes , 0"),
             "{pattern}: {count}"
         );
-        let boolean = terminal_proof_body(tokens.clone(), "single_count_f_is_match");
+        let boolean =
+            public_module_function_body(&source, "SpanAnchoredCount", "single_count_f_is_match");
         assert!(boolean.contains("single_count_f_find_any_end"), "{boolean}");
         assert!(boolean.contains("DfaOutcome :: Found"), "{boolean}");
-        let early = terminal_proof_body(tokens.clone(), "single_count_f_find_any_end");
+        let early =
+            public_module_function_body(&source, "SpanAnchoredCount", "single_count_f_find_any_end");
         assert!(early.contains("single_count_f_walk :: < true >"), "{early}");
-        let walk = terminal_proof_body(tokens.clone(), "single_count_f_walk");
+        let walk = public_module_function_body(&source, "SpanAnchoredCount", "single_count_f_walk");
         assert!(walk.contains("single_count_f_tables"), "{walk}");
-        let tables = terminal_proof_body(tokens, "single_count_f_tables");
+        let tables =
+            public_module_function_body(&source, "SpanAnchoredCount", "single_count_f_tables");
         assert!(
             tables.contains("trans : & SINGLE_COUNT_F_TRANS"),
             "{tables}"
@@ -9332,15 +9335,14 @@ fn anchored_patterns_reuse_complete_boolean_count_dfa_without_span_tables() {
     assert!(!out.contains("static F_TRANS"), "{out}");
     let count = public_count_body(&out, "AnchoredDfaCount");
     assert!(count.contains("single_count_f_is_match"), "{count}");
-    let tokens: proc_macro2::TokenStream = out.parse().expect("emitted matcher tokenizes");
-    let boolean = terminal_proof_body(tokens.clone(), "single_count_f_is_match");
+    let boolean = public_module_function_body(&out, "AnchoredDfaCount", "single_count_f_is_match");
     assert!(boolean.contains("single_count_f_find_any_end"), "{boolean}");
     assert!(boolean.contains("DfaOutcome :: Found"), "{boolean}");
-    let early = terminal_proof_body(tokens.clone(), "single_count_f_find_any_end");
+    let early = public_module_function_body(&out, "AnchoredDfaCount", "single_count_f_find_any_end");
     assert!(early.contains("single_count_f_walk :: < true >"), "{early}");
-    let walk = terminal_proof_body(tokens.clone(), "single_count_f_walk");
+    let walk = public_module_function_body(&out, "AnchoredDfaCount", "single_count_f_walk");
     assert!(walk.contains("single_count_f_tables"), "{walk}");
-    let tables = terminal_proof_body(tokens, "single_count_f_tables");
+    let tables = public_module_function_body(&out, "AnchoredDfaCount", "single_count_f_tables");
     assert!(tables.contains("trans : & SINGLE_COUNT_F_TRANS"), "{tables}");
     assert!(tables.contains("eoi_match : & SINGLE_COUNT_F_EOI"), "{tables}");
     assert!(tables.contains("quit_non_ascii : false"), "{tables}");
