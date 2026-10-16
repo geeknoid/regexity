@@ -39650,6 +39650,23 @@ fn emit_numeric_token_alternation(
     emitter.line_terminator = opts.line_terminator;
     let digit = emitter.unit_test(&plan.digit, &quote! { ch });
     let point = emitter.unit_test(&plan.point, &quote! { ch });
+    let digit_class = crate::reduce::unit_to_class(&plan.digit);
+    let (digit_ranges, _) =
+        class_run_ranges(&digit_class).expect("numeric token admission requires ASCII digits");
+    let digit_ranges = digit_ranges.iter().map(|(start, end)| {
+        let start = Literal::u8_unsuffixed(*start);
+        let end = Literal::u8_unsuffixed(*end);
+        quote! { (#start, #end) }
+    });
+    let disjoint_prefix_markers = plan.branches.iter().all(|branch| match branch {
+        NumericTokenBranch::Prefixed { marker, .. } => {
+            let marker = crate::reduce::unit_to_class(marker);
+            (0u8..128).all(|byte| {
+                !digit_class.contains(byte as char) || !marker.contains(byte as char)
+            })
+        }
+        _ => true,
+    });
     let ranges = plan.candidate_ranges.iter().map(|(start, end)| {
         let start = Literal::u8_unsuffixed(*start);
         let end = Literal::u8_unsuffixed(*end);
@@ -39660,6 +39677,48 @@ fn emit_numeric_token_alternation(
             return None;
         };
         Some(emitter.unit_test(marker, &quote! { marker }))
+    }).collect::<Vec<_>>();
+    let skip_digits = if disjoint_prefix_markers {
+        quote! {
+            let mut next = NUMERIC_DIGIT_SCANNER
+                .get_or_init(|| #rt::RangeScanner::new(&[#(#digit_ranges),*], false))
+                .find_complement(bytes, start + 1)
+                .unwrap_or(bytes.len());
+            // With disjoint markers, an embedded prefixed token can only start
+            // at the final zero immediately before the digit run ends.
+            if next > start + 1 && next < bytes.len() && bytes[next - 1] == b'0' {
+                let marker = bytes[next] as char;
+                if #(#prefix_markers)||* {
+                    next -= 1;
+                }
+            }
+            from = next;
+        }
+    } else {
+        quote! {
+            let mut next = start + 1;
+            while next < bytes.len() {
+                let ch = bytes[next] as char;
+                if !(#digit) {
+                    break;
+                }
+                if bytes[next] == b'0' && next + 1 < bytes.len() {
+                    let marker = bytes[next + 1] as char;
+                    if #(#prefix_markers)||* {
+                        break;
+                    }
+                }
+                next += 1;
+            }
+            from = next;
+        }
+    };
+    let (digit_scan_ranges, _) =
+        class_run_ranges(&digit_class).expect("numeric token admission requires ASCII digits");
+    let digit_scan_ranges = digit_scan_ranges.iter().map(|(start, end)| {
+        let start = Literal::u8_unsuffixed(*start);
+        let end = Literal::u8_unsuffixed(*end);
+        quote! { (#start, #end) }
     });
     let branches = plan.branches.iter().map(|branch| match branch {
         NumericTokenBranch::Prefixed { marker, body } => {
@@ -39779,18 +39838,21 @@ fn emit_numeric_token_alternation(
 
             static NUMERIC_TOKEN_SCANNER: #rt::OnceLock<#rt::RangeScanner> =
                 #rt::OnceLock::new();
+            static NUMERIC_DIGIT_SCANNER: #rt::OnceLock<#rt::RangeScanner> =
+                #rt::OnceLock::new();
 
             #[inline]
-            fn parse_digits(bytes: &[u8], mut at: usize) -> ::core::option::Option<usize> {
-                let start = at;
-                while at < bytes.len() {
-                    let ch = bytes[at] as char;
-                    if !(#digit) {
-                        break;
-                    }
-                    at += 1;
+            fn parse_digits(bytes: &[u8], at: usize) -> ::core::option::Option<usize> {
+                let ch = *bytes.get(at)? as char;
+                if !(#digit) {
+                    return ::core::option::Option::None;
                 }
-                (at > start).then_some(at)
+                ::core::option::Option::Some(
+                    NUMERIC_DIGIT_SCANNER
+                        .get_or_init(|| #rt::RangeScanner::new(&[#(#digit_scan_ranges),*], false))
+                        .find_complement(bytes, at + 1)
+                        .unwrap_or(bytes.len())
+                )
             }
 
             #[inline]
@@ -39834,21 +39896,7 @@ fn emit_numeric_token_alternation(
                     }
                     let ch = bytes[start] as char;
                     if #digit {
-                        let mut next = start + 1;
-                        while next < bytes.len() {
-                            let ch = bytes[next] as char;
-                            if !(#digit) {
-                                break;
-                            }
-                            if bytes[next] == b'0' && next + 1 < bytes.len() {
-                                let marker = bytes[next + 1] as char;
-                                if #(#prefix_markers)||* {
-                                    break;
-                                }
-                            }
-                            next += 1;
-                        }
-                        from = next;
+                        #skip_digits
                     } else {
                         from = start + 1;
                     }
