@@ -10,7 +10,24 @@ use regexity_macros_impl::{PlanBackend, RegexBuilder};
 regex!(Priority, r"\A(?:(a)|(a))\z", force_backend = Nfa);
 regex!(Restore, r"\A(?:(a)c|(ab))\z", force_backend = Nfa);
 regex!(GreedyLazy, r"\A(a+?)(a*)\z", force_backend = Nfa);
-regex!(EmptyLoop, r"\A((a?)*)\z", force_backend = Nfa);
+regex!(
+    EmptyLoop,
+    r"\A((a?)*)\z",
+    dialect = Rust,
+    force_backend = Nfa
+);
+regex!(
+    PcreEmptyLoop,
+    r"\A((a?)*)\z",
+    dialect = Pcre,
+    force_backend = Nfa
+);
+regex!(
+    PcreAlternationPlus,
+    r"\A(a|b|)+\z",
+    dialect = Pcre,
+    force_backend = Nfa
+);
 regex!(UnicodeBoundary, r"(a)|(?-u:(\B))", force_backend = Nfa);
 
 fn ours_spans(captures: regexity::Captures<'_>) -> Vec<Option<(usize, usize)>> {
@@ -67,9 +84,25 @@ fn greedy_lazy_and_bounded_empty_history_replay_are_preserved() {
     let reference = regex::Regex::new(r"\A(a+?)(a*)\z").unwrap();
     assert_captures(GreedyLazy.captures("aaa"), reference.captures("aaa"));
 
+    let reference = regex::Regex::new(r"\A((a?)*)\z").unwrap();
+    for haystack in ["", "a", "aa"] {
+        assert_captures(EmptyLoop.captures(haystack), reference.captures(haystack));
+    }
+}
+
+#[test]
+fn explicit_pcre_retains_the_existing_empty_history_replay_contract() {
     assert_eq!(
-        ours_spans(EmptyLoop.captures("a").unwrap()),
+        ours_spans(PcreEmptyLoop.captures("a").unwrap()),
         vec![Some((0, 1)), Some((0, 1)), Some((1, 1))]
+    );
+    assert_eq!(
+        ours_spans(PcreEmptyLoop.captures("").unwrap()),
+        vec![Some((0, 0)), Some((0, 0)), Some((0, 0))]
+    );
+    assert_eq!(
+        ours_spans(PcreAlternationPlus.captures("ab").unwrap()),
+        vec![Some((0, 2)), Some((2, 2))]
     );
 }
 

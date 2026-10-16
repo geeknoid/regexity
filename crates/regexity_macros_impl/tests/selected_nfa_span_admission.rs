@@ -1,0 +1,317 @@
+//! Scoped emitted-call-path witnesses for the selected NFA span/capture split.
+
+use proc_macro2::{Delimiter, TokenStream, TokenTree};
+use regexity_macros_impl::{PlanBackend, RegexBuilder, dialect::Dialect};
+
+fn has_ident(tokens: TokenStream, name: &str) -> bool {
+    tokens.into_iter().any(|token| {
+        ident(&token, name)
+            || matches!(token, TokenTree::Group(group) if has_ident(group.stream(), name))
+    })
+}
+
+fn ident(token: &TokenTree, expected: &str) -> bool {
+    matches!(token, TokenTree::Ident(name) if name == expected)
+}
+
+fn named_body(tokens: TokenStream, keyword: &str, name: &str) -> TokenStream {
+    let tokens: Vec<_> = tokens.into_iter().collect();
+    for (index, pair) in tokens.windows(2).enumerate() {
+        if ident(&pair[0], keyword) && ident(&pair[1], name) {
+            return tokens[index + 2..]
+                .iter()
+                .find_map(|token| match token {
+                    TokenTree::Group(group) if group.delimiter() == Delimiter::Brace => {
+                        Some(group.stream())
+                    }
+                    _ => None,
+                })
+                .expect("named item has a body");
+        }
+    }
+    panic!("missing {keyword} {name}");
+}
+
+fn calls(tokens: TokenStream, callee: &str) -> bool {
+    let tokens: Vec<_> = tokens.into_iter().collect();
+    tokens.windows(2).any(|pair| {
+        ident(&pair[0], callee)
+            && matches!(&pair[1], TokenTree::Group(group) if group.delimiter() == Delimiter::Parenthesis)
+    }) || tokens.into_iter().any(|token| {
+        matches!(token, TokenTree::Group(group) if calls(group.stream(), callee))
+    })
+}
+
+fn binding(tokens: TokenStream) -> TokenStream {
+    let tokens: Vec<_> = tokens.into_iter().collect();
+    tokens
+        .windows(3)
+        .find_map(|triple| match triple {
+            [name, TokenTree::Punct(mark), TokenTree::Group(group)]
+                if ident(name, "impl_regex") && mark.as_char() == '!' =>
+            {
+                Some(group.stream())
+            }
+            _ => None,
+        })
+        .expect("generated public matcher invokes impl_regex")
+}
+
+fn assert_binding(tokens: TokenStream, arm: &str) {
+    let tokens: Vec<_> = binding(tokens).into_iter().collect();
+    assert!(matches!(&tokens[0], TokenTree::Punct(mark) if mark.as_char() == '@'));
+    assert!(
+        ident(&tokens[1], arm),
+        "wrong actual public binding: {tokens:?}"
+    );
+    assert!(ident(&tokens[2], "Probe"));
+    assert!(ident(&tokens[4], "__regexity_probe"));
+}
+
+fn program(pattern: &str) -> (TokenStream, TokenStream) {
+    let (tokens, facts) = RegexBuilder::new("Probe", pattern)
+        .dialect(Dialect::Rust)
+        .force_backend(PlanBackend::Nfa)
+        .build_reporting()
+        .expect("forced regular fixture compiles");
+    assert_eq!(facts.backends.chosen, PlanBackend::Nfa, "{pattern}");
+    assert_binding(tokens.clone(), "ltr_span_memo");
+    let module = named_body(tokens.clone(), "mod", "__regexity_probe");
+    (tokens, module)
+}
+
+fn assert_separated(module: TokenStream, erased: &str, tagged: &str) {
+    let span = named_body(module.clone(), "fn", "run_span_from");
+    let captures = named_body(module, "fn", "run_from");
+    assert!(calls(span.clone(), erased));
+    assert!(!calls(span.clone(), tagged));
+    assert!(!calls(span, "run_from"));
+    assert!(calls(captures.clone(), tagged));
+    assert!(!calls(captures, erased));
+}
+
+#[test]
+fn direct_tagged_public_entries_reach_distinct_executable_walks() {
+    let (_, module) = program("(a|ab)");
+    assert_separated(
+        module.clone(),
+        "direct_find_span",
+        "direct_find_span_captures",
+    );
+    let erased = named_body(module.clone(), "fn", "direct_find_span");
+    let tagged = named_body(module.clone(), "fn", "direct_find_span_captures");
+    assert!(!erased.is_empty());
+    assert!(!tagged.is_empty());
+    let count = named_body(module, "fn", "count");
+    assert!(calls(count.clone(), "count_spans"));
+    assert!(calls(count.clone(), "direct_find_span"));
+    assert!(!calls(count, "direct_find_span_captures"));
+}
+
+#[test]
+fn table_tagged_public_entries_reach_erased_and_history_runtime_helpers() {
+    let (_, module) = program(r"((ab|a)+)(b?)(c?)(d?)(e?)");
+    assert_separated(
+        module.clone(),
+        "compact_find_span",
+        "compact_find_span_captures",
+    );
+    let erased = named_body(module.clone(), "fn", "compact_find_span");
+    let tagged = named_body(module.clone(), "fn", "compact_find_span_captures");
+    assert!(
+        calls(erased.clone(), "pike_find_span")
+            || calls(erased.clone(), "pike_find_span_indexed")
+            || calls(erased.clone(), "pike_find_span_static")
+    );
+    assert!(
+        calls(tagged, "pike_find_span_captures")
+            || calls(
+                named_body(module.clone(), "fn", "compact_find_span_captures"),
+                "pike_find_span_captures_static"
+            )
+    );
+    assert!(!calls(erased, "pike_find_span_captures"));
+    assert!(calls(
+        named_body(module, "fn", "count"),
+        "compact_count_spans"
+    ));
+}
+
+#[test]
+fn direct_tagged_count_keeps_its_existing_erased_span_binding() {
+    let (_, module) = program(r"(a+)");
+    assert_separated(
+        module.clone(),
+        "direct_find_span",
+        "direct_find_span_captures",
+    );
+    let count = named_body(module, "fn", "count");
+    assert!(calls(count.clone(), "count_spans"), "{count}");
+    assert!(calls(count.clone(), "direct_find_span"), "{count}");
+    assert!(!calls(count.clone(), "run_from"));
+    assert!(!calls(count, "direct_find_span_captures"));
+}
+
+#[test]
+fn automatic_lazy_candidate_is_dfa_not_evidence_for_selected_nfa_count() {
+    let (tokens, facts) = RegexBuilder::new("Probe", "(a+?)b")
+        .dialect(Dialect::Rust)
+        .build_reporting()
+        .expect("automatic lazy captured fixture compiles");
+    assert_eq!(facts.backends.chosen, PlanBackend::Dfa);
+    assert_eq!(facts.operations.count().backends.chosen, PlanBackend::Dfa);
+    let module = named_body(tokens, "mod", "__regexity_probe");
+    assert!(!has_ident(module.clone(), "direct_find_span_captures"));
+    assert!(!has_ident(module, "direct_find_span"));
+}
+
+#[test]
+fn exact_selected_loss_fixtures_bind_the_actual_nfa_span_program() {
+    for pattern in [
+        r#""[^"]*""#,
+        r"(?:https?://)?(?:[a-z0-9-]+\.){4}[a-z]{2,8}/Z",
+    ] {
+        let (tokens, facts) = RegexBuilder::new("Probe", pattern)
+            .dialect(Dialect::Rust)
+            .force_backend(PlanBackend::Nfa)
+            .build_reporting()
+            .expect("exact selected-loss fixture compiles");
+        assert_eq!(facts.backends.chosen, PlanBackend::Nfa);
+        let public = binding(tokens.clone());
+        assert!(has_ident(public.clone(), "ltr_span_memo") || has_ident(public, "ltr_span"));
+        let module = named_body(tokens, "mod", "__regexity_probe");
+        let span = named_body(module.clone(), "fn", "run_span_from");
+        assert!(
+            calls(span.clone(), "direct_find_span") || calls(span.clone(), "compact_find_span")
+        );
+        assert!(!calls(span.clone(), "run_from"));
+        assert!(!calls(span, "compact_find_span_captures"));
+        assert!(!has_ident(module, "run_captures_from"));
+    }
+}
+
+fn macro_arm(name: &str, required_call: &str) -> TokenStream {
+    let source: TokenStream = include_str!("../../regexity/src/impl_regex.rs")
+        .parse()
+        .expect("runtime binder tokenizes");
+    let tokens: Vec<_> = source.into_iter().collect();
+    let body = tokens
+        .windows(4)
+        .find_map(|items| match items {
+            [
+                keyword,
+                TokenTree::Punct(mark),
+                name,
+                TokenTree::Group(group),
+            ] if ident(keyword, "macro_rules")
+                && mark.as_char() == '!'
+                && ident(name, "impl_regex") =>
+            {
+                Some(group.stream())
+            }
+            _ => None,
+        })
+        .expect("actual impl_regex macro exists");
+    let tokens: Vec<_> = body.into_iter().collect();
+    tokens
+        .windows(4)
+        .find_map(|items| match items {
+            [
+                TokenTree::Group(matcher),
+                TokenTree::Punct(eq),
+                TokenTree::Punct(gt),
+                TokenTree::Group(expansion),
+            ] if eq.as_char() == '=' && gt.as_char() == '>' => {
+                let matcher: Vec<_> = matcher.stream().into_iter().collect();
+                if matcher.get(1).is_some_and(|token| ident(token, name))
+                    && has_ident(expansion.stream(), required_call)
+                {
+                    Some(expansion.stream())
+                } else {
+                    None
+                }
+            }
+            _ => None,
+        })
+        .expect("actual named macro arm exists")
+}
+
+#[test]
+fn actual_public_span_binder_routes_find_is_match_captures_and_count() {
+    let selected = macro_arm("ltr_span_memo", "common_span");
+    assert!(calls(selected.clone(), "run_span_from"));
+    assert!(calls(selected, "count"));
+    let common = macro_arm("common_span", "run_span_from");
+    let tokens: Vec<_> = common.into_iter().collect();
+    let implementation = tokens
+        .into_iter()
+        .find_map(|token| match token {
+            TokenTree::Group(group) if group.delimiter() == Delimiter::Brace => {
+                Some(group.stream())
+            }
+            _ => None,
+        })
+        .expect("public Regex implementation exists");
+    let find = named_body(implementation.clone(), "fn", "find_at");
+    assert!(calls(find.clone(), "run_span_from"));
+    assert!(!calls(find, "run_from"));
+    for method in ["captures_at", "captures_read_at"] {
+        let body = named_body(implementation.clone(), "fn", method);
+        assert!(calls(body.clone(), "run_from"));
+        assert!(!calls(body, "run_span_from"));
+    }
+    for method in ["is_match", "is_match_at"] {
+        let body = named_body(implementation.clone(), "fn", method);
+        let tokens: Vec<_> = body.clone().into_iter().collect();
+        assert!(tokens.windows(2).any(|pair| {
+            matches!(&pair[0], TokenTree::Group(group)
+                if group.delimiter() == Delimiter::Parenthesis
+                    && has_ident(group.stream(), "is_match_run"))
+                && matches!(&pair[1], TokenTree::Group(group)
+                    if group.delimiter() == Delimiter::Parenthesis)
+        }));
+        assert!(!calls(body, "run_from"));
+    }
+    assert!(has_ident(
+        named_body(implementation, "fn", "count"),
+        "count"
+    ));
+}
+
+#[test]
+fn capture_publication_body_bulk_refills_group_storage() {
+    let source: TokenStream = include_str!("../../regexity/src/captures.rs")
+        .parse()
+        .expect("capture publication tokenizes");
+    let implementation = source
+        .into_iter()
+        .filter_map(|token| match token {
+            TokenTree::Group(group) if group.delimiter() == Delimiter::Brace => {
+                Some(group.stream())
+            }
+            _ => None,
+        })
+        .find(|body| {
+            body.clone()
+                .into_iter()
+                .any(|token| ident(&token, "from_spans"))
+        })
+        .expect("Captures implementation contains from_spans");
+    let body = named_body(implementation, "fn", "from_spans");
+    assert!(calls(body.clone(), "with_capacity"));
+    assert!(calls(body.clone(), "refill"));
+    let tokens: Vec<_> = body.clone().into_iter().collect();
+    assert!(tokens.into_iter().any(|token| {
+        let TokenTree::Group(group) = token else {
+            return false;
+        };
+        let tokens: Vec<_> = group.stream().into_iter().collect();
+        tokens.windows(4).any(|items| {
+            matches!(items, [receiver, TokenTree::Punct(dot), method, TokenTree::Group(args)]
+                if ident(receiver, "groups") && dot.as_char() == '.' && ident(method, "refill")
+                    && has_ident(args.stream(), "first") && has_ident(args.stream(), "spans"))
+        })
+    }));
+    assert!(!calls(body.clone(), "push"));
+    assert!(!calls(body, "set"));
+}

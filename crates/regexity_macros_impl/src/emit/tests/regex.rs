@@ -15,6 +15,454 @@ use crate::regex_options::RegexOptions;
 
 use super::support::*;
 
+fn heldout_capitalized_count_bodies(pattern: &str, unicode: bool, bytes: bool) -> Vec<String> {
+    let emitted = crate::RegexBuilder::new("HeldoutCapitalized", pattern)
+        .dialect(crate::dialect::Dialect::Rust)
+        .unicode(unicode)
+        .bytes(bytes)
+        .build()
+        .unwrap()
+        .to_string();
+    assert!(emitted.contains("impl_regex !"), "missing public wrapper");
+    emitted
+        .split("pub fn count (")
+        .skip(1)
+        .map(|function| {
+            let start = function.find('{').expect("Count function body");
+            let mut depth = 0;
+            for (offset, ch) in function[start..].char_indices() {
+                match ch {
+                    '{' => depth += 1,
+                    '}' => {
+                        depth -= 1;
+                        if depth == 0 {
+                            return function[start..=start + offset].to_owned();
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            panic!("unterminated Count function: {function}");
+        })
+        .collect()
+}
+
+#[test]
+fn heldout_capitalized_unicode_actual_count_admits_derived_whitespace() {
+    for pattern in [
+        r"(?:[A-Z][a-z]+\s*){1,2}",
+        r"(?:[A-Z][a-z]+\s*){2,10}",
+        r"(?:[A-Z][a-z]+\s*){10,100}",
+        r"((([A-Z])([a-z]+)(\s*)){2,10})",
+        r"(?:[A-Z][a-z]+[\t-\r \u{a0}]*){2,10}",
+    ] {
+        let bodies = heldout_capitalized_count_bodies(pattern, true, false);
+        assert!(
+            bodies
+                .iter()
+                .any(|body| body.contains("count_capitalized_token_sequences_with_whitespace")),
+            "actual Count did not select Unicode helper: {pattern}: {bodies:?}"
+        );
+    }
+}
+
+#[test]
+fn heldout_capitalized_actual_count_preserves_ascii_wrapper() {
+    for (pattern, unicode) in [
+        (r"(?:[A-Z][a-z]+\s*){2,10}", false),
+        (r"(?-u:(?:[A-Z][a-z]+\s*){2,10})", true),
+        (r"(?:[A-Z][a-z]+[\t-\r ]*){2,10}", true),
+    ] {
+        let bodies = heldout_capitalized_count_bodies(pattern, unicode, false);
+        assert!(
+            bodies
+                .iter()
+                .any(|body| body.contains("count_capitalized_token_sequences (")),
+            "actual Count lost ASCII wrapper: {pattern}: {bodies:?}"
+        );
+        assert!(
+            bodies
+                .iter()
+                .all(|body| !body.contains("count_capitalized_token_sequences_with_whitespace"))
+        );
+    }
+}
+
+#[test]
+fn heldout_capitalized_actual_count_declines_incompatible_three_classes() {
+    for pattern in [
+        r"(?:[B-DX][m-pz]+\s*){2,10}",
+        r"(?:[A-Z_][a-z]+\s*){2,10}",
+        r"(?:[A-Z][a-z_]+\s*){2,10}",
+        r"(?:[\u{391}-\u{393}][a-z]+\s*){2,10}",
+        r"(?:[A-Z][\u{3b1}-\u{3b3}]+\s*){2,10}",
+        r"(?:[A-C\u{391}][m-p\u{3b1}]+\s*){2,10}",
+        r"(?:[A-Z][a-z]+[ \t]*){2,10}",
+        r"(?:[A-Z][a-z]+[\u{85}\u{a0}]*){2,10}",
+        r"(?:[A-Z][a-z]+\s*){0,2}",
+        r"(?:[A-Z][a-z]+\s*){2,10}?",
+        r"(?:[A-Z][a-z]+\s+){2,10}",
+        r"\s*(?:[A-Z][a-z]+\s*){2,10}\s*",
+    ] {
+        let bodies = heldout_capitalized_count_bodies(pattern, true, false);
+        assert!(
+            bodies
+                .iter()
+                .all(|body| !body.contains("count_capitalized_token_sequences")),
+            "incompatible classes/shape selected helper: {pattern}: {bodies:?}"
+        );
+    }
+}
+
+#[test]
+fn heldout_capitalized_byte_count_does_not_use_unicode_decoder() {
+    let bodies = heldout_capitalized_count_bodies(r"(?:[A-Z][a-z]+\s*){2,10}", false, true);
+    assert!(
+        bodies
+            .iter()
+            .all(|body| !body.contains("count_capitalized_token_sequences_with_whitespace")),
+        "{bodies:?}"
+    );
+}
+
+#[test]
+fn legion_v2_empty_survivor_fixture_has_the_required_reduced_ast() {
+    for pattern in [r"ax|ay|", r"ax+|ay+|"] {
+        let analyzed = crate::RegexBuilder::new("EmptyAstProof", pattern)
+            .dialect(crate::dialect::Dialect::Rust)
+            .analyze()
+            .expect("valid shared syntax");
+        let Node::Alternate(branches) = &analyzed.root else {
+            panic!(
+                "fixture must retain a root Alternate: {pattern}: {:?}",
+                analyzed.root
+            );
+        };
+        assert!(branches.iter().any(|node| matches!(node, Node::Empty)));
+        let required: Vec<_> = branches
+            .iter()
+            .filter(|node| !matches!(node, Node::Empty))
+            .map(crate::emit::analysis::required_ascii_bytes)
+            .collect();
+        assert!(!required.is_empty());
+        assert!(
+            required.iter().all(|bytes| bytes.contains(&b'a')),
+            "every surviving nonempty branch must require a: {pattern}: {:?}",
+            analyzed.root
+        );
+    }
+}
+
+#[test]
+fn legion_v2_line_fixtures_reach_exact_bol_and_eol_ast_nodes() {
+    for (pattern, expected) in [
+        (r"(?m)^", AnchorKind::Bol),
+        (r"(?m)$", AnchorKind::Eol),
+        (r"(?mR)^", AnchorKind::BolCrlf),
+        (r"(?mR)$", AnchorKind::EolCrlf),
+        (r"^", AnchorKind::Beginning),
+    ] {
+        let analyzed = crate::RegexBuilder::new("LineAstProof", pattern)
+            .dialect(crate::dialect::Dialect::Rust)
+            .analyze()
+            .expect("valid shared syntax");
+        assert!(
+            matches!(&analyzed.root, Node::Anchor(kind) if *kind == expected),
+            "{pattern}: {:?}",
+            analyzed.root
+        );
+    }
+}
+
+#[test]
+fn legion_v2_count_union_proof_preserves_negation_and_counts_one_scalar() {
+    let analyzed = crate::RegexBuilder::new("UnionAstProof", r"[^a]|[b-d]")
+        .dialect(crate::dialect::Dialect::Rust)
+        .analyze()
+        .expect("valid shared syntax");
+    let class = crate::emit::analysis::single_count_class(&analyzed.root)
+        .expect("one-character alternatives admit the Count-only class proof");
+    for ch in (0..=127).filter_map(char::from_u32).chain([
+        '\u{e9}',
+        '\u{301}',
+        '\u{4e2d}',
+        '\u{1f642}',
+        '\u{10ffff}',
+    ]) {
+        assert_eq!(
+            class.contains(ch),
+            ch != 'a' || ('b'..='d').contains(&ch),
+            "{ch:?}"
+        );
+    }
+}
+
+#[test]
+fn legion_v3_distinct_witnesses_have_no_common_required_ascii_byte() {
+    let analyzed = crate::RegexBuilder::new("DistinctAstProof", r"a[0-9]+|b[0-9]+|")
+        .dialect(crate::dialect::Dialect::Rust)
+        .analyze()
+        .expect("valid shared syntax");
+    let Node::Alternate(branches) = &analyzed.root else {
+        panic!("expected root Alternate: {:?}", analyzed.root);
+    };
+    assert!(branches.iter().any(|node| matches!(node, Node::Empty)));
+    let required: Vec<_> = branches
+        .iter()
+        .filter(|node| !matches!(node, Node::Empty))
+        .map(crate::emit::analysis::required_ascii_bytes)
+        .collect();
+    assert_eq!(required.len(), 2);
+    assert_eq!(required[0], std::collections::HashSet::from([b'a']));
+    assert_eq!(required[1], std::collections::HashSet::from([b'b']));
+    assert!(required[0].is_disjoint(&required[1]));
+}
+
+#[test]
+fn legion_v3_unicode_and_assertion_branches_do_not_supply_ascii_witnesses() {
+    for pattern in [r"ax|\x{1f642}+|", r"ax|\b|"] {
+        let analyzed = crate::RegexBuilder::new("UnprovedAstProof", pattern)
+            .dialect(crate::dialect::Dialect::Rust)
+            .analyze()
+            .expect("valid shared syntax");
+        let Node::Alternate(branches) = &analyzed.root else {
+            panic!("expected root Alternate: {pattern}: {:?}", analyzed.root);
+        };
+        assert!(branches.iter().any(|node| matches!(node, Node::Empty)));
+        assert!(
+            branches.iter().any(|node| !matches!(node, Node::Empty)
+                && crate::emit::analysis::required_ascii_bytes(node).is_empty()),
+            "{pattern}: {:?}",
+            analyzed.root
+        );
+    }
+}
+
+fn terminal_proof_body(tokens: proc_macro2::TokenStream, name: &str) -> String {
+    fn find(tokens: proc_macro2::TokenStream, name: &str) -> Option<String> {
+        use proc_macro2::{Delimiter, TokenTree};
+        let mut tokens = tokens.into_iter();
+        let mut found = None;
+        while let Some(token) = tokens.next() {
+            match token {
+                TokenTree::Ident(ident) if ident == "fn" => {
+                    if matches!(tokens.next(), Some(TokenTree::Ident(ident)) if ident == name) {
+                        for token in tokens.by_ref() {
+                            if let TokenTree::Group(group) = token
+                                && group.delimiter() == Delimiter::Brace
+                            {
+                                found = Some(group.stream().to_string());
+                                break;
+                            }
+                        }
+                    }
+                }
+                TokenTree::Group(group) => {
+                    if let Some(body) = find(group.stream(), name) {
+                        found = Some(body);
+                    }
+                }
+                _ => {}
+            }
+        }
+        found
+    }
+    find(tokens, name).unwrap_or_else(|| panic!("missing generated function {name}"))
+}
+
+#[test]
+fn terminal_proof_public_count_admits_disjoint_captured_nullable_prefixes() {
+    let mut missing_scanners = Vec::new();
+    for pattern in [
+        r"(\s*)((?:# TAG|# T)(?:: [A-Z][0-9]+)?)",
+        r"(\s*?)((?:# T|# TAG)(?:: [A-Z][0-9]+)?)",
+        r"(\s{0,3})((?:@TAG|@T)(?:: [A-Z][0-9]+)?)",
+    ] {
+        let (tokens, facts) = crate::RegexBuilder::new("PrefixProof", pattern)
+            .dialect(crate::dialect::Dialect::Rust)
+            .force_operation_backend(crate::RegexOperation::Count, PlanBackend::Dfa)
+            .build_reporting()
+            .expect("eligible public Count");
+        assert_eq!(facts.operations.count().backends.chosen, PlanBackend::Dfa);
+        let count = terminal_proof_body(tokens, "count");
+        if !count.contains("find_byte_set") {
+            missing_scanners.push((pattern, count.clone()));
+        }
+        assert!(count.contains("count_f_find_end"), "{pattern}: {count}");
+        assert!(count.contains("from = end"), "{pattern}: {count}");
+        assert!(!count.contains("run_captures_from"), "{pattern}: {count}");
+    }
+    assert!(missing_scanners.is_empty(), "{missing_scanners:?}");
+}
+
+#[test]
+fn terminal_proof_automatic_count_uses_the_structural_prefix_start() {
+    let (tokens, facts) = crate::RegexBuilder::new(
+        "AutomaticPrefixProof",
+        r"(\s*)((?:# [Nn][Oo][Qq][Aa])(?::\s?(([A-Z]+[0-9]+(?:[,\s]+)?)+))?)",
+    )
+    .dialect(crate::dialect::Dialect::Rust)
+    .build_reporting()
+    .expect("automatic public Count");
+    assert_eq!(facts.operations.count().backends.chosen, PlanBackend::Dfa);
+    let count = terminal_proof_body(tokens, "count");
+    assert!(
+        count.contains("find_byte_set (bytes , from , & [35u8])"),
+        "{count}"
+    );
+    assert!(
+        count.contains("count_f_find_end (bytes , from , COUNT_TERMINATOR)"),
+        "{count}"
+    );
+    assert!(!count.contains("count_spans"), "{count}");
+}
+
+#[test]
+fn terminal_proof_terminal_bound_reaches_the_public_count_loop() {
+    for bytes in [false, true] {
+        let (tokens, facts) = crate::RegexBuilder::new("CountTailProof", r"([aX]*?)(X)")
+            .dialect(crate::dialect::Dialect::Rust)
+            .bytes(bytes)
+            .force_operation_backend(crate::RegexOperation::Count, PlanBackend::Dfa)
+            .build_reporting()
+            .expect("terminal Count");
+        assert_eq!(facts.operations.count().backends.chosen, PlanBackend::Dfa);
+        let count = terminal_proof_body(tokens, "count");
+        assert!(
+            count.contains("last_byte_from (bytes , 0 , 88u8)"),
+            "{count}"
+        );
+        assert!(count.contains("bytes [..= last]"), "{count}");
+        assert!(count.contains("count_f_find_end"), "{count}");
+        assert!(
+            count.find("bytes [..= last]") < count.find("while"),
+            "{count}"
+        );
+    }
+}
+
+#[test]
+fn terminal_proof_count_declines_nullable_or_position_dependent_suffix_skip() {
+    for pattern in [
+        r"(\s*)((?:# TAG)?)",
+        r"(\s*)((?:# TAG)\z)",
+        r"(\s*)(\b(?:# TAG))",
+        r"(\s*)((?:\s+# TAG|# T))",
+    ] {
+        let tokens = crate::RegexBuilder::new("NoPrefixProof", pattern)
+            .dialect(crate::dialect::Dialect::Rust)
+            .force_operation_backend(crate::RegexOperation::Count, PlanBackend::Dfa)
+            .build()
+            .expect("regular Count pattern");
+        let count = terminal_proof_body(tokens, "count");
+        assert!(!count.contains("find_byte_set"), "{pattern}: {count}");
+    }
+}
+
+#[test]
+fn terminal_proof_tail_cap_is_in_the_actual_dfa_find_body() {
+    for pattern in [
+        r"[aX]*X",
+        r"[aX]*?X",
+        r"(?:a|\x{e9}|X)*X",
+        r"[a\x00]*\x00",
+        r"[a\x7f]*?\x7f",
+    ] {
+        let tokens = crate::RegexBuilder::new("TailProof", pattern)
+            .dialect(crate::dialect::Dialect::Rust)
+            .force_backend(PlanBackend::Dfa)
+            .build()
+            .expect("regular DFA pattern");
+        let body = terminal_proof_body(tokens, "run_from");
+        assert!(body.contains("last_byte_from"), "{pattern}: {body}");
+        assert!(body.contains("bytes [..= last]"), "{pattern}: {body}");
+        assert!(
+            body.find("last_byte_from") < body.find("f_find_end"),
+            "{pattern}: {body}"
+        );
+        assert!(body.contains("from > bytes . len"), "{pattern}: {body}");
+    }
+}
+
+#[test]
+fn terminal_proof_tail_cap_declines_context_and_nonmandatory_ascii_ends() {
+    for pattern in [
+        r"[aX]*X\z",
+        r"\A[aX]*X",
+        r"[aX]*X\b",
+        r"(?m:^[aX]*X)",
+        r"[aX]*X?",
+        r"[aX]*\x{e9}",
+        r"[aX]*(?:X|Y)",
+        r"[aX]*(?i:x)",
+    ] {
+        let tokens = crate::RegexBuilder::new("NoTailProof", pattern)
+            .dialect(crate::dialect::Dialect::Rust)
+            .force_backend(PlanBackend::Dfa)
+            .build()
+            .expect("regular DFA pattern");
+        let body = terminal_proof_body(tokens, "run_from");
+        assert!(!body.contains("bytes [..= last]"), "{pattern}: {body}");
+    }
+}
+
+#[test]
+fn terminal_proof_assertions_and_explicit_cuts_cannot_force_dfa_admission() {
+    for pattern in [
+        r"(\s*)((?=# TAG)# TAG)",
+        r"(\s*)((?<= )# TAG)",
+        r"(\s*)((?!BAD)# TAG)",
+        r"(\s*)((?># TAG|# T))",
+        r"(\s*+)(# TAG)",
+        r"(\s*)((# TAG)\3)",
+        r"(\s*)(\G# TAG)",
+        r"(\s*)(#\KTAG)",
+    ] {
+        let (tokens, facts) = crate::RegexBuilder::new("UnsafeProof", pattern)
+            .dialect(crate::dialect::Dialect::Pcre)
+            .force_backend(PlanBackend::Dfa)
+            .build_reporting()
+            .expect("unsupported engines fall back to a complete matcher");
+        assert_ne!(facts.backends.chosen, PlanBackend::Dfa, "{pattern}");
+        assert!(
+            !tokens.to_string().contains("bytes [..= last]"),
+            "{pattern}"
+        );
+    }
+}
+
+#[test]
+fn heldout_greedy_chain_analysis_keeps_backtracking_gaps() {
+    for pattern in [r".*a.*b", r".*ax.*long_marker", r"(.*)(aba)(.*)(bab)"] {
+        let member = crate::RegexBuilder::new("HeldoutChain", pattern)
+            .dialect(crate::dialect::Dialect::Rust)
+            .analyze()
+            .expect("chain analysis");
+        eprintln!("{pattern} reduced root: {:#?}", member.root);
+        assert!(member.ctx.specialized_count, "Count entry enabled");
+        assert!(
+            !format!("{:?}", member.root).contains("Atomic"),
+            "ambiguous greedy gaps must remain backtrackable: {:?}",
+            member.root
+        );
+    }
+    for pattern in [
+        r"(?s).*q.*seventeen_letters.*uv.*terminal_marker.*",
+        r"[^\n]*aba[^\n]*bab[^\n]*",
+        r"[\s\S]*aba[\s\S]*bab[\s\S]*",
+    ] {
+        let member = crate::RegexBuilder::new("HeldoutChain", pattern)
+            .dialect(crate::dialect::Dialect::Rust)
+            .analyze()
+            .expect("optional-tail chain analysis");
+        eprintln!("{pattern} reduced root: {:#?}", member.root);
+        assert!(member.ctx.specialized_count, "Count entry enabled");
+    }
+}
+
+#[path = "../../../tests/support/selected_count.rs"]
+mod selected_count;
+
 #[test]
 fn nfa_count_prunes_only_proven_absent_alternatives() {
     let (tokens, facts) = crate::RegexBuilder::new("Selected", r#"(?:\w="[^"]*"|\w=\w|\w)+"#)
@@ -167,10 +615,9 @@ fn shared_span_count_rejects_end_suffix_before_scanning_required_alternatives() 
         .build_reporting()
         .unwrap();
     assert_eq!(facts.plans.count.backend, PlanBackend::Span);
-    let output = tokens.to_string();
-    let count = output.rsplit_once("pub fn count").unwrap().1;
+    let count = selected_count::body(tokens, "Checkpoint");
     let suffix = count.find("let literal_end").unwrap();
-    let scan = count.find("REQUIRED_LITERAL_FIRST_BYTES").unwrap();
+    let scan = count.find("REQUIRED_LITERAL").unwrap();
     let span = count.find("spanonly :: count").unwrap();
     assert!(suffix < scan && scan < span, "{count}");
 }
@@ -2773,13 +3220,12 @@ fn finite_prefix_count_uses_unfused_forward_entries_without_changing_search() {
                 "{pattern}"
             );
             let out = tokens.to_string();
-            let count = out.rsplit_once("pub fn count").unwrap().1;
+            let count = selected_count::body(tokens, "PrefixCount");
             assert!(count.contains("find_byte_set (bytes , start"), "{pattern}");
             assert!(count.contains("find_byte_set (bytes , 0"), "{pattern}");
             assert!(count.contains("start <= first_prefix_start"), "{pattern}");
             assert!(
-                count.find("first_prefix_start").unwrap()
-                    < count.find("REQUIRED_LITERAL_FIRST_BYTES").unwrap(),
+                count.find("first_prefix_start").unwrap() < count.find("REQUIRED_LITERAL").unwrap(),
                 "{pattern}"
             );
             assert!(count.contains("run_forward"), "{pattern}");
@@ -2953,7 +3399,7 @@ fn nonempty_hybrid_dfa_count_uses_forward_ends_without_capture_confirmation() {
     assert_eq!(facts.backends.chosen, PlanBackend::Dfa);
     assert_eq!(facts.operations.count().backends.chosen, PlanBackend::Dfa);
     let out = tokens.to_string();
-    let count = out.rsplit_once("pub fn count").unwrap().1;
+    let count = selected_count::body(tokens, "HybridSpanCount");
     assert!(count.contains("find_end (& count_f_tables () , bytes , scan_from , COUNT_TERMINATOR"));
     assert!(count.contains("required_at . saturating_sub"));
     assert!(count.contains("scan_from += 1"));
@@ -2962,7 +3408,10 @@ fn nonempty_hybrid_dfa_count_uses_forward_ends_without_capture_confirmation() {
     assert!(!count.contains("run_from (bytes , from)"));
     assert!(!count.contains("count_spans"));
     assert!(
-        count.find("let mut required_at = from").unwrap()
+        count
+            .find("let required_at =")
+            .or_else(|| count.find("let mut required_at = from"))
+            .expect("required candidate scan")
             < count.find("count_run_span_from (bytes , from)").unwrap()
     );
     assert!(out.contains("pub fn run_span_from"));
@@ -3282,7 +3731,12 @@ fn unconditional_nfa_anchored_count_keeps_guards_without_capture_confirmation() 
         let source = tokens.to_string();
         let count = source.split("pub fn count").last().unwrap();
         assert!(count.contains(&format!("bytes . len () > {maximum}")));
-        assert!(count.contains("run_span_from (bytes , 0) . is_some"));
+        assert!(count.contains("dfa_is_match"), "{pattern}: {count}");
+        assert!(
+            count.contains("single_count_f_tables"),
+            "{pattern}: {count}"
+        );
+        assert!(!count.contains("run_span_from (bytes , 0)"));
         assert!(!count.contains("run_from (bytes , 0)"));
         assert!(source.contains("pike_find_span_captures"));
     }
@@ -7385,6 +7839,160 @@ fn numeric_token_alternation_emits_shared_parser() {
     assert!(out.len() < 24_000, "generated {} bytes\n{out}", out.len());
 }
 
+fn numeric_heldout_functions(pattern: &str, bytes: bool) -> HashMap<String, String> {
+    fn collect(stream: proc_macro2::TokenStream, functions: &mut HashMap<String, String>) {
+        use proc_macro2::{Delimiter, TokenTree};
+        let tokens: Vec<_> = stream.into_iter().collect();
+        for (index, window) in tokens.windows(3).enumerate() {
+            let [
+                TokenTree::Ident(kind),
+                TokenTree::Ident(name),
+                TokenTree::Group(group),
+            ] = window
+            else {
+                continue;
+            };
+            if kind == "mod" && group.delimiter() == Delimiter::Brace {
+                collect(group.stream(), functions);
+            } else if kind == "fn" && group.delimiter() == Delimiter::Parenthesis {
+                let body = tokens[index + 3..]
+                    .iter()
+                    .find_map(|token| match token {
+                        TokenTree::Group(body) if body.delimiter() == Delimiter::Brace => {
+                            Some(body.stream().to_string())
+                        }
+                        _ => None,
+                    })
+                    .expect("emitted function has a body");
+                functions.insert(name.to_string(), body);
+            }
+        }
+    }
+    let tokens = crate::RegexBuilder::new("NumericHeldout", pattern)
+        .dialect(crate::dialect::Dialect::Rust)
+        .bytes(bytes)
+        .build()
+        .unwrap();
+    let mut functions = HashMap::new();
+    collect(tokens, &mut functions);
+    functions
+}
+
+const NUMERIC_HELDOUT_PATTERN: &str = r"(?:0[xX][a-z]+|0[bB][a-z]+|[0-9]+(?:\.[0-9]+)?(?::[0-9]+(?:\.[0-9]+)?)+|[0-9]+(?:\.[0-9]+)?(?:/[0-9]+(?:\.[0-9]+)?)+|(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)[eE][+-]?[0-9]+)";
+
+#[test]
+fn numeric_count_simd_heldout_actual_count_reaches_digit_scanner() {
+    for pattern in [
+        NUMERIC_HELDOUT_PATTERN.to_owned(),
+        format!("(?-u){NUMERIC_HELDOUT_PATTERN}"),
+    ] {
+        let functions = numeric_heldout_functions(&pattern, false);
+        assert!(
+            functions["count"].contains("run_from"),
+            "Count must call optimized runner"
+        );
+        assert!(functions["run_from"].contains("match_at"));
+        assert!(functions["match_at"].contains("parse_decimal"));
+        assert!(functions["parse_decimal"].contains("parse_digits"));
+        assert!(functions["parse_digits"].contains("NUMERIC_DIGIT_SCANNER"));
+        assert!(functions["parse_digits"].contains("find_complement"));
+        assert!(
+            functions["run_from"].contains("find_complement"),
+            "disjoint failure advance"
+        );
+    }
+}
+
+#[test]
+fn numeric_count_simd_heldout_intersection_declines_only_failure_jump() {
+    let pattern = NUMERIC_HELDOUT_PATTERN.replacen("0[xX]", "0[12]", 1);
+    let functions = numeric_heldout_functions(&pattern, false);
+    assert!(functions["count"].contains("run_from"));
+    assert!(functions["parse_digits"].contains("find_complement"));
+    assert!(
+        !functions["run_from"].contains("find_complement"),
+        "digit-intersecting prefix markers require interior-start checks"
+    );
+    assert!(functions["run_from"].contains("bytes [next] == b'0'"));
+}
+
+#[test]
+fn numeric_count_simd_heldout_custom_digit_ranges_are_derived() {
+    let pattern = NUMERIC_HELDOUT_PATTERN.replace("[0-9]", "[02468_]");
+    let functions = numeric_heldout_functions(&pattern, false);
+    assert!(functions["count"].contains("run_from"));
+    let digits = &functions["parse_digits"];
+    assert!(digits.contains("find_complement"));
+    for range in [
+        "(48 , 48)",
+        "(50 , 50)",
+        "(52 , 52)",
+        "(54 , 54)",
+        "(56 , 56)",
+        "(95 , 95)",
+    ] {
+        assert!(
+            digits.contains(range),
+            "missing custom range {range}: {digits}"
+        );
+    }
+    assert!(!digits.contains("(48 , 57)"));
+}
+
+#[test]
+fn numeric_count_simd_heldout_unicode_and_orbits_decline_ascii_parser() {
+    for pattern in [
+        NUMERIC_HELDOUT_PATTERN.replace("[0-9]", r"\d"),
+        format!("(?i){NUMERIC_HELDOUT_PATTERN}"),
+    ] {
+        for bytes in [false, true] {
+            let functions = numeric_heldout_functions(&pattern, bytes);
+            assert!(
+                !functions.contains_key("parse_digits"),
+                "Unicode must not use ASCII-only numeric parser: {pattern}"
+            );
+            assert!(!functions["count"].contains("NUMERIC_DIGIT_SCANNER"));
+        }
+    }
+    let pattern = NUMERIC_HELDOUT_PATTERN.replace("[0-9]", r"[0-9\u{660}-\u{669}]");
+    let functions = numeric_heldout_functions(&pattern, false);
+    assert!(!functions.contains_key("parse_digits"));
+    assert!(
+        crate::RegexBuilder::new("InvalidByteClass", &pattern)
+            .dialect(crate::dialect::Dialect::Rust)
+            .bytes(true)
+            .build()
+            .is_err(),
+        "a multibyte literal class is not a byte-mode class"
+    );
+}
+
+#[test]
+fn numeric_count_simd_heldout_bytes_keep_generic_count() {
+    for pattern in [
+        NUMERIC_HELDOUT_PATTERN.to_owned(),
+        format!("(?-u){NUMERIC_HELDOUT_PATTERN}"),
+    ] {
+        let functions = numeric_heldout_functions(&pattern, true);
+        assert!(!functions.contains_key("parse_digits"));
+        assert!(!functions["count"].contains("NUMERIC_DIGIT_SCANNER"));
+    }
+}
+
+#[test]
+fn numeric_count_simd_heldout_bounded_and_captured_shapes_decline() {
+    for pattern in [
+        NUMERIC_HELDOUT_PATTERN.replace("[0-9]+", "[0-9]{1,3}"),
+        format!("(?<number>{NUMERIC_HELDOUT_PATTERN})"),
+    ] {
+        let functions = numeric_heldout_functions(&pattern, false);
+        assert!(
+            !functions.contains_key("parse_digits"),
+            "unsupported grammar must preserve generic semantics: {pattern}"
+        );
+    }
+}
+
 #[test]
 fn anchored_requirement_uses_compact_structural_count() {
     let parsed = parse(
@@ -7470,7 +8078,7 @@ fn direct_anchored_start_routes_emit_constant_time_counts() {
 }
 
 #[test]
-fn anchored_patterns_refuse_count_only_dfa_tables() {
+fn anchored_patterns_reuse_complete_boolean_count_dfa_without_span_tables() {
     let parsed = parse(r"^([a-z]+)(==)(x+)", RegexOptions::NONE).unwrap();
     let dfa = compile(&parsed.root, b'\n', false).unwrap();
     let root = reduce(parsed.root, Dir::Forward);
@@ -7479,7 +8087,12 @@ fn anchored_patterns_refuse_count_only_dfa_tables() {
     let out = emit_rooted(&root, &ctx).to_string();
 
     assert!(!out.contains("dfa_try_find_span"), "{out}");
-    assert!(!out.contains("F_TRANS"), "{out}");
+    assert!(out.contains("SINGLE_COUNT_F_TRANS"), "{out}");
+    assert!(!out.contains("static F_TRANS"), "{out}");
+    let count = out.rsplit_once("pub fn count").unwrap().1;
+    assert!(count.contains("dfa_is_match"), "{count}");
+    assert!(count.contains("single_count_f_tables"), "{count}");
+    assert!(!count.contains("run_from"), "{count}");
 }
 
 #[test]
@@ -7922,7 +8535,16 @@ fn reverse_candidate_gets_a_sound_trailing_literal_probe() {
             "{pattern}: the reverse module must run the fixed-offset trailing-literal \
              probe before its backward walk: {out}"
         );
-        assert!(out.contains("candidate_end . checked_sub (1)"), "{out}");
+        let guard = out
+            .find("let probe_at = end . checked_sub (1 as usize)")
+            .expect("each candidate end must satisfy its own byte probe");
+        let byte_read = out[guard..]
+            .find("let probe_byte = bytes [probe_at]")
+            .expect("probe must inspect the byte relative to this end");
+        let walk = out[guard..]
+            .find("match :: regexity ::")
+            .expect("guard must precede the actual backward engine");
+        assert!(byte_read < walk, "{out}");
     }
 }
 
@@ -8009,7 +8631,7 @@ fn anchored_count_reuses_absolute_terminal_proofs_after_cheap_guards() {
     let terminal = count.find("terminal_byte").unwrap();
     assert!(count.find("decode_char").unwrap() < terminal);
     assert!(count.find("contains_byte").unwrap() < terminal);
-    assert!(terminal < count.find("run_from").unwrap());
+    assert!(terminal < count.find("dfa_is_match").unwrap());
     for builder in [
         crate::RegexBuilder::new("Bytes", pattern)
             .dialect(crate::dialect::Dialect::Rust)
@@ -8320,10 +8942,17 @@ fn absolute_end_content_guards_admit_capture_free_reverse_count() {
             "{pattern}"
         );
         let out = tokens.to_string();
-        let count = out.rsplit_once("pub fn count").expect("selected count").1;
+        let count = selected_count::body(tokens, "GuardedReverseCount");
         let terminal = count.find("terminal_byte").expect("terminal proof");
-        let content = count.find("contains_byte").expect("mandatory content");
+        let content = count
+            .find("contains_byte")
+            .or_else(|| count.find("REQUIRED_LITERAL"))
+            .expect("mandatory content");
         assert!(terminal < content, "{count}");
+        assert!(
+            content < count.find("_end_count :: is_match (bytes)").unwrap(),
+            "{count}"
+        );
         assert!(count.contains("_end_count :: is_match (bytes)"), "{count}");
         assert!(count.contains("inline (never)"), "{count}");
         assert!(!count.contains("run_from (bytes , 0)"), "{count}");

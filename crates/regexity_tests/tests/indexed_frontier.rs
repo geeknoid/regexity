@@ -392,11 +392,10 @@ fn nullable_count_makes_progress_and_suppresses_adjacent_empty_match() {
 }
 
 #[test]
-fn indexed_find_returns_none_for_out_of_bounds_start() {
+#[should_panic(expected = "search start past the end of the haystack")]
+fn indexed_find_rejects_out_of_bounds_start() {
     let program = cutoff().indexed();
-    for at in [4, usize::MAX] {
-        assert_eq!(pike_find_span_indexed(&program.tables(), b"abb", at), None);
-    }
+    let _ = pike_find_span_indexed(&program.tables(), b"abb", 4);
 }
 
 #[test]

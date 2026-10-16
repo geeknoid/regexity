@@ -13,6 +13,7 @@ mod analysis;
 mod class_test;
 mod emitter;
 mod heuristics;
+mod ordinary_dfa;
 mod regex;
 mod scan;
 mod set;
