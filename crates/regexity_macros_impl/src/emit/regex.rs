@@ -47415,7 +47415,10 @@ impl CountDfaSupport {
     ) -> Self {
         let rt = &opts.runtime_path;
         let span_search = emit_span_search(
-            root, opts, quote!(count_f_tables()), quote!(count_r_tables()),
+            root,
+            opts,
+            quote!(count_f_tables()),
+            quote!(count_r_tables()),
             quote!(COUNT_TERMINATOR),
         );
         let dedicated_tables = match tables {
@@ -50132,7 +50135,11 @@ fn emit_regex_selected(
         .unwrap_or_default();
     let hybrid_quits = hybrid_dfa.is_some_and(|dfa| dfa.quit_non_ascii);
     let dfa_span_search = emit_span_search(
-        root, opts, quote!(f_tables()), quote!(r_tables()), quote!(TERMINATOR),
+        root,
+        opts,
+        quote!(f_tables()),
+        quote!(r_tables()),
+        quote!(TERMINATOR),
     );
     let run_from = if opts.right_to_left {
         let run_backward = quote! {

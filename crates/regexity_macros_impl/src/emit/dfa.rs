@@ -32,8 +32,8 @@ use super::generated_attr::{default_derives, default_doc, describe_pattern, gene
 use super::regex::{
     EmitContext, RegexImplShape, capture_names_array, emit_push_type, emit_regex_impl,
 };
-use crate::dfa::{CompiledDfa, Dfa};
 use crate::ast::Node;
+use crate::dfa::{CompiledDfa, Dfa};
 
 /// Recover an exact-width span without walking the reverse automaton.
 pub(super) fn emit_span_search(
@@ -110,7 +110,11 @@ pub(super) fn emit_dfa(
     let attrs = &opts.attributes;
     let rt = &opts.runtime_path;
     let span_search = emit_span_search(
-        root, opts, quote!(f_tables()), quote!(r_tables()), quote!(TERMINATOR),
+        root,
+        opts,
+        quote!(f_tables()),
+        quote!(r_tables()),
+        quote!(TERMINATOR),
     );
 
     let tables = emit_dfa_tables(dfa, rt, tables);
