@@ -147,7 +147,7 @@ struct TemplatePlaceholder {
 struct ClassRunSuffix {
     class: CharClass,
     suffix: String,
-    bounds: Option<(u32, u32)>,
+    bounds: Option<(u32, u32, LoopKind)>,
 }
 
 struct DelimitedPunctuation {
@@ -1310,11 +1310,37 @@ fn emit_class_run_suffix(plan: &ClassRunSuffix, opts: &EmitContext) -> TokenStre
     let suffix = Literal::byte_string(plan.suffix.as_bytes());
     let suffix_len = Literal::usize_unsuffixed(plan.suffix.len());
     let min_len = Literal::usize_unsuffixed(
-        plan.suffix.len() + plan.bounds.map_or(1, |(min, _)| min as usize),
+        plan.suffix.len() + plan.bounds.map_or(1, |(min, _, _)| min as usize),
     );
-    let span = if let Some((min, max)) = plan.bounds {
+    let span = if let Some((min, max, kind)) = plan.bounds {
         let min = Literal::usize_unsuffixed(min as usize);
         let max = Literal::usize_unsuffixed(max as usize);
+        let extend = if kind == LoopKind::Greedy
+            && plan.suffix.len() == 1
+            && plan.class.contains(plan.suffix.as_bytes()[0] as char)
+        {
+            let marker = Literal::u8_unsuffixed(plan.suffix.as_bytes()[0]);
+            quote! {
+                let mut end = candidate + 1;
+                // The first admissible marker fixes the leftmost start. Only
+                // the bounded remainder can improve its greedy endpoint.
+                let limit = start.saturating_add(#max).min(bytes.len().saturating_sub(1));
+                let mut next = candidate + 1;
+                while next <= limit {
+                    let byte = bytes[next];
+                    if !byte.is_ascii() || (#class_mask >> byte) & 1 == 0 {
+                        break;
+                    }
+                    if byte == #marker {
+                        end = next + 1;
+                    }
+                    next += 1;
+                }
+                end
+            }
+        } else {
+            quote! { candidate + #suffix_len }
+        };
         let (prepare, find) = if let [byte] = plan.suffix.as_bytes() {
             let byte = Literal::u8_unsuffixed(*byte);
             (
@@ -1341,7 +1367,8 @@ fn emit_class_run_suffix(plan: &ClassRunSuffix, opts: &EmitContext) -> TokenStre
                     start -= 1;
                 }
                 if candidate - start >= #min {
-                    return ::core::option::Option::Some((start, candidate + #suffix_len));
+                    let end = { #extend };
+                    return ::core::option::Option::Some((start, end));
                 }
                 search = candidate + 1;
             }
@@ -35021,18 +35048,16 @@ fn class_run_suffix(root: &Node) -> Option<ClassRunSuffix> {
         && *max != INFINITE
         && class_matches_no_non_ascii(&class)
         && suffix.is_ascii()
-        && suffix
-            .chars()
-            .next()
-            .is_some_and(|character| !class.contains(character))
+        && suffix.chars().next().is_some_and(|character| {
+            !class.contains(character) || (suffix.len() == 1 && *kind != LoopKind::Atomic)
+        })
     {
-        // An excluded leading suffix byte separates candidate runs. Earlier
-        // suffixes therefore have strictly earlier starts, even with lazy or
-        // atomic bounds; no alternative continuation can cross that byte.
+        // Earlier suffixes have nondecreasing earliest starts. Overlapping
+        // single-byte suffixes additionally need a bounded greedy endpoint scan.
         return Some(ClassRunSuffix {
             class,
             suffix,
-            bounds: Some((*min, *max)),
+            bounds: Some((*min, *max, *kind)),
         });
     }
     if *min != 1
