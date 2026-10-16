@@ -10082,38 +10082,92 @@ fn end_anchored_unicode_count_has_an_independent_ascii_terminal_guard() {
     assert_eq!(facts.backends.chosen, PlanBackend::Nfa);
     assert_eq!(
         facts.plans.count.backend,
-        PlanBackend::CountKernel(CountKernel::EndAnchored)
+        PlanBackend::CountKernel(CountKernel::Reverse)
     );
     let out = tokens.to_string();
-    let count = out.rsplit_once("pub fn count").unwrap().1;
+    let count = public_count_body(&out, "OffsetTerminalGuard");
     assert!(count.contains("terminal_byte . is_ascii ()"));
     assert!(count.contains("bytes . last ()"));
     let guard_start = count.find("terminal_byte").unwrap();
-    let entry = count.find("run_from").unwrap();
+    let entry = count.find("optional_separator_pair_hybrid (bytes)").unwrap();
     assert!(guard_start < entry);
     assert!(count.contains(">> terminal_byte"));
+    let digit_mask = (b'0'..=b'9').fold(0u128, |mask, byte| mask | (1u128 << byte));
+    assert!(count.contains(&format!("{digit_mask}u128 >> terminal_byte")), "{count}");
     assert!(!count[..guard_start].contains("decode_char"));
-
-    for builder in [
-        crate::RegexBuilder::new("OffsetBytes", r"[+-]\d+:?\d+$")
+    assert_eq!(facts.plans.count.captures, CapturePlan::Erased);
+    assert_eq!(facts.operations.count().plan, facts.plans.count);
+    let hybrid = public_module_function_body(&out, "OffsetTerminalGuard", "optional_separator_pair_hybrid");
+    assert!(hybrid.contains("bytes . len () < 1024 || bytes [bytes . len () - 1] >= 0x80"),
+        "{hybrid}");
+    assert!(hybrid.contains("return __optional_separator_reverse :: is_match (bytes)"), "{hybrid}");
+    assert!(hybrid.ends_with("optional_separator_pair_match (bytes)"), "{hybrid}");
+    let nested = direct_item_body(&hybrid, "mod", "__optional_separator_reverse");
+    let boolean = direct_item_body(&nested, "fn", "is_match");
+    assert!(boolean.contains("find_start (bytes , len , from) . is_some ()"), "{boolean}");
+    let reverse = direct_item_body(&nested, "fn", "find_start");
+    assert!(reverse.contains("dfa_find_any_start (& r_tables () , bytes , end , floor , TERMINATOR)"),
+        "{reverse}");
+    let tables = direct_item_body(&nested, "fn", "r_tables");
+    assert!(tables.contains("trans : & R_TRANS"), "{tables}");
+    assert!(tables.contains("quit_non_ascii : false"), "{tables}");
+    let parser = public_module_function_body(&out, "OffsetTerminalGuard", "optional_separator_pair_match");
+    assert_eq!(parser.matches("if pos == end").count(), 2, "{parser}");
+    assert!(parser.contains("bytes [pos - 1] == 58"), "{parser}");
+    assert!(parser.contains("prev_char_boundary (bytes , bytes . len ())"), "{parser}");
+    assert!(parser.contains("if first == pos"), "{parser}");
+    assert!(parser.contains("bytes [pos - 1] == 43 || bytes [pos - 1] == 45"), "{parser}");
+    assert!(parser.contains("is_digit (ch)"), "{parser}");
+    for body in [&count, &hybrid, &boolean, &reverse, &parser] {
+        for forbidden in ["run_from", "slots", "captures"] {
+            assert!(!body.contains(forbidden), "{body}");
+        }
+    }
+    let analyzed = crate::RegexBuilder::new("OffsetTerminalGuard", r"[+-]\d+:?\d+$")
+        .dialect(crate::dialect::Dialect::Rust).analyze().unwrap();
+    let dfa = compile(&analyzed.root, b'\n', false).unwrap();
+    let reverse = &dfa.reverse;
+    let tables = crate::dfa_search::DfaTables {
+        byte_classes: &reverse.byte_classes, class_count: reverse.class_count,
+        trans: &reverse.trans, eoi_match: &reverse.eoi_match, starts: &reverse.starts,
+        quit_non_ascii: dfa.quit_non_ascii,
+    };
+    for (haystack, accepted) in [
+        ("+12", true), ("-1:2", true), ("+١٢", true), ("x+12", true),
+        ("", false), ("+1", false), ("+1:", false), ("+:2", false),
+        ("+12x", false), ("+12\n", false),
+    ] {
+        assert_eq!(matches!(
+            crate::dfa_search::find_any_start(&tables, haystack.as_bytes(), haystack.len(), 0, b'\n'),
+            crate::dfa_search::DfaOutcome::Found(_)
+        ), accepted, "{haystack:?}");
+    }
+    for (name, builder) in [
+        ("OffsetBytes", crate::RegexBuilder::new("OffsetBytes", r"[+-]\d+:?\d+$")
             .dialect(crate::dialect::Dialect::Rust)
-            .bytes(true),
-        crate::RegexBuilder::new("OffsetLine", r"(?m)[+-]\d+:?\d+$")
-            .dialect(crate::dialect::Dialect::Rust),
-        crate::RegexBuilder::new("OffsetNullable", r"(?:[+-]\d+:?\d+)?$")
-            .dialect(crate::dialect::Dialect::Rust),
-        crate::RegexBuilder::new("OffsetEndZ", r"[+-]\d+:?\d+$")
-            .dialect(crate::dialect::Dialect::DotNet),
-        crate::RegexBuilder::new("OffsetNoHeuristics", r"[+-]\d+:?\d+$")
+            .bytes(true)),
+        ("OffsetLine", crate::RegexBuilder::new("OffsetLine", r"(?m)[+-]\d+:?\d+$")
+            .dialect(crate::dialect::Dialect::Rust)),
+        ("OffsetNullable", crate::RegexBuilder::new("OffsetNullable", r"(?:[+-]\d+:?\d+)?$")
+            .dialect(crate::dialect::Dialect::Rust)),
+        ("OffsetEndZ", crate::RegexBuilder::new("OffsetEndZ", r"[+-]\d+:?\d+$")
+            .dialect(crate::dialect::Dialect::DotNet)),
+        ("OffsetNoHeuristics", crate::RegexBuilder::new("OffsetNoHeuristics", r"[+-]\d+:?\d+$")
             .dialect(crate::dialect::Dialect::Rust)
-            .heuristics(false),
-        crate::RegexBuilder::new("OffsetRtl", r"[+-]\d+:?\d+\z")
+            .heuristics(false)),
+        ("OffsetRtl", crate::RegexBuilder::new("OffsetRtl", r"[+-]\d+:?\d+\z")
             .dialect(crate::dialect::Dialect::DotNet)
-            .right_to_left(true),
+            .right_to_left(true)),
     ] {
         let (tokens, _) = builder.build_reporting().unwrap();
         let out = tokens.to_string();
-        let count = out.rsplit_once("pub fn count").unwrap().1;
+        let count = if name == "OffsetRtl" {
+            assert!(out.contains("impl_regex ! (@ rtl OffsetRtl , __regexity_offsetrtl"), "{out}");
+            let module = direct_item_body(&out, "mod", "__regexity_offsetrtl");
+            direct_item_body(&module, "fn", "run_from")
+        } else {
+            public_count_body(&out, name)
+        };
         assert!(!count.contains("terminal_byte"));
     }
 }
