@@ -5007,6 +5007,9 @@ impl KeywordPhraseCandidateSet {
     #[doc(hidden)]
     #[must_use]
     pub fn new_fixed(literals: &[&str], case_insensitive: bool) -> Self {
+        if !case_insensitive {
+            return Self::Literal(super::LiteralSet::new(literals, false));
+        }
         let mut leads = Vec::new();
         let mut include_high = false;
         for literal in literals {
