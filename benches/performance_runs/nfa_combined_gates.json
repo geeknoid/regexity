@@ -1990,7 +1990,7 @@
       "nfa_search::tests::byte_indexed_splits_preserve_overlapping_priority_captures_and_reverse_search"
     ]
   },
-  "final_core_gates_completed_so_far": {
+  "final_core_gates": {
     "source_head_at_start": "752a9b428ce93c4a7ce6c421db53701e731be8fa",
     "production_source": "f9efb202de30fd2fe41a1ff5ec22eaf46ce19c1f",
     "gates": [
@@ -2017,7 +2017,1631 @@
         "command": "cargo build -p regexity_macros_impl -p regexity_tests",
         "exit_code": 0,
         "log": "build-final.log"
+      },
+      {
+        "gate": "compiler_clippy",
+        "command": "cargo clippy -p regexity_macros_impl --lib -- -D warnings",
+        "exit_code": 101,
+        "log": "clippy-compiler-final.log"
+      },
+      {
+        "gate": "runtime_clippy",
+        "command": "cargo clippy -p regexity --lib -- -D warnings",
+        "exit_code": 101,
+        "log": "clippy-runtime-final.log"
       }
     ]
+  },
+  "final_strict_clippy": {
+    "compiler": {
+      "exit_code": 101,
+      "reported_errors": 204,
+      "parsed_diagnostic_count": 204,
+      "diagnostics": [
+        {
+          "message": "#[allow] attribute found",
+          "code": "allow_attributes",
+          "file": "crates/regexity_macros_impl/src/lib.rs",
+          "line": 73,
+          "column": 3
+        },
+        {
+          "message": "#[allow] attribute found",
+          "code": "allow_attributes",
+          "file": "crates/regexity_macros_impl/src/emit/plan/required.rs",
+          "line": 200,
+          "column": 31
+        },
+        {
+          "message": "`allow` attribute without specifying a reason",
+          "code": "allow_attributes_without_reason",
+          "file": "crates/regexity_macros_impl/src/emit/plan/required.rs",
+          "line": 200,
+          "column": 31
+        },
+        {
+          "message": "unnested or-patterns",
+          "code": "unnested_or_patterns",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 20143,
+          "column": 17
+        },
+        {
+          "message": "unnested or-patterns",
+          "code": "unnested_or_patterns",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 34618,
+          "column": 17
+        },
+        {
+          "message": "more than 3 bools in a struct",
+          "code": "struct_excessive_bools",
+          "file": "crates/regexity_macros_impl/src/backend_programs.rs",
+          "line": 47,
+          "column": 1
+        },
+        {
+          "message": "more than 3 bools in function parameters",
+          "code": "fn_params_excessive_bools",
+          "file": "crates/regexity_macros_impl/src/dfa/nfa.rs",
+          "line": 225,
+          "column": 1
+        },
+        {
+          "message": "more than 3 bools in a struct",
+          "code": "struct_excessive_bools",
+          "file": "crates/regexity_macros_impl/src/dfa/nfa.rs",
+          "line": 306,
+          "column": 1
+        },
+        {
+          "message": "very complex type used. Consider factoring parts into `type` definitions",
+          "code": "type_complexity",
+          "file": "crates/regexity_macros_impl/src/dfa/reverse.rs",
+          "line": 140,
+          "column": 23
+        },
+        {
+          "message": "you have declared `#[inline(always)]` on `find_end`. This is usually a bad idea",
+          "code": "inline_always",
+          "file": "crates/regexity_macros_impl/src/../../regexity/src/helpers/dfa.rs",
+          "line": 127,
+          "column": 1
+        },
+        {
+          "message": "you have declared `#[inline(always)]` on `is_match`. This is usually a bad idea",
+          "code": "inline_always",
+          "file": "crates/regexity_macros_impl/src/../../regexity/src/helpers/dfa.rs",
+          "line": 278,
+          "column": 1
+        },
+        {
+          "message": "you have declared `#[inline(always)]` on `find_start`. This is usually a bad idea",
+          "code": "inline_always",
+          "file": "crates/regexity_macros_impl/src/../../regexity/src/helpers/dfa.rs",
+          "line": 317,
+          "column": 1
+        },
+        {
+          "message": "you have declared `#[inline(always)]` on `find_any_start`. This is usually a bad idea",
+          "code": "inline_always",
+          "file": "crates/regexity_macros_impl/src/../../regexity/src/helpers/dfa.rs",
+          "line": 334,
+          "column": 1
+        },
+        {
+          "message": "you have declared `#[inline(always)]` on `find_start_impl`. This is usually a bad idea",
+          "code": "inline_always",
+          "file": "crates/regexity_macros_impl/src/../../regexity/src/helpers/dfa.rs",
+          "line": 345,
+          "column": 1
+        },
+        {
+          "message": "you have declared `#[inline(always)]` on `find_span`. This is usually a bad idea",
+          "code": "inline_always",
+          "file": "crates/regexity_macros_impl/src/../../regexity/src/helpers/dfa.rs",
+          "line": 417,
+          "column": 1
+        },
+        {
+          "message": "you have declared `#[inline(always)]` on `try_find_span`. This is usually a bad idea",
+          "code": "inline_always",
+          "file": "crates/regexity_macros_impl/src/../../regexity/src/helpers/dfa.rs",
+          "line": 443,
+          "column": 1
+        },
+        {
+          "message": "you have declared `#[inline(always)]` on `push_seed`. This is usually a bad idea",
+          "code": "inline_always",
+          "file": "crates/regexity_macros_impl/src/../../regexity/src/helpers/nfa.rs",
+          "line": 910,
+          "column": 5
+        },
+        {
+          "message": "you have declared `#[inline(always)]` on `close_tagged`. This is usually a bad idea",
+          "code": "inline_always",
+          "file": "crates/regexity_macros_impl/src/../../regexity/src/helpers/nfa.rs",
+          "line": 950,
+          "column": 1
+        },
+        {
+          "message": "you have declared `#[inline(always)]` on `close_tagged_static`. This is usually a bad idea",
+          "code": "inline_always",
+          "file": "crates/regexity_macros_impl/src/../../regexity/src/helpers/nfa.rs",
+          "line": 1055,
+          "column": 1
+        },
+        {
+          "message": "this function has too many arguments (8/7)",
+          "code": "too_many_arguments",
+          "file": "crates/regexity_macros_impl/src/../../regexity/src/helpers/nfa.rs",
+          "line": 1056,
+          "column": 1
+        },
+        {
+          "message": "adding items after statements is confusing, since items exist from the start of the scope",
+          "code": "items_after_statements",
+          "file": "crates/regexity_macros_impl/src/../../regexity/src/helpers/unicode.rs",
+          "line": 245,
+          "column": 5
+        },
+        {
+          "message": "adding items after statements is confusing, since items exist from the start of the scope",
+          "code": "items_after_statements",
+          "file": "crates/regexity_macros_impl/src/../../regexity/src/helpers/unicode.rs",
+          "line": 246,
+          "column": 9
+        },
+        {
+          "message": "adding items after statements is confusing, since items exist from the start of the scope",
+          "code": "items_after_statements",
+          "file": "crates/regexity_macros_impl/src/../../regexity/src/helpers/unicode.rs",
+          "line": 246,
+          "column": 24
+        },
+        {
+          "message": "adding items after statements is confusing, since items exist from the start of the scope",
+          "code": "items_after_statements",
+          "file": "crates/regexity_macros_impl/src/../../regexity/src/helpers/unicode.rs",
+          "line": 246,
+          "column": 41
+        },
+        {
+          "message": "adding items after statements is confusing, since items exist from the start of the scope",
+          "code": "items_after_statements",
+          "file": "crates/regexity_macros_impl/src/../../regexity/src/helpers/unicode.rs",
+          "line": 246,
+          "column": 57
+        },
+        {
+          "message": "adding items after statements is confusing, since items exist from the start of the scope",
+          "code": "items_after_statements",
+          "file": "crates/regexity_macros_impl/src/../../regexity/src/helpers/unicode.rs",
+          "line": 246,
+          "column": 70
+        },
+        {
+          "message": "adding items after statements is confusing, since items exist from the start of the scope",
+          "code": "items_after_statements",
+          "file": "crates/regexity_macros_impl/src/../../regexity/src/helpers/unicode.rs",
+          "line": 247,
+          "column": 9
+        },
+        {
+          "message": "`if _ { .. } else { .. }` is an expression",
+          "code": "useless_let_if_seq",
+          "file": "crates/regexity_macros_impl/src/../../regexity/src/helpers/unicode.rs",
+          "line": 447,
+          "column": 13
+        },
+        {
+          "message": "unnecessary boolean `not` operation",
+          "code": "if_not_else",
+          "file": "crates/regexity_macros_impl/src/../../regexity/src/helpers/unicode.rs",
+          "line": 452,
+          "column": 17
+        },
+        {
+          "message": "you have declared `#[inline(always)]` on `try_at`. This is usually a bad idea",
+          "code": "inline_always",
+          "file": "crates/regexity_macros_impl/src/../../regexity/src/helpers/onepass.rs",
+          "line": 223,
+          "column": 1
+        },
+        {
+          "message": "you have declared `#[inline(always)]` on `try_at_is_match`. This is usually a bad idea",
+          "code": "inline_always",
+          "file": "crates/regexity_macros_impl/src/../../regexity/src/helpers/onepass.rs",
+          "line": 314,
+          "column": 1
+        },
+        {
+          "message": "you have declared `#[inline(always)]` on `is_match`. This is usually a bad idea",
+          "code": "inline_always",
+          "file": "crates/regexity_macros_impl/src/../../regexity/src/helpers/onepass.rs",
+          "line": 351,
+          "column": 1
+        },
+        {
+          "message": "you have declared `#[inline(always)]` on `is_match_unanchored`. This is usually a bad idea",
+          "code": "inline_always",
+          "file": "crates/regexity_macros_impl/src/../../regexity/src/helpers/onepass.rs",
+          "line": 359,
+          "column": 1
+        },
+        {
+          "message": "you have declared `#[inline(always)]` on `find`. This is usually a bad idea",
+          "code": "inline_always",
+          "file": "crates/regexity_macros_impl/src/../../regexity/src/helpers/onepass.rs",
+          "line": 385,
+          "column": 1
+        },
+        {
+          "message": "you have declared `#[inline(always)]` on `find_unanchored`. This is usually a bad idea",
+          "code": "inline_always",
+          "file": "crates/regexity_macros_impl/src/../../regexity/src/helpers/onepass.rs",
+          "line": 411,
+          "column": 1
+        },
+        {
+          "message": "more than 3 bools in function parameters",
+          "code": "fn_params_excessive_bools",
+          "file": "crates/regexity_macros_impl/src/../../regexity/src/helpers/lazydfa.rs",
+          "line": 328,
+          "column": 1
+        },
+        {
+          "message": "this expression creates a reference which is immediately dereferenced by the compiler",
+          "code": "needless_borrow",
+          "file": "crates/regexity_macros_impl/src/emit/analysis.rs",
+          "line": 732,
+          "column": 60
+        },
+        {
+          "message": "match expression looks like `matches!` macro",
+          "code": "match_like_matches_macro",
+          "file": "crates/regexity_macros_impl/src/emit/analysis.rs",
+          "line": 1036,
+          "column": 35
+        },
+        {
+          "message": "adding items after statements is confusing, since items exist from the start of the scope",
+          "code": "items_after_statements",
+          "file": "crates/regexity_macros_impl/src/emit/analysis.rs",
+          "line": 1315,
+          "column": 5
+        },
+        {
+          "message": "this function has too many arguments (8/7)",
+          "code": "too_many_arguments",
+          "file": "crates/regexity_macros_impl/src/emit/count.rs",
+          "line": 239,
+          "column": 5
+        },
+        {
+          "message": "this method chain can be written more clearly with `if .. else ..`",
+          "code": "obfuscated_if_else",
+          "file": "crates/regexity_macros_impl/src/emit/dfa.rs",
+          "line": 361,
+          "column": 20
+        },
+        {
+          "message": "adding items after statements is confusing, since items exist from the start of the scope",
+          "code": "items_after_statements",
+          "file": "crates/regexity_macros_impl/src/emit/emitter/composites.rs",
+          "line": 405,
+          "column": 9
+        },
+        {
+          "message": "this function has too many arguments (10/7)",
+          "code": "too_many_arguments",
+          "file": "crates/regexity_macros_impl/src/emit/emitter/loops.rs",
+          "line": 24,
+          "column": 5
+        },
+        {
+          "message": "this function has too many arguments (9/7)",
+          "code": "too_many_arguments",
+          "file": "crates/regexity_macros_impl/src/emit/emitter/loops.rs",
+          "line": 333,
+          "column": 5
+        },
+        {
+          "message": "this could be simplified with `bool::then`",
+          "code": "if_then_some_else_none",
+          "file": "crates/regexity_macros_impl/src/emit/emitter/loops.rs",
+          "line": 431,
+          "column": 25
+        },
+        {
+          "message": "more than 3 bools in a struct",
+          "code": "struct_excessive_bools",
+          "file": "crates/regexity_macros_impl/src/emit/emitter/state.rs",
+          "line": 16,
+          "column": 1
+        },
+        {
+          "message": "this argument (848 byte) is passed by value, but might be more efficient if passed by reference (limit: 256 byte)",
+          "code": "large_types_passed_by_value",
+          "file": "crates/regexity_macros_impl/src/emit/facts.rs",
+          "line": 188,
+          "column": 16
+        },
+        {
+          "message": "called `map(<f>).unwrap_or(<a>)` on an `Option` value",
+          "code": "map_unwrap_or",
+          "file": "crates/regexity_macros_impl/src/emit/facts.rs",
+          "line": 194,
+          "column": 22
+        },
+        {
+          "message": "this argument (680 byte) is passed by value, but might be more efficient if passed by reference (limit: 256 byte)",
+          "code": "large_types_passed_by_value",
+          "file": "crates/regexity_macros_impl/src/emit/facts.rs",
+          "line": 334,
+          "column": 12
+        },
+        {
+          "message": "this argument (848 byte) is passed by value, but might be more efficient if passed by reference (limit: 256 byte)",
+          "code": "large_types_passed_by_value",
+          "file": "crates/regexity_macros_impl/src/emit/facts.rs",
+          "line": 335,
+          "column": 14
+        },
+        {
+          "message": "this argument (1184 byte) is passed by value, but might be more efficient if passed by reference (limit: 256 byte)",
+          "code": "large_types_passed_by_value",
+          "file": "crates/regexity_macros_impl/src/emit/facts.rs",
+          "line": 337,
+          "column": 12
+        },
+        {
+          "message": "very complex type used. Consider factoring parts into `type` definitions",
+          "code": "type_complexity",
+          "file": "crates/regexity_macros_impl/src/emit/heuristics.rs",
+          "line": 120,
+          "column": 52
+        },
+        {
+          "message": "very complex type used. Consider factoring parts into `type` definitions",
+          "code": "type_complexity",
+          "file": "crates/regexity_macros_impl/src/emit/heuristics.rs",
+          "line": 192,
+          "column": 6
+        },
+        {
+          "message": "very complex type used. Consider factoring parts into `type` definitions",
+          "code": "type_complexity",
+          "file": "crates/regexity_macros_impl/src/emit/heuristics.rs",
+          "line": 243,
+          "column": 6
+        },
+        {
+          "message": "this `if` has identical blocks",
+          "code": "if_same_then_else",
+          "file": "crates/regexity_macros_impl/src/emit/nfa.rs",
+          "line": 301,
+          "column": 41
+        },
+        {
+          "message": "unnecessary boolean `not` operation",
+          "code": "if_not_else",
+          "file": "crates/regexity_macros_impl/src/emit/nfa.rs",
+          "line": 1371,
+          "column": 37
+        },
+        {
+          "message": "function call inside of `unwrap_or`",
+          "code": "or_fun_call",
+          "file": "crates/regexity_macros_impl/src/emit/plan/candidate.rs",
+          "line": 489,
+          "column": 22
+        },
+        {
+          "message": "this argument (8 byte) is passed by reference, but would be more efficient if passed by value (limit: 8 byte)",
+          "code": "trivially_copy_pass_by_ref",
+          "file": "crates/regexity_macros_impl/src/emit/plan/cps_bound.rs",
+          "line": 151,
+          "column": 30
+        },
+        {
+          "message": "more than 3 bools in a struct",
+          "code": "struct_excessive_bools",
+          "file": "crates/regexity_macros_impl/src/emit/plan/facts.rs",
+          "line": 39,
+          "column": 1
+        },
+        {
+          "message": "more than 3 bools in a struct",
+          "code": "struct_excessive_bools",
+          "file": "crates/regexity_macros_impl/src/emit/plan/ir.rs",
+          "line": 345,
+          "column": 1
+        },
+        {
+          "message": "more than 3 bools in a struct",
+          "code": "struct_excessive_bools",
+          "file": "crates/regexity_macros_impl/src/emit/plan/lower.rs",
+          "line": 5,
+          "column": 1
+        },
+        {
+          "message": "this argument (848 byte) is passed by value, but might be more efficient if passed by reference (limit: 256 byte)",
+          "code": "large_types_passed_by_value",
+          "file": "crates/regexity_macros_impl/src/emit/plan/operation.rs",
+          "line": 60,
+          "column": 29
+        },
+        {
+          "message": "more than 3 bools in a struct",
+          "code": "struct_excessive_bools",
+          "file": "crates/regexity_macros_impl/src/emit/plan/operation.rs",
+          "line": 390,
+          "column": 1
+        },
+        {
+          "message": "this argument (680 byte) is passed by value, but might be more efficient if passed by reference (limit: 256 byte)",
+          "code": "large_types_passed_by_value",
+          "file": "crates/regexity_macros_impl/src/emit/plan/operation.rs",
+          "line": 658,
+          "column": 16
+        },
+        {
+          "message": "called `map(<f>).unwrap_or(<a>)` on an `Option` value",
+          "code": "map_unwrap_or",
+          "file": "crates/regexity_macros_impl/src/emit/plan/operation.rs",
+          "line": 770,
+          "column": 32
+        },
+        {
+          "message": "called `map(<f>).unwrap_or_else(<g>)` on an `Option` value",
+          "code": "map_unwrap_or",
+          "file": "crates/regexity_macros_impl/src/emit/plan/operation.rs",
+          "line": 818,
+          "column": 13
+        },
+        {
+          "message": "docs for function returning `Result` missing `# Errors` section",
+          "code": "missing_errors_doc",
+          "file": "crates/regexity_macros_impl/src/emit/plan/operation.rs",
+          "line": 969,
+          "column": 5
+        },
+        {
+          "message": "this argument (1032 byte) is passed by value, but might be more efficient if passed by reference (limit: 256 byte)",
+          "code": "large_types_passed_by_value",
+          "file": "crates/regexity_macros_impl/src/emit/plan/operation.rs",
+          "line": 1014,
+          "column": 20
+        },
+        {
+          "message": "this argument (848 byte) is passed by value, but might be more efficient if passed by reference (limit: 256 byte)",
+          "code": "large_types_passed_by_value",
+          "file": "crates/regexity_macros_impl/src/emit/plan/operation.rs",
+          "line": 1159,
+          "column": 13
+        },
+        {
+          "message": "casts from `u32` to `u64` can be expressed infallibly using `From`",
+          "code": "cast_lossless",
+          "file": "crates/regexity_macros_impl/src/emit/plan/regime.rs",
+          "line": 694,
+          "column": 19
+        },
+        {
+          "message": "boolean to int conversion using if",
+          "code": "bool_to_int_with_if",
+          "file": "crates/regexity_macros_impl/src/emit/plan/required.rs",
+          "line": 705,
+          "column": 9
+        },
+        {
+          "message": "this expression creates a reference which is immediately dereferenced by the compiler",
+          "code": "needless_borrow",
+          "file": "crates/regexity_macros_impl/src/emit/prefilter.rs",
+          "line": 1780,
+          "column": 42
+        },
+        {
+          "message": "redundant closure",
+          "code": "redundant_closure",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 654,
+          "column": 19
+        },
+        {
+          "message": "you seem to be trying to use `match` for destructuring a single pattern. Consider using `if let`",
+          "code": "single_match_else",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 3990,
+          "column": 46
+        },
+        {
+          "message": "more than 3 bools in a struct",
+          "code": "struct_excessive_bools",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 4842,
+          "column": 1
+        },
+        {
+          "message": "adding items after statements is confusing, since items exist from the start of the scope",
+          "code": "items_after_statements",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 5800,
+          "column": 5
+        },
+        {
+          "message": "adding items after statements is confusing, since items exist from the start of the scope",
+          "code": "items_after_statements",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 5808,
+          "column": 5
+        },
+        {
+          "message": "adding items after statements is confusing, since items exist from the start of the scope",
+          "code": "items_after_statements",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 5852,
+          "column": 5
+        },
+        {
+          "message": "use of `Option<Option<T>>`",
+          "code": "option_option",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 5800,
+          "column": 63
+        },
+        {
+          "message": "more than 3 bools in a struct",
+          "code": "struct_excessive_bools",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 7081,
+          "column": 1
+        },
+        {
+          "message": "called `map(<f>).unwrap_or_else(<g>)` on an `Option` value",
+          "code": "map_unwrap_or",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 9595,
+          "column": 29
+        },
+        {
+          "message": "called `map(<f>).unwrap_or_else(<g>)` on an `Option` value",
+          "code": "map_unwrap_or",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 9645,
+          "column": 25
+        },
+        {
+          "message": "called `map(<f>).unwrap_or_else(<g>)` on an `Option` value",
+          "code": "map_unwrap_or",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 9652,
+          "column": 32
+        },
+        {
+          "message": "unnecessary boolean `not` operation",
+          "code": "if_not_else",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 9956,
+          "column": 32
+        },
+        {
+          "message": "this expression creates a reference which is immediately dereferenced by the compiler",
+          "code": "needless_borrow",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 11552,
+          "column": 34
+        },
+        {
+          "message": "this expression creates a reference which is immediately dereferenced by the compiler",
+          "code": "needless_borrow",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 11642,
+          "column": 34
+        },
+        {
+          "message": "this expression creates a reference which is immediately dereferenced by the compiler",
+          "code": "needless_borrow",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 11735,
+          "column": 34
+        },
+        {
+          "message": "this expression creates a reference which is immediately dereferenced by the compiler",
+          "code": "needless_borrow",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 12015,
+          "column": 34
+        },
+        {
+          "message": "this method chain can be written more clearly with `if .. else ..`",
+          "code": "obfuscated_if_else",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 12430,
+          "column": 37
+        },
+        {
+          "message": "function call inside of `map_or`",
+          "code": "or_fun_call",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 13644,
+          "column": 10
+        },
+        {
+          "message": "this expression creates a reference which is immediately dereferenced by the compiler",
+          "code": "needless_borrow",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 14123,
+          "column": 42
+        },
+        {
+          "message": "called `map(<f>).unwrap_or_else(<g>)` on an `Option` value",
+          "code": "map_unwrap_or",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 14718,
+          "column": 24
+        },
+        {
+          "message": "called `map(<f>).unwrap_or_else(<g>)` on an `Option` value",
+          "code": "map_unwrap_or",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 15686,
+          "column": 18
+        },
+        {
+          "message": "called `map(<f>).unwrap_or_else(<g>)` on an `Option` value",
+          "code": "map_unwrap_or",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 15747,
+          "column": 29
+        },
+        {
+          "message": "called `map(<f>).unwrap_or_else(<g>)` on an `Option` value",
+          "code": "map_unwrap_or",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 15751,
+          "column": 28
+        },
+        {
+          "message": "called `map(<f>).unwrap_or_else(<g>)` on an `Option` value",
+          "code": "map_unwrap_or",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 15761,
+          "column": 17
+        },
+        {
+          "message": "redundant closure",
+          "code": "redundant_closure_for_method_calls",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 16123,
+          "column": 15
+        },
+        {
+          "message": "you seem to be trying to use `match` for destructuring a single pattern. Consider using `if let`",
+          "code": "single_match_else",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 17007,
+          "column": 23
+        },
+        {
+          "message": "you seem to be trying to use `match` for destructuring a single pattern. Consider using `if let`",
+          "code": "single_match_else",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 17192,
+          "column": 23
+        },
+        {
+          "message": "called `map(<f>).unwrap_or_else(<g>)` on an `Option` value",
+          "code": "map_unwrap_or",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 18148,
+          "column": 20
+        },
+        {
+          "message": "more than 3 bools in a struct",
+          "code": "struct_excessive_bools",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 21370,
+          "column": 1
+        },
+        {
+          "message": "using `clone` on type `AnchorKind` which implements the `Copy` trait",
+          "code": "clone_on_copy",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 22114,
+          "column": 25
+        },
+        {
+          "message": "using `clone` on type `Option<AnchorKind>` which implements the `Copy` trait",
+          "code": "clone_on_copy",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 22243,
+          "column": 26
+        },
+        {
+          "message": "unnecessary closure used with `bool::then`",
+          "code": "unnecessary_lazy_evaluations",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 22283,
+          "column": 9
+        },
+        {
+          "message": "redundant closure",
+          "code": "redundant_closure",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 22400,
+          "column": 23
+        },
+        {
+          "message": "redundant closure",
+          "code": "redundant_closure",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 22408,
+          "column": 23
+        },
+        {
+          "message": "redundant closure",
+          "code": "redundant_closure",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 22523,
+          "column": 23
+        },
+        {
+          "message": "redundant closure",
+          "code": "redundant_closure_for_method_calls",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 22713,
+          "column": 18
+        },
+        {
+          "message": "this block may be rewritten with the `?` operator",
+          "code": "question_mark",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 23032,
+          "column": 20
+        },
+        {
+          "message": "you seem to be trying to use `match` for destructuring a single pattern. Consider using `if let`",
+          "code": "single_match_else",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 23629,
+          "column": 26
+        },
+        {
+          "message": "redundant clone",
+          "code": "redundant_clone",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 24658,
+          "column": 48
+        },
+        {
+          "message": "using `clone` on type `AnchorKind` which implements the `Copy` trait",
+          "code": "clone_on_copy",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 25672,
+          "column": 21
+        },
+        {
+          "message": "this `if` has identical blocks",
+          "code": "if_same_then_else",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 25774,
+          "column": 15
+        },
+        {
+          "message": "redundant closure",
+          "code": "redundant_closure_for_method_calls",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 25907,
+          "column": 33
+        },
+        {
+          "message": "this method chain can be written more clearly with `if .. else ..`",
+          "code": "obfuscated_if_else",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 26085,
+          "column": 33
+        },
+        {
+          "message": "using `clone` on type `AnchorKind` which implements the `Copy` trait",
+          "code": "clone_on_copy",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 26605,
+          "column": 25
+        },
+        {
+          "message": "using `clone` on type `AnchorKind` which implements the `Copy` trait",
+          "code": "clone_on_copy",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 26751,
+          "column": 29
+        },
+        {
+          "message": "redundant closure",
+          "code": "redundant_closure",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 26763,
+          "column": 54
+        },
+        {
+          "message": "using `clone` on type `AnchorKind` which implements the `Copy` trait",
+          "code": "clone_on_copy",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 26799,
+          "column": 29
+        },
+        {
+          "message": "this `if` statement can be collapsed",
+          "code": "collapsible_if",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 26937,
+          "column": 5
+        },
+        {
+          "message": "using `clone` on type `AnchorKind` which implements the `Copy` trait",
+          "code": "clone_on_copy",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 26942,
+          "column": 25
+        },
+        {
+          "message": "using `clone` on type `AnchorKind` which implements the `Copy` trait",
+          "code": "clone_on_copy",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 26953,
+          "column": 17
+        },
+        {
+          "message": "using `clone` on type `AnchorKind` which implements the `Copy` trait",
+          "code": "clone_on_copy",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 27019,
+          "column": 29
+        },
+        {
+          "message": "adding items after statements is confusing, since items exist from the start of the scope",
+          "code": "items_after_statements",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 27236,
+          "column": 5
+        },
+        {
+          "message": "adding items after statements is confusing, since items exist from the start of the scope",
+          "code": "items_after_statements",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 27242,
+          "column": 5
+        },
+        {
+          "message": "adding items after statements is confusing, since items exist from the start of the scope",
+          "code": "items_after_statements",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 27249,
+          "column": 5
+        },
+        {
+          "message": "adding items after statements is confusing, since items exist from the start of the scope",
+          "code": "items_after_statements",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 27257,
+          "column": 5
+        },
+        {
+          "message": "adding items after statements is confusing, since items exist from the start of the scope",
+          "code": "items_after_statements",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 27267,
+          "column": 5
+        },
+        {
+          "message": "adding items after statements is confusing, since items exist from the start of the scope",
+          "code": "items_after_statements",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 27274,
+          "column": 5
+        },
+        {
+          "message": "adding items after statements is confusing, since items exist from the start of the scope",
+          "code": "items_after_statements",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 27281,
+          "column": 5
+        },
+        {
+          "message": "adding items after statements is confusing, since items exist from the start of the scope",
+          "code": "items_after_statements",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 27294,
+          "column": 5
+        },
+        {
+          "message": "adding items after statements is confusing, since items exist from the start of the scope",
+          "code": "items_after_statements",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 27309,
+          "column": 5
+        },
+        {
+          "message": "adding items after statements is confusing, since items exist from the start of the scope",
+          "code": "items_after_statements",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 27333,
+          "column": 5
+        },
+        {
+          "message": "using `clone` on type `AnchorKind` which implements the `Copy` trait",
+          "code": "clone_on_copy",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 27593,
+          "column": 25
+        },
+        {
+          "message": "using `clone` on type `AnchorKind` which implements the `Copy` trait",
+          "code": "clone_on_copy",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 27617,
+          "column": 25
+        },
+        {
+          "message": "redundant closure",
+          "code": "redundant_closure",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 27878,
+          "column": 43
+        },
+        {
+          "message": "using `clone` on type `AnchorKind` which implements the `Copy` trait",
+          "code": "clone_on_copy",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 27925,
+          "column": 17
+        },
+        {
+          "message": "redundant closure",
+          "code": "redundant_closure",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 28013,
+          "column": 50
+        },
+        {
+          "message": "using `clone` on type `AnchorKind` which implements the `Copy` trait",
+          "code": "clone_on_copy",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 28048,
+          "column": 25
+        },
+        {
+          "message": "using `clone` on type `AnchorKind` which implements the `Copy` trait",
+          "code": "clone_on_copy",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 28068,
+          "column": 25
+        },
+        {
+          "message": "using `clone` on type `AnchorKind` which implements the `Copy` trait",
+          "code": "clone_on_copy",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 28094,
+          "column": 25
+        },
+        {
+          "message": "this boolean expression can be simplified",
+          "code": "nonminimal_bool",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 28194,
+          "column": 8
+        },
+        {
+          "message": "using `clone` on type `AnchorKind` which implements the `Copy` trait",
+          "code": "clone_on_copy",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 28257,
+          "column": 17
+        },
+        {
+          "message": "using `clone` on type `AnchorKind` which implements the `Copy` trait",
+          "code": "clone_on_copy",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 28351,
+          "column": 29
+        },
+        {
+          "message": "using `clone` on type `AnchorKind` which implements the `Copy` trait",
+          "code": "clone_on_copy",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 28469,
+          "column": 23
+        },
+        {
+          "message": "using `clone` on type `AnchorKind` which implements the `Copy` trait",
+          "code": "clone_on_copy",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 28612,
+          "column": 23
+        },
+        {
+          "message": "this `let...else` may be rewritten with the `?` operator",
+          "code": "question_mark",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 28669,
+          "column": 17
+        },
+        {
+          "message": "this boolean expression can be simplified",
+          "code": "nonminimal_bool",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 29118,
+          "column": 12
+        },
+        {
+          "message": "this boolean expression can be simplified",
+          "code": "nonminimal_bool",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 29703,
+          "column": 24
+        },
+        {
+          "message": "consider adding a `;` to the last statement for consistent formatting",
+          "code": "semicolon_if_nothing_returned",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 29804,
+          "column": 41
+        },
+        {
+          "message": "using `clone` on type `AnchorKind` which implements the `Copy` trait",
+          "code": "clone_on_copy",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 30977,
+          "column": 22
+        },
+        {
+          "message": "redundant closure",
+          "code": "redundant_closure",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 30981,
+          "column": 48
+        },
+        {
+          "message": "this `let...else` may be rewritten with the `?` operator",
+          "code": "question_mark",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 31024,
+          "column": 5
+        },
+        {
+          "message": "implicitly cloning a `Vec` by calling `to_vec` on its dereferenced type",
+          "code": "implicit_clone",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 31303,
+          "column": 26
+        },
+        {
+          "message": "can be more succinctly written as a byte str",
+          "code": "byte_char_slices",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 31381,
+          "column": 30
+        },
+        {
+          "message": "using `clone` on type `AnchorKind` which implements the `Copy` trait",
+          "code": "clone_on_copy",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 31877,
+          "column": 17
+        },
+        {
+          "message": "using `clone` on type `AnchorKind` which implements the `Copy` trait",
+          "code": "clone_on_copy",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 32041,
+          "column": 17
+        },
+        {
+          "message": "this `if` statement can be collapsed",
+          "code": "collapsible_if",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 32307,
+          "column": 5
+        },
+        {
+          "message": "`if _ { .. } else { .. }` is an expression",
+          "code": "useless_let_if_seq",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 33752,
+          "column": 17
+        },
+        {
+          "message": "redundant pattern matching, consider using `is_some()`",
+          "code": "redundant_pattern_matching",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 34774,
+          "column": 17
+        },
+        {
+          "message": "non-NFC Unicode sequence detected",
+          "code": "unicode_not_nfc",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 34992,
+          "column": 35
+        },
+        {
+          "message": "redundant closure",
+          "code": "redundant_closure_for_method_calls",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 35764,
+          "column": 33
+        },
+        {
+          "message": "this `let...else` may be rewritten with the `?` operator",
+          "code": "question_mark",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 37769,
+          "column": 5
+        },
+        {
+          "message": "redundant closure",
+          "code": "redundant_closure_for_method_calls",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 37889,
+          "column": 33
+        },
+        {
+          "message": "redundant closure",
+          "code": "redundant_closure_for_method_calls",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 39013,
+          "column": 47
+        },
+        {
+          "message": "redundant closure",
+          "code": "redundant_closure_for_method_calls",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 39097,
+          "column": 63
+        },
+        {
+          "message": "can be more succinctly written as a byte str",
+          "code": "byte_char_slices",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 39141,
+          "column": 21
+        },
+        {
+          "message": "can be more succinctly written as a byte str",
+          "code": "byte_char_slices",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 39249,
+          "column": 30
+        },
+        {
+          "message": "very complex type used. Consider factoring parts into `type` definitions",
+          "code": "type_complexity",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 39427,
+          "column": 6
+        },
+        {
+          "message": "casting `isize` to `usize` may lose the sign of the value",
+          "code": "cast_sign_loss",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 39626,
+          "column": 26
+        },
+        {
+          "message": "casting `isize` to `usize` may lose the sign of the value",
+          "code": "cast_sign_loss",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 39627,
+          "column": 27
+        },
+        {
+          "message": "this method chain can be written more clearly with `if .. else ..`",
+          "code": "obfuscated_if_else",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 39666,
+          "column": 28
+        },
+        {
+          "message": "manual implementation of `.is_multiple_of()`",
+          "code": "manual_is_multiple_of",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 39812,
+          "column": 32
+        },
+        {
+          "message": "usage of `bool::then` in `filter_map`",
+          "code": "filter_map_bool_then",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 41044,
+          "column": 10
+        },
+        {
+          "message": "this expression creates a reference which is immediately dereferenced by the compiler",
+          "code": "needless_borrow",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 41307,
+          "column": 45
+        },
+        {
+          "message": "using `clone` on type `AnchorKind` which implements the `Copy` trait",
+          "code": "clone_on_copy",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 41868,
+          "column": 17
+        },
+        {
+          "message": "this argument (1184 byte) is passed by value, but might be more efficient if passed by reference (limit: 256 byte)",
+          "code": "large_types_passed_by_value",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 42831,
+          "column": 22
+        },
+        {
+          "message": "called `map(<f>).unwrap_or(<a>)` on an `Option` value",
+          "code": "map_unwrap_or",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 44141,
+          "column": 30
+        },
+        {
+          "message": "this boolean expression can be simplified",
+          "code": "nonminimal_bool",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 46796,
+          "column": 32
+        },
+        {
+          "message": "this could be simplified with `bool::then`",
+          "code": "if_then_some_else_none",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 46813,
+          "column": 9
+        },
+        {
+          "message": "this function has too many arguments (9/7)",
+          "code": "too_many_arguments",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 46934,
+          "column": 1
+        },
+        {
+          "message": "this function may allocate 551239 bytes on the stack",
+          "code": "large_stack_frames",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 46934,
+          "column": 4
+        },
+        {
+          "message": "this expression creates a reference which is immediately dereferenced by the compiler",
+          "code": "needless_borrow",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 47818,
+          "column": 56
+        },
+        {
+          "message": "this function has too many arguments (10/7)",
+          "code": "too_many_arguments",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 48987,
+          "column": 1
+        },
+        {
+          "message": "this argument (1184 byte) is passed by value, but might be more efficient if passed by reference (limit: 256 byte)",
+          "code": "large_types_passed_by_value",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 48996,
+          "column": 21
+        },
+        {
+          "message": "this function has too many arguments (9/7)",
+          "code": "too_many_arguments",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 49147,
+          "column": 1
+        },
+        {
+          "message": "called `map(<f>).unwrap_or_else(<g>)` on an `Option` value",
+          "code": "map_unwrap_or",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 49199,
+          "column": 17
+        },
+        {
+          "message": "`if _ { .. } else { .. }` is an expression",
+          "code": "useless_let_if_seq",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 52753,
+          "column": 5
+        },
+        {
+          "message": "adding items after statements is confusing, since items exist from the start of the scope",
+          "code": "items_after_statements",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 50919,
+          "column": 5
+        },
+        {
+          "message": "this could be simplified with `bool::then`",
+          "code": "if_then_some_else_none",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 50035,
+          "column": 24
+        },
+        {
+          "message": "useless conversion to the same type: `std::iter::Copied<std::collections::hash_set::Iter<'_, u8>>`",
+          "code": "useless_conversion",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 50622,
+          "column": 9
+        },
+        {
+          "message": "this method chain can be written more clearly with `if .. else ..`",
+          "code": "obfuscated_if_else",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 50723,
+          "column": 28
+        },
+        {
+          "message": "this expression creates a reference which is immediately dereferenced by the compiler",
+          "code": "needless_borrow",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 50818,
+          "column": 68
+        },
+        {
+          "message": "this method chain can be written more clearly with `if .. else ..`",
+          "code": "obfuscated_if_else",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 50854,
+          "column": 34
+        },
+        {
+          "message": "this `if` has identical blocks",
+          "code": "if_same_then_else",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 50902,
+          "column": 23
+        },
+        {
+          "message": "function call inside of `map_or`",
+          "code": "or_fun_call",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 51120,
+          "column": 39
+        },
+        {
+          "message": "unnecessary closure used with `bool::then`",
+          "code": "unnecessary_lazy_evaluations",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 51612,
+          "column": 9
+        },
+        {
+          "message": "unnecessary closure used with `bool::then`",
+          "code": "unnecessary_lazy_evaluations",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 52004,
+          "column": 29
+        },
+        {
+          "message": "unnecessary closure used with `bool::then`",
+          "code": "unnecessary_lazy_evaluations",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 52307,
+          "column": 29
+        },
+        {
+          "message": "useless conversion to the same type: `std::iter::Copied<std::collections::hash_set::Iter<'_, u8>>`",
+          "code": "useless_conversion",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 52935,
+          "column": 13
+        },
+        {
+          "message": "very complex type used. Consider factoring parts into `type` definitions",
+          "code": "type_complexity",
+          "file": "crates/regexity_macros_impl/src/emit/set.rs",
+          "line": 80,
+          "column": 25
+        },
+        {
+          "message": "unnecessary closure used with `bool::then`",
+          "code": "unnecessary_lazy_evaluations",
+          "file": "crates/regexity_macros_impl/src/emit/set.rs",
+          "line": 89,
+          "column": 20
+        },
+        {
+          "message": "calling `HashMap::default()` is more clear than this expression",
+          "code": "default_trait_access",
+          "file": "crates/regexity_macros_impl/src/regex_set_builder.rs",
+          "line": 237,
+          "column": 21
+        },
+        {
+          "message": "this parameter is a mutable reference but is not used mutably",
+          "code": "needless_pass_by_ref_mut",
+          "file": "crates/regexity_macros_impl/src/emit/regex.rs",
+          "line": 4627,
+          "column": 9
+        }
+      ]
+    },
+    "runtime_default_features_attempt": {
+      "exit_code": 101,
+      "reported_errors": 204,
+      "parsed_diagnostic_count": 204,
+      "diagnostics_equal_compiler_attempt": true,
+      "blocked_by": "regexity_macros_impl dependency lint failure before regexity runtime-library lint was reached"
+    },
+    "primary_diagnostics_on_changed_production_lines": [],
+    "baseline_assessment": "Reported baseline was approximately 204. Actual compiler diagnostics are recorded in full compact form. Matching counts do not establish diagnostic identity or inherited status; no blanket inherited or new-warning-free claim is made."
+  },
+  "handoff_provenance": {
+    "branch": "main",
+    "known_range_base": "f8c8470c004d625d7f8eeb2ad6f0c6da9f457659",
+    "commit_inventory_through": "3c11e85f70a02a8ea148d3e11d37335d116b584d",
+    "own_commits": [
+      {
+        "commit": "4ab07c07d3a259f19ab345f6d9b31efb8bbb4375",
+        "subject": "Checkpoint completed combined runtime baseline targets"
+      },
+      {
+        "commit": "2146b74c646e9f0cd8552fc7445f1e1f458f93e2",
+        "subject": "Preserve erased NFA operations beside epsilon acceptance proofs"
+      },
+      {
+        "commit": "f4bec6a30b4c72b5655db1a7a209000253e46bf0",
+        "subject": "Retain proven Count guards across NFA span shortcuts"
+      },
+      {
+        "commit": "3345854ea17b454cd098a17807404acf4ca536be",
+        "subject": "Checkpoint continued runtime gate and active atomic Count failure"
+      },
+      {
+        "commit": "7c690d09db0f829f61e51ebcddd97e33257ffd7d",
+        "subject": "Align indexed invalid-offset contract with safe span API"
+      },
+      {
+        "commit": "f9efb202de30fd2fe41a1ff5ec22eaf46ce19c1f",
+        "subject": "Preserve atomic commitment in branch phrase Count admission"
+      },
+      {
+        "commit": "f2925922a557dd20b74ae044209a9433ab28c5d0",
+        "subject": "Persist complete pinned runtime baseline outcomes and causal repairs"
+      },
+      {
+        "commit": "d6dea397104f8c5c528da605a27b2061811cd17c",
+        "subject": "Retain explicit zero-repeat declared capture slot contract"
+      },
+      {
+        "commit": "c31e6d0d160607e93a46b5f2ec36d976754224c2",
+        "subject": "Record all actual compiler library failures without oracle changes"
+      },
+      {
+        "commit": "7056001bb12ed618dfe0c4a2f6b43b645f6ae0fc",
+        "subject": "Persist every combined compiler integration outcome and active failure"
+      },
+      {
+        "commit": "72db84fef4393ebe6c86a0077ed310d9c441d021",
+        "subject": "Checkpoint completed final-source runtime targets before bounded pruning gate"
+      },
+      {
+        "commit": "74e42a1234a62994a7aef604caeb412e9e02f01f",
+        "subject": "Record causal distinctions for active combined-source compiler failures"
+      },
+      {
+        "commit": "9f4bd7ece32b7e73ef3dfdb3a2160cbf66bbe8cc",
+        "subject": "Checkpoint final-source runtime pruning and atomic Count success"
+      },
+      {
+        "commit": "f467c4677432ab7c49456acf83e8900016479cac",
+        "subject": "Persist forty-four passing final-source runtime targets and repaired atomic witness"
+      },
+      {
+        "commit": "752a9b428ce93c4a7ce6c421db53701e731be8fa",
+        "subject": "Apply zero-repeat slot normalization only to reference captures"
+      },
+      {
+        "commit": "4d730f248d0c58758aca6754b6513c192d304ab9",
+        "subject": "Persist complete final-source runtime outcomes and corrected fixture rerun"
+      },
+      {
+        "commit": "3c11e85f70a02a8ea148d3e11d37335d116b584d",
+        "subject": "Persist exact final-production compiler library and private NFA outcomes"
+      }
+    ],
+    "authorized_foreign_cherry_picks": {
+      "MayorTerminator": [
+        {
+          "commit": "dee9a0401b2642d87f99ff3ca0d0988d42375b22",
+          "subject": "Maintain selected class Count and strict reverse admission contracts"
+        },
+        {
+          "commit": "928a407aa9fc629e4b9f678d13e54eb01ff3a355",
+          "subject": "Preserve real DFA ceiling exhaustion alongside corrected corpus matches"
+        },
+        {
+          "commit": "f20aba3d4d2726e5d0597f15365e67db425ca001",
+          "subject": "Distinguish original DFA size declines and preserve public bounded-rule semantics"
+        },
+        {
+          "commit": "88a7c34aa1dffb2b2029f1220606b62e924b849e",
+          "subject": "Keep ceiling witnesses below the NFA cap with wide ASCII runs"
+        },
+        {
+          "commit": "ddea469158c892d78a15a5b195cdbefd688708c4",
+          "subject": "Trace bound forward Count helpers and prove nullable strict EOF count"
+        },
+        {
+          "commit": "0ff1c6d43cf2a6c7cf1b14e8f1b4a0f4f2cb8011",
+          "subject": "Format scoped contract-maintenance test changes"
+        },
+        {
+          "commit": "71b66d7e43b07cf8a2f1b6e2a6b78cd786e98e15",
+          "subject": "Exercise budget exhaustion with restart-dense leading bounded runs"
+        },
+        {
+          "commit": "d2e58e11126c9616dbf067713e55d86a0b4bf172",
+          "subject": "Use bounded-partition ambiguity for genuine production ceiling admission"
+        },
+        {
+          "commit": "c174c9beae8939cffb64929137aee89d51093043",
+          "subject": "Record finite pinned contract maintenance and preserve active failures"
+        }
+      ],
+      "GovernorCaper": [
+        {
+          "commit": "72d905469bec09a6302fa9e5f8b99762a9e1448f",
+          "subject": "Preserve explicitly selected CPS Count lowering"
+        },
+        {
+          "commit": "dcfa859ce11d99061bbccf471b91b6c84033503b",
+          "subject": "Publish absent-alternative proofs in selected Count entries"
+        },
+        {
+          "commit": "a5db9d455ad2d7671e68476521f92a3346a9ecee",
+          "subject": "Follow selected public Count routes in retained binding assertions"
+        },
+        {
+          "commit": "f7c16400dfa9e121b5c10d530276d0ff897e354b",
+          "subject": "Record scoped public Count binding repair outcomes"
+        }
+      ]
+    },
+    "peer_source_pins": {
+      "MayorTerminator": "5480f8a608a89b9192487291968a39bb62cde86c",
+      "GovernorCaper_source": "cd05dd82d5f1462a28df7e943a803355c42deb0f",
+      "GovernorCaper_evidence": "c24680f"
+    },
+    "delivery": "Supervisor integrates/pushes sswork PR20 target main. This worker did not push or open a PR."
+  },
+  "finite_handoff_status": {
+    "runtime": "All 54 full-run targets recorded; 53 clean, sole own fixture failure corrected with root_search_priority 36/36 focused pass at identical production source. No full-runtime rerun after fixture-only correction.",
+    "compiler_lib": {
+      "passed": 897,
+      "failed": 68,
+      "failed_id_delta_from_intermediate": {
+        "new": [],
+        "resolved": []
+      }
+    },
+    "compiler_integration": {
+      "targets": 41,
+      "clean_targets": 23,
+      "failed_targets": 18,
+      "failed_tests": 31
+    },
+    "private_nfa": {
+      "passed": 20,
+      "failed": 0
+    },
+    "build": "pass",
+    "strict_clippy": "fail: compiler 204 diagnostics; runtime attempt blocked by same compiler dependency diagnostics",
+    "active_compiler_test_failures": 99,
+    "universal_acceptance": false,
+    "performance_acceptance": false,
+    "checkpoint_utc": "2026-10-16T12:57:11.672275+00:00"
   }
 }
