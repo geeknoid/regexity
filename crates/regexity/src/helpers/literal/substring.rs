@@ -9996,10 +9996,10 @@ where
     let mut record = |candidate: usize| {
         if bytes
             .get(candidate.wrapping_sub(1))
-            .is_some_and(|byte| byte.is_ascii() && !byte.is_ascii_digit())
+            .is_some_and(|byte| byte.is_ascii() && (ascii_mask >> byte) & 1 == 0)
             || bytes
                 .get(candidate + probe_literal.len())
-                .is_some_and(|byte| byte.is_ascii() && !byte.is_ascii_digit())
+                .is_some_and(|byte| byte.is_ascii() && (ascii_mask >> byte) & 1 == 0)
         {
             return;
         }
