@@ -1297,12 +1297,11 @@ impl Emitter {
         let nullable_body = crate::reduce::min_length(child) == 0;
         let preserve_consuming = nullable_body && self.preserve_consuming_captures;
         let star = self.fresh("star");
-        // After one iteration, advanced matches loop again; empty matches stop with
-        // captures intact for greedy loops, or after lazy continuation fails.
+        // Advanced matches loop again. Empty matches stop; Rust only permits
+        // the initial empty iteration to publish captures.
         let slot = if nullable_body {
-            // Record each iteration start to detect empty matches. Empty
-            // iterations keep their captures but stop further looping to
-            // preserve termination.
+            // Record each iteration start to detect empty matches. Rust also
+            // uses the second member to distinguish the initial iteration.
             self.alloc_slot()
         } else {
             // Never read, and never written either; the value only has to be a
