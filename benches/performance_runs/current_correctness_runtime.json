@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "status": "finite_guard_fixed_focused_actual_source_validation_pending",
+  "status": "focused_19_passed_full_330_actual_source_validation_pending",
   "finite_guard_source_ref": "3b537454c05d8749a79b3a188f7e6fc8f757f433",
-  "finite_guard_review": "Requested Coach Wasabi, but worker is completed; Supervisor notified to arrange independent review.",
+  "finite_guard_review": "Chef Cortana independently reviewing; finite-bound tests owned by Mrs Spelt.",
   "baseline_ref": "69bf7760475e2caf3d37a66bc746b5c36df210fc",
   "runtime_test_source_ref": "66b84c28c78d64a6db1cc9462bc18ff8f6ee378e",
   "compiler_source_ref": "5e1734219f218f8d187f124246fa6bfa5e0fc951",
@@ -61,7 +61,7 @@
       "expected_tests": 19,
       "previous_capture_failures": 6,
       "log": "target/runtime-library-validation/focused-successor.log",
-      "result": null
+      "result": {"source_ref": "f49f4bb", "total": 19, "passed": 19, "failed": 0, "ignored": 0, "previous_six_capture_failures": "all passed"}
     },
     "prior_actual_source_count": 316,
     "new_test_count": 14,
