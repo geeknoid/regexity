@@ -4339,6 +4339,19 @@ fn emit_class_segments(plan: &ClassSegmentsCount, opts: &EmitContext) -> TokenSt
     };
     let class_mask = Literal::u128_suffixed(mask(&plan.class));
     let separator_mask = Literal::u128_suffixed(mask(&plan.separator));
+    let is_match = if plan.paired {
+        let first = emit_class_start(&plan.class, opts);
+        quote! { (#first)(bytes, from).is_some() }
+    } else {
+        quote! {
+            #rt::contains_class_run(
+                bytes,
+                from,
+                #class_mask,
+                (|character| #class) as fn(char) -> bool,
+            )
+        }
+    };
     let span = if plan.paired {
         paired_class_segment_span(plan, opts)
     } else {
@@ -4393,12 +4406,7 @@ fn emit_class_segments(plan: &ClassSegmentsCount, opts: &EmitContext) -> TokenSt
 
             #[inline]
             pub fn run_is_match(bytes: &[u8], from: usize) -> bool {
-                #rt::contains_class_run(
-                    bytes,
-                    from,
-                    #class_mask,
-                    (|character| #class) as fn(char) -> bool,
-                )
+                #is_match
             }
 
             #[inline]
@@ -4451,6 +4459,7 @@ fn paired_class_segment_span(plan: &ClassSegmentsCount, opts: &EmitContext) -> T
         mask | (u128::from(plan.class.contains(char::from(byte))) << byte)
     });
     let mask = Literal::u128_suffixed(mask);
+    let first = emit_class_start(&plan.class, opts);
     quote! {
         (|| {
             let find_run = |from| #rt::find_class_run(
@@ -4461,7 +4470,8 @@ fn paired_class_segment_span(plan: &ClassSegmentsCount, opts: &EmitContext) -> T
                 (|character| #test) as fn(char) -> bool,
                 (|character| #test) as fn(char) -> bool,
             );
-            let (start, end) = find_run(from)?;
+            let candidate = (#first)(bytes, from)?;
+            let (start, end) = find_run(candidate)?;
             if end < bytes.len() {
                 let (character, width) = #rt::decode_char(bytes, end);
                 if #separator {
@@ -13649,6 +13659,15 @@ fn lower_maximal_class_run(
     if matches!(plan, MaximalClassRunCount::Pure { .. }) && !byte_countable {
         let read = em.read_char(&quote! { pos });
         let test = em.unit_test(&SingleUnit::Set(class.clone()), &quote! { ch });
+        let skip = class_ascii_membership_exact(class).then(|| {
+            let first = emit_class_start(class, opts);
+            quote! {
+                if run == 0 {
+                    pos = (#first)(bytes, pos + clen).unwrap_or(bytes.len());
+                    continue;
+                }
+            }
+        });
         return quote! {
             #[inline]
             pub fn count(bytes: &[u8]) -> usize {
@@ -13660,6 +13679,7 @@ fn lower_maximal_class_run(
                     if #test {
                         run += 1;
                     } else {
+                        #skip
                         count += usize::from(run >= #min);
                         run = 0;
                     }
@@ -36428,7 +36448,11 @@ fn repeated_class_pairs(root: &Node) -> Option<ClassSegmentsCount> {
     let [first, delimiter, last] = parts.as_slice() else {
         return None;
     };
-    if class.has_ops() || run(first) != Some(class) || run(last) != Some(class) {
+    if class.has_ops()
+        || !class_ascii_membership_exact(class)
+        || run(first) != Some(class)
+        || run(last) != Some(class)
+    {
         return None;
     }
     let separator = match delimiter {
