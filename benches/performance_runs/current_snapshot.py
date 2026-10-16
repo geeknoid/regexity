@@ -193,6 +193,18 @@ def validate_executable_aliases(original):
     return digests[0] if digests else None
 
 
+def engine_executables(executables, identifier):
+    bindings = {}
+    for engine, aliases in (("regexity", ("regexity", "ours")),
+                            ("reference", ("reference", "current_regex", "other"))):
+        digests = {executables[label] for label in aliases if label in executables}
+        if len(digests) > 1:
+            raise ValueError(f"conflicting {engine} executable labels: {identifier}")
+        if digests:
+            bindings[engine] = digests.pop()
+    return bindings
+
+
 def validate_profile_aliases(row, original, source_identity_hash=None):
     """Check all raw evidence before normalization can hide conflicting aliases."""
     identities = {}
@@ -230,8 +242,11 @@ def validate_profile_aliases(row, original, source_identity_hash=None):
                     raise ValueError(f"conflicting {engine} profile {key}: {row['id']}")
                 if key == "executable_sha256":
                     executables = row["provenance"].get("executables", {})
-                    if (value not in executables.values()
-                            or engine in executables and value != executables[engine]):
+                    expected = engine_executables(executables, row["id"]).get(engine)
+                    digests = set(executables.values())
+                    if expected is None and len(digests) == 1:
+                        expected = digests.pop()
+                    if value != expected:
                         raise ValueError(f"mismatched {engine} profile executable: {row['id']}")
                 elif executable_records and value not in executable_records:
                     raise ValueError(f"mismatched {engine} executable record: {row['id']}")
@@ -268,6 +283,10 @@ def validate_profile_aliases(row, original, source_identity_hash=None):
                 require_hash(digest, f"executable hash: {row['id']}")
             if set(executables.values()) != set(expected.values()):
                 raise ValueError(f"conflicting provenance executables: {row['id']}")
+            bindings = engine_executables(expected, row["id"])
+            for engine, digest in engine_executables(executables, row["id"]).items():
+                if engine in bindings and digest != bindings[engine]:
+                    raise ValueError(f"conflicting {engine} executable provenance: {row['id']}")
     for hashes in hash_aliases:
         if (not isinstance(hashes, dict)
                 or any(hashes.get(engine) != identity[0]
