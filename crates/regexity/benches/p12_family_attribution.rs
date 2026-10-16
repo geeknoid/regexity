@@ -547,10 +547,10 @@ static CASES: &[Case] = &[
         CountLiteralForced
     ),
     count_case!(
-        "count-lazy-suffix",
+        "count-lazy-suffix-span-decline",
         r"(?s:.*?)needle",
         "needle",
-        PlanBackend::CountKernel(CountKernel::LazySuffix),
+        PlanBackend::Span,
         CountLazySelected,
         CountLazyForced
     ),
@@ -1179,6 +1179,12 @@ fn builder(case: &Case, forced: bool) -> RegexBuilder {
         return builder;
     }
     match case.kind {
+        // Match CountLazyForced's unsupported request, not the Span fallback target.
+        Kind::Count(_) if case.name == "count-lazy-suffix-span-decline" => builder
+            .force_operation_backend(
+                RegexOperation::Count,
+                PlanBackend::CountKernel(CountKernel::LazySuffix),
+            ),
         Kind::Count(backend) => builder.force_operation_backend(RegexOperation::Count, backend),
         Kind::Primary => builder.force_backend(PlanBackend::Cps),
         Kind::Operation(operation, backend) => builder.force_operation_backend(operation, backend),
@@ -1352,6 +1358,25 @@ fn main() {
             let operation = operation(case);
             let selected_operation = selected.operations.get(operation);
             let forced_operation = forced.operations.get(operation);
+            if case.name == "count-lazy-suffix-span-decline" {
+                // Public impl_regex!(@ltr) counts run_from via count_matches,
+                // not the private suffix companion's specialized Count helper.
+                for facts in [selected_operation, forced_operation] {
+                    assert_eq!(facts.backends.chosen, PlanBackend::Span);
+                    assert_eq!(facts.plan.backend, PlanBackend::Span);
+                    assert_eq!(
+                        facts.plan.lowering,
+                        regexity_macros_impl::LoweringMode::SharedGenerated
+                    );
+                }
+                assert!(forced_operation.backends.iter().any(|attempt| {
+                    attempt.backend == PlanBackend::CountKernel(CountKernel::LazySuffix)
+                        && attempt.outcome
+                            == Err(BackendDecline::Other(
+                                "no count family for this pattern lowers through this backend",
+                            ))
+                }));
+            }
             let target = match case.kind {
                 Kind::Count(backend) | Kind::Operation(_, backend) => format!("{backend:?}"),
                 Kind::Primary => "Cps".to_owned(),
@@ -1611,6 +1636,22 @@ fn main() {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn lazy_suffix_span_and_declined_force_preserve_count_parity() {
+        let fixture = super::case("count-lazy-suffix-span-decline");
+        for (text, expected) in [
+            ("", 0),
+            ("needl", 0),
+            ("needle", 1),
+            ("needle~needle", 2),
+            ("before\nneedle~after\nneedle~", 2),
+            ("\u{e9}needle\u{e9}needle", 2),
+        ] {
+            assert_eq!((fixture.selected)(text), expected, "{text:?}");
+            assert_eq!((fixture.forced)(text), expected, "{text:?}");
+        }
+    }
+
     #[test]
     fn sparse_inserts_a_sample_but_miss_does_not() {
         use super::{InputRegime, case, materialize};
