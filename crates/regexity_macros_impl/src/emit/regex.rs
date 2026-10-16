@@ -772,17 +772,6 @@ fn emit_class_run(plan: &ClassRunCount, opts: &EmitContext) -> TokenStream {
                 quote! { tail_scanner().find_complement(bytes, tail_from).unwrap_or(bytes.len()) }
             }
         };
-        let count = if plan.first == plan.tail && class_run_ranges(&plan.first).is_some() {
-            quote! { first_scanner().count_runs(bytes, 1) }
-        } else {
-            quote! {
-                #rt::count_class_runs(
-                    bytes, #first_mask, #tail_mask,
-                    (|character| #first) as fn(char) -> bool,
-                    (|character| #tail) as fn(char) -> bool,
-                )
-            }
-        };
         quote! {
             let start = first_scanner().find(bytes, from)?;
             let tail_from = start + #rt::decode_char(bytes, start).1;
@@ -793,6 +782,17 @@ fn emit_class_run(plan: &ClassRunCount, opts: &EmitContext) -> TokenStream {
         quote! {
             #rt::find_class_run(
                 bytes, from, #first_mask, #tail_mask,
+                (|character| #first) as fn(char) -> bool,
+                (|character| #tail) as fn(char) -> bool,
+            )
+        }
+    };
+    let count = if plan.first == plan.tail && class_run_ranges(&plan.first).is_some() {
+        quote! { first_scanner().count_runs(bytes, 1) }
+    } else {
+        quote! {
+            #rt::count_class_runs(
+                bytes, #first_mask, #tail_mask,
                 (|character| #first) as fn(char) -> bool,
                 (|character| #tail) as fn(char) -> bool,
             )
