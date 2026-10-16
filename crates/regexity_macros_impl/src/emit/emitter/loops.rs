@@ -1321,7 +1321,15 @@ impl Emitter {
         // inside another general loop's body is still excluded by `memo_point`.
         let star_memo = self.memo_point(&star);
         let decide = if nullable_body {
-            let empty = if preserve_consuming || kind == LoopKind::Lazy {
+            let empty = if preserve_consuming {
+                quote! {
+                    if matches!(caps[#slot], ::core::option::Option::Some((_, 1))) {
+                        #cont(bytes, caps, pos)
+                    } else {
+                        ::core::option::Option::None
+                    }
+                }
+            } else if kind == LoopKind::Lazy {
                 quote! { ::core::option::Option::None }
             } else {
                 quote! { #cont(bytes, caps, pos) }
@@ -1350,10 +1358,15 @@ impl Emitter {
         } else {
             self.emit(child, &decide)
         };
+        let progress = if preserve_consuming {
+            quote! { (pos, 0) }
+        } else {
+            quote! { (pos, pos) }
+        };
         let body = match (kind, nullable_body) {
             (LoopKind::Greedy | LoopKind::Atomic, true) => quote! {
                 let saved = caps[#slot];
-                caps[#slot] = ::core::option::Option::Some((pos, pos));
+                caps[#slot] = ::core::option::Option::Some(#progress);
                 if let ::core::option::Option::Some(end) = #child_then_decide(bytes, caps, pos) {
                     return ::core::option::Option::Some(end);
                 }
@@ -1371,7 +1384,7 @@ impl Emitter {
                     return ::core::option::Option::Some(end);
                 }
                 let saved = caps[#slot];
-                caps[#slot] = ::core::option::Option::Some((pos, pos));
+                caps[#slot] = ::core::option::Option::Some(#progress);
                 let r = #child_then_decide(bytes, caps, pos);
                 if r.is_none() {
                     caps[#slot] = saved;
@@ -1403,27 +1416,14 @@ impl Emitter {
             // Like the tagged Rust NFA, place the cycle after the first body.
             // An initial empty iteration participates, but a later empty one
             // fails and rolls back its captures before the loop's exit is tried.
-            let first_decide = self.push_fn(
-                "lfirst",
-                quote! {
-                    let start = match caps[#slot] {
-                        ::core::option::Option::Some((s, _)) => s,
-                        ::core::option::Option::None => pos,
-                    };
-                    if pos != start {
-                        #star_memo(bytes, caps, pos)
-                    } else {
-                        #cont(bytes, caps, pos)
-                    }
-                },
-            );
-            let first_body = self.emit_in_loop_body(child, &first_decide);
+            // The scratch pair's second member marks that first iteration, so
+            // both entries share one emitted body even for nested loops.
             let first = self.push_fn(
                 "lentry",
                 quote! {
                     let saved = caps[#slot];
-                    caps[#slot] = ::core::option::Option::Some((pos, pos));
-                    let result = #first_body(bytes, caps, pos);
+                    caps[#slot] = ::core::option::Option::Some((pos, 1));
+                    let result = #child_then_decide(bytes, caps, pos);
                     if result.is_none() {
                         caps[#slot] = saved;
                     }
