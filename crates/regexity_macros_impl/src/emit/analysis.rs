@@ -1248,7 +1248,7 @@ pub(super) fn compute_start_opt(root: &Node, bytes: bool) -> StartOpt {
     StartOpt::None
 }
 
-fn anchored_to_line(node: &Node) -> bool {
+pub(super) fn anchored_to_line(node: &Node) -> bool {
     match node {
         Node::Anchor(AnchorKind::Bol) => true,
         Node::Concatenate(v) => v.first().is_some_and(anchored_to_line),
