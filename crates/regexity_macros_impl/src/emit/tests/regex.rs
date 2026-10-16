@@ -270,7 +270,7 @@ fn terminal_proof_body(tokens: proc_macro2::TokenStream, name: &str) -> String {
     find(tokens, name).unwrap_or_else(|| panic!("missing generated function {name}"))
 }
 
-fn public_count_body(source: &str) -> String {
+fn public_count_body(source: &str, public_type: &str) -> String {
     use proc_macro2::{Delimiter, TokenStream, TokenTree};
 
     fn ident(token: &TokenTree, name: &str) -> bool {
@@ -278,10 +278,14 @@ fn public_count_body(source: &str) -> String {
     }
 
     fn item_body(tokens: &[TokenTree], kind: &str, name: &str) -> TokenStream {
-        let start = tokens
+        let matches: Vec<_> = tokens
             .windows(2)
-            .position(|pair| ident(&pair[0], kind) && ident(&pair[1], name))
-            .unwrap_or_else(|| panic!("missing bound {kind} {name}"));
+            .enumerate()
+            .filter(|(_, pair)| ident(&pair[0], kind) && ident(&pair[1], name))
+            .map(|(index, _)| index)
+            .collect();
+        assert_eq!(matches.len(), 1, "expected one bound {kind} {name}");
+        let start = matches[0];
         tokens[start + 2..]
             .iter()
             .find_map(|token| match token {
@@ -298,19 +302,26 @@ fn public_count_body(source: &str) -> String {
         .expect("emitted matcher tokenizes")
         .into_iter()
         .collect();
-    let invocation = tokens
+    let invocations: Vec<Vec<_>> = tokens
         .windows(3)
         .filter_map(|window| match window {
             [name, TokenTree::Punct(mark), TokenTree::Group(group)]
                 if ident(name, "impl_regex") && mark.as_char() == '!' =>
             {
-                Some(group.stream())
+                let args: Vec<_> = group.stream().into_iter().collect();
+                args.get(2)
+                    .is_some_and(|token| ident(token, public_type))
+                    .then_some(args)
             }
             _ => None,
         })
-        .last()
-        .expect("public matcher binds a Regex implementation");
-    let args: Vec<_> = invocation.into_iter().collect();
+        .collect();
+    assert_eq!(
+        invocations.len(),
+        1,
+        "expected one public Regex binding for {public_type}"
+    );
+    let args = &invocations[0];
     assert!(
         [
             "ltr_count",
@@ -341,10 +352,12 @@ fn count_body_proof_follows_the_public_module_not_nested_or_unbound_helpers() {
         mod bound {
             mod long { pub fn count(bytes: &[u8]) -> usize { nested_count(bytes) } }
             pub fn count(bytes: &[u8]) -> usize { selected_count(bytes) }
+            mod short { pub fn count(bytes: &[u8]) -> usize { later_count(bytes) } }
         }
         ::regexity::impl_regex!(@ltr_memo Probe, bound, str, true);
+        ::regexity::impl_regex!(@ltr_memo Other, unused, str, true);
     ";
-    assert_eq!(public_count_body(source), "selected_count (bytes)");
+    assert_eq!(public_count_body(source, "Probe"), "selected_count (bytes)");
 }
 
 #[test]
@@ -355,6 +368,75 @@ fn count_body_proof_rejects_an_unbound_count_function() {
             mod bound { pub fn count(bytes: &[u8]) -> usize { unused_count(bytes) } }
             ::regexity::impl_regex!(@ltr Probe, bound, str, true);
         ",
+        "Probe",
+    );
+}
+
+#[test]
+#[should_panic(expected = "public implementation must call module::count")]
+fn count_body_proof_rejects_a_generic_span_counter() {
+    public_count_body(
+        "mod bound { fn count() {} } ::regexity::impl_regex!(@ltr_span Probe, bound, str, true);",
+        "Probe",
+    );
+}
+
+#[test]
+#[should_panic(expected = "expected one public Regex binding")]
+fn count_body_proof_rejects_a_missing_public_binding() {
+    public_count_body(
+        "mod bound { fn count() {} } ::regexity::impl_regex!(@ltr_memo Other, bound, str, true);",
+        "Probe",
+    );
+}
+
+#[test]
+#[should_panic(expected = "expected one public Regex binding")]
+fn count_body_proof_rejects_duplicate_public_bindings() {
+    public_count_body(
+        "mod bound { fn count() {} }
+         ::regexity::impl_regex!(@ltr_memo Probe, bound, str, true);
+         ::regexity::impl_regex!(@ltr_span_memo Probe, bound, str, true);",
+        "Probe",
+    );
+}
+
+#[test]
+#[should_panic(expected = "expected one bound mod")]
+fn count_body_proof_rejects_a_missing_bound_module() {
+    public_count_body(
+        "mod other { fn count() {} } ::regexity::impl_regex!(@ltr_memo Probe, absent, str, true);",
+        "Probe",
+    );
+}
+
+#[test]
+#[should_panic(expected = "expected one bound mod")]
+fn count_body_proof_rejects_duplicate_bound_modules() {
+    public_count_body(
+        "mod bound { fn count() {} } mod bound { fn count() {} }
+         ::regexity::impl_regex!(@ltr_memo Probe, bound, str, true);",
+        "Probe",
+    );
+}
+
+#[test]
+#[should_panic(expected = "expected one bound fn count")]
+fn count_body_proof_rejects_a_nested_only_counter() {
+    public_count_body(
+        "mod bound { mod nested { fn count() {} } }
+         ::regexity::impl_regex!(@ltr_memo Probe, bound, str, true);",
+        "Probe",
+    );
+}
+
+#[test]
+#[should_panic(expected = "expected one bound fn count")]
+fn count_body_proof_rejects_duplicate_direct_counters() {
+    public_count_body(
+        "mod bound { fn count() {} fn count() {} }
+         ::regexity::impl_regex!(@ltr_memo Probe, bound, str, true);",
+        "Probe",
     );
 }
 
@@ -7551,7 +7633,7 @@ fn deterministic_numeric_sequences_emit_compact_runtime_counts() {
         let builder = crate::RegexBuilder::new(name, pattern).dialect(dialect);
         let reduced = builder.zz_reduced();
         let out = builder.build().unwrap().to_string();
-        let count = public_count_body(&out);
+        let count = public_count_body(&out, name);
         assert!(count.contains(helper), "{reduced:#?}\n{count}");
         assert!(!out.contains("ReverseInner"), "{out}");
         assert!(!count.contains("count_spans"), "{count}");
@@ -9649,7 +9731,7 @@ fn boundary_identifier_runs_select_the_linear_class_kernel() {
         .expect("pattern compiles")
         .to_string();
 
-    let count = public_count_body(&tokens);
+    let count = public_count_body(&tokens, "BoundaryIdentifier");
     assert!(count.contains("count_boundary_class_runs"), "{count}");
     assert!(!count.contains("count_spans"), "{count}");
 }
