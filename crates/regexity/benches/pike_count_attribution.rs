@@ -305,6 +305,29 @@ fn materialize(case: &Case, len: usize, regime: &str) -> String {
     text
 }
 
+pub fn native_input(name: &str, len: usize, regime: &str) -> (String, &'static str) {
+    let case = case(name);
+    (materialize(case, len, regime), case.pattern)
+}
+
+pub fn native_function(name: &str, variant: &str) -> fn(&str) -> usize {
+    count_function(case(name), variant)
+}
+
+pub fn native_plan(name: &str, variant: &str) -> Result<String, String> {
+    builder(case(name), variant)
+        .build_reporting()
+        .map(|(tokens, facts)| {
+            format!(
+                "source_bytes={} primary={:?} count={:?} facts={facts:?}",
+                tokens.to_string().len(),
+                facts.backends.chosen,
+                facts.operations.count().backends.chosen
+            )
+        })
+        .map_err(|error| error.to_string())
+}
+
 // A unique, non-inlined benchmark symbol lets Callgrind exclude compilation
 // and randomized process startup without adding runtime client requests.
 #[unsafe(export_name = "regexity_bench_count_measure_boundary")]

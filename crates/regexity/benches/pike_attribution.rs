@@ -508,6 +508,48 @@ fn geometric_haystack(case: &GeometricCase, regime: &str, len: usize) -> String 
     haystack
 }
 
+pub type NativeAction = Box<dyn Fn() -> usize>;
+
+pub fn native_case(suite: &str, name: &str) -> (NativeAction, NativeAction, String, &'static str) {
+    if suite == "pike_geometric" {
+        let parts: Vec<_> = name.split('/').collect();
+        let case = find_geometric_case(parts[0]);
+        let text = geometric_haystack(case, parts[1], parts[2].parse().expect("native length"));
+        let ours_text = text.clone();
+        let reference_text = text.clone();
+        let regex = reference(case.pattern);
+        let ours = Box::new(move || (case.run)(std::hint::black_box(&ours_text)));
+        let oracle: NativeAction = if case.expected_form.contains("tagged") {
+            Box::new(move || reference_checksum(&regex, std::hint::black_box(&reference_text)))
+        } else {
+            Box::new(move || usize::from(regex.is_match(std::hint::black_box(&reference_text))))
+        };
+        return (ours, oracle, text, case.pattern);
+    }
+    assert_eq!(suite, "pike_attribution");
+    let case = find_case(name);
+    let regex = reference(case.pattern);
+    let ours = Box::new(move || {
+        (0..ITERATIONS)
+            .map(|_| (case.run)(std::hint::black_box(case.haystack)))
+            .sum()
+    });
+    let oracle: NativeAction = if case.groups == 0 {
+        Box::new(move || {
+            (0..ITERATIONS)
+                .map(|_| usize::from(regex.is_match(std::hint::black_box(case.haystack))))
+                .sum()
+        })
+    } else {
+        Box::new(move || {
+            (0..ITERATIONS)
+                .map(|_| reference_checksum(&regex, std::hint::black_box(case.haystack)))
+                .sum()
+        })
+    };
+    (ours, oracle, case.haystack.to_owned(), case.pattern)
+}
+
 fn main() {
     let args = std::env::args().skip(1).collect::<Vec<_>>();
     if args.first().is_some_and(|arg| arg == "--profile-symbol") {

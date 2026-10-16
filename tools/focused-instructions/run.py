@@ -10,13 +10,16 @@ there is no process-startup measurement or empty-process subtraction.
 """
 
 import argparse
+import fcntl
 import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
+import tempfile
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -31,8 +34,47 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def identity_digest(value):
+    return digest(json.dumps(value, sort_keys=True, separators=(",", ":")).encode())
+
+
+def atomic_json(path, value):
+    with tempfile.NamedTemporaryFile(mode="w", dir=path.parent, delete=False) as temporary:
+        json.dump(value, temporary, indent=2)
+        temporary.write("\n")
+        temporary.flush()
+        os.fsync(temporary.fileno())
+    os.replace(temporary.name, path)
+
+
+def tool_fingerprint():
+    tools = {}
+    for name in ("cargo", "rustc", "valgrind", "gungraun-runner"):
+        located = shutil.which(name)
+        if located is None:
+            raise RuntimeError(f"required tool not found: {name}")
+        path = Path(located).resolve()
+        tools[name] = {"path": str(path), "sha256": digest(path.read_bytes())}
+    valgrind = Path(tools["valgrind"]["path"])
+    directories = {valgrind.parent.parent / "libexec/valgrind",
+                   valgrind.parent.parent / "lib/valgrind"}
+    if os.environ.get("VALGRIND_LIB"):
+        directories.add(Path(os.environ["VALGRIND_LIB"]).resolve())
+    engines = sorted({path.resolve() for directory in directories
+                      for pattern in ("callgrind-*", "vgpreload_core-*", "vgpreload_callgrind-*")
+                      for path in directory.glob(pattern) if path.is_file()})
+    if not engines:
+        raise RuntimeError("cannot fingerprint installed Callgrind engine and preload libraries")
+    tools["callgrind"] = {str(path): digest(path.read_bytes()) for path in engines}
+    if os.environ.get("GUNGRAUN_RUNNER"):
+        path = Path(os.environ["GUNGRAUN_RUNNER"]).resolve()
+        tools["runner_override"] = {"path": str(path), "sha256": digest(path.read_bytes())}
+    return tools
+
+
 def source_fingerprint():
-    paths = [ROOT / "Cargo.toml", ROOT / "Cargo.lock", ROOT / ".cargo/config.toml"]
+    paths = [ROOT / "Cargo.toml", ROOT / "Cargo.lock", ROOT / "build.rs",
+             ROOT / ".cargo/config.toml"]
     for crate in ("regexity", "regexity_macros", "regexity_macros_impl"):
         paths.extend(path for path in (ROOT / "crates" / crate).rglob("*")
                      if path.is_file() and "target" not in path.parts)
@@ -56,9 +98,98 @@ def raw_instructions(home):
             elif line.startswith("summary:"):
                 summary = line.split()[1:]
         if events and summary and "Ir" in events:
-            records.append({"profile": str(path.relative_to(home)),
+            commands = [line.removeprefix("cmd:").strip()
+                        for line in path.read_text().splitlines() if line.startswith("cmd:")]
+            records.append({"profile": str(path.relative_to(home)), "commands": commands,
                             "Ir": int(summary[events.index("Ir")])})
     return records
+
+
+def prepare_artifact(args, metadata, env, target, output):
+    build = ["cargo", "bench", "--locked", "--manifest-path", str(PACKAGE / "Cargo.toml"),
+             "--bench", "focused", "--no-run", "--message-format=json"]
+    runtime_keys = {"FOCUSED_HAYSTACK", "FOCUSED_ITERATIONS", "GUNGRAUN_HOME"}
+    identity = {
+        "source_sha256": metadata["source_sha256"],
+        "tools": tool_fingerprint(),
+        "versions": {key: metadata[key] for key in
+                     ("cargo", "rustc", "valgrind", "gungraun_runner")},
+        "pattern": args.pattern, "compile_options": metadata["compile_options"],
+        "build_command": build,
+        "environment": {key: value for key, value in metadata["environment"].items()
+                        if key not in runtime_keys},
+    }
+    target.mkdir(parents=True, exist_ok=True)
+    # Cargo releases its own lock before we consume artifact messages. The same
+    # collector lock must cover the build, metadata, hash and private ELF copy.
+    with (target / ".focused-build.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        if source_fingerprint() != identity["source_sha256"]:
+            raise RuntimeError("source changed before build; results invalid")
+        if args.compiled_artifact:
+            artifact = json.loads(args.compiled_artifact.read_text())
+            if (artifact.get("schema") != "focused-private-elf-v1"
+                    or artifact.get("build_identity") != identity
+                    or artifact.get("build_identity_sha256") != identity_digest(identity)):
+                raise RuntimeError("compiled artifact source/tool/environment/recipe identity differs")
+            executable = (ROOT / artifact["path"]).resolve()
+            if not executable.is_relative_to(target / ".focused-artifacts"):
+                raise ValueError("compiled artifact is not a private executable for this target")
+            if digest(executable.read_bytes()) != artifact["sha256"]:
+                raise RuntimeError("compiled artifact executable hash differs")
+            stored = json.loads((executable.parent / "artifact.json").read_text())
+            if stored != artifact:
+                raise RuntimeError("compiled artifact differs from immutable snapshot metadata")
+        else:
+            with (output / "build.log").open("w") as log:
+                result = subprocess.run(build, cwd=ROOT, env=env, text=True,
+                                        stdout=subprocess.PIPE, stderr=log, check=False)
+            if result.returncode:
+                print((output / "build.log").read_text(), file=sys.stderr)
+                raise subprocess.CalledProcessError(result.returncode, build)
+            records = [json.loads(line) for line in result.stdout.splitlines()]
+            artifacts = [record["executable"] for record in records
+                         if record.get("reason") == "compiler-artifact"
+                         and record["target"]["name"] == "focused" and record.get("executable")]
+            generated = [Path(record["out_dir"]) / "pattern.rs" for record in records
+                         if record.get("reason") == "build-script-executed"
+                         and "regexity-focused-instructions" in record["package_id"]]
+            if len(artifacts) != 1 or len(generated) != 1:
+                raise RuntimeError("expected one focused executable and generated routing source")
+            original = Path(artifacts[0]).resolve()
+            if not original.is_relative_to(target):
+                raise RuntimeError("Cargo executable is outside the requested target")
+            snapshots = target / ".focused-artifacts"
+            snapshots.mkdir(exist_ok=True)
+            directory = Path(tempfile.mkdtemp(prefix=identity_digest(identity) + "-", dir=snapshots))
+            executable = directory / original.name
+            temporary = directory / "executable.tmp"
+            shutil.copy2(original, temporary)
+            executable_hash = digest(temporary.read_bytes())
+            if executable_hash != digest(original.read_bytes()):
+                raise RuntimeError("Cargo executable changed while snapshotting")
+            temporary.chmod(0o555)
+            temporary.replace(executable)
+            artifact = {
+                "schema": "focused-private-elf-v1",
+                "path": str(executable.relative_to(ROOT)), "sha256": executable_hash,
+                "pattern": args.pattern, "compile_options": metadata["compile_options"],
+                "source_sha256": metadata["source_sha256"],
+                "generated_source_sha256": digest(generated[0].read_bytes()),
+                "cargo_artifact_path": str(original.relative_to(ROOT)),
+                "build_identity": identity, "build_identity_sha256": identity_digest(identity),
+            }
+            atomic_json(directory / "artifact.json", artifact)
+            (directory / "artifact.json").chmod(0o444)
+            directory.chmod(0o555)
+        if (source_fingerprint() != identity["source_sha256"]
+                or tool_fingerprint() != identity["tools"]):
+            raise RuntimeError("source or tools changed during build/snapshot; results invalid")
+        atomic_json(output / "artifact.json", artifact)
+        metadata["build_command"] = build
+        metadata["artifact"] = artifact
+        atomic_json(output / "provenance.json", metadata)
+    return executable, artifact
 
 
 def main():
@@ -72,9 +203,18 @@ def main():
                         choices=("is-match", "is_match", "find", "captures", "count"),
                         default=["is-match", "find", "captures", "count"])
     parser.add_argument("--target-dir", type=Path, default=PACKAGE / "target")
+    parser.add_argument("--baseline-ref", default="1f46101dcaaa9fbea8a93d346768ffc6838b0c8c")
+    parser.add_argument("--compiled-artifact", type=Path,
+                        help="reuse a verified artifact.json from this pattern's first input")
+    parser.add_argument("--force-backend")
+    parser.add_argument("--force-operation")
+    parser.add_argument("--source-contract", choices=("cps-bound",), default="")
     args = parser.parse_args()
     if args.iterations < 1:
         parser.error("--iterations must be positive")
+    for name in (args.force_backend, args.force_operation):
+        if name is not None and not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", name):
+            parser.error("forced backend names must be Rust identifiers")
     output = args.output.resolve()
     if not output.is_relative_to(ROOT):
         parser.error("--output must be inside the repository")
@@ -88,18 +228,24 @@ def main():
     haystack.write_bytes(data)
     env = os.environ.copy()
     env.update(FOCUSED_PATTERN=args.pattern, FOCUSED_HAYSTACK=str(haystack),
-               FOCUSED_ITERATIONS=str(args.iterations))
+               FOCUSED_ITERATIONS=str(args.iterations),
+               FOCUSED_FORCE_BACKEND=args.force_backend or "",
+               FOCUSED_FORCE_OPERATION=args.force_operation or "",
+               FOCUSED_SOURCE_CONTRACT=args.source_contract)
+    compile_options = {"dialect": "Rust", "force_backend": args.force_backend,
+                       "force_operation": args.force_operation,
+                       "source_contract": args.source_contract}
     # Share compilation, but never share raw profiles across independent cells.
     env["CARGO_TARGET_DIR"] = str(target)
     home = output / "gungraun"
     env["GUNGRAUN_HOME"] = str(home)
-    manifest = PACKAGE / "Cargo.toml"
     metadata = {
         "pattern": args.pattern, "dialect": "Rust", "regime": args.regime,
+        "compile_options": compile_options,
         "iterations": args.iterations, "input_bytes": len(data),
         "input_sha256": digest(data), "original_input": str(args.haystack.resolve()),
         "matcher_commit": command(["git", "rev-parse", "HEAD"]),
-        "baseline_matcher_commit": "acc7ef242646bb31ef705adf032d50e5cb063b5d",
+        "baseline_matcher_commit": command(["git", "rev-parse", args.baseline_ref]),
         "git_status": command(["git", "status", "--porcelain"]),
         "tracked_diff_sha256": digest(subprocess.check_output(["git", "diff", "HEAD"], cwd=ROOT)),
         "rustc": command(["rustc", "-vV"]), "cargo": command(["cargo", "-V"]),
@@ -108,7 +254,11 @@ def main():
         "platform": command(["uname", "-a"]),
         "cpu": Path("/proc/cpuinfo").read_text(),
         "environment": {key: value for key, value in env.items()
-                        if key.startswith(("CARGO_", "RUST", "FOCUSED_", "GUNGRAUN_", "VALGRIND_"))},
+                        if key.startswith(("CARGO_", "RUST", "REGEXITY_", "FOCUSED_", "GUNGRAUN_",
+                                           "VALGRIND_", "CC_", "CXX_", "AR_", "PKG_CONFIG"))
+                        or key in ("PATH", "CC", "CXX", "AR", "LD", "CFLAGS", "CXXFLAGS",
+                                   "LDFLAGS", "LIBRARY_PATH", "LD_LIBRARY_PATH", "LD_PRELOAD",
+                                   "LD_AUDIT", "LANG", "LC_ALL", "HOME", "TMPDIR")},
         "measurement": "Gungraun library function Ir; warm setup excluded; no subtraction",
         "source_sha256": source_fingerprint(),
         "engine_versions": {"regex": "1.13.1", "gungraun": "0.19.4"},
@@ -116,44 +266,96 @@ def main():
                                          f"crates/{crate}"])
                            for crate in ("regexity", "regexity_macros", "regexity_macros_impl")},
     }
+    production_paths = ["Cargo.toml", "Cargo.lock"]
+    for crate in ("regexity", "regexity_macros", "regexity_macros_impl"):
+        production_paths.extend((f"crates/{crate}/src", f"crates/{crate}/Cargo.toml"))
+    comparison = subprocess.run(
+        ["git", "diff", "--quiet", metadata["baseline_matcher_commit"], "--", *production_paths],
+        cwd=ROOT, check=False,
+    )
+    if comparison.returncode not in (0, 1):
+        raise subprocess.CalledProcessError(comparison.returncode, comparison.args)
+    untracked = command(["git", "ls-files", "--others", "--exclude-standard", "--",
+                         *production_paths])
+    metadata["baseline_production_identical_to_pin"] = (
+        comparison.returncode == 0 and not untracked)
     metadata_path = output / "provenance.json"
     metadata_path.write_text(json.dumps(metadata, indent=2) + "\n")
-    invocation = ["cargo", "bench", "--locked", "--manifest-path", str(manifest),
-                  "--bench", "focused"]
     operations = list(dict.fromkeys(op.replace("-", "_") for op in args.operations))
-    invocations = [invocation + ["--", f"*::{op}", "--save-summary=json",
-                                "--nocapture", "--home", str(home)]
-                   for op in operations]
-    metadata["commands"] = invocations
+    executable, artifact = prepare_artifact(args, metadata, env, target, output)
+    metadata["executables"] = {executable.name: artifact["sha256"]}
+    filtered_invocations = [[str(executable), f"*::{op}", "--save-summary=json",
+                             "--nocapture", "--home", str(home)]
+                            for op in operations]
+    batch = set(operations) == {"is_match", "find", "captures", "count"}
+    batch_invocation = [str(executable), "--save-summary=json", "--nocapture",
+                        "--home", str(home)]
+    metadata["commands"] = [batch_invocation] if batch else filtered_invocations
     metadata_path.write_text(json.dumps(metadata, indent=2) + "\n")
     returncode = 0
+    metadata["operation_exit_codes"] = {}
+    metadata["executable_guards"] = []
+
+    def measured(invocation, log):
+        def guard():
+            actual = digest(executable.read_bytes())
+            valid = (actual == artifact["sha256"]
+                     and source_fingerprint() == metadata["source_sha256"]
+                     and tool_fingerprint() == artifact["build_identity"]["tools"]
+                     and digest(haystack.read_bytes()) == metadata["input_sha256"])
+            metadata["executable_guards"].append({"sha256": actual, "valid": valid})
+            atomic_json(metadata_path, metadata)
+            if not valid:
+                raise RuntimeError("executable/source/tools/input changed; results invalid")
+        guard()
+        result = subprocess.run(invocation, cwd=ROOT, env=env, stdout=log,
+                                stderr=subprocess.STDOUT, check=False)
+        guard()
+        return result
+
     with (output / "run.log").open("w") as log:
-        for invocation in invocations:
-            result = subprocess.run(invocation, cwd=ROOT, env=env, stdout=log,
-                                    stderr=subprocess.STDOUT, check=False)
+        if batch:
+            result = measured(batch_invocation, log)
+            metadata["batch_exit_code"] = result.returncode
             if result.returncode:
-                returncode = result.returncode
-                break
+                # Keep failed batch profiles separate so isolated operations
+                # can still produce independently attributable complete pairs.
+                if home.exists():
+                    home.rename(output / "gungraun-batch-failure")
+                metadata["commands"].extend(filtered_invocations)
+                batch = False
+            else:
+                metadata["operation_exit_codes"] = dict.fromkeys(operations, 0)
+        if not batch:
+            for operation, invocation in zip(operations, filtered_invocations, strict=True):
+                result = measured(invocation, log)
+                metadata["operation_exit_codes"][operation] = result.returncode
+                if result.returncode:
+                    returncode = result.returncode
     metadata["exit_code"] = returncode
     metadata["source_unchanged"] = metadata["source_sha256"] == source_fingerprint()
+    metadata["executable_unchanged"] = all(
+        guard["valid"] for guard in metadata["executable_guards"])
     lock = PACKAGE / "Cargo.lock"
     if lock.exists():
         shutil.copy2(lock, output / "Cargo.lock")
         metadata["lock_sha256"] = digest(lock.read_bytes())
     metadata_path.write_text(json.dumps(metadata, indent=2) + "\n")
     instructions = raw_instructions(home)
+    metadata["profile_executable_verified"] = bool(instructions) and all(
+        record["commands"] and all(
+            cmd == str(executable) or cmd.startswith(str(executable) + " ")
+            for cmd in record["commands"])
+        for record in instructions)
     (output / "instructions.json").write_text(json.dumps(instructions, indent=2) + "\n")
-    for binary in (target / "release/deps").glob("focused-*"):
-        if binary.is_file() and os.access(binary, os.X_OK) and "." not in binary.name:
-            destination = output / binary.name
-            shutil.copy2(binary, destination)
-            metadata.setdefault("executables", {})[binary.name] = digest(binary.read_bytes())
     metadata_path.write_text(json.dumps(metadata, indent=2) + "\n")
     if returncode:
         print((output / "run.log").read_text(), file=sys.stderr)
         return returncode
     if not metadata["source_unchanged"]:
         raise RuntimeError("source changed during measurement; results invalid")
+    if not metadata["profile_executable_verified"]:
+        raise RuntimeError("raw profile command does not identify the private executable")
     if len(instructions) != 2 * len(operations):
         raise RuntimeError(f"expected {2 * len(operations)} raw profiles, found {len(instructions)}")
     print(output)

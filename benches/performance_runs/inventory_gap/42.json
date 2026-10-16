@@ -1,0 +1,99 @@
+{
+  "case_insensitive": false,
+  "expected": 0,
+  "id": "curated_runtime/09-aws-keys/quick",
+  "input_bytes": 32514627,
+  "input_recipe": "File { path: \"haystacks/wild/cpython-226484e4.py\", utf8_lossy: true, line_start: None, line_end: None }",
+  "input_sha256": "fb6f37144103cc533b20fc8c735f4c65b7146d9fbd9931f3d0a231b12bc4a257",
+  "iterations": 1,
+  "model": "Model::Grep",
+  "name": "09-aws-keys/quick",
+  "native_handler": "Scenario::{ours,theirs}; original run_str/run_bytes/run_reference model dispatcher",
+  "owner": "01a142f6-db20-75a3-842c-eab351016fd1",
+  "pattern": "((?:ASIA|AKIA|AROA|AIDA)([A-Z0-7]{16}))",
+  "pattern_sha256": "acff6bfb9eb90b7a486e98c7b0c20a48ca9e59b581207b4f4838f05fd8767d96",
+  "pcre2_unsupported": null,
+  "re2_unsupported": null,
+  "regime": "exact-original-source",
+  "source": "crates/regexity_bench_corpus/fixtures/manifest.rs",
+  "status": "measured-parity-matched",
+  "unicode": false,
+  "invocation": [
+    "cargo",
+    "bench",
+    "--locked",
+    "--manifest-path",
+    "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/tools/inventory-gap/Cargo.toml",
+    "--bench",
+    "native",
+    "--features",
+    "corpus",
+    "--",
+    "--nocapture",
+    "--home",
+    "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/gap-collection/42"
+  ],
+  "exit_code": 0,
+  "profiles": {
+    "baseline": {
+      "Ir": 134399767,
+      "profile_sha256": "e5d8757d2937ae66a871e7215e49e580ff2307a120fc164aed7ce3445467aa7b",
+      "headers": [
+        "version: 1",
+        "creator: callgrind-3.26.0",
+        "cmd:  /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/gap-build/release/deps/native-59be5320902179af --gungraun-run 00000 00000 00000",
+        "events: Ir Dr Dw I1mr D1mr D1mw ILmr DLmr DLmw",
+        "summary: 134399767 18502014 9223535 2 508303 2 2 508046 2"
+      ],
+      "named_region": "baseline",
+      "profile_path": "regexity-inventory-gap/native/native/baseline/callgrind.baseline.out"
+    },
+    "reference": {
+      "Ir": 257652508,
+      "profile_sha256": "9f4572774528f1b86aaec92de7a0ee33bf3ec997c8aa42bbfc46233977822229",
+      "headers": [
+        "version: 1",
+        "creator: callgrind-3.26.0",
+        "cmd:  /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/gap-build/release/deps/native-59be5320902179af --gungraun-run 00000 00001 00000",
+        "events: Ir Dr Dw I1mr D1mr D1mw ILmr DLmr DLmw",
+        "summary: 257652508 63584138 34517459 2 509779 36 2 508068 6"
+      ],
+      "named_region": "reference",
+      "profile_path": "regexity-inventory-gap/native/native/reference/callgrind.reference.out"
+    }
+  },
+  "observed": {
+    "case_insensitive": false,
+    "expected": 0,
+    "input_bytes": 32514627,
+    "input_recipe": "File { path: \"haystacks/wild/cpython-226484e4.py\", utf8_lossy: true, line_start: None, line_end: None }",
+    "input_sha256": "fb6f37144103cc533b20fc8c735f4c65b7146d9fbd9931f3d0a231b12bc4a257",
+    "model": "Model::Grep",
+    "name": "09-aws-keys/quick",
+    "ours_answer": 0,
+    "parity": true,
+    "pattern": "((?:ASIA|AKIA|AROA|AIDA)([A-Z0-7]{16}))",
+    "reference_answer": 0,
+    "source": "crates/regexity_bench_corpus/fixtures/manifest.rs",
+    "unicode": false
+  },
+  "baseline_Ir": 134399767,
+  "current_regex_Ir": 257652508,
+  "input": {
+    "file": "crates/regexity_bench_corpus/fixtures/haystacks/wild/cpython-226484e4.py",
+    "source_sha256": "d88f1ef1c0222d6671b3e025ab06e8c6efdff806e2639bf09d11aef7e889ee97",
+    "utf8_lossy": true,
+    "line_start": null,
+    "line_end": null,
+    "line_split": "LF; terminators retained; end exclusive; slice after utf8_lossy",
+    "effective_bytes": 32514627,
+    "effective_sha256": "fb6f37144103cc533b20fc8c735f4c65b7146d9fbd9931f3d0a231b12bc4a257",
+    "verified_against_native_source_input": true
+  },
+  "native_operations": {
+    "regexity": "bstr lines().filter(Regex::is_match).count()",
+    "regex": "bstr lines().filter(is_match).count()"
+  },
+  "engine_parity": true,
+  "source_expected_parity": true
+}

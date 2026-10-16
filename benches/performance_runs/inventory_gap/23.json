@@ -1,0 +1,99 @@
+{
+  "case_insensitive": false,
+  "expected": 714,
+  "id": "curated_runtime/02-literal-alternate/sherlock-en",
+  "input_bytes": 899232,
+  "input_recipe": "File { path: \"haystacks/opensubtitles/en-sampled.txt\", utf8_lossy: false, line_start: None, line_end: None }",
+  "input_sha256": "0d40805f6d02c8fe02bd75945b98911891f707e8ecb939e018446858065d76ea",
+  "iterations": 1,
+  "model": "Model::Count",
+  "name": "02-literal-alternate/sherlock-en",
+  "native_handler": "Scenario::{ours,theirs}; original run_str/run_bytes/run_reference model dispatcher",
+  "owner": "01a142f6-db20-75a3-842c-eab351016fd1",
+  "pattern": "Sherlock Holmes|John Watson|Irene Adler|Inspector Lestrade|Professor Moriarty",
+  "pattern_sha256": "a5f2d95bfe5f48f581c986aa666bf8245a0b0b138c220c38db37d6f3cb6da1c7",
+  "pcre2_unsupported": null,
+  "re2_unsupported": null,
+  "regime": "exact-original-source",
+  "source": "crates/regexity_bench_corpus/fixtures/manifest.rs",
+  "status": "measured-parity-matched",
+  "unicode": false,
+  "invocation": [
+    "cargo",
+    "bench",
+    "--locked",
+    "--manifest-path",
+    "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/tools/inventory-gap/Cargo.toml",
+    "--bench",
+    "native",
+    "--features",
+    "corpus",
+    "--",
+    "--nocapture",
+    "--home",
+    "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/gap-collection/23"
+  ],
+  "exit_code": 0,
+  "profiles": {
+    "baseline": {
+      "Ir": 1265553,
+      "profile_sha256": "ff03923454810c00f1e9a46c6eb1d6feab2600a7826b1620bdbf064e193a9c77",
+      "headers": [
+        "version: 1",
+        "creator: callgrind-3.26.0",
+        "cmd:  /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/gap-build/release/deps/native-59be5320902179af --gungraun-run 00000 00000 00000",
+        "events: Ir Dr Dw I1mr D1mr D1mw ILmr DLmr DLmw",
+        "summary: 1265553 162749 73992 2 14350 39 2"
+      ],
+      "named_region": "baseline",
+      "profile_path": "regexity-inventory-gap/native/native/baseline/callgrind.baseline.out"
+    },
+    "reference": {
+      "Ir": 1226987,
+      "profile_sha256": "9bc1b81a610eb4ba5c94e5b8e269518dc34ca445d729243649ddac605325671f",
+      "headers": [
+        "version: 1",
+        "creator: callgrind-3.26.0",
+        "cmd:  /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/gap-build/release/deps/native-59be5320902179af --gungraun-run 00000 00001 00000",
+        "events: Ir Dr Dw I1mr D1mr D1mw ILmr DLmr DLmw",
+        "summary: 1226987 154894 58997 2 14303 28 1"
+      ],
+      "named_region": "reference",
+      "profile_path": "regexity-inventory-gap/native/native/reference/callgrind.reference.out"
+    }
+  },
+  "observed": {
+    "case_insensitive": false,
+    "expected": 714,
+    "input_bytes": 899232,
+    "input_recipe": "File { path: \"haystacks/opensubtitles/en-sampled.txt\", utf8_lossy: false, line_start: None, line_end: None }",
+    "input_sha256": "0d40805f6d02c8fe02bd75945b98911891f707e8ecb939e018446858065d76ea",
+    "model": "Model::Count",
+    "name": "02-literal-alternate/sherlock-en",
+    "ours_answer": 714,
+    "parity": true,
+    "pattern": "Sherlock Holmes|John Watson|Irene Adler|Inspector Lestrade|Professor Moriarty",
+    "reference_answer": 714,
+    "source": "crates/regexity_bench_corpus/fixtures/manifest.rs",
+    "unicode": false
+  },
+  "baseline_Ir": 1265553,
+  "current_regex_Ir": 1226987,
+  "input": {
+    "file": "crates/regexity_bench_corpus/fixtures/haystacks/opensubtitles/en-sampled.txt",
+    "source_sha256": "0d40805f6d02c8fe02bd75945b98911891f707e8ecb939e018446858065d76ea",
+    "utf8_lossy": false,
+    "line_start": null,
+    "line_end": null,
+    "line_split": "LF; terminators retained; end exclusive; slice after utf8_lossy",
+    "effective_bytes": 899232,
+    "effective_sha256": "0d40805f6d02c8fe02bd75945b98911891f707e8ecb939e018446858065d76ea",
+    "verified_against_native_source_input": true
+  },
+  "engine_parity": true,
+  "source_expected_parity": true,
+  "native_operations": {
+    "regexity": "Regex::count",
+    "regex": "find_iter().count()"
+  }
+}

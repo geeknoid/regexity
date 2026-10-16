@@ -2,7 +2,6 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
-source benches/gungraun_measure.sh
 
 gate=false
 if [[ "${1:-}" == "--gate" ]]; then
@@ -92,19 +91,34 @@ for cohort in "${cohorts[@]}"; do
             "$generator" --emit "$cohort" "$size" "$mode" none \
                 "$work/src/main.rs" >/dev/null 2>&1
             cargo build --manifest-path "$work/Cargo.toml" --release --quiet
-            binary="$work/target/release/regexity-batch-probe"
-            for ((member = 0; member < size; member++)); do
-                answer="$("$binary" "$member")"
-                base="$(gungraun_instructions "$binary" --empty)"
-                total="$(gungraun_instructions "$binary" "$member")"
-                instructions="$((total - base))"
-                printf '%s\t%s\t%s\t%s\t%s\t%s\n' \
-                    "$cohort" "$size" "$mode" "$member" "$answer" "$instructions" \
-                    >>"$output/runtime.tsv"
-            done
         done
     done
 done
+
+native_output="$(realpath "$output")/native-runtime.json"
+native_runner="$runtime_path/../../tools/batch-instructions/run.py"
+if $gate; then
+    python3 "$native_runner" --output "$native_output" --cohort duplicates --size 10
+    python3 "$native_runner" --output "$native_output" --cohort heterogeneous --size 10
+else
+    python3 "$native_runner" --output "$native_output"
+fi
+python3 - "$native_output" "$output/runtime.tsv" <<'PY'
+import csv
+import json
+import sys
+
+with open(sys.argv[1], encoding="utf-8") as source:
+    report = json.load(source)
+with open(sys.argv[2], "w", newline="", encoding="utf-8") as target:
+    writer = csv.writer(target, delimiter="\t")
+    writer.writerow(("cohort", "size", "mode", "member", "answer", "instructions"))
+    for cell in report["cells"].values():
+        if cell["status"] != "measured" or cell["parity"] != "matched":
+            raise SystemExit(f"native runtime measurement failed: {cell['key']}")
+        writer.writerow((cell["cohort"], cell["size"], cell["mode"], cell["member"],
+                         cell["answer"], cell["baseline_regexity_ir"]))
+PY
 
 if $gate; then
     python3 - "$output/build.tsv" "$output/runtime.tsv" <<'PY'

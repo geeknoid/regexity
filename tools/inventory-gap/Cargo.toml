@@ -1,0 +1,27 @@
+[package]
+name = "regexity-inventory-gap"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[features]
+corpus = ["dep:regexity_bench_corpus"]
+
+[dependencies]
+regexity = { path = "../../crates/regexity", features = ["unicode-properties"] }
+regexity_bench_corpus = { path = "../../crates/regexity_bench_corpus", optional = true }
+regex = { version = "=1.13.1", features = ["perf", "perf-dfa-full"] }
+serde_json = "1"
+sha2 = "0.10"
+gungraun = "=0.19.4"
+
+[[bench]]
+name = "native"
+harness = false
+
+[profile.release]
+opt-level = 3
+debug = true
+codegen-units = 1

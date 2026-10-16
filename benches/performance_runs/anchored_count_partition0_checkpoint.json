@@ -1,0 +1,53 @@
+{
+  "stage": "candidate_collection_complete",
+  "production_ref": "2f04462a92a07eeefa986df50a4ad867dd567507",
+  "production_fingerprint": "06e1e4413adbf36974f1fd10528628303ee29cd757dcc4fde27ed3e1c3805a65",
+  "partition_index": 0,
+  "partition_count": 3,
+  "full_inventory_cells": 4852,
+  "full_inventory_patterns": 1597,
+  "expected_partition_cells": 1682,
+  "expected_partition_patterns": 570,
+  "terminal_candidate_cells": 1682,
+  "remaining_candidate_cells": 0,
+  "summary": {
+    "measured": 1682,
+    "unmeasured": 0,
+    "wins": 513,
+    "losses": 1169,
+    "ties": 0,
+    "parity_failures": 0,
+    "measured_attestation_mismatches": 0
+  },
+  "whole_corpus_final_candidate_ir": null,
+  "production_modified": false,
+  "collector_modified": true,
+  "canonical_harness_overlay": "5685a1d2eba6624fa20f389e5bcf32159fbdc054",
+  "tools": {
+    "valgrind": "valgrind-3.26.0",
+    "gungraun_runner": "gungraun-runner 0.19.4"
+  },
+  "report_sha256": "339ab3e53642e49c7424c1f510b2f0c70b03264410bcdbbdc2b2e1f3ae111e04",
+  "source_unchanged": true,
+  "exhaustive_partition": true,
+  "duplicate_cells": 0,
+  "missing_cells": 0,
+  "missing_ir": 0,
+  "baseline_field_drift": 0,
+  "terminal_failures": 0,
+  "post_collection_artifact_audit": {
+    "exact_input_files": 1682,
+    "raw_profile_files": 3364,
+    "private_elfs": 72,
+    "paired_cells": 1682,
+    "mismatches": 0,
+    "checks": "Every materialized input digest/length; every profile Ir, full SHA and header SHA; every private ELF SHA, mode555 and parent mode700."
+  },
+  "rust_validation": {
+    "default_cargo_build": "Stopped after more than33 minutes compiling unrelated regexity_bench_corpus; no completion claim.",
+    "focused_core_checks": "Stopped before completion per supervisor finite measurement-only scope; no pass claim. No Rust source or test changes.",
+    "workspace_clippy": "Not reached; no pass claim. Supervisor explicitly excluded unrelated full workspace checks for measurement-only delivery.",
+    "native_benchmark_builds": "All570 assigned patterns compiled successfully."
+  },
+  "notes": "Assigned fixed-source partition fully accounted: all1682 cells/570 patterns measured with native Count and ordered-span parity, paired-engine before/after ELF555 attestation and both raw profile/header hashes. Original baseline fields unchanged; family_candidate Ir separate and final Ir null. No universal or combined acceptance claim."
+}

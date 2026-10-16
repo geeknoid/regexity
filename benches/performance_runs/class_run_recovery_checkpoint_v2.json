@@ -1,0 +1,207 @@
+{
+  "schema": "regexity-class-run-recovery-checkpoint-v2",
+  "stage": "candidate-complete-not-combined-acceptance",
+  "production_ref": "d3858e161df9336fd2e8744d7e6daa8052401f58",
+  "production_fingerprint_core": "054e2a406435fe5e134eb80c93c5dafb6e4b0fbe496014698addd997b44887c3",
+  "production_fingerprint_full": "7eca2bf3f5f0ed7089f1901fc89353da28519a26683931696232e10806a7e4f3",
+  "final_combined": null,
+  "production_changes": {
+    "own_ascii_whitespace_route": "275bd14a89c7e80544e450748668c69cf3f3e4f1",
+    "imported_public_past_end_prerequisite": "cd0c799",
+    "imported_canonical_min_one_classrun": "d3858e161df9336fd2e8744d7e6daa8052401f58",
+    "canonical_min_one_original": "d3d57c0514e48df43875db143626a6733d1954a7"
+  },
+  "validation": {
+    "runtime_before_min_one_import": {
+      "command": "RUSTC_WRAPPER= CARGO_BUILD_JOBS=1 REGEXITY_MUTANTS=1 cargo test -p regexity_tests --no-fail-fast",
+      "passed": 255,
+      "failed": 0,
+      "result_summaries_including_library_and_doctests": 14,
+      "log": "target/recovery-logs/runtime-public-guard.log"
+    },
+    "final_source_build": {
+      "status": "passed",
+      "command": "RUSTC_WRAPPER= CARGO_BUILD_JOBS=1 REGEXITY_MUTANTS=1 cargo build -p regexity -p regexity_macros_impl",
+      "log": "target/recovery-logs/build-final.log"
+    },
+    "final_source_targeted_runtime": {
+      "status": "passed",
+      "passed": 95,
+      "failed": 0,
+      "targets": ["class_capitalized_unicode_heldout", "class_suffix_fixed_width_heldout", "class_run_operations"],
+      "log": "target/recovery-logs/runtime-final-canonical-targets.log",
+      "prior_invocation_error": "Initial invocation requested nonexistent class_count_heldout; corrected to existing class_run_operations without changing or skipping tests."
+    },
+    "imported_min_one_independent_tests": {
+      "runtime_passed": 12,
+      "compiler_admission_passed": 5,
+      "failed": 0,
+      "logs": ["target/recovery-logs/d3-independent-runtime.log", "target/recovery-logs/d3-independent-admission.log"],
+      "local_test_only_commits": ["9435165", "3910e84", "6f49ea4", "14856be", "478e156"]
+    },
+    "final_source_full_runtime": {
+      "status": "passed",
+      "passed": 267,
+      "failed": 0,
+      "log": "target/recovery-logs/runtime-full-final.log"
+    },
+    "final_actual_ascii_unicode_byte_count_admission": {
+      "passed": 4,
+      "failed": 0,
+      "baseline_passed_before_fix": 2,
+      "baseline_failed_before_fix": 2,
+      "log": "target/recovery-logs/ascii-route-final.log"
+    },
+    "available_canonical_native_provenance_gates": {
+      "attempted": 90,
+      "passed": 89,
+      "errors": 1,
+      "error": "test_original_baseline_source_is_admitted assumes the original1f production checkout; the unmodified frozen-source guard rejects that baseline pin on this candidate checkout. All other89 source, executable, profile, resume and adoption gates passed. No expectation was changed or case skipped.",
+      "log": "target/recovery-logs/native-canonical-gates-final.log",
+      "initial_attempt": "Import failed because canonical tools/inventory-gap/collect.py dependency was absent; exact existing dependency was imported before the90-case rerun.",
+      "imports": ["2f96efb4", "66e4b839"],
+      "source_commits": ["18ebc6f5", "daeba70a"]
+    },
+    "strict_workspace_clippy_before_min_one_import": {
+      "result": "failed",
+      "inherited_compiler_diagnostics": 204,
+      "log": "target/recovery-logs/clippy.log"
+    },
+    "strict_workspace_clippy_final_source": {
+      "status": "failed",
+      "compiler_diagnostics": 204,
+      "classification": "same inherited diagnostic count as baseline",
+      "log": "target/recovery-logs/clippy-final.log"
+    }
+  },
+  "new_measurements": {
+    "corpus": {
+      "status": "complete",
+      "manifest": "benches/performance_runs/corpus_scope_owners/classrun.json.gz",
+      "original_count_cells": 1008,
+      "patterns": 267,
+      "shard_count": 8,
+      "shard_indices": [0, 1, 2, 3, 4, 5, 6, 7],
+      "shard_cell_counts": [169, 101, 105, 137, 102, 127, 83, 184],
+      "measured_cells": 1008,
+      "wins": 206,
+      "losses": 802,
+      "ties": 0,
+      "parity_matched": 1008,
+      "original_native_baseline_comparison": {
+        "improved": 323,
+        "regressed": 160,
+        "unchanged": 525
+      },
+      "output_pattern": "target/recovery-classrun-v1/shard{index}.json",
+      "expression_filter": null,
+      "controller": "canonical corpus_batch_measure.py 18ebc6f5"
+    },
+    "features": {
+      "status": "complete",
+      "original_cells": 157,
+      "supported_reference_regions": 118,
+      "unsupported_reference_cells_retained": 39,
+      "measured_cells": 157,
+      "paired_reference_cells": 118,
+      "paired_wins": 86,
+      "paired_losses": 32,
+      "paired_ties": 0,
+      "expected_parity_matched": 157,
+      "reference_parity_matched": 118,
+      "regions": 275,
+      "source_unchanged": true,
+      "tools_unchanged": true,
+      "capitalized_unicode_original": {
+        "canonical_id": "features/features/feature/rebar/capitals",
+        "regexity_ir": 330666,
+        "fresh_reference_ir": 987879,
+        "expected_count": 268
+      },
+      "output": "target/recovery-native-features-v2-retry",
+      "profiles": "target/recovery-native-features-v2-retry-profiles",
+      "initial_attempt": {
+        "status": "compiler-sigkill-before-profiling",
+        "signal": 9,
+        "measured_cells": 0,
+        "log": "target/recovery-logs/features-v2.log",
+        "retry_policy": "Prebuild under both existing corpus and P12 collector build locks, then rerun the complete unchanged inventory with a fresh output/profile directory."
+      },
+      "count_ordered_span_parity": "outside measured regions"
+    },
+    "p12": {
+      "status": "complete",
+      "required_runtime_cells": 64,
+      "measured_runtime_cells": 64,
+      "runtime_wins": 20,
+      "runtime_losses": 44,
+      "runtime_ties": 0,
+      "runtime_parity_matched": 64,
+      "measured_static_cells": 8,
+      "family_runtime_comparisons": {
+        "count-class-run": {"wins": 16, "losses": 0},
+        "count-deterministic": {"wins": 0, "losses": 16},
+        "count-record": {"wins": 0, "losses": 16},
+        "count-span": {"wins": 4, "losses": 12}
+      },
+      "families": ["count-class-run", "count-record", "count-span", "count-deterministic"],
+      "shards": [0, 1, 2],
+      "output_pattern": "target/recovery-p12-v2-shard{index}.json",
+      "compilation_rows": "retained separately",
+      "controller": "canonical p12_replay.py 0c6b3413"
+    }
+  },
+  "current_full_scope_results": "benches/performance_runs/class_run_recovery_d385_results_v2.json.gz",
+  "complete_scope": {
+    "all_cells_including_static": 1237,
+    "runtime_cells": 1229,
+    "supported_runtime_pairs": 1190,
+    "runtime_wins": 312,
+    "runtime_losses": 878,
+    "runtime_ties": 0,
+    "unsupported_reference_cells": 39,
+    "static_cells": 8,
+    "completed_profile_failures": 0,
+    "completed_profile_timeouts": 0,
+    "raw_profile_certificates_revalidated": 2427,
+    "initial_feature_compiler_failure_retained": true
+  },
+  "integration_recipe": {
+    "policy": "Deduplicate surgical production changes against the parent's combined source. Do not blindly merge the recovery history or replace newer shared runtime/harness sources.",
+    "own_production": ["275bd14a89c7e80544e450748668c69cf3f3e4f1"],
+    "recovered_elderberry_production_order": ["8077cf7", "200a62f", "59faf64", "40cd651", "1bb2af6", "702a5f2", "937d448", "19c7c88", "bb9903e", "f9427ad", "c01c1d7", "c61a4e9", "c65c218", "c48e0bc"],
+    "foreign_production_prerequisites": {
+      "public_past_end_guard": {
+        "local": "cd0c7998856fec4b3659ff4d3b4e79fa0f383ef5",
+        "original": "a16b3e7",
+        "equivalent_combined_prerequisite": "415"
+      },
+      "minimal_canonical_classrun": {
+        "local": "d3858e161df9336fd2e8744d7e6daa8052401f58",
+        "original": "d3d57c0514e48df43875db143626a6733d1954a7",
+        "warning": "Finite candidate evidence is retained, not universal performance approval; expression5845's ASCII-input Unicode-only-class route needs the parent's combined-source follow-up."
+      }
+    },
+    "oreo_test_only_import_order": ["ce93685", "733c923", "a0d5868", "f162bca", "0188e3a"],
+    "oreo_original_test_order": ["59d033f", "6925ce2", "ec0b82e", "52d0d54", "2c718f3"],
+    "hank_tests_already_in_recovered_owner": {"original": "2fb8d5b", "owner_import": "9bf4d76"},
+    "mittens_test_only_import_order": ["9435165", "3910e84", "6f49ea4", "14856be", "478e156"],
+    "mittens_doraemon_original_import_order": ["ac913a4", "8dd5ecd", "149bded", "0477c0f", "1718a15"],
+    "feature_harness_commits": ["fd3f51b", "ab8ce91", "c9746848c2f7fbddf5d97af2d1f70a26a1dfbd4d", "190c36dc307fb4f332ce07f8075b518e3fed4062", "d57279b675a7bdb01c43d8c285ee74f9346568cc"],
+    "canonical_focused_imports": ["1c38932", "aeaf570", "6e97325", "416d1e4"],
+    "canonical_corpus_p12_import": "bf20919",
+    "gzip_preservation": ["ab8ce91", "e6bcb4d"],
+    "final_complete_measurement_commit": "d7db696423e7985eb0f6c7b52836cfd22cfc2804",
+    "shared_zero_mask_change": "NOT imported. Parent must deduplicate Chervil's RangeScanner carry-reset/advance32 fastcontinue when integrating the combined runtime; do not import his unrelated CiTeddy hunk."
+  },
+  "prior_checkpoint": "benches/performance_runs/class_run_recovery_checkpoint_v1.json",
+  "prior_evidence_policy": "Previous source-specific 157 feature and 46 P12 cells remain separate; they do not certify this source.",
+  "acceptance_policy": "Only native warmed named-region Gungraun instruction counts; preserve every loss, tie, unsupported case, error and timeout with source/tool/profile/immutable-ELF provenance. No combined-final or universal claim.",
+  "acceptance_blockers": [
+    "802 original corpus,44 P12 runtime and32 feature reference losses remain;39 unsupported reference cases are retained, not wins.",
+    "160 corpus cells regress against their retained original native baseline, including expression5845 a-run65536 927838 versus16548. Minimal canonical min-one admission is under causal review; no source changed during the frozen replay.",
+    "Combined-final acceptance remains null. This finite isolated candidate round is complete; parent owns combined integration, remaining optimizations and combined replay.",
+    "The available90 canonical Python gates retain one original-baseline-positive source-context error;89 pass. Strict workspace Clippy retains204 compiler diagnostics."
+  ],
+  "pending_external_production": "Chervil owns RangeScanner zero-mask fastcontinue; not duplicated or imported into this freeze. Doraemon and supervisor were sent the complete corpus regression inventory before any further production change."
+}

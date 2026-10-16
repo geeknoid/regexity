@@ -1,6 +1,15 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+if [[ "${P12_ALLOW_HISTORICAL_PROCESS_SUBTRACTION:-0}" != 1 ]]; then
+    printf '%s\n' \
+        'P12 process-subtraction measurements are historical diagnostics, not acceptance evidence.' \
+        'Use benches/performance_runs/p12_replay.py --shard {0,1,2} --stage baseline --output <repository-path>.json for actual warmed Gungraun named-region Ir.' \
+        'To inspect the old diagnostic only, explicitly set P12_ALLOW_HISTORICAL_PROCESS_SUBTRACTION=1.' >&2
+    exit 2
+fi
+printf '%s\n' 'WARNING: historical P12 process subtraction enabled; this output is INVALID for performance acceptance.' >&2
+
 cd "$(dirname "$0")/.."
 source benches/gungraun_measure.sh
 

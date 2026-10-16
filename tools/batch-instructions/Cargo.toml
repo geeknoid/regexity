@@ -1,0 +1,32 @@
+[package]
+name = "regexity-batch-instructions"
+version = "0.0.0"
+edition = "2024"
+publish = false
+autobins = false
+
+[workspace]
+
+[dependencies]
+regexity = { path = "../../crates/regexity", default-features = false, features = ["codegen", "unicode-properties"] }
+regexity_macros_impl = { path = "../../crates/regexity_macros_impl", features = ["unicode-properties"] }
+regex = { version = "=1.13.1", features = ["perf", "perf-dfa-full"] }
+
+[dev-dependencies]
+gungraun = "=0.19.4"
+
+[[bin]]
+name = "batch-generator"
+path = "../../crates/regexity/benches/batch_economics.rs"
+
+[[bench]]
+name = "native"
+harness = false
+
+[profile.release]
+opt-level = 3
+debug = true
+codegen-units = 1
+
+[profile.release.build-override]
+opt-level = 2

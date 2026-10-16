@@ -1,0 +1,36 @@
+[package]
+name = "regexity-pike-instructions"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dependencies]
+regex = "=1.13.1"
+regexity = { path = "../../crates/regexity", features = ["unicode-properties"] }
+regexity_macros_impl = { path = "../../crates/regexity_macros_impl" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+gungraun = "=0.19.4"
+
+[[bench]]
+name = "native"
+harness = false
+
+[[bench]]
+name = "attribution"
+harness = false
+
+[[bin]]
+name = "plans"
+path = "src/plans.rs"
+
+[profile.release]
+opt-level = 3
+debug = true
+codegen-units = 1
+lto = "fat"
+
+[profile.release.build-override]
+opt-level = 2

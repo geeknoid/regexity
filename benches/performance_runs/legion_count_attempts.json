@@ -1,0 +1,97 @@
+{
+  "schema": "regexity-owner-attempts-v1",
+  "owner": "01a14354-5344-71fe-ae65-31f0863e09e5",
+  "inventory": "legion_count_inventory.json.gz",
+  "inventory_summary": {
+    "cells": 6453,
+    "patterns": 2178,
+    "baseline_pairs": 6451,
+    "baseline_strict_wins": 1595,
+    "baseline_losses": 4856,
+    "baseline_resource_timeouts": 2,
+    "family_candidate_pairs": 0,
+    "final_combined_regexity_ir": null
+  },
+  "approved_production_baseline": "1f46101dcaaa9fbea8a93d346768ffc6838b0c8c",
+  "own_production_candidate": "d137f4a463c759e9a9bf2ea0a5f805f1eb18ef9b",
+  "temporary_candidate_reversal": "9bc560f",
+  "validation": {
+    "scoped_build": {
+      "command": "RUSTC_WRAPPER= CARGO_BUILD_JOBS=1 REGEXITY_MUTANTS=1 cargo build -p regexity_macros_impl -p regexity",
+      "baseline": "passed",
+      "candidate": "passed"
+    },
+    "existing_compiler_tests": {
+      "command": "RUSTC_WRAPPER= CARGO_BUILD_JOBS=1 REGEXITY_MUTANTS=1 cargo test -p regexity_macros_impl --lib emit::tests::regex",
+      "baseline_passed": 251,
+      "baseline_failed": 44,
+      "candidate_passed": 251,
+      "candidate_failed": 44,
+      "candidate_only_failures": [],
+      "baseline_only_failures": [],
+      "baseline_log_sha256": "e51b2144a9c24f271b655f45c9d8c81146e8770c7194198d826051f6f6997b2f",
+      "candidate_log_sha256": "1000bfe27e11ccca7de570c015f9f41e76add47eab7aaa2d9d48385649987e75"
+    },
+    "strict_workspace_clippy": {
+      "command": "RUSTC_WRAPPER= CARGO_BUILD_JOBS=1 REGEXITY_MUTANTS=1 cargo clippy --workspace -- -D warnings",
+      "baseline_exit": 101,
+      "candidate_exit": 101,
+      "baseline_error_lines_including_compile_summary": 205,
+      "candidate_error_lines_including_compile_summary": 205,
+      "unique_error_messages": 68,
+      "candidate_only_error_messages": [],
+      "baseline_only_error_messages": [],
+      "baseline_log_sha256": "3cf8ed4c7f8d1a9f83ca2a4ab44673cb97e2390ed50dac7d0fd7ccf077324630",
+      "candidate_log_sha256": "1fcd616bd3431b9337c9b284b02e0159ae9ecb12b9a0901b217f235eb7805723"
+    }
+  },
+  "original_timeout_replay": {
+    "cells": [
+      {"expression_index": 8, "regime": "a-run-65536", "input_bytes": 65536},
+      {"expression_index": 5590, "regime": "literal-dense", "input_bytes": 8190}
+    ],
+    "attempts": [
+      {
+        "status": "interrupted_build",
+        "reason": "First baseline build stopped before an executable was captured; production candidate had been applied during dependency compilation.",
+        "accepted_ir": null
+      },
+      {
+        "status": "rejected_collection",
+        "reason": "Source fingerprint included generated standalone target files and correctly rejected their build-time changes. No named-region result accepted.",
+        "fix_commit": "c5c2be5cecaa070d8ea9a69021cf178a0eeeaf63",
+        "accepted_ir": null
+      },
+      {
+        "status": "running_at_checkpoint",
+        "production_fingerprint": "f3dc7ac4632b41c8b3847598571f73fb4e56a12dabe11fd4d7744e97476ee09a",
+        "executable_sha256": "7c6b2ba9d095c499bb6e47d3d1170037528fb42b042b38ab369db4eb8262f75e",
+        "manifest_sha256": "074451c3c5ee515332b4928d4a436e016d44a2d7b6d051982e22ed6f6c510bf7",
+        "watchdog_seconds_per_original_cell": 3600,
+        "accepted_ir": null
+      }
+    ],
+    "replay": {
+      "manifest": "Select the two original inventory cells above, retain their exact input recipes and failure history, and reset only collection status to unmeasured.",
+      "command": "PATH=\"$PWD/target/span-tools/installed/bin:$PATH\" PYTHONDONTWRITEBYTECODE=1 RUSTC_WRAPPER= CARGO_BUILD_JOBS=1 REGEXITY_MUTANTS=1 python benches/performance_runs/corpus_batch_measure.py --manifest target/span-tools/original-timeouts.json --output target/span-tools/original-timeouts-results-v2.json --work target/span-tools/original-timeouts-work-v2 --target-dir tools/corpus-instructions/target --shard-index 0 --shard-count 1 --batch-size 8 --timeout-seconds 3600 --build-timeout-seconds 900",
+      "source_constraint": "Production crate sources equal approved baseline; candidate remains temporarily reversed until original replay releases the source freeze."
+    }
+  },
+  "tools": {
+    "valgrind": "3.26.0",
+    "valgrind_source_sha256": "8d54c717029106f1644aadaf802ab9692e53d93dd015cbd19e74190eba616bd7",
+    "gungraun": "0.19.4",
+    "gungraun_runner_install": "--locked --jobs 1",
+    "regex": "1.13.1",
+    "rustc": "1.97.1 (f4154c5f17 2026-09-01)"
+  },
+  "remaining": [
+    "Original two timeout cells have no accepted baseline Ir yet.",
+    "Independent candidate semantic tests are owned by Charlie.",
+    "Reapply candidate after exact original baseline replay releases source freeze.",
+    "Import Sentinel's validated unified native collector before candidate collection.",
+    "Implement and independently validate the newly assigned 42 OnePass fallback cells.",
+    "Replay the complete 6453-cell owner inventory; preserve every loss, tie, failure and timeout.",
+    "Final combined source and final combined Ir remain unapproved and null."
+  ]
+}

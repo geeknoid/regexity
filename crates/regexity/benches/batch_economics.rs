@@ -162,6 +162,52 @@ fn source(tokens: &str, size: usize) -> String {
     output
 }
 
+fn native_source(tokens: &str, cohort: &str, size: usize) -> String {
+    let mut output = format!(
+        "use gungraun::prelude::*;\nuse regexity::Regex as _;\n\
+         use std::hint::black_box;\n{tokens}\n\
+         struct Input {{ reference: regex::Regex, haystack: &'static str }}\n"
+    );
+    for index in 0..size {
+        let pattern = pattern(cohort, index);
+        writeln!(
+            output,
+            "fn setup_{index}() -> &'static Input {{
+                static INPUT: std::sync::OnceLock<Input> = std::sync::OnceLock::new();
+                INPUT.get_or_init(|| {{
+                    let input = Input {{
+                        reference: regex::Regex::new({pattern:?}).expect(\"reference compiles\"),
+                        haystack: \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaab\",
+                    }};
+                    let actual = Member{index}.count(input.haystack);
+                    let expected = input.reference.find_iter(input.haystack).count();
+                    assert_eq!(actual, expected, \"member {index} parity\");
+                    eprintln!(\"PARITY member={index} answer={{actual}}\");
+                    input
+                }})
+            }}
+            #[library_benchmark(setup = setup_{index})]
+            fn regexity_{index}(input: &'static Input) -> usize {{
+                black_box(Member{index}.count(black_box(input.haystack)))
+            }}
+            #[library_benchmark(setup = setup_{index})]
+            fn reference_{index}(input: &'static Input) -> usize {{
+                black_box(input.reference.find_iter(black_box(input.haystack)).count())
+            }}"
+        )
+        .expect("format native member");
+    }
+    output.push_str("library_benchmark_group!(name = members, benchmarks = [");
+    for index in 0..size {
+        write!(output, "regexity_{index}, reference_{index},").expect("format native group");
+    }
+    output.push_str(
+        "]);\nmain!(config = LibraryBenchmarkConfig::default()\
+         .tool(gungraun::Callgrind::default()), library_benchmark_groups = members);\n",
+    );
+    output
+}
+
 fn emit(args: &[String]) {
     let cohort = &args[1];
     let size = args[2].parse().expect("size");
@@ -170,7 +216,12 @@ fn emit(args: &[String]) {
     let path = Path::new(&args[5]);
     let (tokens, estimate, shared_artifacts, shared_bytes, analysis_us) =
         compile(cohort, size, mode, mutation);
-    fs::write(path, source(&tokens, size)).expect("write generated source");
+    let generated = if args[0] == "--emit-native" {
+        native_source(&tokens, cohort, size)
+    } else {
+        source(&tokens, size)
+    };
+    fs::write(path, generated).expect("write generated source");
     eprintln!(
         "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
         cohort,
@@ -188,7 +239,10 @@ fn emit(args: &[String]) {
 
 fn main() {
     let args = env::args().skip(1).collect::<Vec<_>>();
-    if args.first().is_some_and(|arg| arg == "--emit") {
+    if args
+        .first()
+        .is_some_and(|arg| arg == "--emit" || arg == "--emit-native")
+    {
         assert_eq!(
             args.len(),
             6,

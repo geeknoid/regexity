@@ -35,6 +35,12 @@ impl Input {
             iterations,
         };
         input.check();
+        if CPS_BOUND_CONTRACT {
+            assert!(
+                !Focused.is_match(&input.haystack),
+                "native CPS-bound source case unexpectedly matched"
+            );
+        }
         // Both engines' lazy initialization and compilation are outside collection.
         input.run_regexity();
         input.run_reference();
@@ -99,13 +105,26 @@ impl Input {
             let text = black_box(self.haystack.as_str());
             match self.operation {
                 Operation::IsMatch => {
-                    black_box(Focused.is_match(text));
+                    if CPS_BOUND_CONTRACT {
+                        black_box(usize::from(Focused.is_match(text)));
+                    } else {
+                        black_box(Focused.is_match(text));
+                    }
                 }
                 Operation::Find => {
                     black_box(Focused.find(text));
                 }
                 Operation::Captures => {
-                    black_box(Focused.captures(text));
+                    if CPS_BOUND_CONTRACT {
+                        black_box(Focused.captures(text).map_or(0, |captures| {
+                            (0..captures.len())
+                                .filter_map(|group| captures.get(group))
+                                .map(|matched| matched.start() + matched.end() + 1)
+                                .sum::<usize>()
+                        }));
+                    } else {
+                        black_box(Focused.captures(text));
+                    }
                 }
                 Operation::Count => {
                     black_box(Focused.count(text));
@@ -120,13 +139,26 @@ impl Input {
             let text = black_box(self.haystack.as_str());
             match self.operation {
                 Operation::IsMatch => {
-                    black_box(self.reference.is_match(text));
+                    if CPS_BOUND_CONTRACT {
+                        black_box(usize::from(self.reference.is_match(text)));
+                    } else {
+                        black_box(self.reference.is_match(text));
+                    }
                 }
                 Operation::Find => {
                     black_box(self.reference.find(text));
                 }
                 Operation::Captures => {
-                    black_box(self.reference.captures(text));
+                    if CPS_BOUND_CONTRACT {
+                        black_box(self.reference.captures(text).map_or(0, |captures| {
+                            (0..captures.len())
+                                .filter_map(|group| captures.get(group))
+                                .map(|matched| matched.start() + matched.end() + 1)
+                                .sum::<usize>()
+                        }));
+                    } else {
+                        black_box(self.reference.captures(text));
+                    }
                 }
                 Operation::Count => {
                     black_box(self.reference.find_iter(text).count());

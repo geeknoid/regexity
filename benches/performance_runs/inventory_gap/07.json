@@ -1,0 +1,101 @@
+{
+  "case_insensitive": false,
+  "id": "cmp_set/scale k=5/is_match",
+  "input_bytes": 581881,
+  "input_recipe": "file:crates/regexity/benches/sherlock.txt; unchanged whole file",
+  "input_sha256": "a3b2d6055bbd290a278b70f35adb46b14685b500c1a494577093d7ed3663f169",
+  "iterations": 1,
+  "model": "is_match",
+  "name": "scale k=5",
+  "native_handler": "original report function-pointer closures; RegexSet::matches/is_match",
+  "owner": "01a142f6-db20-75a3-842c-eab351016fd1",
+  "patterns": [
+    "[0-9][0-9][AB]",
+    "[0-9][0-9][AC]",
+    "[0-9][0-9][AD]",
+    "[0-9][0-9][AE]",
+    "[0-9][0-9][AF]"
+  ],
+  "patterns_sha256": "523b876bd2cf8473fad358981b057d85307de53734a1b74437b4df4ae6b5bd7b",
+  "regime": "exact-original-source",
+  "set_index": 7,
+  "source": "crates/regexity/examples/cmp_set.rs::visit_cases",
+  "status": "measured-parity-matched",
+  "unicode": true,
+  "invocation": [
+    "cargo",
+    "bench",
+    "--locked",
+    "--manifest-path",
+    "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/tools/inventory-gap/Cargo.toml",
+    "--bench",
+    "native",
+    "--",
+    "--nocapture",
+    "--home",
+    "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/gap-collection/07"
+  ],
+  "exit_code": 0,
+  "profiles": {
+    "baseline": {
+      "Ir": 290026,
+      "profile_sha256": "5b20479db240c7b7f39e5f5e3170e5e89b468ef2f435406707c6d4a8bb6b1397",
+      "headers": [
+        "version: 1",
+        "creator: callgrind-3.26.0",
+        "cmd:  /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/gap-build/release/deps/native-effffadf56a1cbaa --gungraun-run 00000 00000 00000",
+        "events: Ir Dr Dw I1mr D1mr D1mw ILmr DLmr DLmw",
+        "summary: 290026 31212 1878 1 4553 3 1"
+      ],
+      "named_region": "baseline",
+      "profile_path": "regexity-inventory-gap/native/native/baseline/callgrind.baseline.out"
+    },
+    "reference": {
+      "Ir": 9023433,
+      "profile_sha256": "f131be7bdb4152606de4c61a0919ddcfdeec95508492911aeeffbbaad9097d81",
+      "headers": [
+        "version: 1",
+        "creator: callgrind-3.26.0",
+        "cmd:  /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/gap-build/release/deps/native-effffadf56a1cbaa --gungraun-run 00000 00001 00000",
+        "events: Ir Dr Dw I1mr D1mr D1mw ILmr DLmr DLmw",
+        "summary: 9023433 2910214 97 2 4727 12 2"
+      ],
+      "named_region": "reference",
+      "profile_path": "regexity-inventory-gap/native/native/reference/callgrind.reference.out"
+    }
+  },
+  "observed": {
+    "input_bytes": 581881,
+    "input_recipe": "include_str crates/regexity/benches/sherlock.txt; unchanged whole file",
+    "input_sha256": "a3b2d6055bbd290a278b70f35adb46b14685b500c1a494577093d7ed3663f169",
+    "model": "is_match",
+    "name": "scale k=5",
+    "native_set_api": true,
+    "ours_answer": 1,
+    "parity": true,
+    "patterns": [
+      "[0-9][0-9][AB]",
+      "[0-9][0-9][AC]",
+      "[0-9][0-9][AD]",
+      "[0-9][0-9][AE]",
+      "[0-9][0-9][AF]"
+    ],
+    "reference_answer": 1,
+    "source": "crates/regexity/examples/cmp_set.rs::visit_cases"
+  },
+  "baseline_Ir": 290026,
+  "current_regex_Ir": 9023433,
+  "input": {
+    "file": "crates/regexity/benches/sherlock.txt",
+    "source_sha256": "a3b2d6055bbd290a278b70f35adb46b14685b500c1a494577093d7ed3663f169",
+    "effective_bytes": 581881,
+    "effective_sha256": "a3b2d6055bbd290a278b70f35adb46b14685b500c1a494577093d7ed3663f169",
+    "verified_against_native_source_input": true
+  },
+  "engine_parity": true,
+  "source_expected_parity": null,
+  "native_operations": {
+    "regexity": "usize::from(original native RegexSet::is_match(h))",
+    "regex": "usize::from(RegexSet::is_match(h))"
+  }
+}

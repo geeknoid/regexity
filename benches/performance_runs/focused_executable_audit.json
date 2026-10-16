@@ -1,0 +1,150 @@
+{
+  "schema": "regexity-focused-executable-audit-v1",
+  "scope": "Focused shared-target ELF provenance only; no production performance acceptance.",
+  "harness_ref": "b025b91beb30d5fb6b31df783495b9328b19cd72",
+  "production_ref": "10812f9a7efc2b80f0435febbfaba4821da79831",
+  "source_fingerprint_sha256": "5e7675d5e34c44b2f3fd966578e5a50ab59b755cfa5b508f8de35781a5c150ac",
+  "policy": {
+    "known_shared_target_overlap": "invalid_provenance_requires_replay for the entire overlapping attempt, including parity-matched rows",
+    "no_overlap_identified": "limited legacy certificate only: serial dedicated-target schedule and pre-use hashes; no post-profile hash was recorded",
+    "unknown_overlap": "requires provenance investigation; do not infer invalidity or acceptance from elapsed time",
+    "inventory": "Keep every original cell and its diagnostic evidence. Invalidate acceptance fields explicitly, never remove the inventory.",
+    "new_collection": "Only private immutable ELF snapshots with complete build identity, before/after guards and matching raw profile commands.",
+    "native_corpus": "Separate collector/target/private-snapshot mechanism; certify independently, not by focused evidence."
+  },
+  "owners": [
+    {
+      "owner": "Gunner / recovery Doraemon",
+      "focused_cells": 336,
+      "public_focused_replays": 5,
+      "sha_guard_detected_cells": 72,
+      "status": "invalid_provenance_requires_replay",
+      "reason": "Concurrent capture and public replay controllers shared the same focused target; build lock did not protect executable lifetime. Reference results also changed.",
+      "action": "Doraemon owns preserving and explicitly invalidating all overlapping historical rows before frozen-source replay with the immutable harness.",
+      "forced_native_replays": 8,
+      "forced_native_status": "separate p12 package/target; not automatically invalidated by this focused race"
+    },
+    {
+      "owner": "Chervil",
+      "historical_focused_cells": 212,
+      "invalidated_cells": 121,
+      "invalidated_selection": "112 Unicode cells plus 9 Sherlock cells in the potentially overlapping first round",
+      "status": "invalid_provenance_requires_replay for selected overlapping rows",
+      "owner_invalidation_refs": ["72fd087", "3c1c9ac"],
+      "inventory_retention": "Owner retained invalidated_measurement diagnostics and set canonical Ir to null.",
+      "other_cells": "Earlier literal and WordSet groups have no reported overlap; do not infer invalidity.",
+      "new_round": "Owner reports all focused212 plus Sherlock9 in one serial controller; other native157/P12/EN collectors use separate targets."
+    },
+    {
+      "owner": "Sage",
+      "focused_cells": 212,
+      "report_ref": "b183a5a",
+      "status": "no_overlap_identified_limited_legacy_certificate",
+      "proof": "One blocking family controller per sequential round; dedicated target/ci-sage/replay-build, unrelated builds use root target/debug.",
+      "limitation": "Pre-use executable SHA only; no post-profile SHA in the historical harness."
+    },
+    {
+      "owner": "Cassava",
+      "focused_cells": 144,
+      "report_ref": "19dc8a6",
+      "status": "no_overlap_identified_limited_legacy_certificate",
+      "proof": "One blocking family controller; dedicated target/family-replay-build. Concurrent native6 used target/unicode-native-build; unrelated validation used target/debug.",
+      "limitation": "Pre-use executable SHA only; no post-profile SHA in the historical harness."
+    },
+    {
+      "owner": "Elderberry",
+      "status": "no_overlap_identified_limited_legacy_certificate",
+      "proof": "Owner reports strictly serial class/family rounds using target/elderberry-focused-build; native157 and P12 use separate targets.",
+      "limitation": "Historical source/executable/profile hashes are not a new immutable-snapshot certificate."
+    },
+    {
+      "owner": "Misty",
+      "focused_cells": 291,
+      "status": "no_overlap_reported_independent_targets_not_recertified",
+      "proof": "Supervisor reports independently isolated target directories; owner already completed and could not receive a new audit request.",
+      "limitation": "This worker did not independently inspect historical process schedules."
+    },
+    {
+      "owner": "Cyborg",
+      "status": "no_overlap_identified_limited_legacy_certificate",
+      "proof": "Owner reports one serial controller on target/pike-extension-focus-build.",
+      "action": "Immutable focused patch delivered before the additional seven declared public-operation extension replays."
+    }
+  ],
+  "actual_controls": {
+    "measurement": "Actual warmed Gungraun named-region Ir; original generic Input and Rust benchmark bodies unchanged; no process subtraction.",
+    "operations_order": ["is_match", "find", "captures", "count"],
+    "valgrind": "3.26.0",
+    "valgrind_source_sha256": "8d54c717029106f1644aadaf802ab9692e53d93dd015cbd19e74190eba616bd7",
+    "gungraun_runner": "0.19.4; cargo install --version 0.19.4 --locked",
+    "tool_sha256": {
+      "rustc": "f4792cc1f456580c6c4fe71016f0184fe932941b47ef5233bf2e826d1a878c76",
+      "cargo": "8444c029f79f048b26ef56afdad4deb4df852d467cd7f940c8eaea61d6237c57",
+      "valgrind": "741f8bc6ec9017246ba2aaa200133ae2608a3d8cc060b557b03c43cb8eb75c65",
+      "callgrind-amd64-linux": "52e43320fc42eaf7416a85e89228a02ec20bdd99a2274029c33a6d034f371fff",
+      "vgpreload_core-amd64-linux.so": "bb99953b903345f6da2772e23988bf70f2bbb0408828090c3c905900de10ecb0",
+      "gungraun-runner": "52a7a9326e427616513ab032695c28ea8ce034c702aa75b23f5e10c3a5c423a0"
+    },
+    "environment": {"RUSTC_WRAPPER": "", "CARGO_BUILD_JOBS": "1", "REGEXITY_MUTANTS": "1"},
+    "shared_target": "target/focused-race-build",
+    "fixture_a": {
+      "pattern": "a+",
+      "haystack": "tools/focused-instructions/Cargo.toml",
+      "input_sha256": "42bce7fd995b48cc20aab5536b81d8c4c0e4fb3253883a652a112ab07049134b",
+      "executable_sha256": "75a653290381cd6ab94f27d164eb502362ac13cc5243282eba74126872ce9775",
+      "build_identity_sha256": "899c71bc51f47ccbdaeeddc8e119a34b089968bde93abcfb792b0cb63a4d1330",
+      "regexity_Ir": [550, 562, 765, 1662],
+      "reference_Ir": [422, 778, 1103, 5952]
+    },
+    "fixture_b": {
+      "pattern": "b+",
+      "haystack": "tools/focused-instructions/build.rs",
+      "input_sha256": "99826a87652af2a1203e41ccf18b616697684b211f984e1e84d6e5311c3b34fa",
+      "executable_sha256": "5b4a65dd5e358448e59eb6589d3e1cac619dc7968ebf8b28232b8984e0695493",
+      "build_identity_sha256": "708aa7ff452c4eb25cf0bf58dc16463a5feffa5949a7e0bdefec8c9715f2a287",
+      "regexity_Ir": [616, 628, 831, 1708],
+      "reference_Ir": [488, 837, 1162, 6985]
+    },
+    "deterministic_schedule": [
+      "Run A once through run.py with all four operations and fresh output.",
+      "Import run.py and wrap prepare_artifact: call its original implementation for A, then pause A after that implementation returns and releases the target lock.",
+      "In the wrapper, run a separate B run.py subprocess to completion on the SAME target with a different fresh output and fixture.",
+      "Assert B reused and overwrote the exact Cargo artifact path while A's private snapshot SHA is unchanged.",
+      "Execute the overwritten Cargo path with A's runtime input/environment as a legacy counterexample, with an isolated Gungraun home.",
+      "Return A's private executable from the wrapper; allow A's actual all-four-operation measurements to run.",
+      "Resume A and B independently using their respective artifact.json files and fresh output directories; no compilation during either resume.",
+      "Compare engine/operation Ir maps, source/input identities, all before/after SHA guards and raw profile executable commands. No sleeps, timestamps or timing heuristics."
+    ],
+    "legacy_counterexample": {
+      "cargo_path_reused": true,
+      "cargo_sha_overwritten": true,
+      "a_private_sha_unchanged": true,
+      "requested_a_reference_Ir_after_overwrite": [458, 807, 1132, 2334],
+      "requested_a_regexity_Ir_after_overwrite": [586, 598, 801, 862],
+      "all_four_reference_results_changed": true
+    },
+    "fixed_result": {
+      "a_original_equals_interleaved_equals_resumed": true,
+      "b_original_equals_resumed": true,
+      "stable_profile_comparisons": 24,
+      "validated_compact_engine_pairs": 20,
+      "raw_profiles_each_run": 8,
+      "before_after_guards_all_valid": true,
+      "raw_commands_all_private_elf": true
+    },
+    "negative_cache_controls": {
+      "different_forced_routing": "rejected before build/measurement",
+      "different_compile_environment": "rejected before build/measurement",
+      "legacy_artifact_schema": "rejected before build/measurement",
+      "wrong_executable_sha": "rejected before build/measurement"
+    },
+    "full_local_control_evidence_sha256": "eb44e22b3375a08b1bf7eafe14877625520835aa3b9ff1aac0325dffaedcf1bf",
+    "negative_control_evidence_sha256": "29d521625553bba74feb62259622a940c9912ecf999884d4fd89698b54a82fe7",
+    "validation": {
+      "scoped_cargo_build": "pass",
+      "scoped_cargo_test": "pass; focused package has zero Rust tests",
+      "scoped_cargo_clippy_workspace_D_warnings": "pass",
+      "existing_python_tooling_unittests": "48 passed"
+    }
+  }
+}

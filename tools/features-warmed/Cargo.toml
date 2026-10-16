@@ -1,0 +1,26 @@
+[package]
+name = "regexity-features-warmed"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dependencies]
+regex = { version = "=1.13.1", features = ["perf", "perf-dfa-full"] }
+regexity = { path = "../../crates/regexity", features = ["unicode-properties"] }
+regexity_macros_impl = { path = "../../crates/regexity_macros_impl", features = ["unicode-properties"] }
+serde_json = "1"
+sha2 = "0.10"
+
+[dev-dependencies]
+gungraun = "=0.19.4"
+
+[[bench]]
+name = "features_warmed"
+harness = false
+
+[profile.release]
+codegen-units = 1
+debug = true
+opt-level = 3

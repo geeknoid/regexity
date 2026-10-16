@@ -1,0 +1,85 @@
+{
+  "schema": "regexity-p12-shard-validation-v1",
+  "baseline_matcher": "1f46101dcaaa9fbea8a93d346768ffc6838b0c8c",
+  "shard": {
+    "selection": "Sort distinct canonical native_key.rsplit('/', 1)[0]; retain pair_index modulo 3 equal to 2.",
+    "first_pair_index": 2,
+    "last_pair_index": 377,
+    "pair_index_step": 3,
+    "source_pairs": 126,
+    "native_engine_records": 252,
+    "runtime_records": 224,
+    "compilation_and_static_records": 28,
+    "native_families": 42
+  },
+  "measurement": {
+    "status": "complete",
+    "method": "Actual warmed Gungraun named-region Ir; setup, lazy warmup and runtime matcher compilation excluded; no process subtraction.",
+    "runtime_native_parity_matched": 224,
+    "reference_parity_matched": 218,
+    "reference_unsupported_pcre_backreference_records": 6,
+    "reference_wins": 151,
+    "reference_losses": 67,
+    "selected_variant_wins": 82,
+    "selected_variant_losses": 27,
+    "forced_variant_wins": 69,
+    "forced_variant_losses": 40,
+    "validated_profile_records_including_shared_reference_duplicates": 470,
+    "validated_runtime_input_recipes": 224,
+    "production_source_unchanged": true,
+    "historical_process_subtraction_ir": "invalid_for_acceptance",
+    "encoded_profile_payloads": "excluded_from_committed_compact_results",
+    "raw_profile_directory": "target/p12-shard2-baseline",
+    "final_regexity_ir_status": "not_collected_pending_integrated_candidate_per_parent"
+  },
+  "artifacts": {
+    "benches/performance_runs/p12_shard2_baseline.json": {
+      "sha256": "88a04f845c3e1673176d62b6b3c15c6914fc41a9a90099284faee4cae5488253",
+      "status": "252_actual_measured_records"
+    },
+    "benches/performance_runs/p12_shard2_losses.json": {
+      "sha256": "97b000f331e0da868da3274c7f8e2cefede76d453e9e6a4d2281464feeb41b27",
+      "status": "all_67_unfavorable_routes_retained"
+    }
+  },
+  "validation": {
+    "native_grouped_release_builds": {
+      "status": "passed",
+      "groups": 42,
+      "command": "cargo bench --locked --manifest-path tools/p12-instructions/Cargo.toml --bench native --no-run --message-format=json",
+      "note": "Generated source varies by native family; each compiled artifact serves both variants and all owned input regimes."
+    },
+    "scoped_production_build": {
+      "command": "cargo build -p regexity",
+      "status": "passed",
+      "log": "target/tools/scoped-build.log",
+      "log_sha256": "7878a4372986aeb6cf34c95b900a6e63bd1f6a9cc4c40bd23580885ab7c7955f"
+    },
+    "full_workspace_build_and_regexity_tests": {
+      "commands": ["cargo build", "cargo test -p regexity"],
+      "status": "resource_stopped_not_claimed_passed",
+      "reason": "Existing benchmark-corpus dependency generates multi-million-entry constant tables; parent authorized bounded scoped validation instead."
+    },
+    "compiler_unit_tests": {
+      "command": "cargo test -p regexity_macros_impl --lib",
+      "status": "bounded_stop_with_existing_baseline_assertion_failures",
+      "declared": 931,
+      "observed_passed": 886,
+      "observed_failed": 44,
+      "unfinished_at_parent_authorized_stop": 1,
+      "source": "Unchanged baseline 1f46101 compiler source; no production modifications in this shard.",
+      "log": "target/tools/compiler-test.log",
+      "log_sha256": "a0319679d2cfb6a2be663cd1864feec9b55dd02171481eb55560cc2e0d027058"
+    },
+    "strict_workspace_clippy": {
+      "command": "cargo clippy --workspace -- -D warnings",
+      "status": "failed_existing_baseline",
+      "exit_code": 101,
+      "existing_errors": 204,
+      "crate": "regexity_macros_impl",
+      "log": "target/tools/baseline-clippy.log",
+      "log_sha256": "3cf8ed4c7f8d1a9f83ca2a4ab44673cb97e2390ed50dac7d0fd7ccf077324630"
+    }
+  },
+  "process_status": "No owned tool-installation, measurement, build or test process remains running."
+}

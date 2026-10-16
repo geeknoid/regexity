@@ -1,0 +1,42 @@
+{
+  "schema": "regexity-explicit-semantic-contracts-v1",
+  "semantic_only": {
+    "source": "benches/performance_runs/ci_substring_count_orbit_failure.json.gz",
+    "classification": "original-source Count oracle failure before named-region measurement",
+    "repetition_policy": "No repetition count or instruction counter inferred from a failed setup oracle."
+  },
+  "cells": [
+    {
+      "id": "semantic/ci-count-disabled-unicode-orbit",
+      "family": "ci_substring",
+      "measurement_owner": "01a14353-ca05-71b9-bf92-2ddb8afad452",
+      "grain": "operation_cell",
+      "coverage": "semantic_contract_extension",
+      "source": "benches/performance_runs/ci_substring_count_orbit_failure.json.gz",
+      "pattern": "(?i-u)(sk(z)?)",
+      "input_recipe": {
+        "kind": "hex",
+        "hex": "c5bfe284aa7a20534b7a2073e284aa20c5bf4b20c3a9f09fa680736b"
+      },
+      "input_bytes": 28,
+      "input_sha256": "8865157c3fb3f307011aa134bfd97ee79381564f01f75d1ac73b5e96c90a9bec",
+      "operation": "count",
+      "iterations": null,
+      "dialect": "Rust",
+      "status": "semantic_failure",
+      "parity": "mismatched",
+      "baseline_regexity_ir": null,
+      "current_regex_ir": null,
+      "final_regexity_ir": null,
+      "baseline_matcher_commit": "1f46101dcaaa9fbea8a93d346768ffc6838b0c8c",
+      "baseline_production_identical_to_pin": true,
+      "actual_route": "CountKernel(Literal): KeywordPhraseCandidateSet::Folded; count_keyword_phrase_sequences",
+      "semantic_failure_evidence": {
+        "regexity_count": 5,
+        "reference_count": 2,
+        "metric_status": "not_collected_oracle_failed_before_measurement"
+      },
+      "reason": "Original-source Count returned 5 instead of 2; no timed region was accepted."
+    }
+  ]
+}

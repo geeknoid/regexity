@@ -1,0 +1,56 @@
+{
+  "native_source_measurements": {
+    "status": "pass",
+    "cells": 63,
+    "compiled_and_executed_native_regions": 126,
+    "engine_parity_matched": 63,
+    "source_expected_contract_mismatches": 2
+  },
+  "final_native_package_build": {
+    "status": "pass",
+    "command": "cargo build --locked --manifest-path tools/inventory-gap/Cargo.toml --benches"
+  },
+  "final_native_package_tests": {
+    "status": "pass",
+    "command": "cargo test --locked --manifest-path tools/inventory-gap/Cargo.toml",
+    "note": "Existing package command; no tests were added. Native answer parity is independently recorded for all 63 measured source workloads."
+  },
+  "final_native_package_clippy": {
+    "status": "pass",
+    "command": "cargo clippy --locked --manifest-path tools/inventory-gap/Cargo.toml --all-targets -- -D warnings"
+  },
+  "final_corpus_adapter_clippy": {
+    "status": "pass",
+    "command": "REGEXITY_CORPUS_EXPORT_ONLY=1 cargo clippy --locked --manifest-path tools/inventory-gap/Cargo.toml --features corpus --all-targets -- -D warnings",
+    "note": "Export-only checks all source recipe metadata without rebuilding the monolithic corpus. Each native matcher was separately compiled and executed during the 45 runtime measurements."
+  },
+  "workspace_build": {
+    "status": "incomplete-resource-bound",
+    "command": "cargo build",
+    "bound_seconds": 240,
+    "note": "Dependency compilation exceeded the explicit bound. No workspace build success is claimed."
+  },
+  "workspace_tests": {
+    "status": "incomplete-resource-bound",
+    "command": "cargo test",
+    "bound_seconds": 240,
+    "note": "Dependency compilation exceeded the explicit bound. No workspace test success is claimed. Both original date source expected values also disagree with both native engines by 33."
+  },
+  "workspace_clippy": {
+    "status": "failed-existing-production-lints",
+    "command": "cargo clippy --workspace -- -D warnings",
+    "exit_code": 101,
+    "examples": [
+      "regexity_macros_impl: allow_attributes",
+      "regexity_macros_impl: allow_attributes_without_reason",
+      "regexity_macros_impl: unnested_or_patterns",
+      "regexity_macros_impl: struct_excessive_bools"
+    ],
+    "note": "Production source directories, build scripts, and manifests are unchanged from 1f46101. Existing unrelated production lint findings were not modified."
+  },
+  "measurement_source_freeze": {
+    "wrapper_source_commit": "4cb9562",
+    "post_collection_adapter_cleanup_commit": "05cff52",
+    "note": "Cleanup only formats the adapters and replaces setup-side modulo checks with is_multiple_of. Measured function bodies and original workload handlers are unchanged. Combined-source final replay is a later separate round."
+  }
+}

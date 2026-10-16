@@ -1,0 +1,25 @@
+[package]
+name = "regexity-p12-instructions"
+version = "0.0.0"
+edition = "2024"
+publish = false
+build = "build.rs"
+
+[workspace]
+
+[dependencies]
+regex = { version = "=1.13.1", features = ["perf", "perf-dfa-full"] }
+regexity = { path = "../../crates/regexity", features = ["unicode-properties"] }
+regexity_macros_impl = { path = "../../crates/regexity_macros_impl" }
+
+[dev-dependencies]
+gungraun = "=0.19.4"
+
+[[bench]]
+name = "native"
+harness = false
+
+[profile.release]
+codegen-units = 1
+debug = true
+opt-level = 3
