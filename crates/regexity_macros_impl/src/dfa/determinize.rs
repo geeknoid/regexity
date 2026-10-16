@@ -199,7 +199,10 @@ pub(crate) fn determinize(
         nfa,
         semantics,
         terminator,
-        track_prev: nfa.states.iter().any(|state| matches!(state, State::Look { .. })),
+        track_prev: nfa
+            .states
+            .iter()
+            .any(|state| matches!(state, State::Look { .. })),
         class_count,
         ids: HashMap::new(),
         sets: Vec::new(),
