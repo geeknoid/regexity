@@ -27,7 +27,9 @@ use core::cell::Cell;
 use proc_macro2::{Ident, Literal, Span, TokenStream};
 use quote::quote;
 
-use super::analysis::{anchored_to_start, first_chars, fixed_byte_width, node_nullable};
+use super::analysis::{
+    anchored_to_start, first_chars, fixed_byte_width, node_nullable, unit_to_class,
+};
 use super::generated_attr::{default_derives, default_doc, describe_pattern, generated_code_attr};
 use super::heuristics::{ascii_member_ranges, firstset_utf8_needles, single_class_ascii_bytes};
 use super::regex::{
@@ -67,6 +69,84 @@ pub(super) fn finite_start_bytes(root: &Node, opts: &EmitContext) -> Option<Vec<
         return None;
     }
     Some(bytes)
+}
+
+fn position_independent(root: &Node) -> bool {
+    match root {
+        Node::Empty | Node::Nothing | Node::One(_) | Node::Notone(_)
+        | Node::Set(_) | Node::Multi(_) | Node::SingleLoop { .. } => true,
+        Node::Capture { child, .. } | Node::Atomic(child) | Node::Loop { child, .. } => {
+            position_independent(child)
+        }
+        Node::Concatenate(children) | Node::Alternate(children) => {
+            children.iter().all(position_independent)
+        }
+        _ => false,
+    }
+}
+
+pub(super) fn count_search_root(root: &Node) -> &Node {
+    let mut unwrapped = root;
+    while let Node::Capture { child, .. } = unwrapped {
+        unwrapped = child;
+    }
+    let Node::Concatenate(children) = unwrapped else {
+        return root;
+    };
+    let [prefix, suffix] = children.as_slice() else {
+        return root;
+    };
+    let mut prefix = prefix;
+    while let Node::Capture { child, .. } = prefix {
+        prefix = child;
+    }
+    let Node::SingleLoop { unit, min: 0, .. } = prefix else {
+        return root;
+    };
+    if !position_independent(suffix) || node_nullable(suffix) {
+        return root;
+    }
+    let Some(first) = first_chars(suffix) else {
+        return root;
+    };
+    let prefix_class = unit_to_class(unit);
+    if !first.is_empty()
+        && first.iter().all(|class| crate::reduce::classes_disjoint(&prefix_class, class))
+    {
+        // Count publishes no start. The nullable prefix cannot cross any
+        // suffix start, so searching from that suffix preserves preferred ends.
+        suffix
+    } else {
+        root
+    }
+}
+
+pub(super) fn emit_search_limit(
+    root: &Node,
+    opts: &EmitContext,
+    absent: TokenStream,
+) -> Option<TokenStream> {
+    fn last_byte(root: &Node) -> Option<u8> {
+        match root {
+            Node::One(character) if character.is_ascii() => Some(*character as u8),
+            Node::Multi(literal) => literal.as_bytes().last().copied().filter(u8::is_ascii),
+            Node::Capture { child, .. } | Node::Atomic(child) => last_byte(child),
+            Node::Concatenate(children) => children.last().and_then(last_byte),
+            _ => None,
+        }
+    }
+    if !position_independent(root) {
+        return None;
+    }
+    let byte = Literal::u8_suffixed(last_byte(root)?);
+    let rt = &opts.runtime_path;
+    Some(quote! {
+        let ::core::option::Option::Some(last) = #rt::last_byte_from(bytes, 0, #byte) else {
+            #absent
+        };
+        // No assertion observes the omitted tail, and no match can end there.
+        let bytes = &bytes[..=last];
+    })
 }
 
 /// Skip impossible initial positions without changing the automaton's walk.
@@ -231,14 +311,21 @@ pub(super) fn emit_dfa(
     let push_type = emit_push_type(&type_ident, vis, rt, opts.bytes, opts.push);
     let pattern_lit = &opts.pattern;
     let capture_names = capture_names_array(opts.capture_count, &opts.capture_names);
-    let required_guard = required_byte.map_or_else(TokenStream::new, |byte| {
+    let required_guard = emit_search_limit(root, opts, quote!(return ::core::option::Option::None;))
+        .map(|limit| quote! {
+            #limit
+            if from > bytes.len() {
+                return ::core::option::Option::None;
+            }
+        })
+        .unwrap_or_else(|| required_byte.map_or_else(TokenStream::new, |byte| {
         let byte = Literal::u8_suffixed(byte);
         quote! {
             if !#rt::contains_byte(bytes, from, #byte) {
                 return ::core::option::Option::None;
             }
         }
-    });
+    }));
     let gen_attr = generated_code_attr();
     let boolean_search = emit_start_search(
         root,

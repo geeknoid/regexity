@@ -16,7 +16,10 @@ use crate::dfa::{
 };
 use crate::dialect::UnsetBackref;
 
-use super::dfa::{emit_span_search, emit_start_search, emit_table, finite_start_bytes};
+use super::dfa::{
+    count_search_root, emit_search_limit, emit_span_search, emit_start_search, emit_table,
+    finite_start_bytes,
+};
 use super::nfa::NfaCount;
 use super::plan::{
     RequiredLiteralSet, chosen_complexity, core_work, literal_set_work_equation, rarest_byte_rank,
@@ -10080,13 +10083,15 @@ fn lower_guarded_dfa(required: Option<u8>, cx: &mut RegexCountContext<'_>) -> To
         }
     });
     if !guarded_dfa_count_uses_table(max_bytes, cx.hybrid_quits, required)
-        || finite_start_bytes(cx.reverse_count_root, cx.opts).is_some()
+        || finite_start_bytes(count_search_root(cx.reverse_count_root), cx.opts).is_some()
     {
         let required_count_guard = cx.required_count_guard;
         if !cx.hybrid_quits && crate::reduce::min_length(cx.reverse_count_root) > 0 {
             cx.uses_dfa_count_tables = true;
+            let guard = emit_search_limit(cx.reverse_count_root, cx.opts, quote!(return 0;))
+                .unwrap_or(guard);
             let next_end = emit_start_search(
-                cx.reverse_count_root,
+                count_search_root(cx.reverse_count_root),
                 cx.opts,
                 quote!(count_f_find_end(bytes, from, COUNT_TERMINATOR)),
                 quote!(#rt::DfaOutcome::NoMatch),
