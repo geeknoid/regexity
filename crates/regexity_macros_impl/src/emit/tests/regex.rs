@@ -3601,10 +3601,12 @@ fn finite_hybrid_count_cps_alternative_keeps_the_primary_and_local_entry() {
             }
         ));
         let out = tokens.to_string();
-        let count = out.rsplit_once("pub fn count").unwrap().1;
+        let count = public_count_body(&out, "HybridCountCps");
         assert!(count.contains("run_forward"));
         assert!(!count.contains("run_from"));
         assert!(!count.contains("find_end"));
+        let forward = public_module_function_body(&out, "HybridCountCps", "run_forward");
+        assert!(!forward.contains("let mut caps"), "{forward}");
         assert!(out.contains("f_tables"));
     }
 }
@@ -3645,8 +3647,10 @@ fn transferred_dfa_count_owns_tables_unless_onepass_operations_already_do() {
         assert_eq!(facts.backends.chosen, PlanBackend::OnePass);
         assert_eq!(facts.operations.count().plan.backend, PlanBackend::Dfa);
         let out = tokens.to_string();
-        assert!(out.contains("fn count_run_span_from"));
-        assert!(out.contains("find_end (& count_f_tables"));
+        let count = public_count_body(&out, "OwnedDfaCount");
+        assert!(count.contains("count_run_span_from"), "{count}");
+        let span = public_module_function_body(&out, "OwnedDfaCount", "count_run_span_from");
+        assert!(span.contains("find_end (& count_f_tables"), "{span}");
         if shared_tables {
             assert_eq!(facts.operations.is_match().plan.backend, PlanBackend::Dfa);
             assert_eq!(out.matches("fn f_tables").count(), 1);
@@ -3671,7 +3675,7 @@ fn nonempty_hybrid_dfa_count_uses_forward_ends_without_capture_confirmation() {
     assert_eq!(facts.backends.chosen, PlanBackend::Dfa);
     assert_eq!(facts.operations.count().backends.chosen, PlanBackend::Dfa);
     let out = tokens.to_string();
-    let count = selected_count::body(tokens, "HybridSpanCount");
+    let count = public_count_body(&out, "HybridSpanCount");
     assert!(count.contains("find_end (& count_f_tables () , bytes , scan_from , COUNT_TERMINATOR"));
     assert!(count.contains("required_at . saturating_sub"));
     assert!(count.contains("scan_from += 1"));
@@ -3689,6 +3693,9 @@ fn nonempty_hybrid_dfa_count_uses_forward_ends_without_capture_confirmation() {
     assert!(out.contains("pub fn run_span_from"));
     assert!(out.contains("DfaSpanOutcome :: Quit"));
     assert!(out.contains("let mut caps"));
+    let span = public_module_function_body(&out, "HybridSpanCount", "count_run_span_from");
+    assert!(span.contains("DfaSpanOutcome :: Quit"), "{span}");
+    assert!(!span.contains("let mut caps"), "{span}");
 }
 
 #[test]
@@ -3727,9 +3734,11 @@ fn bounded_guarded_count_keeps_its_direct_cps_entry() {
         }
     ));
     let out = tokens.to_string();
-    let count = out.rsplit_once("pub fn count").unwrap().1;
+    let count = public_count_body(&out, "BoundedGuardedCount");
     assert!(count.contains("run_forward"));
     assert!(!count.contains("run_from"));
+    let forward = public_module_function_body(&out, "BoundedGuardedCount", "run_forward");
+    assert!(!forward.contains("let mut caps"), "{forward}");
 }
 
 #[test]
@@ -5445,7 +5454,7 @@ fn whitespace_and_quoted_fields_emit_fixed_field_counts() {
     ] {
         let builder = crate::RegexBuilder::new(name, pattern).dialect(dialect);
         let reduced = builder.zz_reduced();
-        let out = builder.build().unwrap().to_string();
+        let (_, out) = emitted_count_proof(&builder, name);
         // `return\s+200` is a literal/class/literal run and can use the
         // single-pass literal-run searcher; the other shapes are fixed fields.
         let expected = if name == "Return200" {
@@ -6014,7 +6023,7 @@ fn reverse_end_anchored_class_fields_emit_validation() {
     ] {
         let builder = crate::RegexBuilder::new(name, pattern).dialect(dialect);
         let reduced = builder.zz_reduced();
-        let out = builder.build().unwrap().to_string();
+        let (_, out) = emitted_count_proof(&builder, name);
         assert!(
             out.contains("reverse_end_class_field_matches"),
             "{reduced}\n{out}"
@@ -6347,12 +6356,12 @@ fn finite_exact_labeled_numeric_identifiers_emit_literal_set_parser() {
     let builder = crate::RegexBuilder::new("GermanVatIdentifier", pattern)
         .dialect(crate::dialect::Dialect::Rust);
     let reduced = builder.zz_reduced();
-    let out = builder.build().unwrap().to_string();
+    let (source, out) = emitted_count_proof(&builder, "GermanVatIdentifier");
     assert!(
         out.contains("count_exact_labeled_numeric_identifiers"),
         "{reduced:#?}\n{out}"
     );
-    assert!(out.contains("LABELED_NUMERIC_LABELS"), "{out}");
+    assert!(source.contains("LABELED_NUMERIC_LABELS"), "{source}");
     assert!(!out.contains("count_spans"), "{out}");
 }
 
@@ -6386,7 +6395,7 @@ fn reverse_end_finite_shapes_emit_direct_validation() {
     ] {
         let builder = crate::RegexBuilder::new(name, pattern).dialect(dialect);
         let reduced = builder.zz_reduced();
-        let out = builder.build().unwrap().to_string();
+        let (_, out) = emitted_count_proof(&builder, name);
         assert!(
             out.contains("reverse_end_finite_matches")
                 || out.contains("let literal_end = bytes . len ()")
@@ -6596,7 +6605,7 @@ fn fixed_opener_field_sequences_emit_compact_parser() {
     ] {
         let builder = crate::RegexBuilder::new(name, pattern).dialect(dialect);
         let reduced = builder.zz_reduced();
-        let out = builder.build().unwrap().to_string();
+        let (_, out) = emitted_count_proof(&builder, name);
         assert!(
             out.contains("count_fixed_field_sequences")
                 || out.contains("count_fixed_opener_field_sequences")
@@ -6650,7 +6659,7 @@ fn suffix_anchored_fields_share_an_opener_only_with_bounded_verification() {
             .build_reporting()
             .unwrap();
         let output = tokens.to_string();
-        let count = output.rsplit_once("pub fn count").unwrap().1;
+        let count = public_count_body(&output, "Field");
         assert_eq!(
             count.contains("count_fixed_opener_field_sequences"),
             direct,
