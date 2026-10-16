@@ -10528,12 +10528,29 @@ fn optional_count_prefixes_keep_consumed_and_skipped_paths() {
             .unwrap_or_else(|| panic!("finite mandatory prefixes: {pattern}: {:?}", parsed.root));
         prefixes.sort();
         assert_eq!(prefixes, expected, "{pattern}");
-        let (_, count) = emitted_count_proof(&builder, "OptionalPrefix");
-        assert!(
-            expected.iter().all(|prefix| count.contains(&format!("b\"{prefix}"))),
-            "both consumed and skipped reduced paths must be validated: {pattern}: {:?}: {count}",
-            analyzed.root
-        );
+        let (out, count) = emitted_count_proof(&builder, "OptionalPrefix");
+        if matches!(pattern, r"^a?ab([0-9]+)$" | r"^a??ab([0-9]+)$") {
+            assert!(
+                crate::emit::regex::optional_literal_count_prefixes(&analyzed.root).is_none(),
+                "merged bounded run is not an optional-prefix syntax node"
+            );
+            assert!(count.contains("single_count_f_is_match (bytes , 0"), "{count}");
+            let boolean = public_module_function_body(&out, "OptionalPrefix", "single_count_f_is_match");
+            assert!(boolean.contains("single_count_f_find_any_end"), "{boolean}");
+            assert!(boolean.contains("DfaOutcome :: Found"), "{boolean}");
+            let early = public_module_function_body(&out, "OptionalPrefix", "single_count_f_find_any_end");
+            assert!(early.contains("single_count_f_walk :: < true >"), "{early}");
+            let walk = public_module_function_body(&out, "OptionalPrefix", "single_count_f_walk");
+            assert!(walk.contains("single_count_f_tables"), "{walk}");
+            let tables = public_module_function_body(&out, "OptionalPrefix", "single_count_f_tables");
+            assert!(tables.contains("trans : & SINGLE_COUNT_F_TRANS"), "{tables}");
+            assert!(tables.contains("quit_non_ascii : false"), "{tables}");
+        } else {
+            assert!(
+                expected.iter().all(|prefix| count.contains(&format!("b\"{prefix}"))),
+                "both consumed and skipped reduced paths must be validated: {pattern}: {count}"
+            );
+        }
     }
     for pattern in [
         r"(?i)^(?:xy)?(?:ab|ac)([0-9]+)$",
@@ -10864,7 +10881,7 @@ fn a_pike_floor_count_keeps_its_mandatory_content_guard() {
         let span_name = format!("__regexity_{}spanonly", name.to_lowercase());
         let pike = count
             .find(&format!("{span_name} :: count (bytes)"))
-            .expect("count delegates to the bound erased span companion");
+            .unwrap_or_else(|| panic!("count delegates to the bound erased span companion: {name}: {count}"));
         assert!(
             guard < pike,
             "the mandatory-content rejection must precede the Pike walk: {count}"
