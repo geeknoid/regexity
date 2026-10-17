@@ -18,6 +18,7 @@ import shlex
 import subprocess
 import sys
 import shutil
+import tarfile
 
 from corpus_source_measure import HERE, PIN, ROOT, SHARD_OWNERS, invoke, load, materialize, save, sha
 from native_region_artifact import focused
@@ -211,6 +212,10 @@ def collect(args):
         dict(cell) for cell in manifest["cells"]
         if cell["family"] == "corpus_losses"
         and (not args.expression_index or cell["expression_index"] in args.expression_index)
+        and (getattr(args, "expression_start", None) is None
+             or cell["expression_index"] >= args.expression_start)
+        and (getattr(args, "expression_end", None) is None
+             or cell["expression_index"] < args.expression_end)
         and int(sha(cell["pattern"].encode()), 16) % args.shard_count == args.shard_index
         and (int(sha(cell["pattern"].encode()), 16) // args.shard_count)
         % args.partition_count == args.partition_index
@@ -302,6 +307,8 @@ def collect(args):
         "production_ref": production_ref,
         "approved_combined_source_ref": approved_combined_ref,
         "expression_index_filter": sorted(set(args.expression_index)),
+        "expression_range": [getattr(args, "expression_start", None),
+                             getattr(args, "expression_end", None)],
         "driver_sha256": driver_sha256,
         "matcher_commit": production_ref,
         "controller_commit": command(["git", "rev-parse", "HEAD"]),
@@ -358,6 +365,8 @@ def collect(args):
         if args.output.exists():
             if previous.get("expression_index_filter", []) != report["expression_index_filter"]:
                 raise ValueError("resume expression filter differs")
+            if previous.get("expression_range", [None, None]) != report["expression_range"]:
+                raise ValueError("resume expression range differs")
             for key in ("partition_index", "partition_count"):
                 if previous.get(key, 0 if key.endswith("index") else 1) != report[key]:
                     raise ValueError(f"resume partition differs: {key}")
@@ -396,8 +405,45 @@ def collect(args):
     env.update(CARGO_BUILD_JOBS="1", RUSTC_WRAPPER="", REGEXITY_MUTANTS="1",
                CARGO_TARGET_DIR=str(args.target_dir.resolve()))
     run_number = 0
+    durable = getattr(args, "durable_profiles", None)
+    if durable:
+        durable = durable.resolve()
+        if not durable.is_relative_to(ROOT) or durable.is_relative_to(ROOT / "target"):
+            raise ValueError("durable profiles must be in a tracked-capable checkout directory")
+        durable.mkdir(parents=True, exist_ok=True)
+    if getattr(args, "commit_checkpoints", False) and durable is None:
+        raise ValueError("automatic commits require durable raw profile archives")
+
+    def retain_profiles(cell):
+        prefix = "" if args.stage == "baseline" else "family_candidate_" if args.stage == "candidate" else "final_"
+        raw = cell[prefix + "raw_profiles"]
+        archive = durable / (sha(cell["id"].encode()) + ".tar.gz")
+        if cell.get("durable_raw_archive"):
+            if sha(archive.read_bytes()) != cell["durable_raw_archive"]["sha256"]:
+                raise ValueError("retained durable raw archive changed")
+            return
+        verify_retained_measurement(cell, args.stage)
+        temporary = archive.with_suffix(".tmp")
+        measurement = ROOT / cell["measured_profile_directory"]
+        paths = [ROOT / profile["profile"] for profile in raw.values()]
+        paths.extend((measurement.parent / "haystack.txt", measurement.parent / "driver.log"))
+        with tarfile.open(temporary, "w:gz") as bundle:
+            for path in paths:
+                if not path.resolve().is_relative_to(ROOT):
+                    raise ValueError("raw archive member escapes checkout")
+                bundle.add(path, arcname=str(path.relative_to(ROOT)), recursive=False)
+        temporary.replace(archive)
+        cell["durable_raw_archive"] = {
+            "path": str(archive.relative_to(ROOT)), "sha256": sha(archive.read_bytes()),
+            "members": [str(path.relative_to(ROOT)) for path in paths],
+            "elf_sha256": cell["executable_sha256"],
+        }
 
     def checkpoint():
+        if durable:
+            for cell in selected:
+                if cell["status"] == "measured":
+                    retain_profiles(cell)
         if args.stage != "baseline":
             prefix = "family_candidate" if args.stage == "candidate" else "final"
             for cell in selected:
@@ -406,6 +452,9 @@ def collect(args):
         report["summary"] = dict(Counter(cell["status"] for cell in selected))
         save(args.output, report)
         print(json.dumps(report["summary"], sort_keys=True), flush=True)
+        if getattr(args, "commit_checkpoints", False):
+            from coverage_ledger import commit
+            commit("Checkpoint bounded corpus batch with paired raw Ir profiles")
 
     def build_batch(indexes):
         nonlocal run_number
@@ -422,9 +471,39 @@ def collect(args):
             "--bench", "corpus", "--no-run", "--message-format=json",
         ]
         # Preserve JSON artifact messages together with stderr in the build log.
-        code, log, binary, outcomes = compile_batch(
-            build, directory, args.build_timeout_seconds, env, args.target_dir.resolve()
-        )
+        cache = None
+        if getattr(args, "reuse_compiled_batches", False):
+            from native_source import environment
+            build_environment = {key: value for key, value in environment(env).items()
+                                 if key not in ("CORPUS_CASE", "CORPUS_HAYSTACK", "GUNGRAUN_HOME")}
+            cache_identity = {
+                "sources": source_hashes, "drivers": driver_sha256, "tools": tool_sha256,
+                "indexes": indexes, "build": build, "environment": build_environment,
+            }
+            cache = args.target_dir.resolve() / ".corpus-artifacts" / focused.identity_digest(cache_identity)
+        if cache and (cache / "artifact.json").exists():
+            record = load(cache / "artifact.json")
+            if record["identity"] != cache_identity:
+                raise ValueError("immutable batch source/tool/environment/recipe identity differs")
+            binary = cache / "corpus"
+            attest_binary(binary, record["sha256"])
+            outcomes = {int(index): outcome for index, outcome in record["outcomes"].items()}
+            code, log = 0, "Reused attested immutable batch ELF"
+        else:
+            code, log, binary, outcomes = compile_batch(
+                build, directory, args.build_timeout_seconds, env, args.target_dir.resolve()
+            )
+            if code == 0 and cache:
+                cache.mkdir(mode=0o700, parents=True)
+                cached_binary = cache / "corpus"
+                shutil.copy2(binary, cached_binary)
+                cached_binary.chmod(0o555)
+                save(cache / "artifact.json", {
+                    "identity": cache_identity, "sha256": sha(cached_binary.read_bytes()),
+                    "outcomes": outcomes,
+                })
+                (cache / "artifact.json").chmod(0o444)
+                binary = cached_binary
         assert_frozen()
         if code != 0:
             if len(indexes) > 1:
@@ -465,6 +544,8 @@ def collect(args):
                     cell[f"{prefix}_build_indexes"] = indexes
                 if outcome["status"] != "compiled":
                     cell.update(status="compile_failure", reason=outcome["error"])
+                    if durable:
+                        checkpoint()
                     continue
                 measurement = directory / sha(cell["id"].encode())
                 measurement.mkdir()
@@ -496,6 +577,8 @@ def collect(args):
                             status="semantic_failure" if "assertion" in log else "tool_failure",
                             reason=f"native runner exit {code}", diagnostic_tail=log[-3000:],
                         )
+                        if durable:
+                            checkpoint()
                         continue
                     raw = profiles(measurement / "gungraun", binary)
                     for profile in raw.values():
@@ -541,6 +624,8 @@ def collect(args):
                     )
                 except (OSError, ValueError) as error:
                     cell.update(status="collection_failure", reason=str(error))
+                if durable:
+                    checkpoint()
             checkpoint()
         assert_frozen()
 
@@ -581,10 +666,21 @@ def main():
                         help="required for final: explicit operator-approved combined source pin")
     parser.add_argument("--expression-index", type=int, action="append", default=[],
                         help="explicit diagnostic subset; omit for complete manifest replay")
+    parser.add_argument("--expression-start", type=int, help="inclusive source index for bounded shards")
+    parser.add_argument("--expression-end", type=int, help="exclusive source index for bounded shards")
+    parser.add_argument("--durable-profiles", type=Path,
+                        help="tracked-capable directory for per-cell raw paired profile archives")
+    parser.add_argument("--commit-checkpoints", action="store_true",
+                        help="commit each completed cell and archive immediately")
+    parser.add_argument("--reuse-compiled-batches", action="store_true",
+                        help="reuse private immutable byte/tool/environment/recipe-matched batch ELFs")
     parser.add_argument("--batch-size", type=int, choices=(8, 16, 32), default=16)
     parser.add_argument("--timeout-seconds", type=int, default=300)
     parser.add_argument("--build-timeout-seconds", type=int, default=900)
     args = parser.parse_args()
+    if (args.expression_start is not None and args.expression_start < 0
+            or args.expression_end is not None and args.expression_end <= (args.expression_start or 0)):
+        parser.error("expression range must be nonnegative and nonempty")
     if args.stage != "baseline" and not args.expected_source_fingerprint:
         parser.error("candidate/final stages require --expected-source-fingerprint")
     if args.stage == "final" and not args.approved_combined_source_ref:
