@@ -2888,8 +2888,9 @@ fn shared_nfa_span_count_reports_whole_iteration_restarts() {
                 let parent = public_module_source(&source, "SharedNfaSpan");
                 let companion = direct_item_body(&parent, "mod", "__regexity_sharednfaspanspanonly");
                 let iterator = direct_item_body(&companion, "fn", "count");
-                assert!(
-                    iterator.contains(":: count_spans (bytes , true , __regexity_sharednfaspanspanonly :: MIN_LEN , run_from"),
+                assert_eq!(
+                    iterator.split_whitespace().collect::<String>(),
+                    "self::__regexity_sharednfaspanspanonly::count(bytes)",
                     "{pattern}: {iterator}"
                 );
                 let callback = direct_item_body(&companion, "fn", "run_from");
@@ -2911,11 +2912,29 @@ fn shared_nfa_span_count_reports_whole_iteration_restarts() {
                 };
                 assert!(erased_run.contains(runner), "{pattern}: {erased_run}");
                 let span = direct_item_body(&erased, "fn", runner);
+                let erased_count = direct_item_body(&erased, "fn", "count");
                 if runner == "compact_find_span" {
                     assert!(span.contains("pike_find_span"), "{pattern}: {span}");
                     assert!(span.contains("& program ()"), "{pattern}: {span}");
+                    assert!(
+                        erased_count.contains("compact_count_spans (bytes , MIN_LEN"),
+                        "{pattern}: {erased_count}"
+                    );
+                    let restart = direct_item_body(&erased, "fn", "compact_count_spans");
+                    assert!(
+                        restart.contains(":: count_spans (bytes , UTF8 , min_len"),
+                        "{pattern}: {restart}"
+                    );
+                    assert!(restart.contains("prepare (bytes , from) ?"), "{restart}");
+                    assert!(restart.contains("compact_find_span (bytes , from)"), "{restart}");
+                } else {
+                    assert!(
+                        erased_count.contains(":: count_spans (bytes , true , MIN_LEN"),
+                        "{pattern}: {erased_count}"
+                    );
+                    assert!(erased_count.contains("direct_find_span (bytes , from)"), "{erased_count}");
                 }
-                for body in [&count, &iterator, &callback, &erased_run, &span] {
+                for body in [&count, &iterator, &callback, &erased_run, &span, &erased_count] {
                     for forbidden in ["slots", "captures"] {
                         assert!(!body.contains(forbidden), "{pattern}: {body}");
                     }
@@ -12830,8 +12849,9 @@ fn gettext_tokenizer_span_count_prices_nfa_state_width() {
     let module = public_module_source(&source, "GettextProbe");
     let companion = direct_item_body(&module, "mod", "__regexity_gettextprobespanonly");
     let delegated = direct_item_body(&companion, "fn", "count");
-    assert!(
-        delegated.contains(":: count_spans (bytes , true , __regexity_gettextprobespanonly :: MIN_LEN , run_from"),
+    assert_eq!(
+        delegated.split_whitespace().collect::<String>(),
+        "self::__regexity_gettextprobespanonly::count(bytes)",
         "{delegated}"
     );
     let wrapper = direct_item_body(&companion, "fn", "run_from");
@@ -12847,7 +12867,14 @@ fn gettext_tokenizer_span_count_prices_nfa_state_width() {
     let span = direct_item_body(&erased, "fn", "compact_find_span");
     assert!(span.contains("pike_find_span"), "{span}");
     assert!(span.contains("& program ()"), "{span}");
-    for body in [&count, &delegated, &wrapper, &erased_run, &span] {
+    let erased_count = direct_item_body(&erased, "fn", "count");
+    assert!(erased_count.contains("compact_count_spans (bytes , MIN_LEN"), "{erased_count}");
+    let iterator = direct_item_body(&erased, "fn", "compact_count_spans");
+    assert_eq!(
+        iterator.split_whitespace().collect::<String>(),
+        "::regexity::helpers::pike_count_spans_indexed(&program(),bytes,min_len,prepare)"
+    );
+    for body in [&count, &delegated, &wrapper, &erased_run, &span, &erased_count, &iterator] {
         for forbidden in ["slots", "captures"] {
             assert!(!body.contains(forbidden), "{body}");
         }
