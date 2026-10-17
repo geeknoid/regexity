@@ -64,4 +64,17 @@ pub mod original {
     pub fn warmed_reference() -> ReferenceInput {
         warm().1
     }
+
+    static BORROWED_INPUTS: std::sync::LazyLock<(RegexityInput, ReferenceInput)> =
+        std::sync::LazyLock::new(warm);
+
+    #[must_use]
+    pub fn warmed_regexity_borrowed() -> &'static RegexityInput {
+        &BORROWED_INPUTS.0
+    }
+
+    #[must_use]
+    pub fn warmed_reference_borrowed() -> &'static ReferenceInput {
+        &BORROWED_INPUTS.1
+    }
 }

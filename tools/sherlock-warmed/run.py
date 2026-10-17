@@ -25,6 +25,7 @@ def read_parity(log):
 
 
 def measure(args):
+    borrowed = args.comparison == "borrowed"
     env = os.environ.copy()
     env.update(CARGO_TARGET_DIR=str(args.target_dir), CARGO_BUILD_JOBS="1",
                RUSTC_WRAPPER="", REGEXITY_MUTANTS="1",
@@ -37,10 +38,15 @@ def measure(args):
     ))
     recipe = {
         "suite": "sherlock", "case_index": args.case_index, "iterations": 1,
-        "functions": ["bench_regexity", "bench_regex_crate"],
+        "functions": [name + ("_borrowed" if borrowed else "")
+                      for name in ("bench_regexity", "bench_regex_crate")],
+        "comparison": args.comparison,
         "setup_excluded": "Original setup, fixture hashing, compilation and both lazy warmups",
-        "source_bodies": "Original AST bodies; only benchmark attributes and visibility adapted",
-        "destruction": "Original by-value reference input destruction retained",
+        "source_bodies": ("Original AST bodies; borrowed input signatures"
+                          if borrowed else
+                          "Original AST bodies; only benchmark attributes and visibility adapted"),
+        "destruction": ("Excluded for both borrowed inputs; not the original official job"
+                        if borrowed else "Original by-value reference input destruction retained"),
     }
     args.output.mkdir(parents=True, exist_ok=True)
     invocation = ["cargo", "bench", "--locked", "--manifest-path", str(PACKAGE / "Cargo.toml"),
@@ -52,7 +58,8 @@ def measure(args):
         home, log = args.output / engine, args.output / f"{engine}.log"
         if home.exists():
             raise ValueError("each original Sherlock collection requires fresh region output")
-        commands[engine] = guard.profile(binary, artifact, env, home, log, f"*::{engine}")
+        selection = engine + ("_borrowed" if borrowed else "")
+        commands[engine] = guard.profile(binary, artifact, env, home, log, f"*::{selection}")
         parity[engine] = read_parity(log)
         paths = sorted(home.rglob("*.out"))
         if len(paths) != 1:
@@ -82,6 +89,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     add_stage_arguments(parser)
     parser.add_argument("--case-index", type=int, required=True)
+    parser.add_argument("--comparison", choices=("original", "borrowed"), default="original",
+                        help="retain the official job or measure its borrowed search-only companion")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--target-dir", type=Path, required=True)
     args = parser.parse_args()

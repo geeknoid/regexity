@@ -32,6 +32,22 @@ fn main() {
                         segment.ident == "metabench" || segment.ident == "benches"
                     })
                 });
+                if item.sig.ident == "bench_regexity" || item.sig.ident == "bench_regex_crate" {
+                    let mut borrowed = item.clone();
+                    borrowed.sig.ident = quote::format_ident!("{}_borrowed", item.sig.ident);
+                    let syn::FnArg::Typed(argument) = borrowed
+                        .sig
+                        .inputs
+                        .first_mut()
+                        .expect("original benchmark input")
+                    else {
+                        panic!("original benchmark must have a typed input");
+                    };
+                    let input_type = &argument.ty;
+                    argument.ty = syn::parse_quote!(&#input_type);
+                    generated.push_str(&borrowed.into_token_stream().to_string());
+                    generated.push('\n');
+                }
             }
             _ => continue,
         }
