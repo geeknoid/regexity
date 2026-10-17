@@ -573,6 +573,7 @@ impl LiteralCursor {
             if self.candidates == 16 && self.previous.is_some_and(|previous| found - previous <= 8)
             {
                 self.probe = None;
+                let from = found - offset;
                 return finder
                     .find(bytes.get(from..)?)
                     .map(|relative| from + relative);
