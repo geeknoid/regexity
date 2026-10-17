@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -114,6 +115,131 @@ class OriginalStressSetupTests(unittest.TestCase):
             self.setup_line() + self.setup_line(contract=self.contract | {"iterations": 512}))
         with self.assertRaisesRegex(ValueError, "only its own original setup"):
             collector.verify_setup(self.log, "regexity", self.parity)
+
+    def evidence_fixture(self):
+        # Synthetic native bytes/counters exercise admission only, never performance.
+        temporary = tempfile.TemporaryDirectory(dir=self.log.parent, prefix="evidence-")
+        self.addCleanup(temporary.cleanup)
+        root = Path(temporary.name)
+        source = root / "fixture.rs"
+        source.write_text("synthetic test fixture")
+        identity = {
+            "environment": {"REGEXITY_ORIGINAL_STRESS_INDEX": "0"},
+            "source_sha256": {"fixture.rs": matrix.sha(source.read_bytes())},
+        }
+        record = copy.deepcopy(self.record)
+        record.update(source_identity=identity, parity=self.parity.copy(),
+                      profiles={}, commands={})
+        for name, directory, key in (
+            ("stress_warmed", "artifact", "artifact"),
+            ("native_parity", "oracle-artifact", "oracle"),
+        ):
+            parent = root / "target/case" / directory
+            parent.mkdir(parents=True, mode=0o700)
+            binary = parent / name
+            binary.write_bytes(b"\x7fELF synthetic-test-only")
+            binary.chmod(0o555)
+            recipe = record["recipe"]
+            if key == "oracle":
+                recipe = recipe | {"purpose": "Separate-process exact original reduction parity"}
+            artifact = {
+                "name": name, "path": str(binary.relative_to(root)),
+                "sha256": matrix.sha(binary.read_bytes()),
+                "frozen": matrix.digest(identity), "recipe": matrix.digest(recipe),
+                "environment": identity["environment"].copy(),
+            }
+            (parent / f"{name}-executable.json").write_text(json.dumps(artifact))
+            if key == "oracle":
+                oracle_log = root / "target/case/oracle.log"
+                oracle_log.write_text("ORIGINAL_STRESS " + json.dumps(self.parity) + "\n")
+                record[key] = {
+                    "artifact": artifact, "command": [str(binary)],
+                    "log": str(oracle_log.relative_to(root)),
+                    "log_sha256": matrix.sha(oracle_log.read_bytes()),
+                }
+            else:
+                record[key] = artifact
+        for engine in ("regexity", "reference"):
+            home = root / "target/case" / engine
+            home.mkdir()
+            raw = home / "native.out"
+            command = f"cmd: {root / record['artifact']['path']} --gungraun-run 00000"
+            data = (command + "\nevents: Ir\nsummary: 17\n\nob=fixture\n").encode()
+            raw.write_bytes(data)
+            record["profiles"][engine] = {
+                "profile": str(raw.relative_to(root)), "profile_sha256": matrix.sha(data),
+                "header_sha256": matrix.profile_header_sha256(data), "Ir": 17,
+                "command": command, "executable_sha256": record["artifact"]["sha256"],
+                "identity_sha256": matrix.digest(record["artifact"]),
+            }
+            record["commands"][engine] = [
+                str(root / record["artifact"]["path"]), "*::" + engine,
+                "--nocapture", "--home", str(home),
+            ]
+            (home.parent / f"{engine}.log").write_text(self.setup_line(engine))
+        return root, record
+
+    def test_complete_retained_evidence_is_admitted_without_native_tools(self):
+        root, record = self.evidence_fixture()
+        with patch.object(matrix, "ROOT", root):
+            matrix.verify_stress_evidence(record)
+
+    def test_missing_modified_writable_or_nonprivate_native_and_oracle_elf_is_rejected(self):
+        for key in ("artifact", "oracle"):
+            for mutation in ("missing", "bytes", "writable", "nonprivate", "certificate"):
+                with self.subTest(artifact=key, mutation=mutation):
+                    root, record = self.evidence_fixture()
+                    artifact = record[key] if key == "artifact" else record[key]["artifact"]
+                    binary = root / artifact["path"]
+                    if mutation == "missing":
+                        binary.unlink()
+                    elif mutation == "bytes":
+                        binary.chmod(0o755)
+                        binary.write_bytes(b"\x7fELF changed")
+                        binary.chmod(0o555)
+                    elif mutation == "writable":
+                        binary.chmod(0o755)
+                    elif mutation == "nonprivate":
+                        binary.parent.chmod(0o755)
+                    else:
+                        certificate = binary.parent / f"{artifact['name']}-executable.json"
+                        certificate.write_text("{}")
+                    with patch.object(matrix, "ROOT", root), self.assertRaises(ValueError):
+                        matrix.verify_stress_evidence(record)
+
+    def test_changed_oracle_log_command_or_parity_is_rejected(self):
+        for mutation in ("missing", "bytes", "command", "parity"):
+            with self.subTest(mutation=mutation):
+                root, record = self.evidence_fixture()
+                log = root / record["oracle"]["log"]
+                if mutation == "missing":
+                    log.unlink()
+                elif mutation == "bytes":
+                    log.write_text("not an oracle")
+                elif mutation == "command":
+                    record["oracle"]["command"] = ["/unrelated/native_parity"]
+                else:
+                    record["parity"]["index"] = 1
+                with patch.object(matrix, "ROOT", root), self.assertRaises(ValueError):
+                    matrix.verify_stress_evidence(record)
+
+    def test_changed_source_profile_counter_binding_or_setup_is_rejected(self):
+        for mutation in ("source", "counter", "identity", "command", "setup"):
+            with self.subTest(mutation=mutation):
+                root, record = self.evidence_fixture()
+                if mutation == "source":
+                    (root / "fixture.rs").write_text("changed")
+                elif mutation == "counter":
+                    record["profiles"]["regexity"]["Ir"] = 18
+                elif mutation == "identity":
+                    record["profiles"]["regexity"]["identity_sha256"] = "0" * 64
+                elif mutation == "command":
+                    record["commands"]["regexity"][1] = "*::reference"
+                else:
+                    (root / "target/case/regexity.log").write_text(
+                        "ORIGINAL_STRESS " + json.dumps(self.parity))
+                with patch.object(matrix, "ROOT", root), self.assertRaises(ValueError):
+                    matrix.verify_stress_evidence(record)
 
 
 if __name__ == "__main__":
