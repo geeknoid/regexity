@@ -91,15 +91,26 @@ def inventory():
         name = target["name"]
         keys = sorted(key for key in baseline["counts"] if key.startswith(name + "/"))
         supported = name in TARGETS
+        owned_elsewhere = name in ("sherlock", "stress_gungraun")
+        contract = specs.get(name)
+        if contract is None:
+            raise ValueError(f"official target lacks a declared exact contract: {name}")
+        selectors = registry(name) if supported else None
         rows.append({
             "target": name, "source_sha256": sha(source(name).read_bytes()),
             "native_keys": keys, "native_engine_rows": len(keys),
-            "status": "collector_ready_unmeasured" if supported else "collector_gap",
-            "selectors": registry(name) if supported else None,
-            "declared_native_contract": specs.get(name),
+            "status": ("collector_ready_unmeasured" if supported else
+                       "external_collector_requires_current_measurement" if owned_elsewhere
+                       else "collector_gap"),
+            "selectors": selectors,
+            "collector_case_count": len(selectors) if supported else None,
+            "collector_engine_arms": list(TARGETS[name][2]) if supported else None,
+            "collector_arm_count": len(selectors) * len(TARGETS[name][2]) if supported else None,
+            "declared_denominator_grain": contract["grain"],
+            "declared_source_matches": sha(source(name).read_bytes()) == contract["source_sha256"],
+            "declared_native_contract": contract,
             "gap": None if supported else (
-                "Owned by existing Sherlock/stress collector" if name in (
-                    "sherlock", "stress_gungraun") else
+                "Owned by existing Sherlock/stress collector" if owned_elsewhere else
                 "Native contract needs a distinct adapter; no generic replacement"),
         })
     return {"schema": "regexity-official-bounded-inventory-v1", "targets": rows,
@@ -151,7 +162,12 @@ def measure(args):
                       selectors[args.case_index].rsplit("/", 1)[1] if feature == "reduced"
                       else "Count"),
         "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
-        "build_shard": "Only the selected original CASES entry and its original matcher declarations",
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "original_case_mapping": {
+            "fixture_index": (args.case_index // 4 if feature == "reduced" else
+                              args.case_index // 12 if feature == "bounded-cps" else args.case_index),
+            "selector": selectors[args.case_index],
+        },
         "setup_excluded": "Original CLI setup, reference compilation, input hashing and all native warmups",
         "destruction": (
             "Original exported Count boundary borrows case/input; materialization/destruction excluded"
