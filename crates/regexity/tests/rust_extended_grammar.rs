@@ -29,6 +29,11 @@ regex!(ExtendedUnbounded, r"(?x)(a){2, }");
 regex!(SpacedLazy, "(?x)(a){2,3} # lazy\n ?");
 regex!(ZeroRepeat, r"(?x)(a){ 0 }");
 regex!(ZeroRange, r"(?x)(a){ 0 , 0 }");
+regex!(ZeroNamed, r"(?x)(?<x>a){ 0 }");
+regex!(ZeroBeforeCapture, r"(?x)(a){ 0 }(b)");
+regex!(ZeroAlternative, r"(?x)(a){ 0 }|(b)");
+regex!(ZeroNested, r"(?x)((a){ 0 })");
+regex!(OptionalCapture, r"(?x)(a){ 0 , 1 }");
 regex!(LiteralBraces, r"(?x)a\{2\}");
 regex!(ScopedFlags, r"(?im-sx:a)(?-i:b)");
 regex!(NestedFlags, r"(?x:(a)(?-x: )(?i:b))(c)");
@@ -310,6 +315,32 @@ fn zero_exact_repeat_preserves_reference_capture_metadata() {
 #[test]
 fn zero_bounded_repeat_preserves_reference_capture_metadata() {
     check(&ZeroRange, &["", "a", "aa", "\u{e9}"]);
+}
+
+#[test]
+fn zero_named_repeat_preserves_reference_capture_metadata() {
+    check(&ZeroNamed, &["", "a", "\u{e9}"]);
+}
+
+#[test]
+fn zero_nested_repeat_preserves_reachable_outer_capture() {
+    check(&ZeroNested, &["", "a", "\u{e9}"]);
+}
+
+#[test]
+fn zero_repeat_does_not_renumber_later_reachable_captures() {
+    let haystacks = ["", "a", "b", "ab", "\u{e9}b"];
+    check(&ZeroBeforeCapture, &haystacks);
+    check(&ZeroAlternative, &haystacks);
+    let captures = ZeroBeforeCapture.captures("b").expect("b must match");
+    assert!(captures.get(1).is_none());
+    assert_eq!(captures.get(2).map(|m| m.range()), Some(0..1));
+}
+
+#[test]
+fn optional_repeat_retains_its_reachable_capture() {
+    check(&OptionalCapture, &["", "a", "aa", "\u{e9}"]);
+    assert_eq!(OptionalCapture.captures_len(), 2);
 }
 
 #[test]

@@ -196,4 +196,21 @@ fn unknown_posix_names_remain_errors_in_pcre_and_go() {
             );
         }
     }
+
+    #[test]
+    fn linked_reference_trims_only_unreachable_trailing_capture_slots() {
+        for (pattern, slots) in [
+            (r"(a){0}", 1),
+            (r"(?<x>a){0}", 1),
+            (r"(a){0}(b)", 3),
+            (r"(a){0}|(b)", 3),
+            (r"((a){0})", 2),
+            (r"(a){0,0}", 1),
+            (r"(a){0,1}", 2),
+        ] {
+            let reference = regex::Regex::new(pattern).expect("reference control must compile");
+            assert_eq!(reference.captures_len(), slots, "{pattern:?}");
+            assert_eq!(reference.capture_names().count(), slots, "{pattern:?}");
+        }
+    }
 }
