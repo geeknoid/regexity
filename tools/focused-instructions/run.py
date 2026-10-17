@@ -72,27 +72,29 @@ def raw_instructions(home):
     for path in sorted(home.rglob("*")):
         if not path.is_file() or ".out" not in path.name:
             continue
-        events = None
-        summary = None
         data = path.read_bytes()
         lines = data.decode().splitlines()
-        for line in lines:
-            if line.startswith("events:"):
-                events = line.split()[1:]
-            elif line.startswith("summary:"):
-                summary = line.split()[1:]
-        if events and summary and "Ir" in events:
-            commands = [line.removeprefix("cmd:").strip()
-                        for line in lines if line.startswith("cmd:")]
-            header = []
-            for line in data.splitlines(keepends=True):
-                if line.startswith((b"ob=", b"fl=", b"fn=")):
-                    break
-                header.append(line)
-            records.append({"profile": str(path.relative_to(home)), "commands": commands,
-                            "sha256": digest(data),
-                            "header_sha256": digest(b"".join(header)),
-                            "Ir": int(summary[events.index("Ir")])})
+        events = [line.split()[1:] for line in lines if line.startswith("events:")]
+        summaries = [line.split()[1:] for line in lines if line.startswith("summary:")]
+        if (len(events) != 1 or len(summaries) != 1 or "Ir" not in events[0]
+                or len(set(events[0])) != len(events[0])
+                or not events[0].index("Ir") < len(summaries[0]) <= len(events[0])
+                or any(not re.fullmatch(r"[0-9]+", value) for value in summaries[0])):
+            raise ValueError(f"malformed named-region raw instruction profile: {path}")
+        instructions = int(summaries[0][events[0].index("Ir")])
+        if instructions <= 0:
+            raise ValueError(f"raw instruction profile requires positive Ir: {path}")
+        commands = [line.removeprefix("cmd:").strip()
+                    for line in lines if line.startswith("cmd:")]
+        header = []
+        for line in data.splitlines(keepends=True):
+            if line.startswith((b"ob=", b"fl=", b"fn=")):
+                break
+            header.append(line)
+        records.append({"profile": str(path.relative_to(home)), "commands": commands,
+                        "sha256": digest(data),
+                        "header_sha256": digest(b"".join(header)),
+                        "Ir": instructions})
     return records
 
 
