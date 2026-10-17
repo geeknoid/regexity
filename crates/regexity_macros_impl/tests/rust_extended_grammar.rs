@@ -168,36 +168,37 @@ fn non_rust_extended_classes_keep_spaces_and_hashes_as_members() {
         }
     }
 
-    #[test]
-    fn tentative_posix_names_fall_back_to_nested_rust_classes() {
-        for pattern in [
-            r"[[: alpha :]]",
-            r"[[:loower:]]",
-            r"[[:bogus:]]",
-            r"[[:^bogus:]]",
-            "[[:\u{3b1}:]]",
-            r"[[:Alpha:]]",
-            r"[[:digit:x]]",
-            r"(?x:[[: alpha :]])",
-            r"[[:alpha:]]",
-            r"[[:^alpha:]]",
-        ] {
-            assert_rust_admission(pattern, true);
-        }
-    }
+}
 
-    #[test]
-    fn unknown_posix_names_remain_errors_in_pcre_and_go() {
-        for dialect in [Dialect::Pcre, Dialect::Go] {
-            for pattern in [r"[[:bogus:]]", r"[[:loower:]]"] {
-                assert!(
-                    RegexBuilder::new("UnknownPosix", pattern)
-                        .dialect(dialect)
-                        .build()
-                        .is_err(),
-                    "{dialect:?} must reject unknown POSIX names: {pattern:?}"
-                );
-            }
+#[test]
+fn tentative_posix_names_fall_back_to_nested_rust_classes() {
+    for pattern in [
+        r"[[: alpha :]]",
+        r"[[:loower:]]",
+        r"[[:bogus:]]",
+        r"[[:^bogus:]]",
+        "[[:\u{3b1}:]]",
+        r"[[:Alpha:]]",
+        r"[[:digit:x]]",
+        r"(?x:[[: alpha :]])",
+        r"[[:alpha:]]",
+        r"[[:^alpha:]]",
+    ] {
+        assert_rust_admission(pattern, true);
+    }
+}
+
+#[test]
+fn unknown_posix_names_remain_errors_in_pcre_and_go() {
+    for dialect in [Dialect::Pcre, Dialect::Go] {
+        for pattern in [r"[[:bogus:]]", r"[[:loower:]]"] {
+            assert!(
+                RegexBuilder::new("UnknownPosix", pattern)
+                    .dialect(dialect)
+                    .build()
+                    .is_err(),
+                "{dialect:?} must reject unknown POSIX names: {pattern:?}"
+            );
         }
     }
 }
