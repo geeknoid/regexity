@@ -126,7 +126,7 @@ fn prev_index(b: u8, terminator: u8) -> usize {
 #[must_use]
 #[inline(always)]
 pub fn find_end(t: &DfaTables<'_>, haystack: &[u8], at: usize, terminator: u8) -> DfaOutcome {
-    find_end_impl::<false, false>(
+    find_end_impl::<false, false, false>(
         t,
         haystack,
         at,
@@ -142,7 +142,7 @@ pub fn find_end(t: &DfaTables<'_>, haystack: &[u8], at: usize, terminator: u8) -
 #[must_use]
 #[inline]
 pub fn find_any_end(t: &DfaTables<'_>, haystack: &[u8], at: usize, terminator: u8) -> DfaOutcome {
-    find_end_impl::<true, false>(
+    find_end_impl::<true, false, false>(
         t,
         haystack,
         at,
@@ -167,7 +167,7 @@ pub fn find_end_dispatched<const EARLY: bool>(
     terminator: u8,
     transition: impl FnMut(u16, u8) -> u16,
 ) -> DfaOutcome {
-    find_end_impl::<EARLY, false>(
+    find_end_impl::<EARLY, false, false>(
         t,
         haystack,
         at,
@@ -203,7 +203,7 @@ pub fn find_end_accelerated<const EARLY: bool>(
     accelerated_state: u16,
     next_exit: impl FnMut(&[u8], usize) -> Option<usize>,
 ) -> DfaOutcome {
-    find_end_impl::<EARLY, true>(
+    find_end_impl::<EARLY, true, false>(
         t,
         haystack,
         at,
@@ -213,12 +213,42 @@ pub fn find_end_accelerated<const EARLY: bool>(
     )
 }
 
+/// Search a nonnullable pattern, skipping impossible starts while the DFA is idle.
+///
+/// `next_start` must return the earliest possible match start at or after its
+/// offset (or an earlier false positive), and `None` only if none remain. A
+/// returned offset must be within the haystack and no earlier than the request.
+/// The caller must prove that the pattern cannot match an empty string.
+#[doc(hidden)]
+#[must_use]
+#[expect(
+    clippy::inline_always,
+    reason = "specialize the walk for the emitted required-prefix scanner"
+)]
+#[inline(always)]
+pub fn find_end_prefiltered(
+    t: &DfaTables<'_>,
+    haystack: &[u8],
+    at: usize,
+    terminator: u8,
+    next_start: impl FnMut(&[u8], usize) -> Option<usize>,
+) -> DfaOutcome {
+    find_end_impl::<false, false, true>(
+        t,
+        haystack,
+        at,
+        terminator,
+        (DFA_DEAD, next_start),
+        |state, byte| transition(t, state, byte),
+    )
+}
+
 #[expect(
     clippy::inline_always,
     reason = "erase unused acceleration and early-exit branches"
 )]
 #[inline(always)]
-fn find_end_impl<const EARLY: bool, const ACCELERATE: bool>(
+fn find_end_impl<const EARLY: bool, const ACCELERATE: bool, const PREFILTER: bool>(
     t: &DfaTables<'_>,
     haystack: &[u8],
     at: usize,
@@ -244,6 +274,28 @@ fn find_end_impl<const EARLY: bool, const ACCELERATE: bool>(
     let mut last = DfaOutcome::NoMatch;
     let mut i = at;
     while i < haystack.len() {
+        if PREFILTER {
+            let prev = if i == 0 {
+                PREV_START
+            } else {
+                prev_index(haystack[i - 1], terminator)
+            };
+            if state == t.starts[prev] {
+                let Some(candidate) = next_exit(haystack, i) else {
+                    return last;
+                };
+                debug_assert!(candidate >= i && candidate < haystack.len());
+                i = candidate;
+                // A skipped prefix may change assertion context. Keep the
+                // original haystack rather than making the candidate an origin.
+                let prev = if i == 0 {
+                    PREV_START
+                } else {
+                    prev_index(haystack[i - 1], terminator)
+                };
+                state = t.starts[prev];
+            }
+        }
         if ACCELERATE && state == accelerated_state {
             let Some(exit) = next_exit(haystack, i) else {
                 break;
