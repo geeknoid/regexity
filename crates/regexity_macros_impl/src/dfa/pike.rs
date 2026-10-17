@@ -387,12 +387,12 @@ impl PikeProgram {
             LOOK_END, LOOK_END_LINE, LOOK_END_LINE_ANY, LOOK_END_LINE_CRLF, LOOK_END_Z,
             LOOK_END_Z_ANY, LOOK_NOT_DOTNET_WORD_BOUNDARY, LOOK_NOT_JAVA_WORD_BOUNDARY,
             LOOK_NOT_PYTHON_ASCII_WORD_BOUNDARY, LOOK_NOT_PYTHON_WORD_BOUNDARY,
-            LOOK_NOT_UNICODE_WORD_BOUNDARY, LOOK_NOT_WORD_BOUNDARY,
-            LOOK_START, LOOK_START_LINE, LOOK_START_LINE_ANY, LOOK_START_LINE_CRLF,
-            LOOK_UNICODE_WORD_BOUNDARY, LOOK_UNICODE_WORD_END, LOOK_UNICODE_WORD_START,
-            LOOK_WORD_BOUNDARY, LOOK_WORD_BOUNDARY_DOTNET, LOOK_WORD_BOUNDARY_JAVA,
-            LOOK_WORD_BOUNDARY_PYTHON, LOOK_WORD_END, LOOK_WORD_START, PIKE_BYTE, PIKE_LOOK,
-            PIKE_MATCH, PIKE_SAVE, PIKE_SPLIT,
+            LOOK_NOT_UNICODE_WORD_BOUNDARY, LOOK_NOT_WORD_BOUNDARY, LOOK_START, LOOK_START_LINE,
+            LOOK_START_LINE_ANY, LOOK_START_LINE_CRLF, LOOK_UNICODE_WORD_BOUNDARY,
+            LOOK_UNICODE_WORD_END, LOOK_UNICODE_WORD_START, LOOK_WORD_BOUNDARY,
+            LOOK_WORD_BOUNDARY_DOTNET, LOOK_WORD_BOUNDARY_JAVA, LOOK_WORD_BOUNDARY_PYTHON,
+            LOOK_WORD_END, LOOK_WORD_START, PIKE_BYTE, PIKE_LOOK, PIKE_MATCH, PIKE_SAVE,
+            PIKE_SPLIT,
         };
         let n = self.insts.len();
         let mut tags = Vec::with_capacity(n);
@@ -426,7 +426,9 @@ impl PikeProgram {
                         Look::NotWordBoundary => (LOOK_NOT_WORD_BOUNDARY, 0),
                         Look::NotUnicodeWordBoundary => (LOOK_NOT_UNICODE_WORD_BOUNDARY, 0),
                         Look::NotPythonWordBoundary => (LOOK_NOT_PYTHON_WORD_BOUNDARY, 0),
-                        Look::NotPythonAsciiWordBoundary => (LOOK_NOT_PYTHON_ASCII_WORD_BOUNDARY, 0),
+                        Look::NotPythonAsciiWordBoundary => {
+                            (LOOK_NOT_PYTHON_ASCII_WORD_BOUNDARY, 0)
+                        }
                         Look::NotDotNetWordBoundary => (LOOK_NOT_DOTNET_WORD_BOUNDARY, 0),
                         Look::NotJavaWordBoundary => (LOOK_NOT_JAVA_WORD_BOUNDARY, 0),
                         Look::WordStart => (LOOK_WORD_START, 0),
