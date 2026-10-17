@@ -1,0 +1,10 @@
+{
+  "utc": "2026-10-17T06:41:20.389998+00:00",
+  "branch": "recovery-922-compiled-cache",
+  "commit": "4faec74a0eae566078f2309db7f4a7cfccba60d7",
+  "archive": "target/nullable922-recovery-compiled.tar.gz",
+  "raw_blob_oid": "4d887f2ff87247a655091ccf1ad85fb3e9e90acb",
+  "sha256": "aa6ac01a893e3ab5efa47777d37def13665f31f5aeab99e0d9ba38813a2e8e37",
+  "production_ref": "9227a029dba9130c266d3f68e58604cbc488fb87",
+  "policy": "Independent orphan cache-only commit; never merge into deliverable. Raw hash-object --no-filters avoids broad text attributes. Actual first successful922 privateELF and candidate corrected tests, not old failed-build cache."
+}
