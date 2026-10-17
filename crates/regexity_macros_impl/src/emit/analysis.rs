@@ -1509,7 +1509,7 @@ pub(super) fn bounded_match_bytes(node: &Node) -> Option<u32> {
 /// Whether the pattern requires matching at the very start of input.
 pub(super) fn anchored_to_start(node: &Node) -> bool {
     match node {
-        Node::Anchor(AnchorKind::Beginning | AnchorKind::Start) => true,
+        Node::Anchor(AnchorKind::Beginning) => true,
         Node::Concatenate(v) => v.first().is_some_and(anchored_to_start),
         Node::Capture { child, .. } | Node::Atomic(child) => anchored_to_start(child),
         _ => false,

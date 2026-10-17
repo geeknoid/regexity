@@ -5746,7 +5746,7 @@ pub(super) fn optional_literal_count_prefixes(root: &Node) -> Option<Vec<String>
         return None;
     };
     let [
-        Node::Anchor(AnchorKind::Beginning | AnchorKind::Start),
+        Node::Anchor(AnchorKind::Beginning),
         optional,
         suffix @ ..,
     ] = children.as_slice()
@@ -10618,6 +10618,10 @@ fn lower_nullable_url_prefix(cx: &RegexCountContext<'_>) -> TokenStream {
 fn lower_custom_cps(cx: &RegexCountContext<'_>) -> TokenStream {
     let rt = &cx.opts.runtime_path;
     let utf8 = !cx.opts.bytes;
+    let invocation_start_decl = cx
+        .emitter
+        .invocation_start
+        .map(|_| quote! { let invocation_start = from; });
     // This route already scans a proven needle cover for every branch before
     // running the complete AST validator. Do not scan a second literal cover
     // first; a prefix override, however, does not use that candidate machine.
@@ -10631,6 +10635,13 @@ fn lower_custom_cps(cx: &RegexCountContext<'_>) -> TokenStream {
     let end_suffix_count_guard = cx.end_suffix_count_guard;
     let nullable_count_guard = cx.nullable_count_guard;
     let memo_decl = cx.custom_memo_decl;
+    // A memo key has no invocation origin. Share it across candidates, not
+    // across the distinct searches made by count_spans when `\G` is present.
+    let (count_memo_decl, invocation_memo_decl) = if cx.emitter.invocation_start.is_some() {
+        (TokenStream::new(), memo_decl.clone())
+    } else {
+        (memo_decl.clone(), TokenStream::new())
+    };
     let length_gate = cx.length_gate;
     let run_forward = cx.run_forward;
     let next_start_arg = cx.next_start_arg;
@@ -10685,8 +10696,10 @@ fn lower_custom_cps(cx: &RegexCountContext<'_>) -> TokenStream {
         #end_suffix_count_guard
         #nullable_count_guard
         #required_count_guard
-        #memo_decl
+        #count_memo_decl
         #rt::count_spans(bytes, #utf8, MIN_LEN, |bytes, from| {
+            #invocation_start_decl
+            #invocation_memo_decl
             #length_gate
             #search
             #k_map
@@ -12156,6 +12169,16 @@ fn lower_reverse_end(cx: &mut RegexCountContext<'_>) -> TokenStream {
     let rt = &cx.opts.runtime_path;
     let end_class_count_guard = cx.end_class_count_guard;
     let reverse_count_root = cx.reverse_count_root;
+    // Reversal changes traversal direction, not the forward search's origin.
+    let forward_origin_init = |em: &Emitter| {
+        em.invocation_start.map(|slot| {
+            if em.memo || em.budget {
+                quote! { scratch.caps[#slot] = ::core::option::Option::Some((0, 0)); }
+            } else {
+                quote! { scratch[#slot] = ::core::option::Option::Some((0, 0)); }
+            }
+        })
+    };
     if end_anchor_kind(reverse_count_root) != Some(AnchorKind::End) {
         let em = &mut *cx.emitter;
         let previous = em.dir;
@@ -12164,12 +12187,53 @@ fn lower_reverse_end(cx: &mut RegexCountContext<'_>) -> TokenStream {
         let reverse = em.emit(reverse_count_root, &accept);
         em.dir = previous;
         let scratch = em.scratch_decl(rt);
+        let invocation_init = forward_origin_init(em);
+        let fallback = match end_anchor_kind(reverse_count_root) {
+            Some(AnchorKind::EndZ) => {
+                let terminator = Literal::u8_unsuffixed(cx.opts.line_terminator);
+                quote! {
+                    if let ::core::option::Option::Some(end) = bytes.len().checked_sub(1)
+                        && #rt::is_end_z(bytes, end, #terminator)
+                    {
+                        #scratch
+                        #invocation_init
+                        return usize::from(#reverse(bytes, &mut scratch, end).is_some());
+                    }
+                }
+            }
+            Some(AnchorKind::EndZAny(set)) => {
+                let set = char_slice(set);
+                let candidates = (1u8..=3).map(|width| {
+                    let width = Literal::u8_unsuffixed(width);
+                    quote! {
+                        if let ::core::option::Option::Some(end) =
+                            bytes.len().checked_sub(#width as usize)
+                            && #rt::is_end_z_any(bytes, end, #set)
+                        {
+                            #scratch
+                            #invocation_init
+                            if #reverse(bytes, &mut scratch, end).is_some() {
+                                return 1;
+                            }
+                        }
+                    }
+                });
+                quote! { #(#candidates)* }
+            }
+            _ => TokenStream::new(),
+        };
         return quote! {
             #[inline]
             pub fn count(bytes: &[u8]) -> usize {
                 #end_class_count_guard
                 #scratch
-                usize::from(#reverse(bytes, &mut scratch, bytes.len()).is_some())
+                #invocation_init
+                if #reverse(bytes, &mut scratch, bytes.len()).is_some() {
+                    return 1;
+                }
+                // Anchors and lookarounds must still see the original haystack.
+                #fallback
+                0
             }
         };
     }
@@ -12179,6 +12243,7 @@ fn lower_reverse_end(cx: &mut RegexCountContext<'_>) -> TokenStream {
     let accept = em.accept_ident();
     let reverse = em.emit(reverse_count_root, &accept);
     let scratch = em.scratch_decl(rt);
+    let invocation_init = forward_origin_init(&em);
     let ncaps = Literal::usize_unsuffixed(em.capture_layout.len());
     let funcs = &em.funcs;
     let min_len = crate::reduce::min_length(reverse_count_root);
@@ -12199,6 +12264,7 @@ fn lower_reverse_end(cx: &mut RegexCountContext<'_>) -> TokenStream {
             #[inline]
             pub fn is_match(bytes: &[u8]) -> bool {
                 #scratch
+                #invocation_init
                 #reverse(bytes, &mut scratch, bytes.len()).is_some()
             }
         }
@@ -12341,6 +12407,14 @@ fn lower_boundary_literal(plan: BoundaryLiteralCount, cx: &RegexCountContext<'_>
             literals,
             ci,
         } => {
+            let invocation_decl = cx
+                .emitter
+                .invocation_start
+                .map(|_| quote! { let mut invocation_start = 0; });
+            let invocation_advance = cx
+                .emitter
+                .invocation_start
+                .map(|_| quote! { invocation_start = end; });
             let literal_values = literals.iter().map(|literal| Literal::string(literal));
             let literal_values2 = literals.iter().map(|literal| Literal::string(literal));
             let ci_teddy_ok =
@@ -12375,6 +12449,7 @@ fn lower_boundary_literal(plan: BoundaryLiteralCount, cx: &RegexCountContext<'_>
                 pub fn count(bytes: &[u8]) -> usize {
                     let set = BOUNDARY_LITERALS.get_or_init(|| #set_new);
                     #memo_decl
+                    #invocation_decl
                     let mut count = 0;
                     let mut from = 0;
                     while let ::core::option::Option::Some((start, _)) = set.find(bytes, from) {
@@ -12400,6 +12475,7 @@ fn lower_boundary_literal(plan: BoundaryLiteralCount, cx: &RegexCountContext<'_>
                         {
                             count += 1;
                             from = end;
+                            #invocation_advance
                         } else {
                             from = if #utf8_lit {
                                 start + #rt::decode_char(bytes, start).1
@@ -18407,6 +18483,14 @@ fn lower_multi_delimited(
     let utf8_lit = !cx.opts.bytes;
     let memo_decl = cx.memo_decl;
     let entry_arg = cx.entry_arg;
+    let invocation_decl = cx
+        .emitter
+        .invocation_start
+        .map(|_| quote! { let mut invocation_start = 0; });
+    let invocation_advance = cx
+        .emitter
+        .invocation_start
+        .map(|_| quote! { invocation_start = end; });
     let opener_values = openers.iter().map(|opener| Literal::string(opener));
     let closing_bytes = closing_bytes
         .iter()
@@ -18484,6 +18568,7 @@ fn lower_multi_delimited(
         pub fn count(bytes: &[u8]) -> usize {
             #candidate_prep
             #memo_decl
+            #invocation_decl
             let mut count = 0;
             let mut from = 0;
             while let ::core::option::Option::Some(start) = #candidate_find {
@@ -18496,6 +18581,7 @@ fn lower_multi_delimited(
                 {
                     count += 1;
                     from = end;
+                    #invocation_advance
                 } else {
                     from = if #utf8_lit {
                         start + #rt::decode_char(bytes, start).1
@@ -19897,6 +19983,14 @@ fn lower_alternation_prefix(
     let rt = &cx.opts.runtime_path;
     let memo_decl = cx.memo_decl;
     let entry_arg = cx.entry_arg;
+    let invocation_decl = cx
+        .emitter
+        .invocation_start
+        .map(|_| quote! { let mut invocation_start = 0; });
+    let invocation_advance = cx
+        .emitter
+        .invocation_start
+        .map(|_| quote! { invocation_start = end; });
     let em = &mut *cx.emitter;
     let mut definitions = Vec::new();
     let mut preparations = Vec::new();
@@ -19996,6 +20090,7 @@ fn lower_alternation_prefix(
         pub fn count(bytes: &[u8]) -> usize {
             #(#preparations)*
             #memo_decl
+            #invocation_decl
             let mut count = 0;
             let mut from = 0;
             loop {
@@ -20008,6 +20103,7 @@ fn lower_alternation_prefix(
                 if let ::core::option::Option::Some(end) = #verify {
                     count += 1;
                     from = end;
+                    #invocation_advance
                 } else {
                     from = start + #rt::decode_char(bytes, start).1;
                 }
@@ -51415,6 +51511,19 @@ fn emit_regex_selected(
     } else {
         quote! { #entry }
     };
+    let invocation_init = em.invocation_start.map(|slot| {
+        quote! { c[#slot] = ::core::option::Option::Some((invocation_start, invocation_start)); }
+    });
+    let entry_arg = if invocation_init.is_some() {
+        quote! {
+            |b: &[u8], c: &mut Caps, s: usize| {
+                #invocation_init
+                (#entry_arg)(b, c, s)
+            }
+        }
+    } else {
+        entry_arg
+    };
     // `run_forward` -- and only `run_forward` -- attempts a match exactly where
     // `next_start` said to, so it is the one caller that may enter the leading
     // loop past the characters the run scan already confirmed. The public
@@ -51436,6 +51545,16 @@ fn emit_regex_selected(
         },
         Some(fused) => quote! { #fused },
         None => entry_arg.clone(),
+    };
+    let forward_entry_arg = if invocation_init.is_some() && fused_entry.is_some() {
+        quote! {
+            |b: &[u8], c: &mut Caps, s: usize| {
+                #invocation_init
+                (#forward_entry_arg)(b, c, s)
+            }
+        }
+    } else {
+        forward_entry_arg
     };
     let count_entry_arg = if em.budget {
         if em.trampoline {
@@ -51463,6 +51582,16 @@ fn emit_regex_selected(
     } else {
         entry_arg.clone()
     };
+    let count_entry_arg = if invocation_init.is_some() && em.budget {
+        quote! {
+            |b: &[u8], c: &mut Caps, s: usize| {
+                #invocation_init
+                (#count_entry_arg)(b, c, s)
+            }
+        }
+    } else {
+        count_entry_arg
+    };
     let ctx_def = em.ctx_def(rt);
     let memo_param = em.memo.then(|| quote! { memo: &mut #rt::Memo, });
     let budget_param = em.budget.then(|| quote! { budget: &#rt::WorkBudget, });
@@ -51487,6 +51616,14 @@ fn emit_regex_selected(
         }
     } else {
         quote! { #entry(bytes, caps, start) }
+    };
+    let entry_body = if let Some(slot) = em.invocation_start {
+        quote! {
+            caps[#slot] = ::core::option::Option::Some((start, start));
+            #entry_body
+        }
+    } else {
+        entry_body
     };
     let next_start_arg = if hoisted {
         quote! { next_start() }
@@ -51590,6 +51727,13 @@ fn emit_regex_selected(
     } else {
         quote! { bytes }
     };
+    let invocation_start_decl = em.invocation_start.map(|_| {
+        if opts.right_to_left {
+            quote! { let invocation_start = end; }
+        } else {
+            quote! { let invocation_start = from; }
+        }
+    });
     let run_from = if opts.right_to_left {
         let run_backward = quote! {
             #rt::run_backward_from::<NCAPS, _>(
@@ -51612,6 +51756,7 @@ fn emit_regex_selected(
         quote! {
             #[inline]
             pub fn run_from(bytes: &[u8], end: usize) -> ::core::option::Option<(usize, usize, Caps)> {
+                #invocation_start_decl
                 #search_state_decl
                 #run_backward
             }
@@ -51642,6 +51787,7 @@ fn emit_regex_selected(
 
             #[inline]
             pub fn run_from(bytes: &[u8], from: usize) -> ::core::option::Option<(usize, usize, Caps)> {
+                #invocation_start_decl
                 #length_gate
                 #end_suffix_guard
                 #anchored_prefix_guard
@@ -51677,6 +51823,7 @@ fn emit_regex_selected(
 
             #[inline]
             pub fn run_from(bytes: &[u8], from: usize) -> ::core::option::Option<(usize, usize, Caps)> {
+                #invocation_start_decl
                 #length_gate
                 #end_suffix_guard
                 #anchored_prefix_guard
@@ -51706,6 +51853,7 @@ fn emit_regex_selected(
 
             #[inline]
             pub fn run_from(bytes: &[u8], from: usize) -> ::core::option::Option<(usize, usize, Caps)> {
+                #invocation_start_decl
                 #length_gate
                 #end_suffix_guard
                 #anchored_prefix_guard
@@ -51728,6 +51876,7 @@ fn emit_regex_selected(
 
             #[inline]
             pub fn run_from(bytes: &[u8], from: usize) -> ::core::option::Option<(usize, usize, Caps)> {
+                #invocation_start_decl
                 #length_gate
                 #end_suffix_guard
                 #anchored_prefix_guard
@@ -51741,6 +51890,7 @@ fn emit_regex_selected(
         quote! {
             #[inline]
             pub fn run_from(bytes: &[u8], from: usize) -> ::core::option::Option<(usize, usize, Caps)> {
+                #invocation_start_decl
                 #length_gate
                 #end_suffix_guard
                 #anchored_prefix_guard

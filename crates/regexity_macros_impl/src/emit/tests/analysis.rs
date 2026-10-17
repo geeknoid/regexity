@@ -534,7 +534,7 @@ fn leading_literal_set_groups_alternation_literals() {
 #[test]
 fn anchored_to_start_detects_start_anchors() {
     assert!(anchored_to_start(&Node::Anchor(AnchorKind::Beginning)));
-    assert!(anchored_to_start(&Node::Anchor(AnchorKind::Start)));
+    assert!(!anchored_to_start(&Node::Anchor(AnchorKind::Start)));
     assert!(anchored_to_start(&Node::Concatenate(vec![
         Node::Anchor(AnchorKind::Beginning),
         Node::One('a'),
@@ -544,7 +544,7 @@ fn anchored_to_start_detects_start_anchors() {
         name: None,
         child: Box::new(Node::Anchor(AnchorKind::Beginning)),
     }));
-    assert!(anchored_to_start(&Node::Atomic(Box::new(Node::Anchor(
+    assert!(!anchored_to_start(&Node::Atomic(Box::new(Node::Anchor(
         AnchorKind::Start
     )))));
     // Non-start anchors and plain literals are not start-anchored.

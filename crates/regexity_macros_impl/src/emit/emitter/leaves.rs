@@ -97,7 +97,17 @@ impl Emitter {
         let rt = &self.rt;
         let term = Literal::u8_unsuffixed(self.line_terminator);
         let test = match a {
-            AnchorKind::Beginning | AnchorKind::Start => quote! { pos == 0 },
+            AnchorKind::Beginning => quote! { pos == 0 },
+            AnchorKind::Start => {
+                let slot = if let Some(slot) = self.invocation_start {
+                    slot
+                } else {
+                    let slot = self.alloc_slot();
+                    self.invocation_start = Some(slot);
+                    slot
+                };
+                quote! { caps[#slot] == ::core::option::Option::Some((pos, pos)) }
+            }
             AnchorKind::Bol => quote! { #rt::is_bol(bytes, pos, #term) },
             AnchorKind::BolCrlf => quote! { #rt::is_bol_crlf(bytes, pos) },
             AnchorKind::End => quote! { pos == bytes.len() },

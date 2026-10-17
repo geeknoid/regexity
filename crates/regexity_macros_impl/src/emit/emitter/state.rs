@@ -26,6 +26,8 @@ pub(in crate::emit) struct Emitter {
     pub(in crate::emit) dir: Dir,
     /// The concrete capture/scratch layout owned by this lowering.
     pub(in crate::emit) capture_layout: CaptureLayout,
+    /// The search invocation's origin, distinct from a candidate or reported start.
+    pub(in crate::emit) invocation_start: Option<CaptureSlot>,
     /// The byte that terminates a line for `^`/`$` (default `\n`).
     pub(in crate::emit) line_terminator: u8,
     /// What a backreference to a non-participating group does.
@@ -181,6 +183,7 @@ impl Emitter {
             rt,
             dir,
             capture_layout: CaptureLayout::new(caps_base),
+            invocation_start: None,
             line_terminator: b'\n',
             unset_backref: UnsetBackref::Fail,
             completed_capture_conditionals: false,
