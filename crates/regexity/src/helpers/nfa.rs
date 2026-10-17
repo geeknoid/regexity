@@ -574,7 +574,7 @@ fn find_span_impl<const STATIC_CLOSURE: bool, const INDEXED: bool>(
 macro_rules! span_walk {
     ($prog:ident, $closure_offsets:ident, $closure_states:ident, $haystack:ident,
      $at:ident, $visited:ident, $epoch:ident, $seeds:ident, $next_seeds:ident,
-     $stack:ident, $increment:block, $static_closure:expr, $anchored:expr,
+     $stack:ident, $increment:block, $static_closure:expr, $single_start:expr,
      $indexed:expr) => {{
     let mut best: Option<(usize, usize)> = None;
 
@@ -586,7 +586,7 @@ macro_rules! span_walk {
         // never win: leftmost-first prefers the earlier one unconditionally.
         // Over a `str` a position interior to a character is not a legal
         // start at all; see [`PikeTables::utf8`].
-        if best.is_none() && (!$anchored || pos == 0) && starts_here($prog.utf8, $haystack, pos) {
+        if best.is_none() && (!$single_start || pos == $at) && starts_here($prog.utf8, $haystack, pos) {
             $seeds.push(($prog.start, pos));
         }
         if $seeds.is_empty() {
@@ -595,9 +595,9 @@ macro_rules! span_walk {
             // (the original reason this loop ends), or this position is
             // interior to a character and so was offered no seed -- in which
             // case the search resumes at the next byte rather than ending,
-            // since a later boundary may still start a match. An absolute
-            // start cannot be retried once its carried threads die.
-            if $anchored || best.is_some() || pos >= $haystack.len() {
+            // since a later boundary may still start a match. A single-start
+            // search cannot retry once its carried threads die.
+            if $single_start || best.is_some() || pos >= $haystack.len() {
                 break;
             }
             pos += 1;
@@ -792,7 +792,8 @@ impl SpanWorkspace {
         }
     }
 
-    pub(super) fn find<const ANCHORED: bool>(
+    // SINGLE_START seeds only at `at`, without changing the assertion context.
+    pub(super) fn find<const SINGLE_START: bool>(
         &mut self,
         prog: &PikeTables<'_>,
         haystack: &[u8],
@@ -828,7 +829,7 @@ impl SpanWorkspace {
                 }
             },
             false,
-            ANCHORED,
+            SINGLE_START,
             true
         );
         self.epoch = epoch;

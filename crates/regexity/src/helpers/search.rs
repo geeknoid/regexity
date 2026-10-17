@@ -501,7 +501,7 @@ where
             }
         }
         let workspace = workspace.get_or_insert_with(|| SpanWorkspace::new(prog.tags.len()));
-        let found = if anchored {
+        let found = if anchored || origin.is_some() {
             workspace.find::<true>(prog, bytes, resume)
         } else {
             workspace.find::<false>(prog, bytes, resume)
