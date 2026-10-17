@@ -3,8 +3,10 @@
 #[allow(dead_code)]
 mod original {
     include!("../../../crates/regexity/benches/feature_cases.rs");
-    include!(concat!(env!("OUT_DIR"), "/count_spans.rs"));
+    include!("native_snapshots.rs");
 }
+
+mod parity;
 
 use original::{FEATURES, SET_FEATURES};
 use std::hint::black_box;
@@ -26,28 +28,91 @@ pub struct Input {
 impl Input {
     /// Materialize input, compile the oracle, and warm both exact workloads.
     pub fn setup(index: usize) -> Self {
+        let input = Self::prepare(index);
+        let mut certificate = input.parity_certificate();
+        certificate.as_object_mut().expect("certificate object").remove("baseline_observable");
+        certificate.as_object_mut().expect("certificate object").remove("reference_observable");
+        eprintln!("NATIVE_PARITY {certificate}");
+        assert!(
+            certificate["reference_status"] != "semantic-mismatch",
+            "native operation parity failed: {certificate}"
+        );
+        input
+    }
+
+    fn prepare(index: usize) -> Self {
+        assert!(index < METADATA.len(), "feature case index out of range: {index}");
         let input = Self {
             index,
             reference: compile_reference(index),
         };
         black_box(input.baseline());
-        if input.reference.is_ok() {
+        if input.reference.is_ok() && METADATA[index].2.is_empty() {
             black_box(input.reference());
         }
-        if let Some(actual) = original::count_spans(index) {
-            assert_eq!(actual.len(), FEATURES[index].expected, "native Count/Find parity");
-            if let Ok(reference) = &input.reference {
-                let expected: Vec<_> = match reference {
-                    Reference::Text(re) => re.find_iter(FEATURES[index].corpus.text())
-                        .map(|matched| (matched.start(), matched.end())).collect(),
-                    Reference::Bytes(re) => re.find_iter(FEATURES[index].corpus.bytes())
-                        .map(|matched| (matched.start(), matched.end())).collect(),
-                    Reference::Set(_) => unreachable!("Count source is not a set"),
-                };
-                assert_eq!(actual, expected, "native ordered Count spans differ");
-            }
-        }
         input
+    }
+
+    /// Retain exact operation observables separately from the measured scalar reduction.
+    pub fn parity_certificate(&self) -> serde_json::Value {
+        let index = self.index;
+        let (work, _, reason) = METADATA[index];
+        let (corpus, expected) = if index < FEATURES.len() {
+            (FEATURES[index].corpus, FEATURES[index].expected)
+        } else {
+            let case = &SET_FEATURES[index - FEATURES.len()];
+            (case.corpus, case.expected)
+        };
+        let baseline = self.baseline();
+        let stream = work.starts_with("push_") || work.starts_with("io_");
+        let baseline_observable = self.reference.as_ref().ok()
+            .map(|_| original::native_snapshot(index));
+        let reference_observable = self.reference.as_ref().ok().map(|reference| match reference {
+            Reference::Text(re) if stream => parity::reference_stream(re, work, corpus.text()),
+            Reference::Text(re) => parity::reference_text(re, work, corpus.text()),
+            Reference::Bytes(re) => parity::reference_bytes(re, corpus.bytes()),
+            Reference::Set(re) => parity::reference_set(re, corpus.text()),
+        });
+        let reference_answer = reference_observable.as_ref().map(|observable| {
+            if stream {
+                if work == "push_blocks" {
+                    observable.as_array().expect("stream span sequence").len()
+                } else {
+                    observable.as_str().expect("stream output").len()
+                }
+            } else {
+                self.reference()
+            }
+        });
+        let status = match &self.reference {
+            Ok(_) if baseline != expected || reference_answer != Some(baseline)
+                || baseline_observable != reference_observable => "semantic-mismatch",
+            Ok(_) => "parity",
+            Err(_) if reason.is_empty() || stream => "compile-failure",
+            Err(_) => "unsupported-semantic",
+        };
+        serde_json::json!({
+            "schema": "regexity-native-parity-v1",
+            "scope": "warm-search",
+            "index": index, "operation": work,
+            "input_sha256": parity::digest(corpus.bytes()),
+            "baseline_answer": baseline, "reference_answer": reference_answer,
+            "expected": expected,
+            "baseline_signature_sha256": baseline_observable.as_ref().map(parity::signature),
+            "reference_signature_sha256": reference_observable.as_ref().map(parity::signature),
+            "reference_status": status,
+            "reference_error": self.reference.as_ref().err(),
+            "timed_pair_applicability": if reason.is_empty() { "applicable" } else { "not-applicable" },
+            "intersection_reason": if reason.is_empty() { None } else { Some(reason) },
+            "oracle_scope": if stream { "whole-buffer output oracle only; no streaming timed counterpart" }
+                else { "exact source operation plus original-context boundary probes" },
+            "cold_constructor": {
+                "status": "not-covered",
+                "reason": "this recipe measures warmed search; compile_time.rs measures generated-token bytes and build/analysis, not an equivalent runtime constructor"
+            },
+            "baseline_observable": baseline_observable,
+            "reference_observable": reference_observable
+        })
     }
 
     /// Execute the original API, reduction, corpus, and repetition count.
@@ -133,7 +198,7 @@ impl Input {
 
 fn compile_reference(index: usize) -> Result<Reference, String> {
     let (work, flags, unsupported) = METADATA[index];
-    if !unsupported.is_empty() {
+    if !unsupported.is_empty() && !work.starts_with("push_") && !work.starts_with("io_") {
         return Err(unsupported.to_owned());
     }
     if index >= FEATURES.len() {
@@ -193,7 +258,8 @@ pub fn inventory_for_indices(indices: impl IntoIterator<Item = usize>) -> Vec<se
     use sha2::{Digest, Sha256};
     indices.into_iter().map(|index| {
         assert!(index < METADATA.len(), "feature case index out of range: {index}");
-        let input = Input::setup(index);
+        let input = Input::prepare(index);
+        let certificate = input.parity_certificate();
         let (name, corpus, expected, pattern, reps, kind) = if index < FEATURES.len() {
             let case = &FEATURES[index];
             (case.name, case.corpus, case.expected, case.pattern, case.reps, "feature")
@@ -202,8 +268,12 @@ pub fn inventory_for_indices(indices: impl IntoIterator<Item = usize>) -> Vec<se
             (case.name, case.corpus, case.expected, "", 1, "set")
         };
         let baseline = input.baseline();
-        let reference = input.reference.as_ref().ok().map(|_| input.reference());
+        let reference = if METADATA[index].2.is_empty() {
+            input.reference.as_ref().ok().map(|_| input.reference())
+        } else { None };
         let reference_status = match &input.reference {
+            Ok(_) if certificate["reference_status"] == "semantic-mismatch" => "semantic-mismatch",
+            Ok(_) if !METADATA[index].2.is_empty() => "unsupported-semantic",
             Ok(_) if reference == Some(baseline) => "parity",
             Ok(_) => "semantic-mismatch",
             Err(_) if METADATA[index].2.is_empty() => "compile-failure",
@@ -228,6 +298,7 @@ pub fn inventory_for_indices(indices: impl IntoIterator<Item = usize>) -> Vec<se
             "reference_answer": reference,
             "reference_status": reference_status,
             "reference_error": input.reference.as_ref().err(),
+            "parity_certificate": certificate,
             "record_kind": "runtime"
         })
     }).collect()
