@@ -189,6 +189,8 @@ def collect(args):
             raise ValueError("ledger contract source changed")
     require_committed_source(args.production_ref)
     fingerprint = production_fingerprint()
+    controller = {"ledger": identity(Path(__file__)), "driver": identity(DRIVER),
+                  "inventory": identity(inside(args.ledger))}
     source = load(CORPUS)
     selected = [row for row in source["cells"]
                 if row["expression_index"] in args.expression_index
@@ -201,16 +203,20 @@ def collect(args):
     env.update(RUSTC_WRAPPER="", CARGO_BUILD_JOBS="1", REGEXITY_MUTANTS="1")
     with locked(output / "collection.lock"):
         summary = {"declared_corpus_count": len(source["cells"]), "selected": len(selected),
-                   "measured": 0, "wins": 0, "losses_including_ties": 0, "cold_measured": 0}
+                   "measured": 0, "wins": 0, "losses_including_ties": 0, "cold_measured": 0,
+                   "failed": 0, "controller": controller,
+                   "denominator_scope": "This exact selected shard, not other shard directories"}
         for row in selected:
             directory = output / sha(row["id"].encode())
             receipt = output / (directory.name + ".json")
             if receipt.exists():
                 previous = load(receipt)
                 if (previous["contract"] != row
-                        or previous["production_fingerprint"] != fingerprint):
+                        or previous["production_fingerprint"] != fingerprint
+                        or previous["controller"] != controller):
                     raise ValueError("resume contract/source identity differs")
                 if previous["status"] != "measured":
+                    summary["failed"] += 1
                     continue
                 if identity(directory / "provenance.json") != previous["provenance"]:
                     raise ValueError("resume oracle/source provenance receipt SHA256 differs")
@@ -228,21 +234,28 @@ def collect(args):
                     "--expected-source-fingerprint", fingerprint,
                 ]
                 with (output / (directory.name + ".log")).open("w") as log:
-                    result = subprocess.run(invocation, cwd=ROOT, env=env, stdout=log,
-                                            stderr=subprocess.STDOUT, check=False)
-                if result.returncode:
+                    try:
+                        result = subprocess.run(invocation, cwd=ROOT, env=env, stdout=log,
+                                                stderr=subprocess.STDOUT, check=False, timeout=900)
+                        returncode = result.returncode
+                    except subprocess.TimeoutExpired:
+                        returncode = None
+                if returncode != 0:
                     diagnostic = (output / (directory.name + ".log")).read_text()
                     native_log = directory / "run.log"
                     if native_log.exists():
                         diagnostic += native_log.read_text()
                     failed = {
                         "contract": row, "production_fingerprint": fingerprint,
+                        "controller": controller,
                         "status": "correctness_failure" if any(marker in diagnostic for marker in (
-                            "assertion", "panicked at", "error[E")) else "collection_failure",
-                        "exit_code": result.returncode, "command": invocation,
+                            "assertion", "panicked at", "error[E")) else
+                            "resource_timeout" if returncode is None else "collection_failure",
+                        "exit_code": returncode, "command": invocation,
                         "diagnostic_sha256": sha(diagnostic.encode()),
                     }
                     save(receipt, failed)
+                    summary["failed"] += 1
                     commit("Checkpoint failed coverage cell without admitting speed evidence")
                     continue
             profiles = verify_result(directory, row, fingerprint)
@@ -250,6 +263,7 @@ def collect(args):
             record = {
                 "contract": row, "production_ref": args.production_ref,
                 "production_fingerprint": fingerprint, "controller_head": command("git", "rev-parse", "HEAD"),
+                "controller": controller,
                 "status": "measured", "parity": "matched", "scope": "warm", "profiles": profiles,
                 "regexity_ir": ours, "regex_ir": reference,
                 "comparison": "win" if ours < reference else "loss",
