@@ -9,7 +9,7 @@
     "measurement_status": "source_inventory_only",
     "applicable_pair_denominator": null,
     "denominator_blockers": [
-      "Count-family numeric planner thresholds unresolved",
+      "Count-family thresholds resolved at pinned extraction source; original-boundary independent oracle and fresh paired Ir remain unmeasured",
       "Dialect-equivalent independent operation oracles unresolved",
       "Original and warmed boundaries are distinct; uniform cold collectors unavailable",
       "Mixed job, variant, scope-membership, reference and nonmatching metric grains cannot be summed"
@@ -175,11 +175,12 @@
       "source_sha256": "db2f804590478783eaad76dd53e9c13b469accfac0341749a35a638eb12ec7c2",
       "recipes": ["crates/regexity/benches/count_family_attribution.sh"],
       "recipe_sha256": "8e4123dfd48361d4e2f754855e89dfd5c4e40a5b4f68aea8ca47d2a9bdb9ccbf",
-      "grain": "runtime variant job", "runtime_jobs": null, "runtime_formula": "8 * sum_family(len(points))", "maximum_runtime_jobs": 288,
+      "grain": "runtime variant job", "runtime_jobs": 288, "runtime_formula": "8 * sum_family(len(points))", "maximum_runtime_jobs": 288,
       "families": ["node-modules", "web-assets", "packages", "vendor"],
-      "thresholds": {"status": "numeric facts unresolved; no historical identity waiver", "source": "Countdispatch.thresholds from pinned selected planner; low first/high last; if empty selected-plan TSV columns30/31 proposed_low/high", "validation": "low >= 0 and high > low; failure visible, never excluded"},
+      "thresholds": {"status": "numeric facts resolved at pinned extraction source; no historical identity waiver or performance evidence", "evidence": "benches/performance_runs/count_family_threshold_evidence.json", "source_commit": "8778a10496fd848f367ba5078a41f7b26ea7b247", "source": "Countdispatch.thresholds from pinned selected planner; low first/high last; if empty selected-plan TSV columns30/31 proposed_low/high", "validation": "low >= 0 and high > low; failure visible, never excluded"},
       "points": {"p": "max(low,1)", "expansion": "sorted_unique{max(p//2,1),max(p-1,1),p,p+1,low+(high-low)//2,high-1,high,high+1,2*high}", "clamping": "Do not clamp other terms; zero can occur", "calibration": ["max(p//2,1)", "p", "high", "2*high"], "heldout": "other points"},
       "densities": ["sparse", "dense"], "variants": ["selected", "fixed-4096", "common-prefix", "literal-set"],
+      "aliases": {"requested_input_recipes": 72, "actual_input_keys": 56, "variant_preserving_actual_content_jobs": 224, "source_memberships_retained": 288, "key": ["family", "density", "actual_input_sha256", "variant"], "rule": "Dense near-low and near-high three-point aliases only; retain every requested job and partition. This target-only content quotient is not measured pairs or a global applicable-pair denominator."},
       "compiler_jobs": 12, "compiler_formula": "4 families x selected/common-prefix/literal-set",
       "input": "Preserve original materialized bytes and hash, not requested length alone",
       "temperature": {"original": "fresh direct boundary retains lazy first call unless exact variant prepares it"}

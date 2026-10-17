@@ -1,0 +1,108 @@
+{
+  "schema": "regexity-count-family-threshold-evidence-v1",
+  "source_commit": "8778a10496fd848f367ba5078a41f7b26ea7b247",
+  "source": {
+    "path": "crates/regexity/benches/count_family_attribution.rs",
+    "sha256": "db2f804590478783eaad76dd53e9c13b469accfac0341749a35a638eb12ec7c2"
+  },
+  "recipe": {
+    "path": "crates/regexity/benches/count_family_attribution.sh",
+    "sha256": "8e4123dfd48361d4e2f754855e89dfd5c4e40a5b4f68aea8ca47d2a9bdb9ccbf"
+  },
+  "extraction": {
+    "worker": "01a14a5a-172f-70fc-9394-8e6dc454dc0a",
+    "method": "Unchanged canonical Rust source compiled directly with same-source cached rlibs; planner introspection only",
+    "rustc": "1.97.1",
+    "llvm": "22.1.6",
+    "edition": "2024",
+    "opt_level": 3,
+    "lto": "fat",
+    "codegen_units": 1,
+    "binary_sha256": "67060ef02679f94bed2d084090e617d9aba3a9d52d01dcbaeecc156e17397a4c",
+    "reported_selected_plan_tsv_sha256": "f5066f950645b57f7b24c9d79c558815a819045ebbf82de256f126c501da4247",
+    "reported_input_alias_json_sha256": "c39970b21e7ad55897996a2d465f03956d0dcab761a338efcabddc62637965d3",
+    "official_cargo_benchmark_build_completed": false,
+    "measurement_status": "planner_thresholds_and_input_identity_only",
+    "current_profiling_pairs": 0,
+    "official_performance_evidence": false
+  },
+  "threshold_rule": {
+    "primary": "--thresholds FAMILY: first value is low, last is high",
+    "empty_fallback": "--plans FAMILY: selected row, one-based columns 30/31 (proposed_low/proposed_high)",
+    "validation": "low >= 0 and high > low; rejected dispatch families remain obligations",
+    "p": "max(low, 1)",
+    "points": "sorted_unique{max(p//2,1),max(p-1,1),p,p+1,low+(high-low)//2,high-1,high,high+1,2*high}",
+    "calibration": "max(p//2,1), p, high, 2*high",
+    "held_out": "all other points"
+  },
+  "families": [
+    {
+      "name": "node-modules",
+      "decision": "Accepted",
+      "threshold_stdout": [859, 11021],
+      "threshold_source": "--thresholds",
+      "low": 859,
+      "high": 11021,
+      "points": [429, 858, 859, 860, 5940, 11020, 11021, 11022, 22042],
+      "dense_aliases": [
+        {"requested_lengths": [858, 859, 860], "actual_input_bytes": 840},
+        {"requested_lengths": [11020, 11021, 11022], "actual_input_bytes": 11004}
+      ]
+    },
+    {
+      "name": "web-assets",
+      "decision": "NotAmortized",
+      "threshold_stdout": [],
+      "threshold_source": "--plans selected proposed_low/proposed_high columns 30/31",
+      "low": 622,
+      "high": 9268,
+      "points": [311, 621, 622, 623, 4945, 9267, 9268, 9269, 18536],
+      "dense_aliases": [
+        {"requested_lengths": [621, 622, 623], "actual_input_bytes": 612},
+        {"requested_lengths": [9267, 9268, 9269], "actual_input_bytes": 9252}
+      ]
+    },
+    {
+      "name": "packages",
+      "decision": "Accepted",
+      "threshold_stdout": [555, 9268],
+      "threshold_source": "--thresholds",
+      "low": 555,
+      "high": 9268,
+      "points": [277, 554, 555, 556, 4911, 9267, 9268, 9269, 18536],
+      "dense_aliases": [
+        {"requested_lengths": [554, 555, 556], "actual_input_bytes": 540},
+        {"requested_lengths": [9267, 9268, 9269], "actual_input_bytes": 9260}
+      ]
+    },
+    {
+      "name": "vendor",
+      "decision": "Accepted",
+      "threshold_stdout": [517, 9268],
+      "threshold_source": "--thresholds",
+      "low": 517,
+      "high": 9268,
+      "points": [258, 516, 517, 518, 4892, 9267, 9268, 9269, 18536],
+      "dense_aliases": [
+        {"requested_lengths": [516, 517, 518], "actual_input_bytes": 510},
+        {"requested_lengths": [9267, 9268, 9269], "actual_input_bytes": 9255}
+      ]
+    }
+  ],
+  "inventory": {
+    "densities": ["sparse", "dense"],
+    "variants": ["selected", "fixed-4096", "common-prefix", "literal-set"],
+    "requested_input_recipes": 72,
+    "runtime_source_memberships": 288,
+    "runtime_source_formula": "4 families * 9 points * 2 densities * 4 variants",
+    "actual_input_keys": 56,
+    "actual_input_key": ["family", "density", "actual_input_sha256"],
+    "variant_preserving_actual_content_jobs": 224,
+    "actual_content_job_key": ["family", "density", "actual_input_sha256", "variant"],
+    "compiler_jobs": 12,
+    "compiler_variants": ["selected", "common-prefix", "literal-set"],
+    "compiler_matching_ir": false,
+    "global_applicable_pair_denominator": null,
+    "qualification": "224 is only this target's variant-preserving actual-content quotient, not measured pairs or a global denominator. Keep all 288 source memberships, including aliased calibration/held-out requests. All 12 compiler jobs remain separate nonmatching metrics. Original temperatures, boundaries, independent oracles and fresh strict paired Ir remain unmeasured."
+  }
+}
