@@ -14,7 +14,6 @@ import json
 import os
 from pathlib import Path
 import re
-import shlex
 import subprocess
 import sys
 import shutil
@@ -67,11 +66,13 @@ def profiles(home, binary=None):
             continue
         data = path.read_bytes()
         lines = data.decode().splitlines()
-        command_line = next((line for line in lines if line.startswith("cmd:")), None)
-        if binary is not None:
-            invocation = shlex.split(command_line.removeprefix("cmd:")) if command_line else []
-            if not invocation or invocation[0] != str(binary):
-                raise ValueError("profile command does not identify the private paired executable")
+        commands = [line for line in lines if line.startswith("cmd:")]
+        if len(commands) != 1:
+            raise ValueError("profile must retain exactly one corpus child command")
+        command_line = commands[0]
+        if binary is None:
+            raise ValueError("profile validation requires the exact paired executable")
+        expression_comparability.validate_child_command(command_line, binary, engine)
         instructions = instruction_count(data, path)
         if engine in found:
             raise ValueError(f"duplicate {engine} profile")
@@ -174,6 +175,9 @@ def verify_retained_measurement(cell, stage, report=None):
         raise ValueError("resume profiles escape checkout")
     retained = profiles(home, binary)
     recorded = cell[prefix + "raw_profiles"]
+    parity = expression_comparability.count_oracle_evidence((home.parent / "driver.log").read_text())
+    if cell.get(prefix + "parity_evidence") != parity:
+        raise ValueError("resume Count/span evidence differs from both retained child oracles")
     if (proof["profiles"] != {
             engine: {key: value[key] for key in ("profile", "sha256", "header_sha256", "Ir", "command")}
             for engine, value in recorded.items()}
@@ -691,12 +695,7 @@ def collect(args):
                         "path": str(invocation_path.relative_to(ROOT)),
                         "sha256": sha(invocation_path.read_bytes()),
                     }
-                    parity = list(dict.fromkeys(
-                        line.strip() for line in log.splitlines()
-                        if "CORPUS_PARITY Count " in line or "CORPUS_SPANS matched=" in line
-                    ))
-                    if len(parity) < 2:
-                        raise ValueError("successful profiles lack native answer/span parity")
+                    parity = expression_comparability.count_oracle_evidence(log)
                     ours, reference = raw["regexity"]["Ir"], raw["reference"]["Ir"]
                     cell.update(
                         status="measured", parity="matched", parity_evidence=parity,

@@ -54,6 +54,10 @@ POLICY = {
 
 
 def inventory(output, measurement_paths=(), resources_path=None, census_path=None):
+    if census_path is not None:
+        census_path = census_path.resolve()
+        if not census_path.is_relative_to(ROOT) or not census_path.is_file():
+            raise ValueError("explicit compile census must be an existing file inside checkout")
     corpus = load(CORPUS)
     expressions = load(ROOT / "expressions.json")
     if (corpus["corpus"] != identity(ROOT / "expressions.json")

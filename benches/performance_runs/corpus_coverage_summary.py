@@ -7,13 +7,14 @@ import hashlib
 import json
 from pathlib import Path
 import re
-import shlex
 import subprocess
 import tarfile
 
 from corpus_batch_measure import load, production_fingerprint, save
 from corpus_source_measure import materialize
-from expression_comparability import _recorded_count_evidence, invocation_contract
+from expression_comparability import (
+    _recorded_count_evidence, count_oracle_evidence, invocation_contract, validate_child_command,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 HERE = Path(__file__).resolve().parent
@@ -260,17 +261,9 @@ def verify_cell(cell, report, manifest):
             or sha(data) != cell["input_sha256"] or len(data) != cell["input_bytes"]):
         raise ValueError("retained input differs from declared recipe")
     log = payload[logs[0]].decode()
-    retained_evidence = list(dict.fromkeys(
-        line.strip() for line in log.splitlines()
-        if "CORPUS_PARITY Count " in line or "CORPUS_SPANS matched=" in line))
+    retained_evidence = count_oracle_evidence(log)
     if cell.get(prefix + "parity_evidence") != retained_evidence:
         raise ValueError("recorded Count/span evidence differs from retained oracle log")
-    counts = re.findall(r"CORPUS_PARITY Count regexity=(\d+) reference=(\d+)", log)
-    spans = re.findall(r"CORPUS_SPANS matched=(\d+)", log)
-    if not counts or not spans or any(a != b for a, b in counts):
-        raise ValueError("oracle Count or ordered-span parity evidence missing/disagrees")
-    if len({int(value) for pair in counts for value in pair} | set(map(int, spans))) != 1:
-        raise ValueError("Count and ordered-span totals disagree")
     for engine, key in (("regexity", ours_key), ("reference", reference_key)):
         profile = raw[engine]
         data = payload[profile["profile"]]
@@ -289,10 +282,9 @@ def verify_cell(cell, report, manifest):
                 or not events[0].index("Ir") < len(summaries[0]) <= len(events[0])
                 or any(not re.fullmatch(r"[0-9]+", value) for value in summaries[0])):
             raise ValueError("malformed or substituted named-region raw profile")
-        invocation = shlex.split(commands[0].removeprefix("cmd:"))
-        if (not invocation or not Path(invocation[0]).is_absolute()
-                or not invocation[0].endswith("/" + cell["measured_executable"])
-                or engine not in Path(profile["profile"]).parts
+        validate_child_command(
+            commands[0], Path(report["checkout_root"]) / cell["measured_executable"], engine)
+        if (engine not in Path(profile["profile"]).parts
                 or not re.fullmatch(r"[0-9]+", summaries[0][events[0].index("Ir")])
                 or int(summaries[0][events[0].index("Ir")]) != cell[key]
                 or type(cell[key]) is not int or cell[key] <= 0

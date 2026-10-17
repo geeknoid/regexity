@@ -148,6 +148,52 @@ CONTRACT_KEYS = (
 )
 
 
+def validate_child_command(command, executable, engine):
+    """Bind the child selectors to corpus.rs's sole group and ordered benchmarks."""
+    selectors = {"regexity": "00000", "reference": "00001"}
+    if engine not in selectors or not isinstance(command, str) or not command.startswith("cmd:"):
+        raise ValueError("missing or invalid corpus child command")
+    argv = shlex.split(command.removeprefix("cmd:"))
+    if (not Path(executable).is_absolute()
+            or argv != [str(executable), "--gungraun-run", "00000", selectors[engine], "00000"]):
+        raise ValueError(f"corpus child command does not select the exact {engine} benchmark")
+    return argv
+
+
+def count_oracle_evidence(log):
+    """Require the original ordered setup/oracle block for each measured child."""
+    lines = log.splitlines()
+    engines = ("regexity", "reference")
+    evidence = []
+    position = 0
+    count = None
+    while position < len(lines):
+        line = lines[position]
+        if line.startswith("corpus::"):
+            engine = engines[len(evidence) // 2] if len(evidence) < 4 else None
+            block = lines[position + 1:position + 5]
+            if (engine is None or line != f"corpus::corpus::{engine}" or len(block) != 4
+                    or block[0] != "CORPUS_CONTRACT harness=corpus-count-v2 operation=Count"
+                    or block[3] != "- end of stdout/stderr"):
+                raise ValueError("missing, duplicate or reordered corpus child oracle section")
+            parity = re.fullmatch(r"CORPUS_PARITY Count regexity=(\d+) reference=(\d+)", block[1])
+            spans = re.fullmatch(r"CORPUS_SPANS matched=(\d+)", block[2])
+            if (parity is None or spans is None
+                    or parity[1] != parity[2] or parity[1] != spans[1]
+                    or (count is not None and parity[1] != count)):
+                raise ValueError("child Count and ordered-span oracle totals missing or disagree")
+            count = parity[1]
+            evidence.extend(block[1:3])
+            position += 5
+            continue
+        if "CORPUS_" in line or "- end of stdout/stderr" in line:
+            raise ValueError("unbound or duplicate corpus child oracle evidence")
+        position += 1
+    if len(evidence) != 4:
+        raise ValueError("both corpus child oracle sections are required")
+    return list(dict.fromkeys(evidence))
+
+
 def invocation_contract(cell, report):
     """Expected retained invocation, never a substitute for collecting one."""
     missing = set(CONTRACT_KEYS) | {
@@ -303,11 +349,10 @@ def _recorded_count_evidence(cell, report):
     executable = str(Path(report.get("checkout_root", str(ROOT))) / cell.get("measured_executable", ""))
     for engine, scalar in (("regexity", ours), ("reference", reference)):
         profile = raw[engine]
-        invocation = shlex.split(profile.get("command", "").removeprefix("cmd:"))
+        validate_child_command(profile.get("command"), executable, engine)
         if (type(scalar) is not int or scalar <= 0
                 or type(profile.get("Ir")) is not int or profile["Ir"] != scalar
                 or profile.get("executable_attestation") != attestation
-                or not invocation or invocation[0] != executable
                 or engine not in Path(profile.get("profile", "")).parts
                 or any(not re.fullmatch(r"[0-9a-f]{64}", profile.get(key, ""))
                        for key in ("sha256", "header_sha256"))):
