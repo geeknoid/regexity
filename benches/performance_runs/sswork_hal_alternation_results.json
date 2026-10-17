@@ -1,0 +1,83 @@
+{
+  "schema": "regexity-original-official-measured-summary-v1",
+  "target": "alternation_candidate_attribution",
+  "stage": "candidate",
+  "production_fingerprint": "7f85fd62c09de49c40f64a735067c7f3f2c19df1a9b05738506eafc2764add3e",
+  "production_refs": [
+    "ae1a3ddd7624f07faa1178db87c31a523c5ab035",
+    "213fb335eef87312cbc10ceafa4eadbed7df6544"
+  ],
+  "measurement": "Actual positive native Gungraun 0.19.4 / Valgrind 3.26.0 named-region Ir; sequential original arms, no subtraction or timing proxy",
+  "contract": "Original selected-case AST declarations, setup and Count reduction; original 8 iterations; Input by value; black-box function pointer calls; owned reference destroyed inside native region",
+  "lifecycle": "Original setup already searches reference, selected and forced-CPS once before measurement; retained unchanged, not a cold comparison or blanket warm rewrite",
+  "tool_identities": [
+    "benches/performance_runs/sswork_rachael_profiler_tool_identity.json",
+    "benches/performance_runs/sswork_hal_profiler_tool_identity.json"
+  ],
+  "reference_comparison_counts": {"measured": 4, "win": 4, "loss": 0, "tie": 0, "failure": 0},
+  "forced_cps_comparison_counts": {"measured": 4, "win": 4, "loss": 0, "tie": 0, "failure": 0},
+  "native_input_bytes": 65538,
+  "native_input_sha256": "55483a1839ef0247afdba26da00938a9b77b255aa62f3da3bacddda97d829c20",
+  "rows": [
+    {
+      "case_index": 0,
+      "selector": 16,
+      "iterations": 8,
+      "expected_reduction": 24,
+      "regexity_Ir": 1532227,
+      "forced_cps_Ir": 28552374,
+      "reference_Ir": 4131789,
+      "reference_result": "win",
+      "forced_cps_result": "win",
+      "production_ref": "ae1a3ddd7624f07faa1178db87c31a523c5ab035",
+      "raw_archive": "benches/performance_runs/sswork_buckwheat_alternation_0_raw.tar.gz",
+      "raw_archive_sha256": "dc17cc47fae0e03424ed53e2a698db4711a27e12052ca17a46e74f135f83141d"
+    },
+    {
+      "case_index": 1,
+      "selector": 32,
+      "iterations": 8,
+      "expected_reduction": 24,
+      "regexity_Ir": 1538578,
+      "forced_cps_Ir": 79830870,
+      "reference_Ir": 4135767,
+      "reference_result": "win",
+      "forced_cps_result": "win",
+      "production_ref": "ae1a3ddd7624f07faa1178db87c31a523c5ab035",
+      "raw_archive": "benches/performance_runs/sswork_buckwheat_alternation_1_raw.tar.gz",
+      "raw_archive_sha256": "5ad57434caa3f5ba127130bad2fa4cc22cbe1d3ec5290fe4a552d28c31a77704"
+    },
+    {
+      "case_index": 2,
+      "selector": 64,
+      "iterations": 8,
+      "expected_reduction": 24,
+      "regexity_Ir": 1552684,
+      "forced_cps_Ir": 169816594,
+      "reference_Ir": 4150412,
+      "reference_result": "win",
+      "forced_cps_result": "win",
+      "production_ref": "213fb335eef87312cbc10ceafa4eadbed7df6544",
+      "raw_archive": "benches/performance_runs/sswork_hal_alternation_2_raw.tar.gz",
+      "raw_archive_sha256": "711dc1083a67072e77c45a66d13d9460687622c14f00329e5902316da8baa002"
+    },
+    {
+      "case_index": 3,
+      "selector": 96,
+      "iterations": 8,
+      "expected_reduction": 24,
+      "regexity_Ir": 1569926,
+      "forced_cps_Ir": 321462705,
+      "reference_Ir": 4165411,
+      "reference_result": "win",
+      "forced_cps_result": "win",
+      "production_ref": "213fb335eef87312cbc10ceafa4eadbed7df6544",
+      "raw_archive": "benches/performance_runs/sswork_hal_alternation_3_raw.tar.gz",
+      "raw_archive_sha256": "b85b9281d5bfb2b39e6ed904a552c514f4867bb5c90ec6486f4c028ba3a8364f"
+    }
+  ],
+  "strict_win_all_reference_cases": true,
+  "at_least_15_percent_fewer_Ir_all_reference_cases": true,
+  "global_coverage_complete": false,
+  "scope_note": "Four original alternation cases only. Cases 0/1 retain prior worker raw artifacts and original source references; cases 2/3 use an independently restored profiler with separately recorded tool hashes. All four have identical production and harness source hashes. No claim about unmeasured expressions, other targets, or a later integrated source."
+}
