@@ -167,7 +167,6 @@ fn non_rust_extended_classes_keep_spaces_and_hashes_as_members() {
             );
         }
     }
-
 }
 
 #[test]
