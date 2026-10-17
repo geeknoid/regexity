@@ -39,8 +39,9 @@ def registry(target):
     baseline = json.loads(
         (ROOT / "crates/regexity/benches/instruction_baseline.json").read_text())
     keys = {key for key in baseline["counts"] if key.startswith(target + "/")}
+    ours_label = "regexity" if target == "backend_attribution" else "selected"
     expected = {
-        f"{target}/{selector}/{('regexity' if engine == 'ours' else engine)}"
+        f"{target}/{selector}/{(ours_label if engine == 'ours' else engine)}"
         for selector in selectors for engine in engines
     }
     if keys != expected:
@@ -153,6 +154,19 @@ def measure(args):
         "parity": parities["ours"], "profiles": profiles, "commands": commands,
         "measurement": "Actual positive native Gungraun named-region Ir; no proxy or subtraction",
         "inventory": inventory(), "source_unchanged": True, "global_coverage_complete": False,
+        "rows": [
+            {
+                "target": target, "case_index": index, "selector": selector,
+                "engine": engine,
+                "status": ("measured" if (target, index) == (args.target, args.case_index)
+                           else "unmeasured"),
+                "Ir": profiles[engine]["Ir"] if (target, index) == (
+                    args.target, args.case_index) else None,
+            }
+            for target, (_, _, native_engines) in TARGETS.items()
+            for index, selector in enumerate(registry(target))
+            for engine in native_engines
+        ],
     }
     save(args.output / "measurement.json", result)
     return result

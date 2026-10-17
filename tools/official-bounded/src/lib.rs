@@ -24,9 +24,7 @@ mod original {
         let forced = run(prepare(arguments(selector, "forced-cps")));
         #[cfg(feature = "alternation")]
         assert_eq!(forced, reference, "original forced CPS reduction parity");
-        eprintln!(
-            "ORIGINAL_OFFICIAL {}",
-            serde_json::json!({
+        let mut parity = serde_json::json!({
                 "target": env!("REGEXITY_OFFICIAL_TARGET"),
                 "index": index, "selector": selector,
                 "pattern": entry.pattern,
@@ -34,8 +32,17 @@ mod original {
                 "input_sha256": super::input_sha256(bytes),
                 "iterations": ITERATIONS,
                 "regexity": ours, "reference": reference,
-            })
-        );
+            });
+        #[cfg(feature = "alternation")]
+        {
+            parity["forced-cps"] = serde_json::json!(forced);
+        }
+        // Retain one stable attestation schema across the two target features.
+        #[cfg(feature = "backend")]
+        {
+            parity["forced-cps"] = serde_json::Value::Null;
+        }
+        eprintln!("ORIGINAL_OFFICIAL {parity}");
         let engine = std::env::var("REGEXITY_OFFICIAL_ENGINE").expect("explicit native engine");
         assert!(
             matches!(engine.as_str(), "ours" | "regex")
