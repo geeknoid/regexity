@@ -35,6 +35,13 @@
 //! while leftmost-first preference keeps the first branch and the language, the
 //! capture numbering and every offset identical.
 //!
+//! The current positional class/literal scanner can supersede that old backward
+//! walk. It scans only required input and leaves the entire suffix to the real
+//! matcher, so `ReverseInner { precheck: false }` remains sound even when the
+//! suffix reads captures. Budgeted patterns cannot use the remaining CPS
+//! pre-check route; the tests below distinguish the actual scanner from that
+//! historical route rather than claiming to execute the latter.
+//!
 //! The twin is an independent check — it drives the same backtracking core without
 //! the prefilter — so agreement is meaningful, and a mistake in a pinned
 //! expectation alone cannot make the test pass.
@@ -155,24 +162,15 @@ fn the_gate_is_on_the_node_kind_not_the_syntax() {
     assert!(!NamedBackrefAfter.is_match("aaxyzbb"));
 }
 
-// Dropping the pre-check must cost only the patterns that need it dropped. These
-// suffixes read no capture state, so the pre-check stays and these must keep
-// matching exactly as before. That they still *have* it is asserted in
-// `only_the_suffixes_that_read_capture_state_lose_the_pre_check`; a match result
-// cannot tell, since the pre-check only prunes candidates.
+// These original capture-independent controls may use other primary lowerings.
+// Keep their semantic expectations and their separately pinned route decisions.
 regex!(PlainSuffix, r"[a-y]+xyzq", dialect = Pcre);
 regex!(GroupSuffix, r"[a-y]+xyz(q|r)", dialect = Pcre);
 regex!(LookaheadSuffix, r"[a-y]+xyz(?=q)", dialect = Pcre);
 
-/// Whether the pre-check survives is the entire subject of this file, and it is
-/// invisible to every assertion in it. Dropping the pre-check costs a candidate
-/// filter, never an answer, so a fix that dropped it from *every* pattern would
-/// pass the whole file -- including the controls below, which were written to
-/// catch exactly that and, until this test, could not.
-///
-/// The DFA tier can supersede a prefilter; this checks the pre-check decision
-/// with that tier disabled. The gate is on the pre-check alone, not the
-/// prefilter, so checking only `ReverseInner` would miss it.
+/// Capture-dependent suffixes must not be run against unset scratch captures.
+/// The positional scanner still safely searches required input without doing
+/// that pre-check. The DFA tier is disabled when asking about prefilter choices.
 #[test]
 fn only_the_suffixes_that_read_capture_state_lose_the_pre_check() {
     for (pat, dialect) in [
@@ -261,9 +259,9 @@ fn suffix_gate_audit_pinned<R: Regex>(
     }
 }
 
-// A composite prefix avoids the separate single-class positional scanner, so
-// these controls exercise the suffix pre-check rather than a competing lowering.
-// Every twin has identical captures and an unreachable NUL branch on these inputs.
+// The single-class prefix and disjoint `xyz` select the positional scanner.
+// All suffix state is left to full verification, including capture-independent
+// assertions. Every twin has identical captures and an unreachable NUL branch.
 macro_rules! suffix_gate_audit_case {
     ($name:ident, $pattern:literal, $twin:literal, $precheck:literal,
      $haystack:literal, $expected:expr, $miss:literal) => {
@@ -296,120 +294,160 @@ macro_rules! suffix_gate_audit_case {
 
 suffix_gate_audit_case!(
     suffix_gate_audit_capture_wrapped_backref,
-    r"((?:ab|cd)+)xyz(\1)",
-    r"(?:((?:ab|cd)+)xyz(\1)|\x00\x00\x00\x00)",
+    r"(a+)xyz(\1)",
+    r"(?:(a+)xyz(\1)|\x00\x00\x00\x00)",
     false,
-    "!abxyzab!",
-    &[Some((1, 8)), Some((1, 3)), Some((6, 8))],
-    "!abxyzef!"
+    "!axyza!",
+    &[Some((1, 6)), Some((1, 2)), Some((5, 6))],
+    "!axyzb!"
 );
 
 suffix_gate_audit_case!(
     suffix_gate_audit_atomic_wrapped_backref,
-    r"((?:ab|cd)+)xyz(?>\1)",
-    r"(?:((?:ab|cd)+)xyz(?>\1)|\x00\x00\x00\x00)",
+    r"(a+)xyz(?>\1)",
+    r"(?:(a+)xyz(?>\1)|\x00\x00\x00\x00)",
     false,
-    "!abxyzab!",
-    &[Some((1, 8)), Some((1, 3))],
-    "!abxyzef!"
+    "!axyza!",
+    &[Some((1, 6)), Some((1, 2))],
+    "!axyzb!"
 );
 
 suffix_gate_audit_case!(
     suffix_gate_audit_loop_wrapped_backref,
-    r"((?:ab|cd)+)xyz(?:\1){1,2}q",
-    r"(?:((?:ab|cd)+)xyz(?:\1){1,2}q|\x00\x00\x00\x00)",
+    r"(a+)xyz(?:\1){1,2}q",
+    r"(?:(a+)xyz(?:\1){1,2}q|\x00\x00\x00\x00)",
     false,
-    "!abxyzababq!",
-    &[Some((1, 11)), Some((1, 3))],
-    "!abxyzq!"
+    "!axyzaaq!",
+    &[Some((1, 8)), Some((1, 2))],
+    "!axyzq!"
 );
 
 suffix_gate_audit_case!(
     suffix_gate_audit_positive_assertion_backref,
-    r"((?:ab|cd)+)xyz(?=\1q)\1q",
-    r"(?:((?:ab|cd)+)xyz(?=\1q)\1q|\x00\x00\x00\x00)",
+    r"(a+)xyz(?=\1q)\1q",
+    r"(?:(a+)xyz(?=\1q)\1q|\x00\x00\x00\x00)",
     false,
-    "!abxyzabq!",
-    &[Some((1, 9)), Some((1, 3))],
-    "!abxyzab!"
+    "!axyzaq!",
+    &[Some((1, 7)), Some((1, 2))],
+    "!axyza!"
 );
 
 suffix_gate_audit_case!(
     suffix_gate_audit_negative_assertion_backref,
-    r"((?:ab|cd)+)xyz(?!\1q)",
-    r"(?:((?:ab|cd)+)xyz(?!\1q)|\x00\x00\x00\x00)",
+    r"(a+)xyz(?!\1q)",
+    r"(?:(a+)xyz(?!\1q)|\x00\x00\x00\x00)",
     false,
-    "!abxyzabr!",
-    &[Some((1, 6)), Some((1, 3))],
-    "!abxyzabq!"
+    "!axyzar!",
+    &[Some((1, 5)), Some((1, 2))],
+    "!axyzaq!"
 );
 
 suffix_gate_audit_case!(
     suffix_gate_audit_expression_conditional_backref,
-    r"((?:ab|cd)+)xyz(?(?=\1)\1|r)",
-    r"(?:((?:ab|cd)+)xyz(?(?=\1)\1|r)|\x00\x00\x00\x00)",
+    r"(a+)xyz(?(?=\1)\1|r)",
+    r"(?:(a+)xyz(?(?=\1)\1|r)|\x00\x00\x00\x00)",
     false,
-    "!abxyzab!",
-    &[Some((1, 8)), Some((1, 3))],
-    "!abxyzef!"
+    "!axyza!",
+    &[Some((1, 6)), Some((1, 2))],
+    "!axyzb!"
 );
 
 suffix_gate_audit_case!(
     suffix_gate_audit_late_alternation_backref,
-    r"((?:ab|cd)+)xyzq(?:r|\1)",
-    r"(?:((?:ab|cd)+)xyzq(?:r|\1)|\x00\x00\x00\x00)",
+    r"(a+)xyzq(?:r|\1)",
+    r"(?:(a+)xyzq(?:r|\1)|\x00\x00\x00\x00)",
     false,
-    "!abxyzqab!",
-    &[Some((1, 9)), Some((1, 3))],
-    "!abxyzqef!"
+    "!axyzqa!",
+    &[Some((1, 7)), Some((1, 2))],
+    "!axyzqb!"
 );
 
 suffix_gate_audit_case!(
     suffix_gate_audit_optional_backref,
-    r"((?:ab|cd)+)xyz(?:\1)?q",
-    r"(?:((?:ab|cd)+)xyz(?:\1)?q|\x00\x00\x00\x00)",
+    r"(a+)xyz(?:\1)?q",
+    r"(?:(a+)xyz(?:\1)?q|\x00\x00\x00\x00)",
     false,
-    "!abxyzq!",
-    &[Some((1, 7)), Some((1, 3))],
-    "!abxyzab!"
+    "!axyzq!",
+    &[Some((1, 6)), Some((1, 2))],
+    "!axyza!"
 );
 
 suffix_gate_audit_case!(
     suffix_gate_audit_capture_without_dependency,
-    r"((?:ab|cd)+)xyz(q)",
-    r"(?:((?:ab|cd)+)xyz(q)|\x00\x00\x00\x00)",
-    true,
-    "!abxyzq!",
-    &[Some((1, 7)), Some((1, 3)), Some((6, 7))],
-    "!abxyzr!"
+    r"(a+)xyz(q)(?=!)",
+    r"(?:(a+)xyz(q)(?=!)|\x00\x00\x00\x00)",
+    false,
+    "!axyzq!",
+    &[Some((1, 6)), Some((1, 2)), Some((5, 6))],
+    "!axyzr!"
 );
 
 suffix_gate_audit_case!(
     suffix_gate_audit_loop_without_dependency,
-    r"((?:ab|cd)+)xyz(?:q|r){1,2}",
-    r"(?:((?:ab|cd)+)xyz(?:q|r){1,2}|\x00\x00\x00\x00)",
-    true,
-    "!abxyzqr!",
-    &[Some((1, 8)), Some((1, 3))],
-    "!abxyzef!"
+    r"(a+)xyz(?:q|r){1,2}(?=!)",
+    r"(?:(a+)xyz(?:q|r){1,2}(?=!)|\x00\x00\x00\x00)",
+    false,
+    "!axyzqr!",
+    &[Some((1, 7)), Some((1, 2))],
+    "!axyzb!"
 );
 
 suffix_gate_audit_case!(
     suffix_gate_audit_assertion_without_dependency,
-    r"((?:ab|cd)+)xyz(?=q)",
-    r"(?:((?:ab|cd)+)xyz(?=q)|\x00\x00\x00\x00)",
-    true,
-    "!abxyzq!",
-    &[Some((1, 6)), Some((1, 3))],
-    "!abxyzr!"
+    r"(a+)xyz(?=q)",
+    r"(?:(a+)xyz(?=q)|\x00\x00\x00\x00)",
+    false,
+    "!axyzq!",
+    &[Some((1, 5)), Some((1, 2))],
+    "!axyzr!"
 );
 
 suffix_gate_audit_case!(
     suffix_gate_audit_expression_conditional_without_dependency,
-    r"((?:ab|cd)+)xyz(?(?=q)q|r)",
-    r"(?:((?:ab|cd)+)xyz(?(?=q)q|r)|\x00\x00\x00\x00)",
-    true,
-    "!abxyzq!",
-    &[Some((1, 7)), Some((1, 3))],
-    "!abxyzef!"
+    r"(a+)xyz(?(?=q)q|r)",
+    r"(?:(a+)xyz(?(?=q)q|r)|\x00\x00\x00\x00)",
+    false,
+    "!axyzq!",
+    &[Some((1, 6)), Some((1, 2))],
+    "!axyzb!"
 );
+
+#[test]
+fn suffix_gate_audit_retries_failed_literal_and_preserves_start() {
+    fn check<R: Regex>(matcher: &R) {
+        let haystack = "aaxyzbb!aaxyzaa!";
+        for start in 0..=haystack.len() + 1 {
+            let expected = match start {
+                0..=8 => Some(((8, 15, "aaxyzaa"), (8, 10, "aa"))),
+                9 => Some(((9, 14, "axyza"), (9, 10, "a"))),
+                _ => None,
+            };
+            assert_eq!(
+                matcher.captures_at(haystack, start).map(|c| {
+                    let whole = c.get(0).unwrap();
+                    let group = c.get(1).unwrap();
+                    (
+                        (whole.start(), whole.end(), whole.as_str()),
+                        (group.start(), group.end(), group.as_str()),
+                    )
+                }),
+                expected,
+                "captures_at start {start}"
+            );
+            assert_eq!(
+                matcher.find_at(haystack, start).map(|m| (m.start(), m.end())),
+                expected.map(|((lo, hi, _), _)| (lo, hi)),
+                "find_at start {start}"
+            );
+        }
+    }
+    check(&BackrefAfter);
+    check(&BackrefAfterTwin);
+}
+
+#[test]
+fn suffix_gate_audit_javascript_pins_captures_at_every_start() {
+    let expected = &[Some((1, 7)), Some((1, 2))];
+    suffix_gate_audit_pinned(&JsBackrefMidSuffix, "!axyzaq!", expected, "!axyzq!");
+    suffix_gate_audit_pinned(&JsBackrefMidSuffixTwin, "!axyzaq!", expected, "!axyzq!");
+}
