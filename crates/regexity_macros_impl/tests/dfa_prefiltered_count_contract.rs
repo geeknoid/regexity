@@ -78,7 +78,10 @@ fn folded_prefixes_do_not_use_a_case_sensitive_candidate_scanner() {
         r"(?i:(kelvin.*[ab].*z))",
     ] {
         let body = forced_count(pattern);
-        assert!(!body.contains("find_end_prefiltered ("), "{pattern}: {body}");
+        assert!(
+            !body.contains("find_end_prefiltered ("),
+            "{pattern}: {body}"
+        );
         assert!(body.contains("find_end ("), "{pattern}: {body}");
     }
 }
@@ -95,6 +98,9 @@ fn nullable_patterns_never_enter_the_nonnullable_runner() {
             .build()
             .expect("nullable fixture compiles");
         let body = selected_count::body(tokens, "NullablePrefilterExclusion");
-        assert!(!body.contains("find_end_prefiltered ("), "{pattern}: {body}");
+        assert!(
+            !body.contains("find_end_prefiltered ("),
+            "{pattern}: {body}"
+        );
     }
 }

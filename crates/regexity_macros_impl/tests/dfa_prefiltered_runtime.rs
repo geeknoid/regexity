@@ -46,10 +46,18 @@ impl Fixture {
             let idle = match context {
                 Context::Any => 1,
                 Context::WordBoundary => {
-                    if matches!(class, 1 | 2 | 4) { 4 } else { 1 }
+                    if matches!(class, 1 | 2 | 4) {
+                        4
+                    } else {
+                        1
+                    }
                 }
                 Context::LineStart => {
-                    if class == 3 { 1 } else { 4 }
+                    if class == 3 {
+                        1
+                    } else {
+                        4
+                    }
                 }
             };
             transitions[5 + class] = if class == 1 { 2 } else { idle };
@@ -63,7 +71,11 @@ impl Fixture {
             transitions[15 + class] = if class == 2 {
                 3
             } else if end_anchor {
-                if class == 1 && matches!(context, Context::Any) { 2 } else { idle }
+                if class == 1 && matches!(context, Context::Any) {
+                    2
+                } else {
+                    idle
+                }
             } else {
                 DFA_MATCH_FLAG
             };
@@ -90,7 +102,10 @@ impl Fixture {
 }
 
 fn next_a(bytes: &[u8], from: usize) -> Option<usize> {
-    bytes[from..].iter().position(|&byte| byte == b'a').map(|n| from + n)
+    bytes[from..]
+        .iter()
+        .position(|&byte| byte == b'a')
+        .map(|n| from + n)
 }
 
 fn compare(pattern: &str, context: Context, end_anchor: bool, inputs: &[&[u8]]) {
@@ -99,10 +114,14 @@ fn compare(pattern: &str, context: Context, end_anchor: bool, inputs: &[&[u8]]) 
     let reference = regex::bytes::Regex::new(pattern).expect("reference compiles");
     for &bytes in inputs {
         for at in 0..=bytes.len() {
-            let expected = reference.find_at(bytes, at).map_or(DfaOutcome::NoMatch, |m| {
-                DfaOutcome::Found(m.end())
-            });
-            assert_eq!(find_end(&tables, bytes, at, b'\n'), expected, "baseline {pattern} {bytes:?} at {at}");
+            let expected = reference
+                .find_at(bytes, at)
+                .map_or(DfaOutcome::NoMatch, |m| DfaOutcome::Found(m.end()));
+            assert_eq!(
+                find_end(&tables, bytes, at, b'\n'),
+                expected,
+                "baseline {pattern} {bytes:?} at {at}"
+            );
             assert_eq!(
                 find_end_prefiltered(&tables, bytes, at, b'\n', next_a),
                 expected,
@@ -115,8 +134,16 @@ fn compare(pattern: &str, context: Context, end_anchor: bool, inputs: &[&[u8]]) 
 #[test]
 fn idle_skips_preserve_original_word_and_line_context() {
     let inputs: &[&[u8]] = &[
-        b"", b"ab", b"xxab", b"xx abbb", b"_ab ab", b"\nabbb",
-        b"x\nabbb\nab", b"x ab\nabbb", b"\0ab", b"aaab",
+        b"",
+        b"ab",
+        b"xxab",
+        b"xx abbb",
+        b"_ab ab",
+        b"\nabbb",
+        b"x\nabbb\nab",
+        b"x ab\nabbb",
+        b"\0ab",
+        b"aaab",
     ];
     compare(r"(?-u:\b)ab+", Context::WordBoundary, false, inputs);
     compare(r"(?m:^ab+)", Context::LineStart, false, inputs);
@@ -128,7 +155,14 @@ fn active_paths_keep_their_greedy_end_and_eoi_match() {
         "ab+",
         Context::Any,
         false,
-        &[b"abbbbb", b"xxabbb!", b"abbb ab", b"aaaaabbb", b"ab\0abbb", b"xx"],
+        &[
+            b"abbbbb",
+            b"xxabbb!",
+            b"abbb ab",
+            b"aaaaabbb",
+            b"ab\0abbb",
+            b"xx",
+        ],
     );
     compare(
         r"ab+\z",
@@ -173,14 +207,22 @@ fn quit_is_not_hidden_by_skipped_non_ascii_or_a_missing_candidate() {
             DfaOutcome::Quit
         );
         assert_eq!(calls, 0);
-        assert_eq!(find_end(&fixture.tables(true), bytes, 0, b'\n'), DfaOutcome::Quit);
+        assert_eq!(
+            find_end(&fixture.tables(true), bytes, 0, b'\n'),
+            DfaOutcome::Quit
+        );
     }
 }
 
 #[test]
 fn empty_exhausted_and_past_end_searches_do_not_call_the_scanner() {
     let fixture = Fixture::new(Context::Any, false);
-    for (bytes, at) in [(b"".as_slice(), 0), (b"ab".as_slice(), 2), (b"ab".as_slice(), 3), (b"ab".as_slice(), usize::MAX)] {
+    for (bytes, at) in [
+        (b"".as_slice(), 0),
+        (b"ab".as_slice(), 2),
+        (b"ab".as_slice(), 3),
+        (b"ab".as_slice(), usize::MAX),
+    ] {
         let mut calls = 0;
         let result = find_end_prefiltered(&fixture.tables(false), bytes, at, b'\n', |_, _| {
             calls += 1;
