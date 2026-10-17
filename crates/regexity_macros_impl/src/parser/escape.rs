@@ -685,10 +685,49 @@ impl Parser {
                 'f' => 0x0C,
                 'v' => 0x0B,
                 'a' => 0x07,
-                'e' => 0x1B,
+                'e' if self.profile.dialect != Dialect::Rust => 0x1B,
                 '0'..='7' => {
+                    if self.profile.dialect == Dialect::Rust
+                        && !self.options.contains(RegexOptions::OCTAL)
+                    {
+                        return Err(self.err("octal escapes require the `octal` option in the Rust dialect"));
+                    }
                     // Octal: up to 3 octal digits total (first already consumed).
                     u32::from(self.read_octal(c.to_digit(8).unwrap()))
+                }
+                'x' | 'u' | 'U' if self.profile.dialect == Dialect::Rust => {
+                    // Rust permits x-mode whitespace/comments throughout both
+                    // numeric forms, including between the prefix and `{`.
+                    self.skip_ws();
+                    let braced = self.eat('{');
+                    let width = match c {
+                        'x' => 2,
+                        'u' => 4,
+                        _ => 8,
+                    };
+                    let mut value = 0u32;
+                    let mut digits = 0;
+                    loop {
+                        self.skip_ws();
+                        if braced && self.eat('}') {
+                            if digits == 0 {
+                                return Err(self.err("hex escape needs at least one hexadecimal digit"));
+                            }
+                            break;
+                        }
+                        if !braced && digits == width {
+                            break;
+                        }
+                        let digit = self
+                            .peek()
+                            .and_then(|ch| ch.to_digit(16))
+                            .ok_or_else(|| self.err("malformed hex escape"))?;
+                        value = value.saturating_mul(16).saturating_add(digit);
+                        digits += 1;
+                        self.bump();
+                    }
+                    raw_byte = c == 'x' && !braced;
+                    self.code_point(value)?
                 }
                 'x' if self.braced(|p| p.braced_hex_escape) => {
                     raw_byte = false;
@@ -699,7 +738,7 @@ impl Parser {
                     self.parse_braced_hex("\\u{...}")?
                 }
                 'u' => self.parse_hex(4)?,
-                'c' => {
+                'c' if self.profile.dialect != Dialect::Rust => {
                     let ctrl = self
                         .bump()
                         .ok_or_else(|| self.err("malformed \\c escape"))?;
@@ -729,7 +768,13 @@ impl Parser {
                 // true of `\A`, which `require_text_anchors` already rejects for
                 // exactly this reason: a silent divergence is the one thing
                 // selecting a dialect is meant to prevent.
-                other if other.is_ascii_alphabetic() => {
+                other
+                    if other.is_ascii_alphabetic()
+                        || (self.profile.dialect == Dialect::Rust
+                            && (!other.is_ascii()
+                                || other.is_ascii_digit()
+                                || matches!(other, '<' | '>'))) =>
+                {
                     // A letter this crate *does* implement, but not in the
                     // selected dialect, gets the dialect diagnostic instead of
                     // the generic one: the construct exists, and the author
