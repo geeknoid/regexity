@@ -49391,15 +49391,7 @@ fn emit_banded_primary(
 
             #[inline]
             pub fn count_span_from(bytes: &[u8]) -> usize {
-                if bytes.len() <= #max || #dense {
-                    #rt::count_spans(bytes, #utf8, MIN_LEN, |bytes, from| {
-                        #required_pair_guard
-                        #short_module::run_from(bytes, from)
-                            .map(|(start, end, _)| (start, end))
-                    })
-                } else {
-                    #long_module::count_span_from(bytes)
-                }
+                #rt::count_spans(bytes, #utf8, MIN_LEN, run_span_from)
             }
         }
     });
