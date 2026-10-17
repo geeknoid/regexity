@@ -77,6 +77,9 @@ impl Parser {
                 Ok(Node::Anchor(AnchorKind::Beginning))
             }
             'G' => {
+                if self.profile.dialect == Dialect::Rust {
+                    return Err(self.err("`\\G` is not part of the Rust dialect"));
+                }
                 self.bump(); // consume 'G'
                 Ok(Node::Anchor(AnchorKind::Start))
             }
