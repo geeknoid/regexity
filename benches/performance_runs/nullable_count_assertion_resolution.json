@@ -1,0 +1,190 @@
+{
+  "schema_version": 1,
+  "classification": "authorized_assertion_reconciliation_not_performance_evidence",
+  "production_baseline": "a180d14",
+  "tested_commit": "009acea3c9d93ec2d83ec4c0d4c0bf0cdc758595",
+  "assertion_commits": [
+    "bff80b0ea3f9e3c465d1d91342081e71d02b2e33",
+    "009acea3c9d93ec2d83ec4c0d4c0bf0cdc758595"
+  ],
+  "authorization": "Human approval relayed by the supervisor at 17:02: correct contradictory generated-code assertions while preserving semantic regression coverage.",
+  "scope": {
+    "rust_file_changed": "crates/regexity_macros_impl/src/emit/tests/regex.rs",
+    "production_changes": false,
+    "tests_added_or_disabled": false,
+    "strategy_assertion_changed": false,
+    "prior_conflict_evidence": "benches/performance_runs/nullable_count_contract_conflict.json",
+    "historical_serializer_evidence_unchanged": "benches/performance_runs/nullable_count_serializer_validation.json"
+  },
+  "retained_contract": [
+    "Both nullable wrappers must contain exactly the sole self::nested_companion::count(bytes) call after whitespace removal.",
+    "Bind the nested capture-erased Count body, not an unrelated function or unused emitted item.",
+    "Shared-NFA portable Count must call compact_count_spans, prepare the original bytes/from position, and resume compact_find_span; direct Count must call count_spans with UTF-8 progress and direct_find_span.",
+    "Gettext Count must call the retained indexed prefix-shortcut workspace helper with the exact newline/comment exclusions and empty Match { start: from, end: from } handoff.",
+    "Original callback mapping, real Pike program/state-width search pricing, whole-iteration restart complexity, capture erasure, non-overlapping advancement, and forced-backend decline assertions remain."
+  ],
+  "environment": {
+    "CARGO_BUILD_JOBS": "1",
+    "rustc": "rustc 1.97.1 (f4154c5f17 2026-09-01)",
+    "nullable_count_route_override": null,
+    "giant_runtime_corpus_built_or_tested_here": false
+  },
+  "macro_validation": {
+    "default": {
+      "argv": ["cargo", "test", "-p", "regexity_macros_impl", "--no-fail-fast"],
+      "exit_code": 0,
+      "completed_groups": 45,
+      "passed": 1436,
+      "failed": 0,
+      "ignored_existing": 1,
+      "log": "target/nullable-contract-default-final.log",
+      "log_sha256": "943d80556ec0fe2bf54da04f269f1bac8cbe9ffa7a613524a232703377f7f314"
+    },
+    "all_features": {
+      "argv": ["cargo", "test", "-p", "regexity_macros_impl", "--all-features", "--no-fail-fast"],
+      "exit_code": 0,
+      "completed_groups": 45,
+      "passed": 1456,
+      "failed": 0,
+      "ignored_existing": 1,
+      "log": "target/nullable-contract-all-features.log",
+      "log_sha256": "8f8915333fa32b95ddb37e40744bd982f6ad071b868d886111a9ed38afd6e54b"
+    },
+    "group_columns": ["passed", "failed", "ignored"],
+    "groups": [
+      {"name": "lib", "default": [992, 0, 0], "all_features": [1010, 0, 0]},
+      {"name": "anchored_count_kernel_admission", "default": [5, 0, 0], "all_features": [5, 0, 0]},
+      {"name": "batch", "default": [22, 0, 0], "all_features": [22, 0, 0]},
+      {"name": "bounded_field_count_binding", "default": [14, 0, 0], "all_features": [14, 0, 0]},
+      {"name": "ci_substring_admission_heldout", "default": [5, 0, 0], "all_features": [5, 0, 0]},
+      {"name": "class_suffix_fixed_width_admission", "default": [7, 0, 0], "all_features": [7, 0, 0]},
+      {"name": "common_prefix_capturefree_admission_heldout", "default": [6, 0, 0], "all_features": [6, 0, 0]},
+      {"name": "count_alternative_pruning_admission", "default": [7, 0, 0], "all_features": [7, 0, 0]},
+      {"name": "deterministic_count_admission_heldout", "default": [5, 0, 0], "all_features": [5, 0, 0]},
+      {"name": "dfa_acceleration_admission", "default": [2, 0, 0], "all_features": [2, 0, 0]},
+      {"name": "dialects", "default": [64, 0, 0], "all_features": [64, 0, 0]},
+      {"name": "end_anchored_reverse_count_admission", "default": [8, 0, 0], "all_features": [8, 0, 0]},
+      {"name": "execution_plan", "default": [82, 0, 0], "all_features": [82, 0, 0]},
+      {"name": "filtered_literal_ci_count_admission", "default": [4, 0, 0], "all_features": [4, 0, 0]},
+      {"name": "fixed_capture_proof_admission_heldout", "default": [5, 0, 0], "all_features": [5, 0, 0]},
+      {"name": "fixed_segments_admission", "default": [7, 0, 0], "all_features": [7, 0, 0]},
+      {"name": "folded_prefix_bounded_admission", "default": [2, 0, 0], "all_features": [2, 0, 0]},
+      {"name": "frozen_count_public_binding", "default": [8, 0, 0], "all_features": [8, 0, 0]},
+      {"name": "frozen_runtime_count_binding", "default": [4, 0, 0], "all_features": [4, 0, 0]},
+      {"name": "general_class_run_admission_heldout", "default": [5, 0, 0], "all_features": [5, 0, 0]},
+      {"name": "greedy_chain_count_admission", "default": [13, 0, 0], "all_features": [13, 0, 0]},
+      {"name": "legion_v2_count_binding", "default": [14, 0, 0], "all_features": [14, 0, 0]},
+      {"name": "nullable_count_workspace_binding", "default": [3, 0, 0], "all_features": [3, 0, 0]},
+      {"name": "nullable_prefix_count_binding", "default": [9, 0, 0], "all_features": [9, 0, 0]},
+      {"name": "nullable_soft_end_admission", "default": [7, 0, 0], "all_features": [7, 0, 0]},
+      {"name": "once_purity", "default": [9, 0, 0], "all_features": [9, 0, 0]},
+      {"name": "onepass_span_count_admission", "default": [6, 0, 0], "all_features": [6, 0, 0]},
+      {"name": "onepass_start_scan_plan", "default": [6, 0, 0], "all_features": [6, 0, 0]},
+      {"name": "p20_heldout_admission", "default": [6, 0, 0], "all_features": [6, 0, 0]},
+      {"name": "p20_yuzu_admission", "default": [3, 0, 0], "all_features": [3, 0, 0]},
+      {"name": "parse_errors", "default": [16, 0, 0], "all_features": [18, 0, 0]},
+      {"name": "positional_class_marker_admission_heldout", "default": [4, 0, 0], "all_features": [4, 0, 0]},
+      {"name": "public_surface", "default": [7, 0, 0], "all_features": [7, 0, 0]},
+      {"name": "record_required_piece_binding", "default": [7, 0, 0], "all_features": [7, 0, 0]},
+      {"name": "reverse_candidate_admission", "default": [8, 0, 0], "all_features": [8, 0, 0]},
+      {"name": "root_search_admission", "default": [4, 0, 0], "all_features": [4, 0, 0]},
+      {"name": "selected_cps_proofs_admission", "default": [9, 0, 0], "all_features": [9, 0, 0]},
+      {"name": "selected_nfa_span_admission", "default": [11, 0, 0], "all_features": [11, 0, 0]},
+      {"name": "tagged_arena_routes", "default": [5, 0, 0], "all_features": [5, 0, 0]},
+      {"name": "tangerine_acceleration_admission", "default": [8, 0, 0], "all_features": [8, 0, 0]},
+      {"name": "tangerine_nullable_oracle", "default": [1, 0, 0], "all_features": [1, 0, 0]},
+      {"name": "tuning", "default": [4, 0, 0], "all_features": [4, 0, 0]},
+      {"name": "whole_ascii_count_guard", "default": [8, 0, 0], "all_features": [8, 0, 0]},
+      {"name": "whole_ci_nullable_admission_heldout", "default": [3, 0, 0], "all_features": [3, 0, 0]},
+      {"name": "doc", "default": [11, 0, 1], "all_features": [11, 0, 1]}
+    ],
+    "unchanged_workspace_source_sha256": "d07366e8396c41d0998ff05dc36dbe901905b65b0af3047228d6b136e4ada716",
+    "unchanged_serializer_source_sha256": "3bc612738e21777657822a2311ab3eb8a0169edd61d51ed5a6fe3823eea1ce5b",
+    "serializer_tests_passed_each_mode": 2,
+    "initial_iteration": "The first full default run at bff80b0 had 991 unit passes and one failure because its new assertion expected plain indexed Count rather than the actual indexed prefix shortcut. All integration/doc groups completed. Corrected at 009acea before both complete successful reruns."
+  },
+  "build_and_lint": {
+    "build": {
+      "argv": ["cargo", "build", "-p", "regexity", "--features", "unicode-properties", "--message-format=json"],
+      "exit_code": 0,
+      "log": "target/nullable-runtime-build.log",
+      "log_sha256": "fe7bd7fb133b305eed542b1295f9ac7f605e33ff514b022557842b56f4c263f9"
+    },
+    "clippy": {
+      "argv": ["cargo", "clippy", "--workspace", "--", "-D", "warnings"],
+      "exit_code": 101,
+      "blocking_macro_library_diagnostics": 204,
+      "classification": "Same existing macro-library diagnostic count recorded by historical serializer validation; test-only assertion changes do not enter this library build.",
+      "suppressions_or_unrelated_cleanup": false,
+      "log": "target/nullable-contract-clippy.log",
+      "log_sha256": "4372b6eda8a9e71ac81eaea149c6065997ff6944566d18f50c89ee67e0a91c9b"
+    }
+  },
+  "direct_runtime": {
+    "scope": "Unchanged runtime test sources compiled against the normal Cargo-built runtime. This avoids the giant corpus dev dependency, and is not full workspace Cargo test evidence.",
+    "argv_template": ["rustc", "--edition=2024", "--test", "crates/regexity/tests/{name}.rs", "--crate-name", "{name}", "-L", "dependency=target/debug/deps", "--extern", "regexity=target/debug/libregexity.rlib", "--extern", "regex=target/debug/deps/libregex-f2191e36a950b8cd.rlib", "--extern", "regexity_macros_impl=target/debug/deps/libregexity_macros_impl-ef76a705246fe967.rlib", "--extern", "proc_macro2=target/debug/deps/libproc_macro2-cc7d646773d64358.rlib", "-o", "target/direct-{name}"],
+    "execution_template": ["target/direct-{name}"],
+    "artifacts": [
+      {"path": "target/debug/libregexity.rlib", "sha256": "97dbec62682f31ba0df3792325afa9546273d24568eb5a2f6a69ed844cb775df"},
+      {"path": "target/debug/deps/libregex-f2191e36a950b8cd.rlib", "sha256": "4dcb1b3709f1ee76cb9f6a3d58415d549cb5de10d295cd3240c4dee817ecfbcb"},
+      {"path": "target/debug/deps/libregexity_macros_impl-ef76a705246fe967.rlib", "sha256": "95f02d736c96ea5ab1910502cff3501ec07407079efec97329f104f02d7bcd1e"},
+      {"path": "target/debug/deps/libproc_macro2-cc7d646773d64358.rlib", "sha256": "968fa227e6500aeca6ae392f2433d8c8703f04a97d76fc6a75db343c0680ab21"}
+    ],
+    "cases": [
+      {
+        "name": "nullable_prefix_shortcut",
+        "compiled": true,
+        "passed": 14,
+        "failed": 0,
+        "ignored": 0,
+        "source_sha256": "86b966a223258e3191c0d4e0cc77c3ffd7fcd1daf40b301a134e6971eeeb10b3",
+        "binary_sha256": "c333dc725b7180cf852f6242f74bd79529121f146cf5af8e836398d980fd3691",
+        "log_sha256": "864aa510c0400cf702cfd8d1463732d57b033af80ec9660fc3aa98273277d07a",
+        "coverage": "Natural corpus pattern; consuming/empty priority, adjacent empty suppression, original boundary/anchor context, scalar versus raw-byte advancement, long runs, exhaustive short inputs, repeated/concurrent calls."
+      },
+      {
+        "name": "unit_fallback_greedy_suffix_count",
+        "compiled": true,
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "source_sha256": "32866f5c76dd1f9eaf3a1abc172b433ec3cb86483c1b8d585abc8f5c53c259f2",
+        "binary_sha256": "79c03968b01a8da38c1b583f141ced1aa973218a0943aab10a6a2c895562072f",
+        "log_sha256": "91aec7336064b943538fba63128970948303296f5122a0d48a67660cfc6b13b1",
+        "coverage": "Includes the shared-NFA boundary fixture; Count and spans compared to Rust regex for priority, Unicode and empty suppression."
+      },
+      {
+        "name": "dfa_strategy",
+        "compiled": true,
+        "passed": 34,
+        "failed": 1,
+        "ignored": 0,
+        "source_sha256": "38e7f3f3e07b31b30ff0788089a9f10c1ce6e9d0caf20aff69404420cbb0445a",
+        "binary_sha256": "0fc977fb02eca119ec78f64138d5d0982f0e4ed5cfbac0331f99241826be1abe",
+        "log_sha256": "2da80e323e947a2ebdde65ba3d6891c0f1f8a8120d2d1f576a529247bc79ed3e",
+        "failure": "optional_chain_uses_a_linear_strategy: Literal != ReverseSuffix",
+        "same_pattern_oracle": "bounded_partition_tables_match_the_regex_crate passed, including 284 optional-chain haystacks (71 lengths times four suffixes).",
+        "binary_matches_historical_serializer_validation": true
+      }
+    ]
+  },
+  "dfa_strategy_investigation": {
+    "baseline": "c749783",
+    "baseline_execution_performed_here": false,
+    "pattern": "a?a?a?a?a?a?a?a?a?a?a?a?a?a?a?a{16}b",
+    "source_causality": "Reducer and heuristic sources, class_run_suffix detector, its strategy-reporting arm, and the runtime strategy test source are unchanged from c749783. The unrelated later DFA table serialization cannot select this early specialized body.",
+    "class_run_suffix_detector_sha256_both_revisions": "86ea51ef5e2ed064f8011c9220b60920dafb25b6027ddc39114b889efc0c045e",
+    "class_run_suffix_reporting_arm_sha256_both_revisions": "d6d24f4bf9d97ed9ce0e8e03a95707a6c419b6ac819da24eacf4ac9087ad73dc",
+    "fingerprint_ranges": [
+      "From fn class_run_suffix(root: through the next fn delimited_punctuation( header, inclusive.",
+      "From the PrimaryBody::ClassRunSuffix(plan) match arm through the next PrimaryBody::DelimitedPunctuation(plan) header, inclusive."
+    ],
+    "planner_explanation": "Reduced bounded ASCII a-run plus literal b is eligible for PrimaryBody::ClassRunSuffix, offered as Span with LinearBytes and reported as Literal. Its generated suffix-candidate loop validates at most 31 preceding a bytes per candidate, not an unbounded CPS walk.",
+    "proposal_sent_to_supervisor_not_implemented": "Separately authorize pinning exact Literal plus chosen backend LinearBytes while retaining the existing same-pattern semantic oracle. Do not broaden to arbitrary strategies or alter the fixture to force a route.",
+    "decision_required_before_any_strategy_assertion_change": true
+  },
+  "full_workspace_test_claim": false,
+  "strict_workspace_lint_pass": false,
+  "performance_claim": null,
+  "pending_commands": 0
+}
