@@ -35,3 +35,28 @@
    Compiling regexity_macros_impl v0.1.0 (/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl)
    Compiling regexity v0.1.0 (/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity)
    Compiling mutants v0.0.4
+    Finished `release` profile [optimized] target(s) in 9m 39s
+     Running tests/nullable_count_workspace_binding.rs (target/structural-count-focused/release/deps/nullable_count_workspace_binding-8dbe736d014f4056)
+
+running 3 tests
+test forcing_the_outer_nfa_is_not_a_nullable_wrapper_reachability_witness ... ok
+test natural_corpus_nullable_wrapper_reaches_the_nested_retained_workspace ... ok
+test nullable_count_delegation_is_structural_not_a_corpus_identity_patch ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.58s
+
+     Running tests/nullable_prefix_count_binding.rs (target/structural-count-focused/release/deps/nullable_prefix_count_binding-771f6b1f2db4476d)
+
+running 9 tests
+test any_unclassified_earlier_branch_declines_the_complete_negative_prefix_proof ... ok
+test captured_pure_empty_stops_the_proof_before_unclassified_lower_priority_branches ... ok
+test collected_ascii_before_a_fold_set_is_a_safe_partial_necessary_prefix ... ok
+test leading_anchors_and_boundaries_provide_only_necessary_literal_prefixes ... ok
+test natural_expression8_count_binds_the_literal_prefix_shortcut ... ok
+test natural_wrapper_route_is_structural_not_a_corpus_identity_patch ... ok
+test seventeen_distinct_prefixes_keep_the_full_indexed_walker ... ok
+test sixteen_distinct_prefixes_are_allowed_and_duplicates_do_not_consume_the_cap ... ok
+test unreachable_same_named_factory_cannot_satisfy_the_natural_count_receipt ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.15s
+
