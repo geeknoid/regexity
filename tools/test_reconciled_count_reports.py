@@ -11,7 +11,7 @@ sys.path.insert(0, str(ROOT / "benches/performance_runs"))
 
 import expression_comparability as comparison
 import corpus_coverage_summary as summary
-from test_corpus_summary_guards import PortableFixture
+from test_corpus_summary_guards import PortableFixture, oracle_log
 
 
 class ReconciledReportTests(PortableFixture):
@@ -32,13 +32,6 @@ class ReconciledReportTests(PortableFixture):
                 "applicability": {"status": "applicable", "correctness_failure": False},
             },
         )
-        for raw in self.row["raw_profiles"].values():
-            before = raw["command"]
-            raw["command"] = f"cmd: {self.root}/{self.row['measured_executable']}"
-            data = self.payload[raw["profile"]].replace(before.encode(), raw["command"].encode())
-            self.payload[raw["profile"]] = data
-            raw["sha256"] = summary.sha(data)
-            raw["header_sha256"] = summary.sha(data.split(b"fn=")[0])
         self.attest_invocation(self.row, self.payload)
         self.archive(self.row, self.payload)
         self.report["cells"] = [self.row]
@@ -149,9 +142,7 @@ class ReconciledReportTests(PortableFixture):
 
     def test_actual_ordered_span_log_mismatch_is_rejected(self):
         log = next(name for name in self.payload if name.endswith("/driver.log"))
-        self.payload[log] = (
-            b"CORPUS_PARITY Count regexity=1 reference=1\nCORPUS_SPANS matched=0\n"
-        )
+        self.payload[log] = oracle_log().replace(b"CORPUS_SPANS matched=1", b"CORPUS_SPANS matched=0")
         self.attest_invocation(self.row, self.payload)
         self.archive(self.row, self.payload)
         with self.assertRaisesRegex(ValueError, "Count/span evidence differs|totals disagree"):

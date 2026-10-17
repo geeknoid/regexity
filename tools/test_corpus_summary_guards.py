@@ -16,6 +16,17 @@ sys.path.insert(0, str(ROOT / "benches/performance_runs"))
 import corpus_coverage_summary as summary
 
 
+def oracle_log(count=1):
+    return "".join(
+        f"corpus::corpus::{engine}\n"
+        "CORPUS_CONTRACT harness=corpus-count-v2 operation=Count\n"
+        f"CORPUS_PARITY Count regexity={count} reference={count}\n"
+        f"CORPUS_SPANS matched={count}\n"
+        "- end of stdout/stderr\n"
+        for engine in ("regexity", "reference")
+    ).encode()
+
+
 class PortableFixture(unittest.TestCase):
     def setUp(self):
         target = ROOT / "target"
@@ -118,9 +129,7 @@ class PortableFixture(unittest.TestCase):
         }
         payload = {
             f"{name}/haystack.txt": b"aaa",
-            f"{name}/driver.log": log if log is not None else (
-                b"CORPUS_PARITY Count regexity=1 reference=1\nCORPUS_SPANS matched=1\n"
-            ),
+            f"{name}/driver.log": log if log is not None else oracle_log(),
         }
         cell["parity_evidence"] = list(dict.fromkeys(
             line for line in payload[f"{name}/driver.log"].decode().splitlines()
@@ -145,9 +154,9 @@ class PortableFixture(unittest.TestCase):
             "generated_source": generated_path, "generated_source_sha256": summary.sha(generated),
         }
         self.bind_build(cell, build)
-        for engine, count in (("regexity", ours), ("reference", reference)):
+        for selector, (engine, count) in enumerate((("regexity", ours), ("reference", reference))):
             path = f"{name}/gungraun/{engine}/callgrind.out"
-            command = f"cmd: {self.root}/{executable}"
+            command = f"cmd: {self.root}/{executable} --gungraun-run 00000 {selector:05d} 00000"
             header = f"version: 1\n{command}\nevents: Dr Ir\nsummary: 9 {count}\n".encode()
             data = header + b"fn=fixture\n1 9 7\n"
             payload[path] = data

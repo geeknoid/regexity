@@ -12,7 +12,7 @@ sys.path.insert(0, str(ROOT / "benches/performance_runs"))
 
 import expression_comparability as comparison
 import corpus_coverage_summary as summary
-from test_corpus_summary_guards import PortableFixture
+from test_corpus_summary_guards import PortableFixture, oracle_log
 
 
 REPORT = ROOT / "benches/performance_runs/sswork_expression_first8_warm.json.gz"
@@ -34,9 +34,7 @@ class MeasuredCountEvidenceTests(PortableFixture):
         home = Path(self.cell["measured_profile_directory"]).parent
         self.manifest["inputs"]["tiny"] = {"kind": "text", "text": ""}
         self.payload[str(home / "haystack.txt")] = b""
-        self.payload[str(home / "driver.log")] = (
-            b"CORPUS_PARITY Count regexity=0 reference=0\nCORPUS_SPANS matched=0\n"
-        )
+        self.payload[str(home / "driver.log")] = oracle_log(0)
         self.cell.update(
             input_sha256=comparison.sha(b""), input_bytes=0,
             measurement_commit=self.report["production_ref"],
@@ -87,6 +85,28 @@ class MeasuredCountEvidenceTests(PortableFixture):
         path = self.cell["runtime_invocation"]["path"]
         self.payload[path] = json.dumps(invocation, sort_keys=True).encode()
         self.cell["runtime_invocation"]["sha256"] = comparison.sha(self.payload[path])
+        self.archive(self.cell, self.payload)
+
+    def reject_both_boundaries(self):
+        try:
+            admitted = comparison.measured_count_evidence(self.cell, self.report)
+        except ValueError:
+            pass
+        else:
+            self.assertFalse(admitted)
+        with self.assertRaises(ValueError):
+            summary.verify_cell(self.cell, self.report, self.report)
+
+    def rebind_raw_command(self, engine, arguments):
+        raw = self.cell[PREFIX + "raw_profiles"][engine]
+        previous = raw["command"]
+        command = "cmd: " + " ".join([str(self.root / self.cell["measured_executable"]), *arguments])
+        data = self.payload[raw["profile"]].replace(previous.encode(), command.encode())
+        self.payload[raw["profile"]] = data
+        raw.update(command=command, sha256=comparison.sha(data),
+                   header_sha256=comparison.sha(data.split(b"fn=")[0]))
+        self.cell["raw_profiles"][engine] = copy.deepcopy(raw)
+        self.attest_invocation(self.cell, self.payload)
         self.archive(self.cell, self.payload)
 
     def test_historical_timeout_is_superseded_only_by_bound_measured_count(self):
@@ -527,6 +547,53 @@ class MeasuredCountEvidenceTests(PortableFixture):
         self.payload[generated] = b"other generated source"
         self.archive(self.cell, self.payload)
         self.reject_portable("runtime invocation")
+
+    def test_engine_profile_requires_exact_gungraun_group_engine_and_case_selectors(self):
+        original = copy.deepcopy(self.cell), copy.deepcopy(self.payload)
+        for engine, selector in (("regexity", "00000"), ("reference", "00001")):
+            for arguments in (
+                ["--gungraun-run", "00000", "00001" if selector == "00000" else "00000", "00000"],
+                ["--gungraun-run", "00001", selector, "00000"],
+                ["--gungraun-run", "00000", selector, "00001"],
+                ["--gungraun-run", "00000", selector],
+                ["--gungraun-run", "00000", selector, "00000", "extra"],
+                ["--gungraun-run", "00000", selector, "00000", "--gungraun-run", "00000", selector, "00000"],
+                ["--nocapture", "--gungraun-run", "00000", selector, "00000"],
+                ["--gungraun-run", "-1", selector, "00000"],
+                ["--gungraun-run", "00000", "99999", "00000"],
+                [],
+            ):
+                with self.subTest(engine=engine, arguments=arguments):
+                    self.cell.clear()
+                    self.cell.update(copy.deepcopy(original[0]))
+                    self.payload = copy.deepcopy(original[1])
+                    self.rebind_raw_command(engine, arguments)
+                    self.reject_both_boundaries()
+
+    def test_each_engine_requires_its_own_complete_count_and_ordered_span_oracle(self):
+        original = copy.deepcopy(self.payload)
+        complete = oracle_log(0)
+        first, second = complete.split(b"corpus::corpus::reference\n")
+        reference = b"corpus::corpus::reference\n" + second
+        count = b"CORPUS_PARITY Count regexity=0 reference=0\n"
+        spans = b"CORPUS_SPANS matched=0\n"
+        contract = b"CORPUS_CONTRACT harness=corpus-count-v2 operation=Count\n"
+        for log in (
+            count + spans, first, reference, first + first + reference,
+            first + b"corpus::corpus::reference\n- end of stdout/stderr\n",
+            first + reference.replace(contract, b""),
+            first + reference.replace(count, b""),
+            first + reference.replace(spans, b""),
+            first + reference.replace(b"corpus-count-v2", b"other-harness"),
+            first + reference.replace(b"operation=Count", b"operation=Find"),
+        ):
+            with self.subTest(log=log):
+                self.payload = copy.deepcopy(original)
+                home = Path(self.cell["measured_profile_directory"]).parent
+                self.payload[str(home / "driver.log")] = log
+                self.attest_invocation(self.cell, self.payload)
+                self.archive(self.cell, self.payload)
+                self.reject_both_boundaries()
 
     def test_unsupported_reference_cannot_be_laundered_into_a_measured_win(self):
         census = copy.deepcopy(self.census)

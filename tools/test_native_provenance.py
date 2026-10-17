@@ -20,6 +20,7 @@ sys.path.insert(0, str(ROOT / "benches/performance_runs"))
 import corpus_batch_measure as corpus
 import native_source as native
 import pike_native
+from test_corpus_summary_guards import oracle_log
 from git_fixture import production_checkout
 
 sys.path.insert(0, str(ROOT / "tools/inventory-gap"))
@@ -419,15 +420,14 @@ class CorpusCollectorTests(CheckoutFixture):
             self.assertEqual(binary.stat().st_mode & 0o222, 0)
             self.assertEqual(binary.parent.stat().st_mode & 0o077, 0)
             home = Path(invocation[invocation.index("--home") + 1])
-            for engine, instructions in (("regexity", 7), ("reference", 9)):
+            for selector, (engine, instructions) in enumerate((("regexity", 7), ("reference", 9))):
                 profile = home / engine / "callgrind.out"
                 profile.parent.mkdir(parents=True)
                 profile.write_text(
-                    f"cmd: {binary}\nevents: Dr Ir\nsummary: 100 {instructions}\n"
+                    f"cmd: {binary} --gungraun-run 00000 {selector:05d} 00000\n"
+                    f"events: Dr Ir\nsummary: 100 {instructions}\n"
                 )
-            (directory / "driver.log").write_text(
-                "CORPUS_PARITY Count regexity=1 reference=1\nCORPUS_SPANS matched=1\n"
-            )
+            (directory / "driver.log").write_bytes(oracle_log())
             if self.tamper:
                 self.tamper(binary)
         return 0
