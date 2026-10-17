@@ -81,6 +81,9 @@ def verify(guard, result, contracts, group):
             raise ValueError("changed retained source, oracle, generator, or driver log")
     if result["oracle_command"] != [str(ROOT / result["oracle_artifact"]["path"])]:
         raise ValueError("oracle invocation differs from its private executable")
+    native = ROOT / result["native_source"]
+    if sha(native.read_bytes()) != result["native_source_sha256"]:
+        raise ValueError("retained actual native source differs")
     if oracle_records(ROOT / result["oracle_log"], contracts) != result["oracle"]:
         raise ValueError("retained separate-process oracle differs")
     if result["generator"] is not None:
@@ -169,6 +172,15 @@ def collect(args, group, contracts, guard, base_env):
     guard.verify_binary(oracle_artifact)
     records = oracle_records(oracle_log, contracts)
     retained.append(oracle_log)
+    native_source = directory / "actual-native.rs"
+    guard.assert_frozen()
+    with native_source.open("wb") as stream:
+        subprocess.run([str(oracle), "--native-source"], cwd=ROOT, env=env, stdout=stream, check=True)
+    guard.assert_frozen()
+    guard.verify_binary(oracle_artifact)
+    if native is not None and native_source.read_bytes() != native.read_bytes():
+        raise ValueError("actual compiled native source differs from original generator output")
+    retained.append(native_source)
     binary, artifact = guard.build(
         ["cargo", "bench", "--locked", "--manifest-path", str(PACKAGE / "Cargo.toml"),
          "--bench", "official_batch", "--no-run"],
@@ -194,6 +206,8 @@ def collect(args, group, contracts, guard, base_env):
         "oracle_command": [str(oracle)], "oracle_log": str(oracle_log.relative_to(ROOT)),
         "generator": generator_record, "generator_command": command,
         "generated_source": str(native.relative_to(ROOT)) if native else None,
+        "native_source": str(native_source.relative_to(ROOT)),
+        "native_source_sha256": sha(native_source.read_bytes()),
         "profiles": profiles, "commands": commands, "logs": logs,
         "retained": [{"path": str(path.relative_to(ROOT)), "sha256": sha(path.read_bytes())}
                      for path in retained],

@@ -2,6 +2,7 @@
 
 import json
 from pathlib import Path
+import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -34,6 +35,11 @@ def literal_input():
 
 
 def inventory():
+    for path in SOURCES:
+        committed = subprocess.check_output(
+            ["git", "show", f"{APPROVED}:{path.relative_to(ROOT)}"], cwd=ROOT)
+        if path.read_bytes() != committed:
+            raise ValueError(f"original official source differs from approved pin: {path.name}")
     for name, expected in SOURCE_HASHES.items():
         path = ROOT / "crates/regexity/benches" / name
         if sha(path.read_bytes()) != expected:
@@ -83,4 +89,3 @@ def inventory():
         "generator_analysis_rows": 48, "compiler_axes": compiler, "cells": rows,
         "coverage_claim": "not_run; compiler axes are not runtime coverage; literal has no original reference",
     }
-

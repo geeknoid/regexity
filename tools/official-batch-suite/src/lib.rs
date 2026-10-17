@@ -13,3 +13,6 @@ pub fn oracle() -> Vec<serde_json::Value> {
     original::oracle_records()
 }
 
+pub fn native_source() -> &'static str {
+    include_str!(concat!(env!("OUT_DIR"), "/native.rs"))
+}
