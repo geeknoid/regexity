@@ -317,29 +317,21 @@ pub fn try_at_is_match(t: &OnePassTables<'_>, haystack: &[u8], at: usize, termin
         return false;
     }
     let mut state = t.starts[prev_index(haystack, at, terminator)];
-    let mut pos = at;
-    loop {
+    for &byte in &haystack[at..] {
         let idx = state as usize;
-        if pos < haystack.len() {
-            let byte = haystack[pos];
-            let row_start = t.state_trans_off[idx] as usize;
-            let row_end = t.state_trans_off[idx + 1] as usize;
-            let mut taken = false;
-            for i in row_start..row_end {
-                if t.trans_lo[i] <= byte && byte <= t.trans_hi[i] {
-                    state = t.trans_next[i];
-                    taken = true;
-                    break;
-                }
-            }
-            if taken {
-                pos += 1;
-                continue;
-            }
+        let row_start = t.state_trans_off[idx] as usize;
+        let row_end = t.state_trans_off[idx + 1] as usize;
+        let transition = t.trans_lo[row_start..row_end]
+            .iter()
+            .zip(&t.trans_hi[row_start..row_end])
+            .position(|(&lo, &hi)| lo <= byte && byte <= hi);
+        if let Some(offset) = transition {
+            state = t.trans_next[row_start + offset];
+        } else {
             return t.state_accept_off[idx] != ONEPASS_ABSENT;
         }
-        return t.state_eoi_off[idx] != ONEPASS_ABSENT;
     }
+    t.state_eoi_off[state as usize] != ONEPASS_ABSENT
 }
 
 /// Whether the program matches anchored at exactly `at`.
