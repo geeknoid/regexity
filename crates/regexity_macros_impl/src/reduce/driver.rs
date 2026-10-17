@@ -107,9 +107,35 @@ pub(super) fn reduce_node(node: Node, budget: &mut Budget) -> Node {
 ///
 /// An empty non-negated class matches nothing at all, which is a reduction the
 /// parser has no use for; everything else is the shared collapse.
-pub(super) fn reduce_set(cc: CharClass) -> Node {
+pub(super) fn reduce_set(mut cc: CharClass) -> Node {
+    use crate::char_class::ClassItem;
+
     if !cc.negated && cc.items.is_empty() && !cc.has_ops() {
         return Node::Nothing;
+    }
+    if !cc.negated
+        && !cc.has_ops()
+        && cc.items.len() > 1
+        && cc
+            .items
+            .iter()
+            .all(|item| matches!(item, ClassItem::Range(lo, hi) if lo <= hi))
+    {
+        // Parsing and case folding can leave overlapping or adjacent literal ranges.
+        cc.items.sort_unstable_by_key(|item| match item {
+            ClassItem::Range(lo, hi) => Some((*lo, *hi)),
+            ClassItem::Builtin(_) => None,
+        });
+        cc.items.dedup_by(|item, previous| {
+            if let (ClassItem::Range(lo, hi), ClassItem::Range(_, previous_hi)) = (item, previous)
+                && u32::from(*lo) <= u32::from(*previous_hi) + 1
+            {
+                *previous_hi = (*previous_hi).max(*hi);
+                true
+            } else {
+                false
+            }
+        });
     }
     set_node(cc)
 }
