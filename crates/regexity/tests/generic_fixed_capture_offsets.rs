@@ -4,6 +4,10 @@
 
 use regexity::{Regex, regex};
 
+fn snapshot(matched: regexity::Match<'_, str>) -> (usize, usize, &str) {
+    (matched.start(), matched.end(), matched.as_str())
+}
+
 fn assert_oracle(matcher: &impl Regex, pattern: &str, haystacks: &[&str]) {
     let reference = regex::Regex::new(pattern).expect("Rust oracle pattern");
     assert_eq!(matcher.captures_len(), reference.captures_len());
@@ -27,9 +31,6 @@ fn assert_oracle(matcher: &impl Regex, pattern: &str, haystacks: &[&str]) {
             if let (Some(actual), Some(expected)) = (actual, expected) {
                 assert_eq!(actual.overall().range(), expected.get(0).expect("group 0").range());
                 for (group, name) in names.iter().enumerate() {
-                    let snapshot = |matched: regexity::Match<'_, str>| {
-                        (matched.start(), matched.end(), matched.as_str())
-                    };
                     assert_eq!(
                         actual.get(group).map(snapshot),
                         expected.get(group).map(|m| (m.start(), m.end(), m.as_str())),
