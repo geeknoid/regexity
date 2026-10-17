@@ -132,6 +132,31 @@ class DispatchTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "ownership/count differs"):
             self.update()
 
+    def test_empty_owner_cannot_be_replaced_with_invalid_coordinates(self):
+        original = copy.deepcopy(self.report)
+        for field, invalid_values in (
+            ("shard_index", (-1, 3, True, False, "0", 0.0, None)),
+            ("partition_index", (-1, 64, True, False, "0", 0.0, None)),
+        ):
+            for value in invalid_values:
+                with self.subTest(field=field, value=value):
+                    self.report = copy.deepcopy(original)
+                    empty = next(row for row in self.report["partitions"]
+                                 if row["declared_cells"] == 0)
+                    empty[field] = value
+                    with self.assertRaises(ValueError):
+                        self.update()
+
+    def test_partition_dimensions_must_be_positive_integers_not_booleans(self):
+        original = copy.deepcopy(self.report)
+        for field in ("shard_count", "partition_count"):
+            for value in (0, -1, True, False, "3", 3.0, None):
+                with self.subTest(field=field, value=value):
+                    self.report = copy.deepcopy(original)
+                    self.report[field] = value
+                    with self.assertRaises(ValueError):
+                        self.update()
+
     def test_summary_retains_source_bindings_and_human_authorization(self):
         _, report = self.update()
         self.assertEqual(report["comparison_census_sources"], [
