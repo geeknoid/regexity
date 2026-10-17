@@ -232,7 +232,10 @@ impl Parser {
                     push_scalar_range(cc, lo, hi);
                 }
                 ClassAtom::Builtin(b) => {
-                    // e.g. [a-\d] : treat dash as literal.
+                    if self.profile.dialect == crate::dialect::Dialect::Rust {
+                        return Err(self.err("invalid range boundary, must be a literal"));
+                    }
+                    // Preserve the literal-dash reading in other dialects.
                     push_scalar_range(cc, lo, lo);
                     cc.push_char('-');
                     cc.push_builtin(b);
