@@ -141,9 +141,11 @@ pub(crate) fn adjacent_required_set(node: &Node, dir: Dir) -> FirstSet {
 
 /// Whether two character classes are provably disjoint.
 pub(crate) fn classes_disjoint(a: &CharClass, b: &CharClass) -> bool {
-    // Complementary built-ins (\d vs \D, \w vs \W, \s vs \S) are exactly disjoint.
+    // Outer negation must preserve complementarity: [^\d] and \D are
+    // identical, not disjoint, while [^\d] and [^\D] remain complementary.
     if let (Some(ba), Some(bb)) = (single_builtin(a), single_builtin(b))
-        && are_complementary(&ba, &bb)
+        && ((a.negated == b.negated && are_complementary(&ba, &bb))
+            || (a.negated != b.negated && ba == bb))
     {
         return true;
     }
@@ -232,16 +234,44 @@ pub(super) fn single_literal(cc: &CharClass) -> Option<char> {
 }
 
 pub(super) fn are_complementary(a: &Builtin, b: &Builtin) -> bool {
-    use Builtin::{Digit, NotDigit, NotSpace, NotWord, Space, Word};
-    matches!(
-        (a, b),
+    use Builtin::*;
+    match (a, b) {
         (Digit, NotDigit)
-            | (NotDigit, Digit)
-            | (Word, NotWord)
-            | (NotWord, Word)
-            | (Space, NotSpace)
-            | (NotSpace, Space)
-    )
+        | (NotDigit, Digit)
+        | (Word, NotWord)
+        | (NotWord, Word)
+        | (Space, NotSpace)
+        | (NotSpace, Space)
+        | (AsciiDigit, AsciiNotDigit)
+        | (AsciiNotDigit, AsciiDigit)
+        | (AsciiWord, AsciiNotWord)
+        | (AsciiNotWord, AsciiWord)
+        | (AsciiSpace, AsciiNotSpace)
+        | (AsciiNotSpace, AsciiSpace)
+        | (PythonWord, PythonNotWord)
+        | (PythonNotWord, PythonWord)
+        | (PythonSpace, PythonNotSpace)
+        | (PythonNotSpace, PythonSpace)
+        | (DotNetWord, DotNetNotWord)
+        | (DotNetNotWord, DotNetWord) => true,
+        (UnicodeCategory(a), NotUnicodeCategory(b))
+        | (NotUnicodeCategory(a), UnicodeCategory(b)) => a == b,
+        (CategoryMask(a), NotCategoryMask(b)) | (NotCategoryMask(a), CategoryMask(b)) => a == b,
+        (CharRanges(a), NotCharRanges(b)) | (NotCharRanges(a), CharRanges(b)) => a == b,
+        (
+            CaseFolded {
+                inner: a,
+                ascii: ascii_a,
+                negated: negated_a,
+            },
+            CaseFolded {
+                inner: b,
+                ascii: ascii_b,
+                negated: negated_b,
+            },
+        ) => a == b && ascii_a == ascii_b && negated_a != negated_b,
+        _ => false,
+    }
 }
 
 /// If a class is positive with only literal ranges (no builtins/subtraction),
