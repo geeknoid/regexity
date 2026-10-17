@@ -260,12 +260,12 @@ fn forcing_really_selects_the_requested_backend_and_pike_lowering() {
         (
             r"(?a)(\B)(a?b?c?d?e?f?g?h?)",
             PlanBackend::Nfa,
-            Some("pike_find_span_captures_static"),
+            Some("pike_find_span_captures"),
         ),
         (
             r"(\B)(a?b?c?d?e?f?g?h?)",
             PlanBackend::Nfa,
-            Some("pike_find_span_captures_static"),
+            Some("pike_find_span_captures"),
         ),
     ] {
         let (tokens, facts) = RegexBuilder::new("PythonBoundaryPlan", pattern)
@@ -279,6 +279,12 @@ fn forcing_really_selects_the_requested_backend_and_pike_lowering() {
                 tokens.to_string().contains(lowering),
                 "{pattern} must use {lowering}"
             );
+            if lowering == "pike_find_span_captures" {
+                assert!(
+                    !tokens.to_string().contains("direct_find_span_captures"),
+                    "{pattern} must exercise packed rather than direct Pike"
+                );
+            }
         }
     }
 }
