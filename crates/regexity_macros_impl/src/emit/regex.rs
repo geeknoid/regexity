@@ -50176,10 +50176,20 @@ fn emit_regex_selected(
         let optimized_span_count =
             !matches!(span_facts.plans.count.backend, PlanBackend::NotGenerated)
                 && module_exports_function(&span_tokens, &span_module, "count");
+        // The forced Pike counter retains whole spans and the ordinary empty-match
+        // advancement, while reusing its workspace across searches. An exported
+        // count alone does not establish that contract for other forced backends.
+        let nullable_pike_span_count = span_opts.forced_backend == Some(PlanBackend::Nfa)
+            && span_facts.backends.chosen == PlanBackend::Nfa
+            && span_facts.plans.count.backend == PlanBackend::Span
+            && span_facts.plans.count.captures == CapturePlan::Erased
+            && span_facts.plans.count.advance == AdvancePlan::NonOverlappingForward;
         let span_attr = generated_code_attr();
         let span_rt = &opts.runtime_path;
         let span_utf8 = !opts.bytes;
-        let span_count = if optimized_span_count && !capture_erased_fallback {
+        let span_count = if optimized_span_count
+            && (!capture_erased_fallback || nullable_pike_span_count)
+        {
             quote! {
                 #[inline]
                 pub(super) fn count(bytes: &[u8]) -> usize {
