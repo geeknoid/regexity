@@ -1,6 +1,7 @@
 """Admission regressions using retained evidence, not fresh performance measurements."""
 
 import copy
+import json
 from pathlib import Path
 import sys
 import unittest
@@ -10,6 +11,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "benches/performance_runs"))
 
 import expression_comparability as comparison
+import corpus_coverage_summary as summary
+from test_corpus_summary_guards import PortableFixture
 
 
 REPORT = ROOT / "benches/performance_runs/sswork_expression_first8_warm.json.gz"
@@ -18,25 +21,73 @@ PINNED_CONTROLLER = "e993163d9a768e864aee1c6b7010da1ea43e9e31c6de3c1f5e1dac6e0b4
 PREFIX = "family_candidate_"
 
 
-class MeasuredCountEvidenceTests(unittest.TestCase):
+class MeasuredCountEvidenceTests(PortableFixture):
     @classmethod
     def setUpClass(cls):
         cls.retained = comparison.load(REPORT)
-        cls.census = comparison.inventory()
+        cls.historical_census = comparison.inventory()
 
     def setUp(self):
-        self.report = copy.deepcopy(self.retained)
-        self.cell = next(
-            row for row in self.report["cells"]
-            if row["expression_index"] == 1 and row["regime"] == "empty"
+        super().setUp()
+        self.enterContext(patch.object(comparison, "ROOT", self.root))
+        self.cell, self.payload = self.cell(index=1, ours=66, reference=172)
+        home = Path(self.cell["measured_profile_directory"]).parent
+        self.manifest["inputs"]["tiny"] = {"kind": "text", "text": ""}
+        self.payload[str(home / "haystack.txt")] = b""
+        self.payload[str(home / "driver.log")] = (
+            b"CORPUS_PARITY Count regexity=0 reference=0\nCORPUS_SPANS matched=0\n"
+        )
+        self.cell.update(
+            input_sha256=comparison.sha(b""), input_bytes=0,
+            measurement_commit=self.report["production_ref"],
+            parity_evidence=[
+                "CORPUS_PARITY Count regexity=0 reference=0", "CORPUS_SPANS matched=0",
+            ],
+            compile_outcome={
+                "status": "compiled", "index": 1, "pattern": "b+", "operation": "Count",
+                "native_compile": {"accepted": True}, "reference_compile": {"accepted": True},
+                "applicability": {"status": "applicable", "correctness_failure": False},
+            },
         )
         self.build = self.report["builds"][self.cell["build_id"]]
+        self.build["identity"]["indexes"] = self.cell["build_indexes"] = [0, 1]
+        self.build["identity"]["environment"]["CORPUS_INDEXES"] = "0,1"
+        self.bind_build(self.cell, self.build)
+        self.report.update(stage="candidate",
+                           expected_source_fingerprint=self.report["production_fingerprint"])
+        for field in ("status", "parity", "measurement_commit", "parity_evidence", "raw_profiles"):
+            self.cell[PREFIX + field] = copy.deepcopy(self.cell[field])
+        self.cell.update(family_candidate_regexity_ir=66, family_candidate_reference_ir=172,
+                         family_candidate_reference_comparison="WIN")
+        self.report["inputs"] = copy.deepcopy(self.manifest["inputs"])
+        self.census = copy.deepcopy(self.historical_census[:2])
+        for index, record in enumerate(self.census):
+            record["pattern_sha256"] = comparison.sha(f"{chr(97 + index)}+".encode())
+        self.attest_invocation(self.cell, self.payload)
+        self.archive(self.cell, self.payload)
+        self.report["cells"] = [self.cell]
+        self.assertTrue(comparison.measured_count_evidence(self.cell, self.report))
 
     def reject(self):
         self.assertFalse(comparison.measured_count_evidence(self.cell, self.report))
         comparison.annotate_cells([self.cell], self.census, self.report)
         self.assertNotEqual(self.cell["comparison_eligibility"], comparison.CONFIRMED)
         self.assertTrue(self.cell["regexity_correctness_required"])
+
+    def reject_portable(self, message=None):
+        for verify in (
+            lambda: comparison.measured_count_evidence(self.cell, self.report),
+            lambda: summary.verify_cell(self.cell, self.report, self.report),
+        ):
+            with self.subTest(boundary=verify):
+                with self.assertRaisesRegex(ValueError, message or "."):
+                    verify()
+
+    def rewrite_invocation(self, invocation):
+        path = self.cell["runtime_invocation"]["path"]
+        self.payload[path] = json.dumps(invocation, sort_keys=True).encode()
+        self.cell["runtime_invocation"]["sha256"] = comparison.sha(self.payload[path])
+        self.archive(self.cell, self.payload)
 
     def test_historical_timeout_is_superseded_only_by_bound_measured_count(self):
         self.assertEqual(self.census[1]["status"], comparison.Status.TOOL_FAILURE)
@@ -55,23 +106,31 @@ class MeasuredCountEvidenceTests(unittest.TestCase):
             self.assertEqual(self.cell[field], original[field])
 
     def test_complete_retained_scope_keeps_actual_loss_and_unsupported_gaps(self):
-        before = copy.deepcopy(self.report["cells"])
-        comparison.annotate_cells(self.report["cells"], self.census, self.report)
-        confirmed = [row for row in self.report["cells"]
+        report = copy.deepcopy(self.retained)
+        before = copy.deepcopy(report["cells"])
+        comparison.annotate_cells(report["cells"], self.historical_census, report)
+        confirmed = [row for row in report["cells"]
                      if row["comparison_eligibility"] == comparison.CONFIRMED]
-        unsupported = [row for row in self.report["cells"]
+        unsupported = [row for row in report["cells"]
                        if row["comparison_eligibility"] == comparison.Status.UNSUPPORTED]
-        self.assertEqual((len(self.report["cells"]), len(confirmed), len(unsupported)),
-                         (104, 26, 78))
+        self.assertEqual((len(report["cells"]), len(confirmed), len(unsupported)),
+                         (104, 0, 78))
+        measured = [row for row in report["cells"] if row["status"] == "measured"]
+        self.assertEqual(len(measured), 26)
         self.assertEqual(sum(row[PREFIX + "regexity_ir"] < row[PREFIX + "reference_ir"]
-                             for row in confirmed), 25)
+                             for row in measured), 25)
         self.assertEqual(sum(row[PREFIX + "regexity_ir"] > row[PREFIX + "reference_ir"]
-                             for row in confirmed), 1)
-        for row, old in zip(self.report["cells"], before):
+                             for row in measured), 1)
+        loss = next(row for row in measured
+                    if row[PREFIX + "regexity_ir"] > row[PREFIX + "reference_ir"])
+        self.assertEqual((loss[PREFIX + "regexity_ir"], loss[PREFIX + "reference_ir"]),
+                         (21133, 4683))
+        for row, old in zip(report["cells"], before):
             self.assertTrue(row["regexity_correctness_required"])
             self.assertEqual(row.get(PREFIX + "reference_comparison"),
                              old.get(PREFIX + "reference_comparison"))
             self.assertFalse(row.get("win", False))
+            self.assertEqual(row["regexity_correctness_obligation"], "pending")
 
     def test_report_is_required_even_when_cell_has_parity_and_counters(self):
         self.assertFalse(comparison.measured_count_evidence(self.cell, None))
@@ -313,6 +372,159 @@ class MeasuredCountEvidenceTests(unittest.TestCase):
         self.assertEqual(self.cell["comparison_eligibility"], comparison.CONFIRMED)
         self.assertEqual(neighbor["comparison_eligibility"], comparison.Status.TOOL_FAILURE)
         self.assertTrue(neighbor["regexity_correctness_required"])
+
+    def test_nested_historical_census_snapshots_are_isolated_between_regimes(self):
+        neighbor = copy.deepcopy(self.cell)
+        neighbor.update(id="corpus/1/other/count", regime="other", status="unmeasured")
+        original = copy.deepcopy(self.census)
+        comparison.annotate_cells([self.cell, neighbor], self.census, self.report)
+        snapshot = self.cell["census_comparison"]
+        snapshot["regexity_compile"]["status"] = "changed"
+        snapshot["reference_compile"]["status"] = "changed"
+        snapshot["census_provenance"]["corpus"]["sha256"] = "0" * 64
+        self.assertEqual(self.census, original)
+        self.assertEqual(neighbor["census_comparison"], original[1])
+
+    def test_legacy_real_archive_cannot_be_promoted_or_portably_verified(self):
+        row = next(row for row in self.retained["cells"] if row["status"] == "measured")
+        self.assertNotIn("runtime_invocation", row)
+        self.assertFalse(comparison.measured_count_evidence(row, self.retained))
+        with self.assertRaisesRegex(ValueError, "legacy.*invocation"):
+            summary.verify_cell(row, self.retained, self.retained)
+
+    def test_same_batch_same_input_cannot_transplant_another_expression(self):
+        self.cell.update(
+            id="corpus/0/tiny/count", expression_index=0, pattern="a+",
+            pattern_sha256=comparison.sha(b"a+"),
+        )
+        self.cell["compile_outcome"].update(index=0, pattern="a+")
+        self.assertIn(0, self.cell["build_indexes"])
+        self.reject_portable("exact cell identity")
+
+    def test_same_input_bytes_do_not_allow_cross_regime_or_recipe_relabeling(self):
+        original = copy.deepcopy(self.cell)
+        for fields in (
+            {"id": "corpus/1/other/count", "regime": "other"},
+            {"input_recipe_ref": "same-bytes"},
+        ):
+            with self.subTest(fields=fields):
+                self.cell.clear()
+                self.cell.update(copy.deepcopy(original))
+                self.report["inputs"]["same-bytes"] = {"kind": "text", "text": ""}
+                self.cell.update(fields)
+                self.reject_portable()
+
+    def test_changed_input_cannot_borrow_empty_input_raw_evidence(self):
+        self.report["inputs"]["tiny"] = {"kind": "text", "text": "prose"}
+        self.cell.update(input_sha256=comparison.sha(b"prose"), input_bytes=5)
+        self.reject_portable("runtime invocation")
+
+    def test_relocated_measurement_cannot_hide_expression_transplant(self):
+        old_home = Path(self.cell["measured_profile_directory"]).parent
+        self.cell.update(id="corpus/0/tiny/count", expression_index=0, pattern="a+",
+                         pattern_sha256=comparison.sha(b"a+"))
+        self.cell["compile_outcome"].update(index=0, pattern="a+")
+        new_home = old_home.parent / comparison.sha(self.cell["id"].encode())
+        self.cell["measured_profile_directory"] = str(new_home / "gungraun")
+        for name in list(self.payload):
+            if Path(name).is_relative_to(old_home):
+                self.payload[str(new_home / Path(name).relative_to(old_home))] = self.payload.pop(name)
+        for profiles in (self.cell["raw_profiles"], self.cell[PREFIX + "raw_profiles"]):
+            for profile in profiles.values():
+                profile["profile"] = str(new_home / Path(profile["profile"]).relative_to(old_home))
+        self.cell["runtime_invocation"]["path"] = str(new_home / "invocation.json")
+        self.archive(self.cell, self.payload)
+        self.reject_portable("runtime invocation")
+
+    def test_archived_selector_command_environment_and_profile_certificate_are_bound(self):
+        original = json.loads(self.payload[self.cell["runtime_invocation"]["path"]])
+        mutations = (
+            ("schema", "other"), ("stage", "baseline"), ("production_ref", "0" * 40),
+            ("production_fingerprint", "0" * 64), ("build_id", "0" * 64),
+            ("elf_sha256", "0" * 64), ("cwd", "/other"),
+            ("command", ["/wrong/corpus", "--nocapture"]),
+            ("oracle_log_sha256", "0" * 64),
+        )
+        for field, value in mutations:
+            with self.subTest(field=field):
+                invocation = copy.deepcopy(original)
+                invocation[field] = value
+                self.rewrite_invocation(invocation)
+                self.reject_portable("runtime invocation")
+        for field, value in (
+            ("CORPUS_CASE", "0"), ("CORPUS_CASE", "0,1"), ("CORPUS_INDEXES", "1"),
+            ("CORPUS_HAYSTACK", "/wrong/haystack.txt"), ("RUSTFLAGS", "-C opt-level=0"),
+        ):
+            with self.subTest(environment=field, value=value):
+                invocation = copy.deepcopy(original)
+                invocation["environment"][field] = value
+                self.rewrite_invocation(invocation)
+                self.reject_portable("runtime invocation")
+        for field, value in (
+            ("expression_index", 0), ("regime", "other"), ("operation", "find"),
+            ("iterations", 2), ("input_recipe_ref", "other"),
+        ):
+            with self.subTest(contract=field):
+                invocation = copy.deepcopy(original)
+                invocation["contract"][field] = value
+                self.rewrite_invocation(invocation)
+                self.reject_portable("runtime invocation")
+        for engine in ("regexity", "reference"):
+            for field, value in (
+                ("Ir", 1), ("sha256", "0" * 64), ("header_sha256", "0" * 64),
+                ("command", "cmd: /wrong/corpus"), ("profile", "wrong/callgrind.out"),
+            ):
+                with self.subTest(engine=engine, profile_field=field):
+                    invocation = copy.deepcopy(original)
+                    invocation["profiles"][engine][field] = value
+                    self.rewrite_invocation(invocation)
+                    self.reject_portable("runtime invocation")
+
+    def test_missing_binding_never_gets_reconstructed_from_claimed_metadata(self):
+        self.cell.pop("runtime_invocation")
+        self.reject()
+        with self.assertRaisesRegex(ValueError, "legacy.*invocation"):
+            summary.verify_cell(self.cell, self.report, self.report)
+
+    def test_missing_or_tampered_invocation_archive_member_fails_closed(self):
+        path = self.cell["runtime_invocation"]["path"]
+        data = self.payload.pop(path)
+        self.archive(self.cell, self.payload)
+        self.reject_portable("archive lacks exact")
+        self.payload[path] = data + b" "
+        self.archive(self.cell, self.payload)
+        self.reject_portable("invocation digest")
+
+    def test_changed_oracle_log_without_rebinding_certificate_is_rejected(self):
+        home = Path(self.cell["measured_profile_directory"]).parent
+        self.payload[str(home / "driver.log")] = (
+            b"CORPUS_PARITY Count regexity=1 reference=1\nCORPUS_SPANS matched=1\n"
+        )
+        self.archive(self.cell, self.payload)
+        self.reject_portable("runtime invocation")
+
+    def test_changed_raw_counter_cannot_be_admitted_by_rehashed_metadata(self):
+        raw = self.cell[PREFIX + "raw_profiles"]["regexity"]
+        self.cell[PREFIX + "regexity_ir"] = raw["Ir"] = 65
+        self.reject_portable("runtime invocation")
+
+    def test_stage_swap_cannot_reuse_a_candidate_invocation(self):
+        self.report.update(stage="final", approved_combined_source_ref=self.report["production_ref"])
+        for key, value in list(self.cell.items()):
+            if key.startswith(PREFIX):
+                self.cell["final_" + key.removeprefix(PREFIX)] = copy.deepcopy(value)
+        self.cell["durable_raw_archive"]["stage"] = "final"
+        self.reject_portable("runtime invocation")
+
+    def test_other_valid_build_identity_cannot_replace_the_measured_build(self):
+        build = copy.deepcopy(self.build)
+        build["generated_source_sha256"] = comparison.sha(b"other generated source")
+        self.bind_build(self.cell, build)
+        self.cell["durable_raw_archive"]["build_id"] = self.cell["build_id"]
+        generated = build["generated_source"]
+        self.payload[generated] = b"other generated source"
+        self.archive(self.cell, self.payload)
+        self.reject_portable("runtime invocation")
 
     def test_unsupported_reference_cannot_be_laundered_into_a_measured_win(self):
         census = copy.deepcopy(self.census)
