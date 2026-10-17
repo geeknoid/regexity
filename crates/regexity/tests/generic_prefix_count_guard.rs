@@ -247,6 +247,12 @@ fn exact_expression_one_retains_literal_whitespace_semantics() {
         "                ",
     );
     assert_eq!(reference.find_iter(positive).count(), 1);
+    let color = concat!(
+        "\n                    # Match colors\n                    ",
+        "AliceBlue # X11 named colors e.g., AliceBlue, limegreen\n",
+        "    \n                    \n                    ",
+    );
+    assert_eq!(reference.find_iter(color).count(), 1);
     for text in [
         String::new(),
         EXPRESSION_ONE.to_owned(),
@@ -254,7 +260,10 @@ fn exact_expression_one_retains_literal_whitespace_semantics() {
         format!("{}\u{e9}{}", "prefix-on!".repeat(128), EXPRESSION_ONE),
         positive.to_owned(),
         format!("{positive}!{positive}"),
+        color.to_owned(),
+        format!("{color}!{positive}!{color}"),
         format!(" # Match numbers\n!{positive}"),
+        format!("\n                    # Match colors\n!{color}"),
     ] {
         compare(&ExpressionOne, &reference, &text);
     }
