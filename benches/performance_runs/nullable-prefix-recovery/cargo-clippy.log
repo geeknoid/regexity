@@ -1,0 +1,2915 @@
+    Checking zerofrom v0.1.8
+    Checking stable_deref_trait v1.2.1
+    Checking yoke v0.8.3
+    Checking zerovec v0.11.6
+    Checking tinystr v0.8.3
+    Checking litemap v0.8.2
+    Checking writeable v0.6.3
+    Checking icu_locale_core v2.2.0
+    Checking potential_utf v0.1.5
+    Checking zerotrie v0.2.4
+    Checking unicode-ident v1.0.24
+    Checking utf8_iter v1.0.4
+    Checking icu_collections v2.2.0
+    Checking proc-macro2 v1.0.107
+    Checking icu_provider v2.2.0
+    Checking icu_properties_data v2.2.0
+    Checking quote v1.0.47
+    Checking icu_properties v2.2.0
+    Checking unicode-general-category v1.1.0
+    Checking memchr v2.8.3
+    Checking regex-syntax v0.8.11
+    Checking regexity_macros_impl v0.1.0 (/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl)
+error: #[allow] attribute found
+  --> crates/regexity_macros_impl/src/lib.rs:73:3
+   |
+73 | #[allow(
+   |   ^^^^^ help: replace it with: `expect`
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#allow_attributes
+   = note: `-D clippy::allow-attributes` implied by `-D warnings`
+   = help: to override `-D warnings` add `#[allow(clippy::allow_attributes)]`
+
+error: #[allow] attribute found
+   --> crates/regexity_macros_impl/src/emit/plan/required.rs:200:31
+    |
+200 |         #[cfg_attr(not(test), allow(dead_code))]
+    |                               ^^^^^ help: replace it with: `expect`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#allow_attributes
+
+error: `allow` attribute without specifying a reason
+   --> crates/regexity_macros_impl/src/emit/plan/required.rs:200:31
+    |
+200 |         #[cfg_attr(not(test), allow(dead_code))]
+    |                               ^^^^^^^^^^^^^^^^
+    |
+    = help: try adding a reason at the end with `, reason = ".."`
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#allow_attributes_without_reason
+    = note: `-D clippy::allow-attributes-without-reason` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::allow_attributes_without_reason)]`
+
+error: unnested or-patterns
+     --> crates/regexity_macros_impl/src/emit/regex.rs:20194:17
+      |
+20194 |                 (Some(0), Some(1)) | (Some(2), Some(1)) | (Some(1), Some(0)) | (Some(1), Some(2))
+      |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#unnested_or_patterns
+      = note: `-D clippy::unnested-or-patterns` implied by `-D warnings`
+      = help: to override `-D warnings` add `#[allow(clippy::unnested_or_patterns)]`
+help: nest the patterns
+      |
+20194 -                 (Some(0), Some(1)) | (Some(2), Some(1)) | (Some(1), Some(0)) | (Some(1), Some(2))
+20194 +                 (Some(0 | 2), Some(1)) | (Some(1), Some(0 | 2))
+      |
+
+error: unnested or-patterns
+     --> crates/regexity_macros_impl/src/emit/regex.rs:34737:17
+      |
+34737 | /                 (
+34738 | |                     Some(Builtin::Word | Builtin::PythonWord | Builtin::DotNetWord),
+34739 | |                     Some(Builtin::Space | Builtin::PythonSpace | Builtin::AsciiSpace)
+34740 | |                 ) | (
+...     |
+34748 | |                     Some(Builtin::Space | Builtin::PythonSpace | Builtin::AsciiSpace)
+34749 | |                 )
+      | |_________________^
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#unnested_or_patterns
+help: nest the patterns
+      |
+34737 ~                 (Some(Builtin::Word | Builtin::PythonWord | Builtin::DotNetWord |
+34738 + Builtin::NotSpace | Builtin::PythonNotSpace | Builtin::AsciiNotSpace |
+34739 + Builtin::Digit | Builtin::AsciiDigit),
+34740 + Some(Builtin::Space | Builtin::PythonSpace | Builtin::AsciiSpace)) |
+34741 + (Some(Builtin::Space | Builtin::PythonSpace | Builtin::AsciiSpace),
+34742 + Some(Builtin::Word | Builtin::PythonWord | Builtin::DotNetWord))
+      |
+
+error: more than 3 bools in a struct
+  --> crates/regexity_macros_impl/src/backend_programs.rs:47:1
+   |
+47 | / struct Inputs {
+48 | |     /// The tree the automaton tiers lower, which is the tree *as parsed*: after
+49 | |     /// the atomicity pass a compiler-derived atomic loop is indistinguishable
+50 | |     /// from one the user wrote, and only the latter changes the language.
+...  |
+58 | |     dialect: Dialect,
+59 | | }
+   | |_^
+   |
+   = help: consider using a state machine or refactoring bools into two-variant enums
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#struct_excessive_bools
+   = note: `-D clippy::struct-excessive-bools` implied by `-D warnings`
+   = help: to override `-D warnings` add `#[allow(clippy::struct_excessive_bools)]`
+
+error: more than 3 bools in function parameters
+   --> crates/regexity_macros_impl/src/dfa/nfa.rs:225:1
+    |
+225 | / pub(crate) fn build(
+226 | |     root: &Node,
+227 | |     line_terminator: u8,
+228 | |     unanchored: bool,
+...   |
+238 | |     build_with_capture_priority(root, line_terminator, unanchored, reversed, bytes, priority)
+239 | | }
+    | |_^
+    |
+    = help: consider refactoring bools into two-variant enums
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#fn_params_excessive_bools
+    = note: `-D clippy::fn-params-excessive-bools` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::fn_params_excessive_bools)]`
+
+error: more than 3 bools in a struct
+   --> crates/regexity_macros_impl/src/dfa/nfa.rs:306:1
+    |
+306 | / struct Builder {
+307 | |     states: Vec<State>,
+308 | |     zero_progress_exits: Vec<Option<StateId>>,
+309 | |     zero_progress_replays: Vec<Option<StateId>>,
+...   |
+335 | |     capture_priority: CapturePriority,
+336 | | }
+    | |_^
+    |
+    = help: consider using a state machine or refactoring bools into two-variant enums
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#struct_excessive_bools
+
+error: very complex type used. Consider factoring parts into `type` definitions
+   --> crates/regexity_macros_impl/src/dfa/reverse.rs:140:23
+    |
+140 |         let mut best: Option<(usize, usize, Vec<(u8, u8)>)> = None;
+    |                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#type_complexity
+    = note: `-D clippy::type-complexity` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::type_complexity)]`
+
+error: you have declared `#[inline(always)]` on `find_end`. This is usually a bad idea
+   --> crates/regexity_macros_impl/src/../../regexity/src/helpers/dfa.rs:127:1
+    |
+127 | #[inline(always)]
+    | ^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#inline_always
+    = note: `-D clippy::inline-always` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::inline_always)]`
+
+error: you have declared `#[inline(always)]` on `is_match`. This is usually a bad idea
+   --> crates/regexity_macros_impl/src/../../regexity/src/helpers/dfa.rs:278:1
+    |
+278 | #[inline(always)]
+    | ^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#inline_always
+
+error: you have declared `#[inline(always)]` on `find_start`. This is usually a bad idea
+   --> crates/regexity_macros_impl/src/../../regexity/src/helpers/dfa.rs:317:1
+    |
+317 | #[inline(always)]
+    | ^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#inline_always
+
+error: you have declared `#[inline(always)]` on `find_any_start`. This is usually a bad idea
+   --> crates/regexity_macros_impl/src/../../regexity/src/helpers/dfa.rs:334:1
+    |
+334 | #[inline(always)]
+    | ^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#inline_always
+
+error: you have declared `#[inline(always)]` on `find_start_impl`. This is usually a bad idea
+   --> crates/regexity_macros_impl/src/../../regexity/src/helpers/dfa.rs:345:1
+    |
+345 | #[inline(always)]
+    | ^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#inline_always
+
+error: you have declared `#[inline(always)]` on `find_span`. This is usually a bad idea
+   --> crates/regexity_macros_impl/src/../../regexity/src/helpers/dfa.rs:417:1
+    |
+417 | #[inline(always)]
+    | ^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#inline_always
+
+error: you have declared `#[inline(always)]` on `try_find_span`. This is usually a bad idea
+   --> crates/regexity_macros_impl/src/../../regexity/src/helpers/dfa.rs:443:1
+    |
+443 | #[inline(always)]
+    | ^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#inline_always
+
+error: you have declared `#[inline(always)]` on `push_seed`. This is usually a bad idea
+   --> crates/regexity_macros_impl/src/../../regexity/src/helpers/nfa.rs:910:5
+    |
+910 |     #[inline(always)]
+    |     ^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#inline_always
+
+error: you have declared `#[inline(always)]` on `close_tagged`. This is usually a bad idea
+   --> crates/regexity_macros_impl/src/../../regexity/src/helpers/nfa.rs:950:1
+    |
+950 | #[inline(always)]
+    | ^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#inline_always
+
+error: you have declared `#[inline(always)]` on `close_tagged_static`. This is usually a bad idea
+    --> crates/regexity_macros_impl/src/../../regexity/src/helpers/nfa.rs:1055:1
+     |
+1055 | #[inline(always)]
+     | ^^^^^^^^^^^^^^^^^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#inline_always
+
+error: this function has too many arguments (8/7)
+    --> crates/regexity_macros_impl/src/../../regexity/src/helpers/nfa.rs:1056:1
+     |
+1056 | / fn close_tagged_static(
+1057 | |     prog: &PikeTables<'_>,
+1058 | |     closure_offsets: &[u32],
+1059 | |     closure_states: &[u32],
+...    |
+1064 | |     next: &mut Threads,
+1065 | | ) -> Closed {
+     | |___________^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#too_many_arguments
+     = note: `-D clippy::too-many-arguments` implied by `-D warnings`
+     = help: to override `-D warnings` add `#[allow(clippy::too_many_arguments)]`
+
+error: adding items after statements is confusing, since items exist from the start of the scope
+   --> crates/regexity_macros_impl/src/../../regexity/src/helpers/unicode.rs:245:5
+    |
+245 | /     use GeneralCategory::{
+246 | |         DecimalNumber, LowercaseLetter, ModifierLetter, OtherLetter, TitlecaseLetter,
+247 | |         UppercaseLetter,
+248 | |     };
+    | |______^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#items_after_statements
+    = note: `-D clippy::items-after-statements` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::items_after_statements)]`
+
+error: adding items after statements is confusing, since items exist from the start of the scope
+   --> crates/regexity_macros_impl/src/../../regexity/src/helpers/unicode.rs:246:9
+    |
+246 |         DecimalNumber, LowercaseLetter, ModifierLetter, OtherLetter, TitlecaseLetter,
+    |         ^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#items_after_statements
+
+error: adding items after statements is confusing, since items exist from the start of the scope
+   --> crates/regexity_macros_impl/src/../../regexity/src/helpers/unicode.rs:246:24
+    |
+246 |         DecimalNumber, LowercaseLetter, ModifierLetter, OtherLetter, TitlecaseLetter,
+    |                        ^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#items_after_statements
+
+error: adding items after statements is confusing, since items exist from the start of the scope
+   --> crates/regexity_macros_impl/src/../../regexity/src/helpers/unicode.rs:246:41
+    |
+246 |         DecimalNumber, LowercaseLetter, ModifierLetter, OtherLetter, TitlecaseLetter,
+    |                                         ^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#items_after_statements
+
+error: adding items after statements is confusing, since items exist from the start of the scope
+   --> crates/regexity_macros_impl/src/../../regexity/src/helpers/unicode.rs:246:57
+    |
+246 |         DecimalNumber, LowercaseLetter, ModifierLetter, OtherLetter, TitlecaseLetter,
+    |                                                         ^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#items_after_statements
+
+error: adding items after statements is confusing, since items exist from the start of the scope
+   --> crates/regexity_macros_impl/src/../../regexity/src/helpers/unicode.rs:246:70
+    |
+246 |         DecimalNumber, LowercaseLetter, ModifierLetter, OtherLetter, TitlecaseLetter,
+    |                                                                      ^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#items_after_statements
+
+error: adding items after statements is confusing, since items exist from the start of the scope
+   --> crates/regexity_macros_impl/src/../../regexity/src/helpers/unicode.rs:247:9
+    |
+247 |         UppercaseLetter,
+    |         ^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#items_after_statements
+
+error: `if _ { .. } else { .. }` is an expression
+   --> crates/regexity_macros_impl/src/../../regexity/src/helpers/unicode.rs:447:13
+    |
+447 | /             let mut matched = true;
+448 | |             if pos >= bytes.len() {
+449 | |                 matched = false;
+450 | |             } else {
+...   |
+457 | |             }
+    | |_____________^ help: it is more idiomatic to write: `let <mut> matched = if pos >= bytes.len() { false } else { ..; true };`
+    |
+    = note: you might not need `mut` at all
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#useless_let_if_seq
+    = note: `-D clippy::useless-let-if-seq` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::useless_let_if_seq)]`
+
+error: unnecessary boolean `not` operation
+   --> crates/regexity_macros_impl/src/../../regexity/src/helpers/unicode.rs:452:17
+    |
+452 | /                 if !super::in_category_mask(0x700, number) {
+453 | |                     matched = false;
+454 | |                 } else {
+455 | |                     pos += number_len;
+456 | |                 }
+    | |_________________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#if_not_else
+    = note: `-D clippy::if-not-else` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::if_not_else)]`
+help: try
+    |
+452 ~                 if super::in_category_mask(0x700, number) {
+453 +                     pos += number_len;
+454 +                 } else {
+455 +                     matched = false;
+456 +                 }
+    |
+
+error: you have declared `#[inline(always)]` on `try_at`. This is usually a bad idea
+   --> crates/regexity_macros_impl/src/../../regexity/src/helpers/onepass.rs:223:1
+    |
+223 | #[inline(always)]
+    | ^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#inline_always
+
+error: you have declared `#[inline(always)]` on `try_at_is_match`. This is usually a bad idea
+   --> crates/regexity_macros_impl/src/../../regexity/src/helpers/onepass.rs:314:1
+    |
+314 | #[inline(always)]
+    | ^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#inline_always
+
+error: you have declared `#[inline(always)]` on `is_match`. This is usually a bad idea
+   --> crates/regexity_macros_impl/src/../../regexity/src/helpers/onepass.rs:351:1
+    |
+351 | #[inline(always)]
+    | ^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#inline_always
+
+error: you have declared `#[inline(always)]` on `is_match_unanchored`. This is usually a bad idea
+   --> crates/regexity_macros_impl/src/../../regexity/src/helpers/onepass.rs:359:1
+    |
+359 | #[inline(always)]
+    | ^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#inline_always
+
+error: you have declared `#[inline(always)]` on `find`. This is usually a bad idea
+   --> crates/regexity_macros_impl/src/../../regexity/src/helpers/onepass.rs:385:1
+    |
+385 | #[inline(always)]
+    | ^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#inline_always
+
+error: you have declared `#[inline(always)]` on `find_unanchored`. This is usually a bad idea
+   --> crates/regexity_macros_impl/src/../../regexity/src/helpers/onepass.rs:411:1
+    |
+411 | #[inline(always)]
+    | ^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#inline_always
+
+error: more than 3 bools in function parameters
+   --> crates/regexity_macros_impl/src/../../regexity/src/helpers/lazydfa.rs:328:1
+    |
+328 | / fn closure(
+329 | |     dir: &LazyDirTables<'_>,
+330 | |     raw: &[u32],
+331 | |     prev_ctx: u8,
+...   |
+388 | |     matched
+389 | | }
+    | |_^
+    |
+    = help: consider refactoring bools into two-variant enums
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#fn_params_excessive_bools
+
+error: this expression creates a reference which is immediately dereferenced by the compiler
+   --> crates/regexity_macros_impl/src/emit/analysis.rs:732:60
+    |
+732 | ...                   .filter(|other| other.contains(&candidate))
+    |                                                      ^^^^^^^^^^ help: change this to: `candidate`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#needless_borrow
+    = note: `-D clippy::needless-borrow` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::needless_borrow)]`
+
+error: match expression looks like `matches!` macro
+    --> crates/regexity_macros_impl/src/emit/analysis.rs:1036:35
+     |
+1036 |                   let substantial = match suffix {
+     |  ___________________________________^
+1037 | |                     [] => false,
+1038 | |                     [Node::One(_) | Node::Notone(_) | Node::Set(_)] => false,
+1039 | |                     [Node::Lookaround { negative: true, .. }] => false,
+1040 | |                     _ => true,
+1041 | |                 };
+     | |_________________^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#match_like_matches_macro
+     = note: `-D clippy::match-like-matches-macro` implied by `-D warnings`
+     = help: to override `-D warnings` add `#[allow(clippy::match_like_matches_macro)]`
+help: use `matches!` directly
+     |
+1036 -                 let substantial = match suffix {
+1037 -                     [] => false,
+1038 -                     [Node::One(_) | Node::Notone(_) | Node::Set(_)] => false,
+1039 -                     [Node::Lookaround { negative: true, .. }] => false,
+1040 -                     _ => true,
+1041 -                 };
+1036 +                 let substantial = !matches!(suffix, [] | [Node::One(_) | Node::Notone(_) | Node::Set(_)] | [Node::Lookaround { negative: true, .. }]);
+     |
+
+error: adding items after statements is confusing, since items exist from the start of the scope
+    --> crates/regexity_macros_impl/src/emit/analysis.rs:1315:5
+     |
+1315 | /     fn unbounded_unit(node: &Node) -> Option<&SingleUnit> {
+1316 | |         match node {
+1317 | |             Node::SingleLoop {
+1318 | |                 unit,
+...    |
+1325 | |     }
+     | |_____^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#items_after_statements
+
+error: this function has too many arguments (8/7)
+   --> crates/regexity_macros_impl/src/emit/count.rs:239:5
+    |
+239 | /     fn offer_body(
+240 | |         &mut self,
+241 | |         spec: CountPlanSpec,
+242 | |         complexity: ComplexityBound,
+...   |
+247 | |         body: B,
+248 | |     ) {
+    | |_____^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#too_many_arguments
+
+error: this method chain can be written more clearly with `if .. else ..`
+   --> crates/regexity_macros_impl/src/emit/dfa.rs:361:20
+    |
+361 |       let is_match = selected_count
+    |  ____________________^
+362 | |         .is_none()
+363 | |         .then(|| {
+364 | |             quote! {
+...   |
+370 | |         })
+371 | |         .unwrap_or_default();
+    | |____________________________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#obfuscated_if_else
+    = note: `-D clippy::obfuscated-if-else` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::obfuscated_if_else)]`
+help: try
+    |
+361 ~     let is_match = if selected_count
+362 +         .is_none() { {
+363 +             quote! {
+364 +                 pub fn run_is_match(bytes: &[u8], from: usize) -> bool {
+365 +                     #boolean_required_guard
+366 +                     #boolean_search
+367 +                 }
+368 +             }
+369 ~         } } else { Default::default() };
+    |
+
+error: adding items after statements is confusing, since items exist from the start of the scope
+   --> crates/regexity_macros_impl/src/emit/emitter/composites.rs:405:9
+    |
+405 | /         fn second_byte_dispatch(
+406 | |             fns: &[Ident],
+407 | |             prefixes: &[Vec<Vec<u8>>],
+408 | |         ) -> Option<proc_macro2::TokenStream> {
+...   |
+473 | |             })
+474 | |         }
+    | |_________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#items_after_statements
+
+error: this function has too many arguments (10/7)
+  --> crates/regexity_macros_impl/src/emit/emitter/loops.rs:24:5
+   |
+24 | /     pub(in crate::emit) fn emit_single_loop_with_candidates(
+25 | |         &mut self,
+26 | |         unit: &SingleUnit,
+27 | |         min: u32,
+...  |
+34 | |         lazy_line_end_triggers: Option<&[u8]>,
+35 | |     ) -> Ident {
+   | |______________^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#too_many_arguments
+
+error: this function has too many arguments (9/7)
+   --> crates/regexity_macros_impl/src/emit/emitter/loops.rs:333:5
+    |
+333 | /     fn emit_vectorized_loop_with_candidates(
+334 | |         &mut self,
+335 | |         scan: ScanKind,
+336 | |         min: u32,
+...   |
+342 | |         candidates_forward: bool,
+343 | |     ) -> Ident {
+    | |______________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#too_many_arguments
+
+error: this could be simplified with `bool::then`
+   --> crates/regexity_macros_impl/src/emit/emitter/loops.rs:431:25
+    |
+431 |           let unit_test = if single_byte_scan {
+    |  _________________________^
+432 | |             Some(match &scan {
+433 | |                 ScanKind::Stops(stops) => {
+434 | |                     let stops = stops.iter().map(|b| Literal::u8_suffixed(*b));
+...   |
+453 | |             None
+454 | |         };
+    | |_________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#if_then_some_else_none
+    = note: `-D clippy::if-then-some-else-none` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::if_then_some_else_none)]`
+help: try
+    |
+431 ~         let unit_test = single_byte_scan.then(|| match &scan {
+432 +                 ScanKind::Stops(stops) => {
+433 +                     let stops = stops.iter().map(|b| Literal::u8_suffixed(*b));
+434 +                     quote! { !(false #( || byte == #stops )*) }
+435 +                 }
+436 +                 ScanKind::Ranges { ranges, complement } => {
+437 +                     let tests = ranges.iter().map(|&(lo, hi)| {
+438 +                         let lo = Literal::u8_suffixed(lo);
+439 +                         let hi = Literal::u8_suffixed(hi);
+440 +                         quote! { (#lo..=#hi).contains(&byte) }
+441 +                     });
+442 +                     let in_ranges = quote! { (false #( || #tests )*) };
+443 +                     if *complement {
+444 +                         in_ranges
+445 +                     } else {
+446 +                         quote! { !#in_ranges }
+447 +                     }
+448 +                 }
+449 +                 ScanKind::All => unreachable!(),
+450 ~             });
+    |
+
+error: more than 3 bools in a struct
+   --> crates/regexity_macros_impl/src/emit/emitter/state.rs:16:1
+    |
+ 16 | / pub(in crate::emit) struct Emitter {
+ 17 | |     pub(in crate::emit) counter: usize,
+ 18 | |     pub(in crate::emit) funcs: Vec<TokenStream>,
+ 19 | |     /// How many alternations were dispatched through a first-byte switch.
+...   |
+115 | |     pub(in crate::emit) subroutine_slots: HashMap<u32, CaptureSlot>,
+116 | | }
+    | |_^
+    |
+    = help: consider using a state machine or refactoring bools into two-variant enums
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#struct_excessive_bools
+
+error: this argument (848 byte) is passed by value, but might be more efficient if passed by reference (limit: 256 byte)
+   --> crates/regexity_macros_impl/src/emit/facts.rs:188:16
+    |
+188 |     portfolio: BackendPortfolio,
+    |                ^^^^^^^^^^^^^^^^ help: consider passing by reference instead: `&BackendPortfolio`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#large_types_passed_by_value
+    = note: `-D clippy::large-types-passed-by-value` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::large_types_passed_by_value)]`
+
+error: called `map(<f>).unwrap_or(<a>)` on an `Option` value
+   --> crates/regexity_macros_impl/src/emit/facts.rs:194:22
+    |
+194 |       let complexity = attempt
+    |  ______________________^
+195 | |         .map(|attempt| attempt.complexity)
+196 | |         .unwrap_or(super::plan::ComplexityBound::Unspecified);
+    | |_____________________________________________________________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#map_unwrap_or
+    = note: `-D clippy::map-unwrap-or` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::map_unwrap_or)]`
+help: use `map_or(<a>, <f>)` instead
+    |
+195 -         .map(|attempt| attempt.complexity)
+196 -         .unwrap_or(super::plan::ComplexityBound::Unspecified);
+195 +         .map_or(super::plan::ComplexityBound::Unspecified, |attempt| attempt.complexity);
+    |
+
+error: this argument (680 byte) is passed by value, but might be more efficient if passed by reference (limit: 256 byte)
+   --> crates/regexity_macros_impl/src/emit/facts.rs:334:12
+    |
+334 |     plans: OperationPlans,
+    |            ^^^^^^^^^^^^^^ help: consider passing by reference instead: `&OperationPlans`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#large_types_passed_by_value
+
+error: this argument (848 byte) is passed by value, but might be more efficient if passed by reference (limit: 256 byte)
+   --> crates/regexity_macros_impl/src/emit/facts.rs:335:14
+    |
+335 |     primary: BackendPortfolio,
+    |              ^^^^^^^^^^^^^^^^ help: consider passing by reference instead: `&BackendPortfolio`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#large_types_passed_by_value
+
+error: this argument (1184 byte) is passed by value, but might be more efficient if passed by reference (limit: 256 byte)
+   --> crates/regexity_macros_impl/src/emit/facts.rs:337:12
+    |
+337 |     count: Option<(BackendPortfolio, RegimeDispatch, WorkEquation)>,
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: consider passing by reference instead: `&Option<(BackendPortfolio, RegimeDispatch, WorkEquation)>`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#large_types_passed_by_value
+
+error: very complex type used. Consider factoring parts into `type` definitions
+   --> crates/regexity_macros_impl/src/emit/heuristics.rs:120:52
+    |
+120 | pub(super) fn detect_reverse_inner(root: &Node) -> Option<(&[Node], String, Option<&[Node]>)> {
+    |                                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#type_complexity
+
+error: very complex type used. Consider factoring parts into `type` definitions
+   --> crates/regexity_macros_impl/src/emit/heuristics.rs:192:6
+    |
+192 | ) -> Option<(&[Node], String, Option<&[Node]>)> {
+    |      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#type_complexity
+
+error: very complex type used. Consider factoring parts into `type` definitions
+   --> crates/regexity_macros_impl/src/emit/heuristics.rs:243:6
+    |
+243 | ) -> Option<(&[Node], &[Node], Vec<String>, bool)> {
+    |      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#type_complexity
+
+error: this `if` has identical blocks
+   --> crates/regexity_macros_impl/src/emit/nfa.rs:304:41
+    |
+304 |           if class_entry_points.is_some() {
+    |  _________________________________________^
+305 | |             RegexImplShape::ForwardOperationsCount
+306 | |         } else if operation_entries.is_some() && (specialized_count.is_some() || erased_count) {
+    | |_________^
+    |
+note: same as this
+   --> crates/regexity_macros_impl/src/emit/nfa.rs:306:96
+    |
+306 |           } else if operation_entries.is_some() && (specialized_count.is_some() || erased_count) {
+    |  ________________________________________________________________________________________________^
+307 | |             RegexImplShape::ForwardOperationsCount
+308 | |         } else if operation_entries.is_some() {
+    | |_________^
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#if_same_then_else
+    = note: `-D clippy::if-same-then-else` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::if_same_then_else)]`
+
+error: unnecessary boolean `not` operation
+    --> crates/regexity_macros_impl/src/emit/nfa.rs:1374:37
+     |
+1374 |                   let zero_progress = if !replay {
+     |  _____________________________________^
+1375 | |                     zero_progress_exit.map(|exit| {
+1376 | |                         let exit = Literal::u32_unsuffixed(exit);
+1377 | |                         quote! {
+...    |
+1386 | |                     None
+1387 | |                 };
+     | |_________________^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#if_not_else
+help: try
+     |
+1374 ~                 let zero_progress = if replay {
+1375 +                     None
+1376 +                 } else {
+1377 +                     zero_progress_exit.map(|exit| {
+1378 +                         let exit = Literal::u32_unsuffixed(exit);
+1379 +                         quote! {
+1380 +                             if revisit {
+1381 +                                 stack[stack_len] = DirectFrame::Revisit(#exit);
+1382 +                                 stack_len += 1;
+1383 +                                 continue 'closure;
+1384 +                             }
+1385 +                         }
+1386 +                     })
+1387 ~                 };
+     |
+
+error: function call inside of `unwrap_or`
+   --> crates/regexity_macros_impl/src/emit/plan/candidate.rs:489:22
+    |
+489 |                     .unwrap_or(self.cost.verification_distance.max(1))
+    |                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: try: `unwrap_or_else(|| self.cost.verification_distance.max(1))`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#or_fun_call
+    = note: `-D clippy::or-fun-call` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::or_fun_call)]`
+
+error: this argument (8 byte) is passed by reference, but would be more efficient if passed by value (limit: 8 byte)
+   --> crates/regexity_macros_impl/src/emit/plan/cps_bound.rs:151:30
+    |
+151 |     pub(crate) fn work_bound(&self, max_haystack_len: u64) -> Option<u64> {
+    |                              ^^^^^ help: consider passing by value instead: `self`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#trivially_copy_pass_by_ref
+    = note: `-D clippy::trivially-copy-pass-by-ref` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::trivially_copy_pass_by_ref)]`
+
+error: more than 3 bools in a struct
+  --> crates/regexity_macros_impl/src/emit/plan/facts.rs:39:1
+   |
+39 | / pub(crate) struct TreeFacts {
+40 | |     pub(crate) min_chars: u32,
+41 | |     pub(crate) max_chars: u32,
+42 | |     pub(crate) max_bytes: usize,
+...  |
+61 | |     pub(crate) has_bounded_partition_ambiguity: bool,
+62 | | }
+   | |_^
+   |
+   = help: consider using a state machine or refactoring bools into two-variant enums
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#struct_excessive_bools
+
+error: more than 3 bools in a struct
+   --> crates/regexity_macros_impl/src/emit/plan/ir.rs:345:1
+    |
+345 | / pub struct PlanRequirements {
+346 | |     /// Unicode scalar decoding or Unicode character properties are required.
+347 | |     pub unicode: bool,
+348 | |     /// Alternative order is observable and must remain leftmost-first.
+...   |
+355 | |     pub reverse: bool,
+356 | | }
+    | |_^
+    |
+    = help: consider using a state machine or refactoring bools into two-variant enums
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#struct_excessive_bools
+
+error: more than 3 bools in a struct
+  --> crates/regexity_macros_impl/src/emit/plan/lower.rs:5:1
+   |
+ 5 | / pub(crate) struct RuntimeShapeInput {
+ 6 | |     pub(crate) reverse: bool,
+ 7 | |     pub(crate) span_matcher: bool,
+ 8 | |     pub(crate) span_count: bool,
+...  |
+13 | |     pub(crate) resettable_start: bool,
+14 | | }
+   | |_^
+   |
+   = help: consider using a state machine or refactoring bools into two-variant enums
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#struct_excessive_bools
+
+error: this argument (848 byte) is passed by value, but might be more efficient if passed by reference (limit: 256 byte)
+  --> crates/regexity_macros_impl/src/emit/plan/operation.rs:60:29
+   |
+60 |     fn from_full(portfolio: BackendPortfolio) -> Self {
+   |                             ^^^^^^^^^^^^^^^^ help: consider passing by reference instead: `&BackendPortfolio`
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#large_types_passed_by_value
+
+error: more than 3 bools in a struct
+   --> crates/regexity_macros_impl/src/emit/plan/operation.rs:390:1
+    |
+390 | / pub struct OperationInformation {
+391 | |     /// The match's start and end are reported to the caller.
+392 | |     pub span: bool,
+393 | |     /// Capture-group spans are reported to the caller.
+...   |
+398 | |     pub output: bool,
+399 | | }
+    | |_^
+    |
+    = help: consider using a state machine or refactoring bools into two-variant enums
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#struct_excessive_bools
+
+error: this argument (680 byte) is passed by value, but might be more efficient if passed by reference (limit: 256 byte)
+   --> crates/regexity_macros_impl/src/emit/plan/operation.rs:658:16
+    |
+658 |         plans: super::ir::OperationPlans,
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^ help: consider passing by reference instead: `&super::ir::OperationPlans`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#large_types_passed_by_value
+
+error: called `map(<f>).unwrap_or(<a>)` on an `Option` value
+   --> crates/regexity_macros_impl/src/emit/plan/operation.rs:770:32
+    |
+770 |                   let eligible = self
+    |  ________________________________^
+771 | |                     .count
+772 | |                     .as_ref()
+773 | |                     .map(|portfolio| {
+...   |
+778 | |                     })
+779 | |                     .unwrap_or(1);
+    | |_________________________________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#map_unwrap_or
+help: use `map_or(<a>, <f>)` instead
+    |
+773 ~                     .map_or(1, |portfolio| {
+774 |                         portfolio
+...
+777 |                             .count()
+778 ~                     });
+    |
+
+error: called `map(<f>).unwrap_or_else(<g>)` on an `Option` value
+   --> crates/regexity_macros_impl/src/emit/plan/operation.rs:818:13
+    |
+818 | /             self.primary_work
+819 | |                 .filter(|_| plan.backend == self.shared.chosen)
+820 | |                 .map(|mut work| {
+821 | |                     let projection = operation_work(
+...   |
+845 | |                 })
+    | |__________________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#map_unwrap_or
+help: try
+    |
+818 ~             self.primary_work
+819 +                 .filter(|_| plan.backend == self.shared.chosen).map_or_else(|| {
+820 +                     sole_eligible_work(
+821 +                         plan,
+822 +                         complexity,
+823 +                         price_operation(self.score, operation, plan),
+824 +                     )
+825 +                 }, |mut work| {
+826 +                     let projection = operation_work(
+827 +                         plan,
+828 +                         complexity,
+829 +                         price_operation(self.score, operation, plan),
+830 +                     );
+831 +                     work.operation_work = projection.operation_work;
+832 +                     work.match_publication_cost = projection.match_publication_cost;
+833 +                     work.capture_publication_cost = projection.capture_publication_cost;
+834 +                     work.early_termination_credit = projection.early_termination_credit;
+835 +                     work.limit_credit = projection.limit_credit;
+836 +                     // Primary miss coefficients were measured for Find, not
+837 +                     // the anchored entry or other public-operation wrappers.
+838 +                     if operation != RegexOperation::Find {
+839 +                         work.sparse_scan_work = None;
+840 +                         work.sparse_setup_cost = None;
+841 +                     }
+842 +                     work
+843 +                 })
+    |
+
+error: docs for function returning `Result` missing `# Errors` section
+   --> crates/regexity_macros_impl/src/emit/plan/operation.rs:969:5
+    |
+969 | /     pub fn forcing_outcome(
+970 | |         &self,
+971 | |         operation: RegexOperation,
+972 | |         backend: PlanBackend,
+973 | |     ) -> Result<(), BackendDecline> {
+    | |___________________________________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#missing_errors_doc
+    = note: `-D clippy::missing-errors-doc` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::missing_errors_doc)]`
+
+error: this argument (1032 byte) is passed by value, but might be more efficient if passed by reference (limit: 256 byte)
+    --> crates/regexity_macros_impl/src/emit/plan/operation.rs:1014:20
+     |
+1014 |         selection: OperationSelection,
+     |                    ^^^^^^^^^^^^^^^^^^ help: consider passing by reference instead: `&OperationSelection`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#large_types_passed_by_value
+
+error: this argument (848 byte) is passed by value, but might be more efficient if passed by reference (limit: 256 byte)
+    --> crates/regexity_macros_impl/src/emit/plan/operation.rs:1159:13
+     |
+1159 |     source: BackendPortfolio,
+     |             ^^^^^^^^^^^^^^^^ help: consider passing by reference instead: `&BackendPortfolio`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#large_types_passed_by_value
+
+error: casts from `u32` to `u64` can be expressed infallibly using `From`
+   --> crates/regexity_macros_impl/src/emit/plan/regime.rs:694:19
+    |
+694 |         if next > u32::MAX as u64 {
+    |                   ^^^^^^^^^^^^^^^
+    |
+    = help: an `as` cast can become silently lossy if the types change in the future
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#cast_lossless
+    = note: `-D clippy::cast-lossless` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::cast_lossless)]`
+help: use `u64::from` instead
+    |
+694 -         if next > u32::MAX as u64 {
+694 +         if next > u64::from(u32::MAX) {
+    |
+
+error: boolean to int conversion using if
+   --> crates/regexity_macros_impl/src/emit/plan/required.rs:705:9
+    |
+705 | /         if is_policy_preferred_forward(candidate) {
+706 | |             0
+707 | |         } else {
+708 | |             1
+709 | |         },
+    | |_________^ help: replace with from: `u32::from(!is_policy_preferred_forward(candidate))`
+    |
+    = note: `!is_policy_preferred_forward(candidate) as u32` or `(!is_policy_preferred_forward(candidate)).into()` can also be valid options
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#bool_to_int_with_if
+    = note: `-D clippy::bool-to-int-with-if` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::bool_to_int_with_if)]`
+
+error: this expression creates a reference which is immediately dereferenced by the compiler
+    --> crates/regexity_macros_impl/src/emit/prefilter.rs:1780:42
+     |
+1780 |                 let test = em.class_test(&class, &quote! { ch });
+     |                                          ^^^^^^ help: change this to: `class`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#needless_borrow
+
+error: redundant closure
+   --> crates/regexity_macros_impl/src/emit/regex.rs:654:19
+    |
+654 |         .and_then(|node| optional_class(node));
+    |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: replace the closure with the function itself: `optional_class`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#redundant_closure
+    = note: `-D clippy::redundant-closure` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::redundant_closure)]`
+
+error: you seem to be trying to use `match` for destructuring a single pattern. Consider using `if let`
+    --> crates/regexity_macros_impl/src/emit/regex.rs:3990:46
+     |
+3990 |       let names = plan.names.iter().map(|name| match name {
+     |  ______________________________________________^
+3991 | |         Some(name) => quote! { ::core::option::Option::Some(#name) },
+3992 | |         None => quote! { ::core::option::Option::None },
+3993 | |     });
+     | |_____^ help: try: `if let Some(name) = name { quote! { ::core::option::Option::Some(#name) } } else { quote! { ::core::option::Option::None } }`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#single_match_else
+     = note: `-D clippy::single-match-else` implied by `-D warnings`
+     = help: to override `-D warnings` add `#[allow(clippy::single_match_else)]`
+
+error: more than 3 bools in a struct
+    --> crates/regexity_macros_impl/src/emit/regex.rs:4842:1
+     |
+4842 | / pub(crate) struct EmitContext {
+4843 | |     /// The name of the generated matcher type/struct.
+4844 | |     pub(crate) type_name: String,
+4845 | |     /// The original pattern string (for `Regex::as_str`).
+...    |
+4960 | |     pub(crate) cps_bound: OnceCell<CpsWorkBound>,
+4961 | | }
+     | |_^
+     |
+     = help: consider using a state machine or refactoring bools into two-variant enums
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#struct_excessive_bools
+
+error: adding items after statements is confusing, since items exist from the start of the scope
+    --> crates/regexity_macros_impl/src/emit/regex.rs:5800:5
+     |
+5800 | /     fn merge_sensitivity(a: Option<bool>, b: Option<bool>) -> Option<Option<bool>> {
+5801 | |         match (a, b) {
+5802 | |             (Some(x), Some(y)) if x != y => None,
+5803 | |             (None, value) | (value, None) => Some(value),
+...    |
+5806 | |     }
+     | |_____^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#items_after_statements
+
+error: adding items after statements is confusing, since items exist from the start of the scope
+    --> crates/regexity_macros_impl/src/emit/regex.rs:5808:5
+     |
+5808 | /     fn atomic_repetition_is_expandable(
+5809 | |         base: &[(String, Option<bool>)],
+5810 | |         following: &[&Node],
+5811 | |     ) -> bool {
+...    |
+5849 | |         true
+5850 | |     }
+     | |_____^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#items_after_statements
+
+error: adding items after statements is confusing, since items exist from the start of the scope
+    --> crates/regexity_macros_impl/src/emit/regex.rs:5852:5
+     |
+5852 | /     fn expand(
+5853 | |         node: &Node,
+5854 | |         limit: usize,
+5855 | |         following: &[&Node],
+...    |
+6064 | |     }
+     | |_____^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#items_after_statements
+
+error: use of `Option<Option<T>>`
+    --> crates/regexity_macros_impl/src/emit/regex.rs:5800:63
+     |
+5800 |     fn merge_sensitivity(a: Option<bool>, b: Option<bool>) -> Option<Option<bool>> {
+     |                                                               ^^^^^^^^^^^^^^^^^^^^
+     |
+     = help: consider using `Option<bool>`, or a custom enum if you need to distinguish all 3 cases
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#option_option
+     = note: `-D clippy::option-option` implied by `-D warnings`
+     = help: to override `-D warnings` add `#[allow(clippy::option_option)]`
+
+error: more than 3 bools in a struct
+    --> crates/regexity_macros_impl/src/emit/regex.rs:7081:1
+     |
+7081 | / struct RegexCountContext<'a> {
+7082 | |     emitter: &'a mut Emitter,
+7083 | |     opts: &'a EmitContext,
+7084 | |     budgeted: bool,
+...    |
+7109 | |     uses_guarded_generic_count: bool,
+7110 | | }
+     | |_^
+     |
+     = help: consider using a state machine or refactoring bools into two-variant enums
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#struct_excessive_bools
+
+error: called `map(<f>).unwrap_or_else(<g>)` on an `Option` value
+    --> crates/regexity_macros_impl/src/emit/regex.rs:9598:29
+     |
+9598 |       let leading_separator = plan
+     |  _____________________________^
+9599 | |         .leading_separator
+9600 | |         .map(|separator| {
+9601 | |             let separator = Literal::u8_unsuffixed(separator);
+9602 | |             quote! { Some(#separator) }
+9603 | |         })
+9604 | |         .unwrap_or_else(|| quote! { None });
+     | |___________________________________________^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#map_unwrap_or
+help: try
+     |
+9598 ~     let leading_separator = plan
+9599 +         .leading_separator.map_or_else(|| quote! { None }, |separator| {
+9600 +             let separator = Literal::u8_unsuffixed(separator);
+9601 +             quote! { Some(#separator) }
+9602 ~         });
+     |
+
+error: called `map(<f>).unwrap_or_else(<g>)` on an `Option` value
+    --> crates/regexity_macros_impl/src/emit/regex.rs:9648:25
+     |
+9648 |       let optional_byte = plan
+     |  _________________________^
+9649 | |         .optional_byte
+9650 | |         .map(|byte| {
+9651 | |             let byte = Literal::u8_unsuffixed(byte);
+9652 | |             quote! { Some(#byte) }
+9653 | |         })
+9654 | |         .unwrap_or_else(|| quote! { None });
+     | |___________________________________________^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#map_unwrap_or
+help: try
+     |
+9648 ~     let optional_byte = plan
+9649 +         .optional_byte.map_or_else(|| quote! { None }, |byte| {
+9650 +             let byte = Literal::u8_unsuffixed(byte);
+9651 +             quote! { Some(#byte) }
+9652 ~         });
+     |
+
+error: called `map(<f>).unwrap_or_else(<g>)` on an `Option` value
+    --> crates/regexity_macros_impl/src/emit/regex.rs:9655:32
+     |
+9655 |       let optional_tail_marker = plan
+     |  ________________________________^
+9656 | |         .optional_tail_marker
+9657 | |         .map(|byte| {
+9658 | |             let byte = Literal::u8_unsuffixed(byte);
+9659 | |             quote! { Some(#byte) }
+9660 | |         })
+9661 | |         .unwrap_or_else(|| quote! { None });
+     | |___________________________________________^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#map_unwrap_or
+help: try
+     |
+9655 ~     let optional_tail_marker = plan
+9656 +         .optional_tail_marker.map_or_else(|| quote! { None }, |byte| {
+9657 +             let byte = Literal::u8_unsuffixed(byte);
+9658 +             quote! { Some(#byte) }
+9659 ~         });
+     |
+
+error: unnecessary boolean `not` operation
+    --> crates/regexity_macros_impl/src/emit/regex.rs:9959:32
+     |
+9959 |       let terminal_class_guard = if !cx.end_suffix_count_guard.is_empty() {
+     |  ________________________________^
+9960 | |         TokenStream::new()
+9961 | |     } else {
+9962 | |         end_terminal_class_guard(
+...    |
+9968 | |     };
+     | |_____^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#if_not_else
+help: try
+     |
+9959 ~     let terminal_class_guard = if cx.end_suffix_count_guard.is_empty() {
+9960 +         end_terminal_class_guard(
+9961 +             cx.reverse_count_root,
+9962 +             cx.opts,
+9963 +             cx.emitter,
+9964 +             quote! { return 0; },
+9965 +         )
+9966 +     } else {
+9967 +         TokenStream::new()
+9968 ~     };
+     |
+
+error: this expression creates a reference which is immediately dereferenced by the compiler
+     --> crates/regexity_macros_impl/src/emit/regex.rs:11603:34
+      |
+11603 |             let set = char_slice(&set);
+      |                                  ^^^^ help: change this to: `set`
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#needless_borrow
+
+error: this expression creates a reference which is immediately dereferenced by the compiler
+     --> crates/regexity_macros_impl/src/emit/regex.rs:11693:34
+      |
+11693 |             let set = char_slice(&set);
+      |                                  ^^^^ help: change this to: `set`
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#needless_borrow
+
+error: this expression creates a reference which is immediately dereferenced by the compiler
+     --> crates/regexity_macros_impl/src/emit/regex.rs:11786:34
+      |
+11786 |             let set = char_slice(&set);
+      |                                  ^^^^ help: change this to: `set`
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#needless_borrow
+
+error: this expression creates a reference which is immediately dereferenced by the compiler
+     --> crates/regexity_macros_impl/src/emit/regex.rs:12066:34
+      |
+12066 |             let set = char_slice(&set);
+      |                                  ^^^^ help: change this to: `set`
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#needless_borrow
+
+error: this method chain can be written more clearly with `if .. else ..`
+     --> crates/regexity_macros_impl/src/emit/regex.rs:12481:37
+      |
+12481 |       let compact_boundary_literals = plan
+      |  _____________________________________^
+12482 | |         .first_case_insensitive
+12483 | |         .then(|| compact_folded_literals(&plan.first))
+12484 | |         .unwrap_or_default();
+      | |____________________________^
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#obfuscated_if_else
+help: try
+      |
+12481 ~     let compact_boundary_literals = if plan
+12482 ~         .first_case_insensitive { compact_folded_literals(&plan.first) } else { Default::default() };
+      |
+
+error: function call inside of `map_or`
+     --> crates/regexity_macros_impl/src/emit/regex.rs:13695:10
+      |
+13695 |         .map_or((false, quote! { false }), |word| (true, word));
+      |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: try: `map_or_else(|| (false, quote! { false }), |word| (true, word))`
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#or_fun_call
+
+error: this expression creates a reference which is immediately dereferenced by the compiler
+     --> crates/regexity_macros_impl/src/emit/regex.rs:14174:42
+      |
+14174 |                     let set = char_slice(&set);
+      |                                          ^^^^ help: change this to: `set`
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#needless_borrow
+
+error: called `map(<f>).unwrap_or_else(<g>)` on an `Option` value
+     --> crates/regexity_macros_impl/src/emit/regex.rs:14769:24
+      |
+14769 |               let tail = tail
+      |  ________________________^
+14770 | |                 .map(|tail| {
+14771 | |                     let separator = Literal::byte_string(tail.separator.as_bytes());
+14772 | |                     let predicate = em.class_test(&tail.class, &quote! { ch });
+...     |
+14779 | |                 })
+14780 | |                 .unwrap_or_else(|| quote! { None });
+      | |___________________________________________________^
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#map_unwrap_or
+help: try
+      |
+14769 ~             let tail = tail.map_or_else(|| quote! { None }, |tail| {
+14770 +                     let separator = Literal::byte_string(tail.separator.as_bytes());
+14771 +                     let predicate = em.class_test(&tail.class, &quote! { ch });
+14772 +                     quote! {
+14773 +                         Some(#rt::NumericTokenTail {
+14774 +                             separator: #separator,
+14775 +                             predicate: (|ch| #predicate) as fn(char) -> bool,
+14776 +                         })
+14777 +                     }
+14778 ~                 });
+      |
+
+error: called `map(<f>).unwrap_or_else(<g>)` on an `Option` value
+     --> crates/regexity_macros_impl/src/emit/regex.rs:15737:18
+      |
+15737 |       let escape = plan
+      |  __________________^
+15738 | |         .escape
+15739 | |         .map(|escape| {
+15740 | |             let escape = Literal::u8_unsuffixed(escape);
+15741 | |             quote! { Some(#escape) }
+15742 | |         })
+15743 | |         .unwrap_or_else(|| quote! { None });
+      | |___________________________________________^
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#map_unwrap_or
+help: try
+      |
+15737 ~     let escape = plan
+15738 +         .escape.map_or_else(|| quote! { None }, |escape| {
+15739 +             let escape = Literal::u8_unsuffixed(escape);
+15740 +             quote! { Some(#escape) }
+15741 ~         });
+      |
+
+error: called `map(<f>).unwrap_or_else(<g>)` on an `Option` value
+     --> crates/regexity_macros_impl/src/emit/regex.rs:15798:29
+      |
+15798 |       let optional_dot_tail = plan
+      |  _____________________________^
+15799 | |         .optional_dot_tail
+15800 | |         .map(|tail| {
+15801 | |             let opener = Literal::u8_unsuffixed(tail.opener);
+...     |
+15810 | |         })
+15811 | |         .unwrap_or_else(|| quote! { None });
+      | |___________________________________________^
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#map_unwrap_or
+help: try
+      |
+15798 ~     let optional_dot_tail = plan
+15799 +         .optional_dot_tail.map_or_else(|| quote! { None }, |tail| {
+15800 +             let opener = Literal::u8_unsuffixed(tail.opener);
+15801 +             let excluded = tail
+15802 +                 .excluded
+15803 +                 .map(|excluded| {
+15804 +                     let excluded = Literal::u8_unsuffixed(excluded);
+15805 +                     quote! { Some(#excluded) }
+15806 +                 })
+15807 +                 .unwrap_or_else(|| quote! { None });
+15808 +             quote! { Some((#opener, #excluded)) }
+15809 ~         });
+      |
+
+error: called `map(<f>).unwrap_or_else(<g>)` on an `Option` value
+     --> crates/regexity_macros_impl/src/emit/regex.rs:15802:28
+      |
+15802 |               let excluded = tail
+      |  ____________________________^
+15803 | |                 .excluded
+15804 | |                 .map(|excluded| {
+15805 | |                     let excluded = Literal::u8_unsuffixed(excluded);
+15806 | |                     quote! { Some(#excluded) }
+15807 | |                 })
+15808 | |                 .unwrap_or_else(|| quote! { None });
+      | |___________________________________________________^
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#map_unwrap_or
+help: try
+      |
+15802 ~             let excluded = tail
+15803 +                 .excluded.map_or_else(|| quote! { None }, |excluded| {
+15804 +                     let excluded = Literal::u8_unsuffixed(excluded);
+15805 +                     quote! { Some(#excluded) }
+15806 ~                 });
+      |
+
+error: called `map(<f>).unwrap_or_else(<g>)` on an `Option` value
+     --> crates/regexity_macros_impl/src/emit/regex.rs:15812:17
+      |
+15812 |       let field = plan
+      |  _________________^
+15813 | |         .field
+15814 | |         .map(|class| {
+15815 | |             let mask = (0u8..0x80).fold(0u128, |mask, byte| {
+...     |
+15826 | |         })
+15827 | |         .unwrap_or_else(|| quote! { None });
+      | |___________________________________________^
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#map_unwrap_or
+help: try
+      |
+15812 ~     let field = plan
+15813 +         .field.map_or_else(|| quote! { None }, |class| {
+15814 +             let mask = (0u8..0x80).fold(0u128, |mask, byte| {
+15815 +                 mask | (u128::from(class.contains(byte as char)) << byte)
+15816 +             });
+15817 +             let mask = Literal::u128_suffixed(mask);
+15818 +             let test = em.class_test(&class, &quote! { character });
+15819 +             quote! {
+15820 +                 Some((
+15821 +                     #mask,
+15822 +                     (|character| #test) as fn(char) -> bool,
+15823 +                 ))
+15824 +             }
+15825 ~         });
+      |
+
+error: redundant closure
+     --> crates/regexity_macros_impl/src/emit/regex.rs:16174:15
+      |
+16174 |         .find(|byte| byte.is_ascii_punctuation())
+      |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: replace the closure with the method itself: `u8::is_ascii_punctuation`
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#redundant_closure_for_method_calls
+      = note: `-D clippy::redundant-closure-for-method-calls` implied by `-D warnings`
+      = help: to override `-D warnings` add `#[allow(clippy::redundant_closure_for_method_calls)]`
+
+error: you seem to be trying to use `match` for destructuring a single pattern. Consider using `if let`
+     --> crates/regexity_macros_impl/src/emit/regex.rs:17058:23
+      |
+17058 |               let end = match segment.terminator {
+      |  _______________________^
+17059 | |                 Some(terminator) => {
+17060 | |                     let terminator = Literal::u8_unsuffixed(terminator);
+17061 | |                     quote! {
+...     |
+17065 | |                 None => quote! { bytes.len() },
+17066 | |             };
+      | |_____________^
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#single_match_else
+help: try
+      |
+17058 ~             let end = if let Some(terminator) = segment.terminator {
+17059 +                 let terminator = Literal::u8_unsuffixed(terminator);
+17060 +                 quote! {
+17061 +                     #rt::find_byte_set(bytes, from, &[#terminator]).unwrap_or(bytes.len())
+17062 +                 }
+17063 ~             } else { quote! { bytes.len() } };
+      |
+
+error: you seem to be trying to use `match` for destructuring a single pattern. Consider using `if let`
+     --> crates/regexity_macros_impl/src/emit/regex.rs:17243:23
+      |
+17243 |               let end = match segment.terminator {
+      |  _______________________^
+17244 | |                 Some(terminator) => {
+17245 | |                     let terminator = Literal::u8_unsuffixed(terminator);
+17246 | |                     quote! {
+...     |
+17250 | |                 None => quote! { bytes.len() },
+17251 | |             };
+      | |_____________^
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#single_match_else
+help: try
+      |
+17243 ~             let end = if let Some(terminator) = segment.terminator {
+17244 +                 let terminator = Literal::u8_unsuffixed(terminator);
+17245 +                 quote! {
+17246 +                     #rt::find_byte_set(bytes, from, &[#terminator]).unwrap_or(bytes.len())
+17247 +                 }
+17248 ~             } else { quote! { bytes.len() } };
+      |
+
+error: called `map(<f>).unwrap_or_else(<g>)` on an `Option` value
+     --> crates/regexity_macros_impl/src/emit/regex.rs:18199:20
+      |
+18199 |       let optional = plan
+      |  ____________________^
+18200 | |         .optional
+18201 | |         .map(|byte| {
+18202 | |             let byte = Literal::u8_unsuffixed(byte);
+18203 | |             quote! { Some(#byte) }
+18204 | |         })
+18205 | |         .unwrap_or_else(|| quote! { None });
+      | |___________________________________________^
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#map_unwrap_or
+help: try
+      |
+18199 ~     let optional = plan
+18200 +         .optional.map_or_else(|| quote! { None }, |byte| {
+18201 +             let byte = Literal::u8_unsuffixed(byte);
+18202 +             quote! { Some(#byte) }
+18203 ~         });
+      |
+
+error: more than 3 bools in a struct
+     --> crates/regexity_macros_impl/src/emit/regex.rs:21421:1
+      |
+21421 | / struct AnchoredBoundedClassCount {
+21422 | |     first: CharClass,
+21423 | |     tail: CharClass,
+21424 | |     tail_min: u32,
+...     |
+21431 | |     tail_high: bool,
+21432 | | }
+      | |_^
+      |
+      = help: consider using a state machine or refactoring bools into two-variant enums
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#struct_excessive_bools
+
+error: using `clone` on type `AnchorKind` which implements the `Copy` trait
+     --> crates/regexity_macros_impl/src/emit/regex.rs:22165:25
+      |
+22165 |             (body, Some(anchor.clone()))
+      |                         ^^^^^^^^^^^^^^ help: try dereferencing it: `*anchor`
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#clone_on_copy
+      = note: `-D clippy::clone-on-copy` implied by `-D warnings`
+      = help: to override `-D warnings` add `#[allow(clippy::clone_on_copy)]`
+
+error: using `clone` on type `Option<AnchorKind>` which implements the `Copy` trait
+     --> crates/regexity_macros_impl/src/emit/regex.rs:22294:26
+      |
+22294 |         let end_anchor = end_anchor.clone()?;
+      |                          ^^^^^^^^^^^^^^^^^^ help: try removing the `clone` call: `end_anchor`
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#clone_on_copy
+
+error: unnecessary closure used with `bool::then`
+     --> crates/regexity_macros_impl/src/emit/regex.rs:22334:9
+      |
+22334 | /         (separators.len() + 1 == widths.len()).then(|| {
+22335 | |             DeterministicNumericSequenceCount::AnchoredFixed {
+22336 | |                 digit,
+22337 | |                 widths,
+...     |
+22342 | |         })
+      | |__________^
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#unnecessary_lazy_evaluations
+      = note: `-D clippy::unnecessary-lazy-evaluations` implied by `-D warnings`
+      = help: to override `-D warnings` add `#[allow(clippy::unnecessary_lazy_evaluations)]`
+help: use `then_some` instead
+      |
+22334 ~         (separators.len() + 1 == widths.len()).then_some({
+22335 +             DeterministicNumericSequenceCount::AnchoredFixed {
+22336 +                 digit,
+22337 +                 widths,
+22338 +                 separators,
+22339 +                 suffix,
+22340 +                 end_anchor,
+22341 +             }
+22342 +         })
+      |
+
+error: redundant closure
+     --> crates/regexity_macros_impl/src/emit/regex.rs:22451:23
+      |
+22451 |             .and_then(|node| optional_literal(node))
+      |                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: replace the closure with the function itself: `optional_literal`
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#redundant_closure
+
+error: redundant closure
+     --> crates/regexity_macros_impl/src/emit/regex.rs:22459:23
+      |
+22459 |             .and_then(|node| optional_literal(node))
+      |                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: replace the closure with the function itself: `optional_literal`
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#redundant_closure
+
+error: redundant closure
+     --> crates/regexity_macros_impl/src/emit/regex.rs:22574:23
+      |
+22574 |             .and_then(|node| optional_literal(node))
+      |                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: replace the closure with the function itself: `optional_literal`
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#redundant_closure
+
+error: redundant closure
+     --> crates/regexity_macros_impl/src/emit/regex.rs:22764:18
+      |
+22764 |             .any(|separator| separator.is_empty())
+      |                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: replace the closure with the method itself: `std::string::String::is_empty`
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#redundant_closure_for_method_calls
+
+error: this block may be rewritten with the `?` operator
+     --> crates/regexity_macros_impl/src/emit/regex.rs:23083:20
+      |
+23083 |               } else if let Some(unit) = nullable_unit_run(part) {
+      |  ____________________^
+23084 | |                 parsed.push(MixedGapPrefix::Run(unit.clone()));
+23085 | |                 saw_gap = true;
+23086 | |             } else {
+23087 | |                 return None;
+23088 | |             }
+      | |_____________^
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#question_mark
+      = note: `-D clippy::question-mark` implied by `-D warnings`
+      = help: to override `-D warnings` add `#[allow(clippy::question_mark)]`
+help: replace it with
+      |
+23083 ~             } else {
+23084 +                 let unit = nullable_unit_run(part)?;
+23085 +                 parsed.push(MixedGapPrefix::Run(unit.clone()));
+23086 +                 saw_gap = true;
+23087 +             }
+      |
+
+error: you seem to be trying to use `match` for destructuring a single pattern. Consider using `if let`
+     --> crates/regexity_macros_impl/src/emit/regex.rs:23680:26
+      |
+23680 |       let (digits, kind) = match digit_run(first, 0) {
+      |  __________________________^
+23681 | |         Some(run) => run,
+23682 | |         None => {
+23683 | |             let Node::Loop {
+...     |
+23694 | |     };
+      | |_____^
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#single_match_else
+help: try
+      |
+23680 ~     let (digits, kind) = if let Some(run) = digit_run(first, 0) { run } else {
+23681 +         let Node::Loop {
+23682 +             child,
+23683 +             min: 0,
+23684 +             max: 1,
+23685 +             kind: LoopKind::Greedy | LoopKind::Lazy,
+23686 +         } = capture_child(first)
+23687 +         else {
+23688 +             return None;
+23689 +         };
+23690 +         digit_run(child, 1)?
+23691 ~     };
+      |
+
+error: redundant clone
+     --> crates/regexity_macros_impl/src/emit/regex.rs:24709:48
+      |
+24709 |         final_unit: SingleUnit::Set(final_class.clone()),
+      |                                                ^^^^^^^^ help: remove this
+      |
+note: this value is dropped without further use
+     --> crates/regexity_macros_impl/src/emit/regex.rs:24709:37
+      |
+24709 |         final_unit: SingleUnit::Set(final_class.clone()),
+      |                                     ^^^^^^^^^^^
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#redundant_clone
+      = note: `-D clippy::redundant-clone` implied by `-D warnings`
+      = help: to override `-D warnings` add `#[allow(clippy::redundant_clone)]`
+
+error: using `clone` on type `AnchorKind` which implements the `Copy` trait
+     --> crates/regexity_macros_impl/src/emit/regex.rs:25723:21
+      |
+25723 |         end_anchor: end_anchor.clone(),
+      |                     ^^^^^^^^^^^^^^^^^^ help: try dereferencing it: `*end_anchor`
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#clone_on_copy
+
+error: this `if` has identical blocks
+     --> crates/regexity_macros_impl/src/emit/regex.rs:25825:15
+      |
+25825 |               ) {
+      |  _______________^
+25826 | |             unit.clone()
+25827 | |         } else if !class.negated
+      | |_________^
+      |
+note: same as this
+     --> crates/regexity_macros_impl/src/emit/regex.rs:25834:9
+      |
+25834 | /         {
+25835 | |             unit.clone()
+25836 | |         } else {
+      | |_________^
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#if_same_then_else
+
+error: redundant closure
+     --> crates/regexity_macros_impl/src/emit/regex.rs:25958:33
+      |
+25958 |             && bytes.iter().all(|byte| byte.is_ascii_punctuation()))
+      |                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: replace the closure with the method itself: `u8::is_ascii_punctuation`
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#redundant_closure_for_method_calls
+
+error: this method chain can be written more clearly with `if .. else ..`
+     --> crates/regexity_macros_impl/src/emit/regex.rs:26136:33
+      |
+26136 |                   let frequency = character
+      |  _________________________________^
+26137 | |                     .is_ascii()
+26138 | |                     .then(|| u32::from(byte_rank(character.to_ascii_lowercase() as u8)))
+26139 | |                     .unwrap_or_default();
+      | |________________________________________^
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#obfuscated_if_else
+help: try
+      |
+26136 ~                 let frequency = if character
+26137 ~                     .is_ascii() { u32::from(byte_rank(character.to_ascii_lowercase() as u8)) } else { Default::default() };
+      |
+
+error: using `clone` on type `AnchorKind` which implements the `Copy` trait
+     --> crates/regexity_macros_impl/src/emit/regex.rs:26656:25
+      |
+26656 |             Some((tail, anchor.clone()))
+      |                         ^^^^^^^^^^^^^^ help: try dereferencing it: `*anchor`
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#clone_on_copy
+
+error: using `clone` on type `AnchorKind` which implements the `Copy` trait
+     --> crates/regexity_macros_impl/src/emit/regex.rs:26802:29
+      |
+26802 |                     anchor: anchor.clone(),
+      |                             ^^^^^^^^^^^^^^ help: try dereferencing it: `*anchor`
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#clone_on_copy
+
+error: redundant closure
+     --> crates/regexity_macros_impl/src/emit/regex.rs:26814:54
+      |
+26814 |         let boundary_unit = prefixes.iter().find_map(|branch| unit(branch))?;
+      |                                                      ^^^^^^^^^^^^^^^^^^^^^ help: replace the closure with the function itself: `unit`
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#redundant_closure
+
+error: using `clone` on type `AnchorKind` which implements the `Copy` trait
+     --> crates/regexity_macros_impl/src/emit/regex.rs:26850:29
+      |
+26850 |                     anchor: anchor.clone(),
+      |                             ^^^^^^^^^^^^^^ help: try dereferencing it: `*anchor`
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#clone_on_copy
+
+error: this `if` statement can be collapsed
+     --> crates/regexity_macros_impl/src/emit/regex.rs:26988:5
+      |
+26988 | /     if let Some((literals, case_insensitive)) =
+26989 | |         as_pure_literal_set(&body).map(RequiredLiteralSet::into_parts)
+26990 | |     {
+26991 | |         if literals.len() <= MAX_BRANCHES {
+...     |
+27001 | |     }
+      | |_____^
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#collapsible_if
+      = note: `-D clippy::collapsible-if` implied by `-D warnings`
+      = help: to override `-D warnings` add `#[allow(clippy::collapsible_if)]`
+help: collapse nested if block
+      |
+26989 ~         as_pure_literal_set(&body).map(RequiredLiteralSet::into_parts)
+26990 ~         && literals.len() <= MAX_BRANCHES {
+26991 |             return Some(ReverseEndFiniteCount {
+  ...
+26998 |             });
+26999 ~         }
+      |
+
+error: using `clone` on type `AnchorKind` which implements the `Copy` trait
+     --> crates/regexity_macros_impl/src/emit/regex.rs:26993:25
+      |
+26993 |                 anchor: anchor.clone(),
+      |                         ^^^^^^^^^^^^^^ help: try dereferencing it: `*anchor`
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#clone_on_copy
+
+error: using `clone` on type `AnchorKind` which implements the `Copy` trait
+     --> crates/regexity_macros_impl/src/emit/regex.rs:27004:17
+      |
+27004 |         anchor: anchor.clone(),
+      |                 ^^^^^^^^^^^^^^ help: try dereferencing it: `*anchor`
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#clone_on_copy
+
+error: using `clone` on type `AnchorKind` which implements the `Copy` trait
+     --> crates/regexity_macros_impl/src/emit/regex.rs:27070:29
+      |
+27070 |                 end_anchor: end_anchor.clone(),
+      |                             ^^^^^^^^^^^^^^^^^^ help: try dereferencing it: `*end_anchor`
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#clone_on_copy
+
+error: adding items after statements is confusing, since items exist from the start of the scope
+     --> crates/regexity_macros_impl/src/emit/regex.rs:27287:5
+      |
+27287 | /     fn capture_child(node: &Node) -> &Node {
+27288 | |         match node {
+27289 | |             Node::Capture { child, .. } => capture_child(child),
+27290 | |             _ => node,
+27291 | |         }
+27292 | |     }
+      | |_____^
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#items_after_statements
+
+error: adding items after statements is confusing, since items exist from the start of the scope
+     --> crates/regexity_macros_impl/src/emit/regex.rs:27293:5
+      |
+27293 | /     fn peel(node: &Node) -> &Node {
+27294 | |         match node {
+27295 | |             Node::Capture { child, .. } | Node::Atomic(child) => peel(child),
+27296 | |             _ => node,
+27297 | |         }
+27298 | |     }
+      | |_____^
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#items_after_statements
+
+error: adding items after statements is confusing, since items exist from the start of the scope
+     --> crates/regexity_macros_impl/src/emit/regex.rs:27300:5
+      |
+27300 | /     fn unit(node: &Node) -> Option<SingleUnit> {
+27301 | |         match peel(node) {
+27302 | |             Node::One(character) => Some(SingleUnit::One(*character)),
+27303 | |             Node::Set(class) => Some(SingleUnit::Set(class.clone())),
+...     |
+27306 | |     }
+      | |_____^
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#items_after_statements
+
+error: adding items after statements is confusing, since items exist from the start of the scope
+     --> crates/regexity_macros_impl/src/emit/regex.rs:27308:5
+      |
+27308 | /     fn builtin(unit: &SingleUnit) -> Option<&Builtin> {
+27309 | |         let SingleUnit::Set(class) = unit else {
+27310 | |             return None;
+27311 | |         };
+...     |
+27315 | |         (!class.negated && !class.has_ops()).then_some(builtin)
+27316 | |     }
+      | |_____^
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#items_after_statements
+
+error: adding items after statements is confusing, since items exist from the start of the scope
+     --> crates/regexity_macros_impl/src/emit/regex.rs:27318:5
+      |
+27318 | /     fn is_whitespace(unit: &SingleUnit) -> bool {
+27319 | |         matches!(
+27320 | |             builtin(unit),
+27321 | |             Some(Builtin::Space | Builtin::AsciiSpace | Builtin::PythonSpace)
+27322 | |         )
+27323 | |     }
+      | |_____^
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#items_after_statements
+
+error: adding items after statements is confusing, since items exist from the start of the scope
+     --> crates/regexity_macros_impl/src/emit/regex.rs:27325:5
+      |
+27325 | /     fn is_word(unit: &SingleUnit) -> bool {
+27326 | |         matches!(
+27327 | |             builtin(unit),
+27328 | |             Some(Builtin::Word | Builtin::AsciiWord | Builtin::PythonWord | Builtin::DotNetWord)
+27329 | |         )
+27330 | |     }
+      | |_____^
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#items_after_statements
+
+error: adding items after statements is confusing, since items exist from the start of the scope
+     --> crates/regexity_macros_impl/src/emit/regex.rs:27332:5
+      |
+27332 | /     fn unbounded_loop(node: &Node, min: u32) -> Option<SingleUnit> {
+27333 | |         let Node::SingleLoop {
+27334 | |             unit,
+27335 | |             min: actual_min,
+...     |
+27342 | |         (*actual_min == min).then(|| unit.clone())
+27343 | |     }
+      | |_____^
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#items_after_statements
+
+error: adding items after statements is confusing, since items exist from the start of the scope
+     --> crates/regexity_macros_impl/src/emit/regex.rs:27345:5
+      |
+27345 | /     fn literal(node: &Node) -> Option<String> {
+27346 | |         match peel(node) {
+27347 | |             Node::One(character) => Some(character.to_string()),
+27348 | |             Node::Multi(text) if !text.is_empty() => Some(text.clone()),
+...     |
+27358 | |     }
+      | |_____^
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#items_after_statements
+
+error: adding items after statements is confusing, since items exist from the start of the scope
+     --> crates/regexity_macros_impl/src/emit/regex.rs:27360:5
+      |
+27360 | /     fn prefix_first_bytes(unit: &SingleUnit) -> Vec<u8> {
+27361 | |         let class = crate::reduce::unit_to_class(unit);
+27362 | |         if class.negated || class.has_ops() {
+27363 | |             return Vec::new();
+...     |
+27381 | |         bytes
+27382 | |     }
+      | |_____^
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#items_after_statements
+
+error: adding items after statements is confusing, since items exist from the start of the scope
+     --> crates/regexity_macros_impl/src/emit/regex.rs:27384:5
+      |
+27384 | /     fn finite_disjoint_from(unit: &SingleUnit, category: &SingleUnit) -> bool {
+27385 | |         let Some(builtin) = builtin(category) else {
+27386 | |             return false;
+27387 | |         };
+...     |
+27399 | |         })
+27400 | |     }
+      | |_____^
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#items_after_statements
+
+error: using `clone` on type `AnchorKind` which implements the `Copy` trait
+     --> crates/regexity_macros_impl/src/emit/regex.rs:27644:25
+      |
+27644 |                 anchor: anchor.clone(),
+      |                         ^^^^^^^^^^^^^^ help: try dereferencing it: `*anchor`
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#clone_on_copy
+
+error: using `clone` on type `AnchorKind` which implements the `Copy` trait
+     --> crates/regexity_macros_impl/src/emit/regex.rs:27668:25
+      |
+27668 |                 anchor: anchor.clone(),
+      |                         ^^^^^^^^^^^^^^ help: try dereferencing it: `*anchor`
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#clone_on_copy
+
+error: redundant closure
+     --> crates/regexity_macros_impl/src/emit/regex.rs:27929:43
+      |
+27929 |     let prefix = prefixes.iter().find_map(|branch| unit(branch))?;
+      |                                           ^^^^^^^^^^^^^^^^^^^^^ help: replace the closure with the function itself: `unit`
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#redundant_closure
+
+error: using `clone` on type `AnchorKind` which implements the `Copy` trait
+     --> crates/regexity_macros_impl/src/emit/regex.rs:27976:17
+      |
+27976 |         anchor: anchor.clone(),
+      |                 ^^^^^^^^^^^^^^ help: try dereferencing it: `*anchor`
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#clone_on_copy
+
+error: redundant closure
+     --> crates/regexity_macros_impl/src/emit/regex.rs:28064:50
+      |
+28064 |         let delimiter = prefixes.iter().find_map(|branch| unit(branch))?;
+      |                                                  ^^^^^^^^^^^^^^^^^^^^^ help: replace the closure with the function itself: `unit`
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#redundant_closure
+
+error: using `clone` on type `AnchorKind` which implements the `Copy` trait
+     --> crates/regexity_macros_impl/src/emit/regex.rs:28099:25
+      |
+28099 |                 anchor: anchor.clone(),
+      |                         ^^^^^^^^^^^^^^ help: try dereferencing it: `*anchor`
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#clone_on_copy
+
+error: using `clone` on type `AnchorKind` which implements the `Copy` trait
+     --> crates/regexity_macros_impl/src/emit/regex.rs:28119:25
+      |
+28119 |                 anchor: anchor.clone(),
+      |                         ^^^^^^^^^^^^^^ help: try dereferencing it: `*anchor`
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#clone_on_copy
+
+error: using `clone` on type `AnchorKind` which implements the `Copy` trait
+     --> crates/regexity_macros_impl/src/emit/regex.rs:28145:25
+      |
+28145 |                 anchor: anchor.clone(),
+      |                         ^^^^^^^^^^^^^^ help: try dereferencing it: `*anchor`
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#clone_on_copy
+
+error: this boolean expression can be simplified
+     --> crates/regexity_macros_impl/src/emit/regex.rs:28245:8
+      |
+28245 |     if !class_run_ranges(first_class).is_some_and(|(_, include_high)| !include_high) {
+      |        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: try: `class_run_ranges(first_class).is_none_or(|(_, include_high)| include_high)`
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#nonminimal_bool
+      = note: `-D clippy::nonminimal-bool` implied by `-D warnings`
+      = help: to override `-D warnings` add `#[allow(clippy::nonminimal_bool)]`
+
+error: using `clone` on type `AnchorKind` which implements the `Copy` trait
+     --> crates/regexity_macros_impl/src/emit/regex.rs:28308:17
+      |
+28308 |         anchor: anchor.clone(),
+      |                 ^^^^^^^^^^^^^^ help: try dereferencing it: `*anchor`
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#clone_on_copy
+
+error: using `clone` on type `AnchorKind` which implements the `Copy` trait
+     --> crates/regexity_macros_impl/src/emit/regex.rs:28402:29
+      |
+28402 |                     anchor: anchor.clone(),
+      |                             ^^^^^^^^^^^^^^ help: try dereferencing it: `*anchor`
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#clone_on_copy
+
+error: using `clone` on type `AnchorKind` which implements the `Copy` trait
+     --> crates/regexity_macros_impl/src/emit/regex.rs:28520:23
+      |
+28520 |             ) => Some(anchor.clone()),
+      |                       ^^^^^^^^^^^^^^ help: try dereferencing it: `*anchor`
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#clone_on_copy
+
+error: using `clone` on type `AnchorKind` which implements the `Copy` trait
+     --> crates/regexity_macros_impl/src/emit/regex.rs:28663:23
+      |
+28663 |             ) => Some(anchor.clone()),
+      |                       ^^^^^^^^^^^^^^ help: try dereferencing it: `*anchor`
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#clone_on_copy
+
+error: this `let...else` may be rewritten with the `?` operator
+     --> crates/regexity_macros_impl/src/emit/regex.rs:28720:17
+      |
+28720 | /                 let Some(prefix) = literal(literal_node) else {
+28721 | |                     return None;
+28722 | |                 };
+      | |__________________^ help: replace it with: `let prefix = literal(literal_node)?;`
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#question_mark
+
+error: this boolean expression can be simplified
+     --> crates/regexity_macros_impl/src/emit/regex.rs:29169:12
+      |
+29169 |         if !class_run_ranges(class).is_some_and(|(_, include_high)| !include_high) {
+      |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: try: `class_run_ranges(class).is_none_or(|(_, include_high)| include_high)`
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#nonminimal_bool
+
+error: this boolean expression can be simplified
+     --> crates/regexity_macros_impl/src/emit/regex.rs:29754:24
+      |
+29754 |                     if !class_run_ranges(finite).is_some_and(|(_, high)| !high) {
+      |                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: try: `class_run_ranges(finite).is_none_or(|(_, high)| high)`
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#nonminimal_bool
+
+error: consider adding a `;` to the last statement for consistent formatting
+     --> crates/regexity_macros_impl/src/emit/regex.rs:29855:41
+      |
+29855 | ...                   combined.extend(parts.iter().cloned())
+      |                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: add a `;` here: `combined.extend(parts.iter().cloned());`
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#semicolon_if_nothing_returned
+      = note: `-D clippy::semicolon-if-nothing-returned` implied by `-D warnings`
+      = help: to override `-D warnings` add `#[allow(clippy::semicolon_if_nothing_returned)]`
+
+error: using `clone` on type `AnchorKind` which implements the `Copy` trait
+     --> crates/regexity_macros_impl/src/emit/regex.rs:31096:22
+      |
+31096 |                 Some(found.clone())
+      |                      ^^^^^^^^^^^^^ help: try dereferencing it: `*found`
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#clone_on_copy
+
+error: redundant closure
+     --> crates/regexity_macros_impl/src/emit/regex.rs:31100:48
+      |
+31100 |         Some((anchor, branches.iter().find_map(|branch| unit(branch))?))
+      |                                                ^^^^^^^^^^^^^^^^^^^^^ help: replace the closure with the function itself: `unit`
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#redundant_closure
+
+error: this `let...else` may be rewritten with the `?` operator
+     --> crates/regexity_macros_impl/src/emit/regex.rs:31143:5
+      |
+31143 | /     let Some((_, include_high)) = class_run_ranges(class) else {
+31144 | |         return None;
+31145 | |     };
+      | |______^ help: replace it with: `let (_, include_high) = class_run_ranges(class)?;`
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#question_mark
+
+error: implicitly cloning a `Vec` by calling `to_vec` on its dereferenced type
+     --> crates/regexity_macros_impl/src/emit/regex.rs:31422:26
+      |
+31422 |         let mut ranges = ranges.to_vec();
+      |                          ^^^^^^^^^^^^^^^ help: consider using: `ranges.clone()`
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#implicit_clone
+      = note: `-D clippy::implicit-clone` implied by `-D warnings`
+      = help: to override `-D warnings` add `#[allow(clippy::implicit_clone)]`
+
+error: can be more succinctly written as a byte str
+     --> crates/regexity_macros_impl/src/emit/regex.rs:31500:30
+      |
+31500 |         && excluded_bytes == [b'/', b'@']
+      |                              ^^^^^^^^^^^^ help: try: `*b"/@"`
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#byte_char_slices
+      = note: `-D clippy::byte-char-slices` implied by `-D warnings`
+      = help: to override `-D warnings` add `#[allow(clippy::byte_char_slices)]`
+
+error: using `clone` on type `AnchorKind` which implements the `Copy` trait
+     --> crates/regexity_macros_impl/src/emit/regex.rs:31996:17
+      |
+31996 |         anchor: anchor.clone(),
+      |                 ^^^^^^^^^^^^^^ help: try dereferencing it: `*anchor`
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#clone_on_copy
+
+error: using `clone` on type `AnchorKind` which implements the `Copy` trait
+     --> crates/regexity_macros_impl/src/emit/regex.rs:32160:17
+      |
+32160 |         anchor: anchor.clone(),
+      |                 ^^^^^^^^^^^^^^ help: try dereferencing it: `*anchor`
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#clone_on_copy
+
+error: this `if` statement can be collapsed
+     --> crates/regexity_macros_impl/src/emit/regex.rs:32426:5
+      |
+32426 | /     if let [
+32427 | |         line_start,
+32428 | |         whitespace0,
+32429 | |         prefix,
+...     |
+32474 | |     }
+      | |_____^
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#collapsible_if
+help: collapse nested if block
+      |
+32436 ~     ] = parts.as_slice()
+32437 ~         && matches!(peel(line_start), Node::Anchor(AnchorKind::Bol)) {
+32438 |             let (whitespace, 0, INFINITE) = run(whitespace0)? else {
+  ...
+32471 |             }
+32472 ~         }
+      |
+
+error: `if _ { .. } else { .. }` is an expression
+     --> crates/regexity_macros_impl/src/emit/regex.rs:33871:17
+      |
+33871 | /                 let mut suffix_at = 0;
+33872 | |                 if let (
+33873 | |                     Some(KeywordPhrasePiecePlan::Literals {
+33874 | |                         values: left,
+...     |
+33896 | |                     suffix_at = 1;
+33897 | |                 }
+      | |_________________^
+      |
+      = note: you might not need `mut` at all
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#useless_let_if_seq
+help: it is more idiomatic to write
+      |
+33871 ~                 let <mut> suffix_at = if let (
+33872 +                     Some(KeywordPhrasePiecePlan::Literals {
+33873 +                         values: left,
+33874 +                         case_insensitive: left_ci,
+33875 +                     }),
+33876 +                     Some(KeywordPhrasePiecePlan::Literals {
+33877 +                         values: right,
+33878 +                         case_insensitive: right_ci,
+33879 +                     }),
+33880 +                 ) = (branch.last_mut(), suffix.first())
+33881 +                     && left_ci == right_ci
+33882 +                     && !left.iter().any(String::is_empty)
+33883 +                     && !right.iter().any(String::is_empty) { ..; 1 } else { 0 };
+      |
+
+error: redundant pattern matching, consider using `is_some()`
+     --> crates/regexity_macros_impl/src/emit/regex.rs:34893:17
+      |
+34893 |               && !matches!(
+      |  _________________^
+34894 | |                 fields[..fields.len().saturating_sub(1)]
+34895 | |                     .iter()
+34896 | |                     .find(|field| matches!(field, AnchoredWhitespaceFieldPlan::DotTail(_))),
+34897 | |                 Some(_)
+34898 | |             )
+      | |_____________^
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#redundant_pattern_matching
+      = note: `-D clippy::redundant-pattern-matching` implied by `-D warnings`
+      = help: to override `-D warnings` add `#[allow(clippy::redundant_pattern_matching)]`
+help: try
+      |
+34893 ~             && !fields[..fields.len().saturating_sub(1)]
+34894 +                     .iter()
+34895 +                     .find(|field| matches!(field, AnchoredWhitespaceFieldPlan::DotTail(_))).is_some()
+      |
+
+error: non-NFC Unicode sequence detected
+     --> crates/regexity_macros_impl/src/emit/regex.rs:35111:35
+      |
+35111 |                     expected.push('K');
+      |                                   ^^^ help: consider replacing the string with: `'K'`
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#unicode_not_nfc
+      = note: `-D clippy::unicode-not-nfc` implied by `-D warnings`
+      = help: to override `-D warnings` add `#[allow(clippy::unicode_not_nfc)]`
+
+error: redundant closure
+     --> crates/regexity_macros_impl/src/emit/regex.rs:35883:33
+      |
+35883 |             && bytes.iter().all(|byte| byte.is_ascii_punctuation()))
+      |                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: replace the closure with the method itself: `u8::is_ascii_punctuation`
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#redundant_closure_for_method_calls
+
+error: this `let...else` may be rewritten with the `?` operator
+     --> crates/regexity_macros_impl/src/emit/regex.rs:37888:5
+      |
+37888 | /     let Some(class) = alternatives.iter().find_map(|node| match peel(node) {
+37889 | |         Node::Set(class) => Some(class),
+37890 | |         _ => None,
+37891 | |     }) else {
+37892 | |         return None;
+37893 | |     };
+      | |______^
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#question_mark
+help: replace it with
+      |
+37888 ~     let class = alternatives.iter().find_map(|node| match peel(node) {
+37889 +         Node::Set(class) => Some(class),
+37890 +         _ => None,
+37891 +     })?;
+      |
+
+error: redundant closure
+     --> crates/regexity_macros_impl/src/emit/regex.rs:38008:33
+      |
+38008 |             && bytes.iter().all(|byte| byte.is_ascii_punctuation()))
+      |                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: replace the closure with the method itself: `u8::is_ascii_punctuation`
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#redundant_closure_for_method_calls
+
+error: redundant closure
+     --> crates/regexity_macros_impl/src/emit/regex.rs:39132:47
+      |
+39132 |         if folded_opener && opener.iter().any(|byte| byte.is_ascii_alphabetic()) {
+      |                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: replace the closure with the method itself: `u8::is_ascii_alphabetic`
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#redundant_closure_for_method_calls
+
+error: redundant closure
+     --> crates/regexity_macros_impl/src/emit/regex.rs:39216:63
+      |
+39216 |             !branch.folded_opener && branch.opener.iter().any(|byte| byte.is_ascii_alphabetic())
+      |                                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: replace the closure with the method itself: `u8::is_ascii_alphabetic`
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#redundant_closure_for_method_calls
+
+error: can be more succinctly written as a byte str
+     --> crates/regexity_macros_impl/src/emit/regex.rs:39260:21
+      |
+39260 |                 .eq([b'\n', b'\r'])
+      |                     ^^^^^^^^^^^^^^ help: try: `*b"\n\r"`
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#byte_char_slices
+
+error: can be more succinctly written as a byte str
+     --> crates/regexity_macros_impl/src/emit/regex.rs:39368:30
+      |
+39368 |     expected_excluded.extend([b'\n', b'\r']);
+      |                              ^^^^^^^^^^^^^^ help: try: `*b"\n\r"`
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#byte_char_slices
+
+error: very complex type used. Consider factoring parts into `type` definitions
+     --> crates/regexity_macros_impl/src/emit/regex.rs:39546:6
+      |
+39546 | ) -> Option<(Vec<u8>, Vec<(u8, Vec<u8>)>)> {
+      |      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#type_complexity
+
+error: casting `isize` to `usize` may lose the sign of the value
+     --> crates/regexity_macros_impl/src/emit/regex.rs:39745:26
+      |
+39745 |         let left_start = offset.max(0) as usize;
+      |                          ^^^^^^^^^^^^^^^^^^^^^^ help: if this is intentional, use `cast_unsigned()` instead: `offset.max(0).cast_unsigned()`
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#cast_sign_loss
+      = note: `-D clippy::cast-sign-loss` implied by `-D warnings`
+      = help: to override `-D warnings` add `#[allow(clippy::cast_sign_loss)]`
+
+error: casting `isize` to `usize` may lose the sign of the value
+     --> crates/regexity_macros_impl/src/emit/regex.rs:39746:27
+      |
+39746 |         let right_start = (-offset).max(0) as usize;
+      |                           ^^^^^^^^^^^^^^^^^^^^^^^^^ help: if this is intentional, use `cast_unsigned()` instead: `(-offset).max(0).cast_unsigned()`
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#cast_sign_loss
+
+error: this method chain can be written more clearly with `if .. else ..`
+     --> crates/regexity_macros_impl/src/emit/regex.rs:39785:28
+      |
+39785 |       let compact_literals = (ci && !opts.bytes)
+      |  ____________________________^
+39786 | |         .then(|| compact_folded_literals(literals))
+39787 | |         .unwrap_or_default();
+      | |____________________________^ help: try: `if ci && !opts.bytes { compact_folded_literals(literals) } else { Default::default() }`
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#obfuscated_if_else
+
+error: manual implementation of `.is_multiple_of()`
+     --> crates/regexity_macros_impl/src/emit/regex.rs:39931:32
+      |
+39931 |         let fallback_bare = if expanded_literals.len() % 2 == 0 {
+      |                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: replace with: `expanded_literals.len().is_multiple_of(2)`
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#manual_is_multiple_of
+      = note: `-D clippy::manual-is-multiple-of` implied by `-D warnings`
+      = help: to override `-D warnings` add `#[allow(clippy::manual_is_multiple_of)]`
+
+error: usage of `bool::then` in `filter_map`
+     --> crates/regexity_macros_impl/src/emit/regex.rs:41163:10
+      |
+41163 |           .filter_map(|(byte, mask)| {
+      |  __________^
+41164 | |             (mask & plan.init != 0).then(|| u8::try_from(byte).expect("byte table index"))
+41165 | |         })
+      | |__________^ help: use `filter` then `map` instead: `filter(|&(byte, mask)| (mask & plan.init != 0)).map(|(byte, mask)| u8::try_from(byte).expect("byte table index"))`
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#filter_map_bool_then
+      = note: `-D clippy::filter-map-bool-then` implied by `-D warnings`
+      = help: to override `-D warnings` add `#[allow(clippy::filter_map_bool_then)]`
+
+error: this expression creates a reference which is immediately dereferenced by the compiler
+     --> crates/regexity_macros_impl/src/emit/regex.rs:41426:45
+      |
+41426 |     let needle = literal_needle(opts.bytes, &literal);
+      |                                             ^^^^^^^^ help: change this to: `literal`
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#needless_borrow
+
+error: using `clone` on type `AnchorKind` which implements the `Copy` trait
+     --> crates/regexity_macros_impl/src/emit/regex.rs:41987:17
+      |
+41987 |         anchor: anchor.clone(),
+      |                 ^^^^^^^^^^^^^^ help: try dereferencing it: `*anchor`
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#clone_on_copy
+
+error: this argument (1184 byte) is passed by value, but might be more efficient if passed by reference (limit: 256 byte)
+     --> crates/regexity_macros_impl/src/emit/regex.rs:42952:22
+      |
+42952 |     count_portfolio: Option<(BackendPortfolio, RegimeDispatch, WorkEquation)>,
+      |                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: consider passing by reference instead: `&Option<(BackendPortfolio, RegimeDispatch, WorkEquation)>`
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#large_types_passed_by_value
+
+error: called `map(<f>).unwrap_or(<a>)` on an `Option` value
+     --> crates/regexity_macros_impl/src/emit/regex.rs:44275:30
+      |
+44275 |               Self::OnePass => opts
+      |  ______________________________^
+44276 | |                 .onepass()
+44277 | |                 .map(|program| onepass_plan_candidate(program, root, opts).complexity)
+44278 | |                 .unwrap_or(ComplexityBound::Unspecified),
+      | |________________________________________________________^
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#map_unwrap_or
+help: use `map_or(<a>, <f>)` instead
+      |
+44277 -                 .map(|program| onepass_plan_candidate(program, root, opts).complexity)
+44278 -                 .unwrap_or(ComplexityBound::Unspecified),
+44277 +                 .map_or(ComplexityBound::Unspecified, |program| onepass_plan_candidate(program, root, opts).complexity),
+      |
+
+error: this boolean expression can be simplified
+     --> crates/regexity_macros_impl/src/emit/regex.rs:46930:32
+      |
+46930 |       let onepass_candidate = if opts.heuristics
+      |  ________________________________^
+46931 | |         && !opts.right_to_left
+46932 | |         && !(opts.capture_count > 0 && alternation_contains_captures(root))
+46933 | |         && !matches!(
+46934 | |             opts.required_facts.selected.fact().position,
+46935 | |             RequiredPosition::End | RequiredPosition::EndZ
+46936 | |         )
+      | |_________^
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#nonminimal_bool
+help: try
+      |
+46930 ~     let onepass_candidate = if !(!opts.heuristics || opts.right_to_left || matches!(
+46931 +             opts.required_facts.selected.fact().position,
+46932 +             RequiredPosition::End | RequiredPosition::EndZ
+46933 +         ) || opts.capture_count > 0 && alternation_contains_captures(root))
+      |
+
+error: this could be simplified with `bool::then`
+     --> crates/regexity_macros_impl/src/emit/regex.rs:46947:9
+      |
+46947 | /         if candidate.complexity.per_byte_worst_case_is_proven() {
+46948 | |             let nfa = if opts.capture_count == 0
+46949 | |                 && let Some(nfa) = opts.nfa()
+...     |
+46958 | |             None
+46959 | |         }
+      | |_________^
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#if_then_some_else_none
+help: try
+      |
+46947 ~         candidate.complexity.per_byte_worst_case_is_proven().then(|| {
+46948 +             let nfa = if opts.capture_count == 0
+46949 +                 && let Some(nfa) = opts.nfa()
+46950 +             {
+46951 +                 let nfa_candidate = nfa_plan_candidate(nfa);
+46952 +                 Some(nfa_candidate)
+46953 +             } else {
+46954 +                 None
+46955 +             };
+46956 +             (candidate, nfa)
+46957 +         })
+      |
+
+error: this function has too many arguments (9/7)
+     --> crates/regexity_macros_impl/src/emit/regex.rs:47068:1
+      |
+47068 | / fn lower_primary_family(
+47069 | |     body: PrimaryBody,
+47070 | |     chosen: PlanBackend,
+47071 | |     complexity: ComplexityBound,
+...     |
+47077 | |     selected_count: Option<&ReroutableCount>,
+47078 | | ) -> (TokenStream, CodegenFacts) {
+      | |________________________________^
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#too_many_arguments
+
+error: this function may allocate 551246 bytes on the stack
+     --> crates/regexity_macros_impl/src/emit/regex.rs:47068:4
+      |
+47068 | fn lower_primary_family(
+      |    ^^^^^^^^^^^^^^^^^^^^
+...
+48057 |                     emit_forced_backend(PlanBackend::Cps, root, &forward_opts, tables);
+      |                     ------------------------------------------------------------------ this is the largest part, at 7440 bytes for type `(proc_macro2::TokenStream, emit::facts::CodegenFacts)`
+      |
+      = note: 551246 bytes is larger than Clippy's configured `stack-size-threshold` of 512000
+      = note: allocating large amounts of stack space can overflow the stack and cause the program to abort
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#large_stack_frames
+      = note: `-D clippy::large-stack-frames` implied by `-D warnings`
+      = help: to override `-D warnings` add `#[allow(clippy::large_stack_frames)]`
+
+error: this expression creates a reference which is immediately dereferenced by the compiler
+     --> crates/regexity_macros_impl/src/emit/regex.rs:47954:56
+      |
+47954 | ...                   literal_needle(opts.bytes, &literal)
+      |                                                  ^^^^^^^^ help: change this to: `literal`
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#needless_borrow
+
+error: this function has too many arguments (10/7)
+     --> crates/regexity_macros_impl/src/emit/regex.rs:49127:1
+      |
+49127 | / fn banded_primary_dispatch(
+49128 | |     root: &Node,
+49129 | |     opts: &EmitContext,
+49130 | |     facts: &CodegenFacts,
+...     |
+49137 | |     capture_free_count: bool,
+49138 | | ) -> Option<(TokenStream, CodegenFacts)> {
+      | |________________________________________^
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#too_many_arguments
+
+error: this argument (1184 byte) is passed by value, but might be more efficient if passed by reference (limit: 256 byte)
+     --> crates/regexity_macros_impl/src/emit/regex.rs:49136:21
+      |
+49136 |     count_metadata: (BackendPortfolio, RegimeDispatch, WorkEquation),
+      |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: consider passing by reference instead: `&(BackendPortfolio, RegimeDispatch, WorkEquation)`
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#large_types_passed_by_value
+
+error: this function has too many arguments (9/7)
+     --> crates/regexity_macros_impl/src/emit/regex.rs:49287:1
+      |
+49287 | / fn emit_banded_primary(
+49288 | |     opts: &EmitContext,
+49289 | |     short_module: &Ident,
+49290 | |     short_tokens: TokenStream,
+...     |
+49296 | |     capture_free_count: bool,
+49297 | | ) -> TokenStream {
+      | |________________^
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#too_many_arguments
+
+error: called `map(<f>).unwrap_or_else(<g>)` on an `Option` value
+     --> crates/regexity_macros_impl/src/emit/regex.rs:49339:17
+      |
+49339 |       let dense = dispatch
+      |  _________________^
+49340 | |         .density_probe
+49341 | |         .map(|probe| {
+49342 | |             assertion_density_probe(
+...     |
+49349 | |         })
+49350 | |         .unwrap_or_else(|| quote! { false });
+      | |____________________________________________^
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#map_unwrap_or
+help: try
+      |
+49339 ~     let dense = dispatch
+49340 +         .density_probe.map_or_else(|| quote! { false }, |probe| {
+49341 +             assertion_density_probe(
+49342 +                 probe,
+49343 +                 opts.required_facts
+49344 +                     .trailing_literal
+49345 +                     .as_ref()
+49346 +                     .map(String::len),
+49347 +             )
+49348 ~         });
+      |
+
+error: `if _ { .. } else { .. }` is an expression
+     --> crates/regexity_macros_impl/src/emit/regex.rs:52898:5
+      |
+52898 | /     let mut count_dispatch = selected_count.dispatch;
+52899 | |     if matches!(
+52900 | |         count_plan.backend,
+52901 | |         PlanBackend::CountKernel(CountKernel::ReverseAutomaton)
+...     |
+52917 | |         );
+52918 | |     }
+      | |_____^
+      |
+      = note: you might not need `mut` at all
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#useless_let_if_seq
+help: it is more idiomatic to write
+      |
+52898 ~     let <mut> count_dispatch = if matches!(
+52899 +         count_plan.backend,
+52900 +         PlanBackend::CountKernel(CountKernel::ReverseAutomaton)
+52901 +     ) && !unconditional_end_match(reverse_count_root)
+52902 +         && opts.reverse().is_some_and(ReversePlan::positional_pike)
+52903 +         && let Some(plan) = opts.reverse() { RegimeDispatch::measured_density_crossover(
+52904 +             PlanBackend::Cps,
+52905 +             opts.cps_complexity(root),
+52906 +             PlanBackend::Reverse,
+52907 +             reverse_count_plan_candidate(
+52908 +                 plan,
+52909 +                 opts.required_facts.selected.fact().estimated_density,
+52910 +             )
+52911 +             .complexity,
+52912 +             ASSERTION_REVERSE_MIN_LEN,
+52913 +             opts.line_terminator,
+52914 +         ) } else { selected_count.dispatch };
+      |
+
+error: adding items after statements is confusing, since items exist from the start of the scope
+     --> crates/regexity_macros_impl/src/emit/regex.rs:51070:5
+      |
+51070 | /     fn assertion_wrapped_alternation(node: &Node) -> Option<&[Node]> {
+51071 | |         match node {
+51072 | |             Node::Alternate(branches) => Some(branches),
+51073 | |             Node::Capture { child, .. } | Node::Atomic(child) => {
+...     |
+51089 | |     }
+      | |_____^
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#items_after_statements
+
+error: this could be simplified with `bool::then`
+     --> crates/regexity_macros_impl/src/emit/regex.rs:50175:24
+      |
+50175 |       let span_matcher = if opts.capture_count > 0
+      |  ________________________^
+50176 | |         && !opts.right_to_left
+50177 | |         && !k_reset
+50178 | |         && subroutines.is_empty()
+...     |
+50290 | |         None
+50291 | |     };
+      | |_____^
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#if_then_some_else_none
+help: try
+      |
+50175 ~     let span_matcher = (opts.capture_count > 0
+50176 +         && !opts.right_to_left
+50177 +         && !k_reset
+50178 +         && subroutines.is_empty() && ((opts.capture_count >= 16 && root.memo_safe())
+50179 +             || literal_span_matcher
+50180 +             || boundary_literal_span_matcher
+50181 +             || simple_count_span_matcher
+50182 +             || capture_erased_fallback)).then(|| {
+50183 +         let span_type = format!("{}SpanOnly", opts.type_name);
+50184 +         let span_module = Ident::new(
+50185 +             &format!("__regexity_{}", span_type.to_lowercase()),
+50186 +             Span::call_site(),
+50187 +         );
+50188 +         let erased = erased_for_count
+50189 +             .clone()
+50190 +             .expect("a span matcher is emitted only for a captured pattern");
+50191 +         let required_facts = RequiredFacts::analyze(&erased, opts.bytes, opts.heuristics);
+50192 +         let span_opts = EmitContext {
+50193 +             type_name: span_type,
+50194 +             pattern: opts.pattern.clone(),
+50195 +             visibility: TokenStream::new(),
+50196 +             attributes: generated_code_attr(),
+50197 +             runtime_path: opts.runtime_path.clone(),
+50198 +             capture_count: 0,
+50199 +             capture_names: HashMap::new(),
+50200 +             right_to_left: false,
+50201 +             line_terminator: opts.line_terminator,
+50202 +             unset_backref: opts.unset_backref,
+50203 +             bytes: opts.bytes,
+50204 +             heuristics: opts.heuristics,
+50205 +             specialized_count: opts.specialized_count,
+50206 +             semantic_profile: opts.semantic_profile,
+50207 +             pattern_facts: PatternFacts::single(&erased, &required_facts),
+50208 +             required_facts,
+50209 +             push: None,
+50210 +             dfa: capture_erased_fallback
+50211 +                 .then(|| {
+50212 +                     opts.dfa
+50213 +                         .clone()
+50214 +                         .or_else(|| opts.operation_dfa().cloned().map(Box::new))
+50215 +                 })
+50216 +                 .flatten(),
+50217 +             dfa_decline: (!capture_erased_fallback).then_some(NO_TABLE_COMPILED),
+50218 +             programs: if capture_erased_fallback {
+50219 +                 Rc::clone(&opts.programs)
+50220 +             } else {
+50221 +                 Rc::new(BackendPrograms::none())
+50222 +             },
+50223 +             forced_backend: if capture_erased_fallback {
+50224 +                 span_backend
+50225 +             } else {
+50226 +                 None
+50227 +             },
+50228 +             forced_operation: None,
+50229 +             cps_bound: OnceCell::new(),
+50230 +         };
+50231 +         let (span_tokens, span_facts) = emit_regex_reporting(&erased, &span_opts);
+50232 +         let optimized_span_count =
+50233 +             !matches!(span_facts.plans.count.backend, PlanBackend::NotGenerated)
+50234 +                 && module_exports_function(&span_tokens, &span_module, "count");
+50235 +         // The forced Pike counter retains whole spans and the ordinary empty-match
+50236 +         // advancement, while reusing its workspace across searches. An exported
+50237 +         // count alone does not establish that contract for other forced backends.
+50238 +         let nullable_pike_span_count = span_opts.forced_backend == Some(PlanBackend::Nfa)
+50239 +             && span_facts.backends.chosen == PlanBackend::Nfa
+50240 +             && span_facts.plans.count.backend == PlanBackend::Span
+50241 +             && span_facts.plans.count.captures == CapturePlan::Erased
+50242 +             && span_facts.plans.count.advance == AdvancePlan::NonOverlappingForward;
+50243 +         let span_attr = generated_code_attr();
+50244 +         let span_rt = &opts.runtime_path;
+50245 +         let span_utf8 = !opts.bytes;
+50246 +         let span_count =
+50247 +             if optimized_span_count && (!capture_erased_fallback || nullable_pike_span_count) {
+50248 +                 quote! {
+50249 +                     #[inline]
+50250 +                     pub(super) fn count(bytes: &[u8]) -> usize {
+50251 +                         self::#span_module::count(bytes)
+50252 +                     }
+50253 +                 }
+50254 +             } else {
+50255 +                 quote! {
+50256 +                     #[inline]
+50257 +                     pub(super) fn count(bytes: &[u8]) -> usize {
+50258 +                         #span_rt::count_spans(
+50259 +                             bytes,
+50260 +                             #span_utf8,
+50261 +                             #span_module::MIN_LEN,
+50262 +                             run_from,
+50263 +                         )
+50264 +                     }
+50265 +                 }
+50266 +             };
+50267 +         (
+50268 +             quote! {
+50269 +                 #span_attr
+50270 +                 mod #span_module {
+50271 +                     #span_tokens
+50272 + 
+50273 +                     #[inline]
+50274 +                     pub(super) fn run_from(
+50275 +                         bytes: &[u8],
+50276 +                         from: usize,
+50277 +                     ) -> ::core::option::Option<(usize, usize)> {
+50278 +                         #span_module::run_from(bytes, from)
+50279 +                             .map(|(start, end, _)| (start, end))
+50280 +                     }
+50281 + 
+50282 +                     #span_count
+50283 +                 }
+50284 +             },
+50285 +             span_module,
+50286 +         )
+50287 ~     });
+      |
+
+error: useless conversion to the same type: `std::iter::Copied<std::collections::hash_set::Iter<'_, u8>>`
+     --> crates/regexity_macros_impl/src/emit/regex.rs:50773:9
+      |
+50773 | /         opts.required_facts
+50774 | |             .ascii_bytes
+50775 | |             .iter()
+50776 | |             .copied()
+50777 | |             .into_iter()
+      | |________________________^
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#useless_conversion
+      = note: `-D clippy::useless-conversion` implied by `-D warnings`
+      = help: to override `-D warnings` add `#[allow(clippy::useless_conversion)]`
+help: consider removing `.into_iter()`
+      |
+50773 ~         opts.required_facts
+50774 +             .ascii_bytes
+50775 +             .iter()
+50776 +             .copied()
+      |
+
+error: this method chain can be written more clearly with `if .. else ..`
+     --> crates/regexity_macros_impl/src/emit/regex.rs:50874:28
+      |
+50874 |       let required_classes = (required_byte.is_none()
+      |  ____________________________^
+50875 | |         && opts.heuristics
+50876 | |         && !opts.bytes
+50877 | |         && opts.capture_count > 0
+...     |
+50895 | |     .then_some(candidate_required_classes.as_slice())
+50896 | |     .unwrap_or_default();
+      | |________________________^
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#obfuscated_if_else
+help: try
+      |
+50874 ~     let required_classes = if required_byte.is_none()
+50875 +         && opts.heuristics
+50876 +         && !opts.bytes
+50877 +         && opts.capture_count > 0
+50878 +         && !anchored
+50879 +         && anchored_guard_worthwhile && (has_selective_required_class
+50880 +             || candidate_required_classes.iter().any(|class| {
+50881 +                 class_run_ranges(class).is_some_and(|(ranges, include_high)| {
+50882 +                     include_high
+50883 +                         && ranges
+50884 +                             .iter()
+50885 +                             .map(|(lo, hi)| usize::from(*hi - *lo) + 1)
+50886 +                             .sum::<usize>()
+50887 +                             < 128
+50888 +                 })
+50889 +             })
+50890 +             || candidate_required_classes.len() >= 2
+50891 +             || (strategy == SearchStrategy::FirstSet
+50892 +                 && (leading_unbounded_unit(root).is_some()
+50893 ~                     || has_split_leading_unbounded_unit(root)))) { candidate_required_classes.as_slice() } else { Default::default() };
+      |
+
+error: this expression creates a reference which is immediately dereferenced by the compiler
+     --> crates/regexity_macros_impl/src/emit/regex.rs:50969:68
+      |
+50969 |             count_required_bytes.extend(literal_needle(opts.bytes, &literal));
+      |                                                                    ^^^^^^^^ help: change this to: `literal`
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#needless_borrow
+
+error: this method chain can be written more clearly with `if .. else ..`
+     --> crates/regexity_macros_impl/src/emit/regex.rs:51005:34
+      |
+51005 |       let count_required_classes = (count_required_bytes.is_empty()
+      |  __________________________________^
+51006 | |         && opts.heuristics
+51007 | |         && anchored_guard_worthwhile
+51008 | |         && !opts.bytes)
+...     |
+51013 | |         })
+51014 | |         .unwrap_or_default();
+      | |____________________________^
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#obfuscated_if_else
+help: try
+      |
+51005 ~     let count_required_classes = if count_required_bytes.is_empty()
+51006 +         && opts.heuristics
+51007 +         && anchored_guard_worthwhile && !opts.bytes { if opts.required_facts.classes.is_empty() {
+51008 +             structural_count_required_classes.as_slice()
+51009 +         } else {
+51010 +             opts.required_facts.classes.as_slice()
+51011 ~         } } else { Default::default() };
+      |
+
+error: this `if` has identical blocks
+     --> crates/regexity_macros_impl/src/emit/regex.rs:51053:23
+      |
+51053 |           if opts.bytes {
+      |  _______________________^
+51054 | |             quote! {
+51055 | |                 if #(!#rt::contains_byte(bytes, 0, #bytes))&&* {
+51056 | |                     return #nullable_empty_count;
+...     |
+51059 | |         } else {
+      | |_________^
+      |
+note: same as this
+     --> crates/regexity_macros_impl/src/emit/regex.rs:51059:16
+      |
+51059 |           } else {
+      |  ________________^
+51060 | |             quote! {
+51061 | |                 if #(!#rt::contains_byte(bytes, 0, #bytes))&&* {
+51062 | |                     return #nullable_empty_count;
+...     |
+51065 | |         }
+      | |_________^
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#if_same_then_else
+
+error: function call inside of `map_or`
+     --> crates/regexity_macros_impl/src/emit/regex.rs:51271:39
+      |
+51271 |           whole_ascii_class_match(root).map_or(required_count_guard.clone(), |(mask, min)| {
+      |  _______________________________________^
+51272 | |             let mask = Literal::u128_suffixed(mask);
+51273 | |             let min = Literal::usize_unsuffixed(min);
+51274 | |             quote! {
+...     |
+51284 | |         });
+      | |__________^
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#or_fun_call
+help: try
+      |
+51271 ~         whole_ascii_class_match(root).map_or_else(|| required_count_guard.clone(), |(mask, min)| {
+51272 +             let mask = Literal::u128_suffixed(mask);
+51273 +             let min = Literal::usize_unsuffixed(min);
+51274 +             quote! {
+51275 +                 if bytes.len() >= #min
+51276 +                     && bytes
+51277 +                         .iter()
+51278 +                         .all(|&byte| byte < 0x80 && ((#mask >> byte) & 1) != 0)
+51279 +                 {
+51280 +                     return 1;
+51281 +                 }
+51282 +                 #required_count_guard
+51283 +             }
+51284 ~         });
+      |
+
+error: unnecessary closure used with `bool::then`
+     --> crates/regexity_macros_impl/src/emit/regex.rs:51751:9
+      |
+51751 | /         (opts.heuristics && !opts.right_to_left && !k_reset && is_common_line_separator(root))
+51752 | |             .then(|| RegexCountBody::CommonLineSeparator);
+      | |_________________________________________________________^
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#unnecessary_lazy_evaluations
+help: use `then_some` instead
+      |
+51752 -             .then(|| RegexCountBody::CommonLineSeparator);
+51752 +             .then_some(RegexCountBody::CommonLineSeparator);
+      |
+
+error: unnecessary closure used with `bool::then`
+     --> crates/regexity_macros_impl/src/emit/regex.rs:52143:29
+      |
+52143 |       let reverse_end_count = (opts.heuristics
+      |  _____________________________^
+52144 | |         && !opts.right_to_left
+52145 | |         && !k_reset
+52146 | |         && opts.required_facts.trailing_literal.is_none()
+...     |
+52156 | |         && backward_safe(reverse_count_root))
+52157 | |     .then(|| RegexCountBody::ReverseEnd);
+      | |________________________________________^
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#unnecessary_lazy_evaluations
+help: use `then_some` instead
+      |
+52157 -     .then(|| RegexCountBody::ReverseEnd);
+52157 +     .then_some(RegexCountBody::ReverseEnd);
+      |
+
+error: unnecessary closure used with `bool::then`
+     --> crates/regexity_macros_impl/src/emit/regex.rs:52446:29
+      |
+52446 |       let captured_literals = (opts.heuristics && !opts.right_to_left)
+      |  _____________________________^
+52447 | |         .then(|| opts.required_facts.pure_literals.as_ref())
+      | |____________________________________________________________^
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#unnecessary_lazy_evaluations
+help: use `then_some` instead
+      |
+52447 -         .then(|| opts.required_facts.pure_literals.as_ref())
+52447 +         .then_some(opts.required_facts.pure_literals.as_ref())
+      |
+
+error: useless conversion to the same type: `std::iter::Copied<std::collections::hash_set::Iter<'_, u8>>`
+     --> crates/regexity_macros_impl/src/emit/regex.rs:53082:13
+      |
+53082 | /             opts.required_facts
+53083 | |                 .ascii_bytes
+53084 | |                 .iter()
+53085 | |                 .copied()
+53086 | |                 .into_iter()
+      | |____________________________^
+      |
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#useless_conversion
+help: consider removing `.into_iter()`
+      |
+53082 ~             opts.required_facts
+53083 +                 .ascii_bytes
+53084 +                 .iter()
+53085 +                 .copied()
+      |
+
+error: very complex type used. Consider factoring parts into `type` definitions
+  --> crates/regexity_macros_impl/src/emit/set.rs:80:25
+   |
+80 |     let mut classified: Vec<Option<(bool, Cow<'_, [String]>, bool, RequiredFact)>> =
+   |                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#type_complexity
+
+error: unnecessary closure used with `bool::then`
+  --> crates/regexity_macros_impl/src/emit/set.rs:89:20
+   |
+89 |           let pure = (!comp.ctx.right_to_left && comp.ctx.capture_count == 0)
+   |  ____________________^
+90 | |             .then(|| comp.ctx.required_facts.pure_literals.as_ref())
+   | |____________________________________________________________________^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#unnecessary_lazy_evaluations
+help: use `then_some` instead
+   |
+90 -             .then(|| comp.ctx.required_facts.pure_literals.as_ref())
+90 +             .then_some(comp.ctx.required_facts.pure_literals.as_ref())
+   |
+
+error: calling `HashMap::default()` is more clear than this expression
+   --> crates/regexity_macros_impl/src/regex_set_builder.rs:237:21
+    |
+237 |                     Default::default(),
+    |                     ^^^^^^^^^^^^^^^^^^ help: try: `HashMap::default()`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#default_trait_access
+    = note: `-D clippy::default-trait-access` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::default_trait_access)]`
+
+error: this parameter is a mutable reference but is not used mutably
+    --> crates/regexity_macros_impl/src/emit/regex.rs:4627:9
+     |
+4627 |     cx: &mut RegexCountContext<'_>,
+     |         ^----^^^^^^^^^^^^^^^^^^^^^
+     |          |
+     |          help: consider removing this `mut`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#needless_pass_by_ref_mut
+     = note: `-D clippy::needless-pass-by-ref-mut` implied by `-D warnings`
+     = help: to override `-D warnings` add `#[allow(clippy::needless_pass_by_ref_mut)]`
+
+error: could not compile `regexity_macros_impl` (lib) due to 204 previous errors
