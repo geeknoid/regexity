@@ -34,6 +34,16 @@ regex!(NestedFlags, r"(?x:(a)(?-x: )(?i:b))(c)");
 regex!(PcreClass, r"(?x:[ a#])", dialect = Pcre);
 regex!(PythonClass, r"(?x:[ a#])", dialect = Python);
 regex!(DotNetClass, r"(?x:[ a#])", dialect = DotNet);
+regex!(PosixSpaced, r"[[: alpha :]]");
+regex!(PosixTypo, r"[[:loower:]]");
+regex!(PosixUnknown, r"[[:bogus:]]");
+regex!(PosixUnknownCaret, r"[[:^bogus:]]");
+regex!(PosixUnicodeName, "[[:\u{3b1}:]]");
+regex!(PosixUppercaseName, r"[[:Alpha:]]");
+regex!(PosixExtraSuffix, r"[[:digit:x]]");
+regex!(PosixExtendedSpaced, r"(?x:[[: alpha :]])");
+regex!(PosixAlpha, r"[[:alpha:]]");
+regex!(PosixNotAlpha, r"[[:^alpha:]]");
 
 fn check<R: Regex>(re: &R, haystacks: &[&str]) {
     let reference = regex::Regex::new(re.as_str()).expect("reference pattern must compile");
@@ -304,4 +314,35 @@ fn other_dialects_retain_class_hash_and_space_in_extended_mode() {
         assert_eq!(PythonClass.is_match(haystack), expected, "{haystack:?}");
         assert_eq!(DotNetClass.is_match(haystack), expected, "{haystack:?}");
     }
+}
+
+#[test]
+fn unknown_posix_names_match_nested_literal_classes_not_named_properties() {
+    let mut scalars: Vec<String> = (0_u8..=127).map(|byte| char::from(byte).to_string()).collect();
+    scalars.extend(["\u{85}", "\u{a0}", "\u{e9}", "\u{3b1}", "\u{1f600}"].map(str::to_owned));
+    let mut inputs: Vec<&str> = scalars.iter().map(String::as_str).collect();
+    inputs.extend(["", ": alpha bogusrw^x", "\u{e9}:\u{3b1}A "]);
+    check(&PosixSpaced, &inputs);
+    check(&PosixTypo, &inputs);
+    check(&PosixUnknown, &inputs);
+    check(&PosixUnknownCaret, &inputs);
+    check(&PosixUnicodeName, &inputs);
+    check(&PosixUppercaseName, &inputs);
+    check(&PosixExtraSuffix, &inputs);
+    check(&PosixExtendedSpaced, &inputs);
+    assert!(PosixTypo.is_match(":"));
+    assert!(PosixTypo.is_match("w"));
+    assert!(!PosixTypo.is_match("a"));
+    assert!(PosixSpaced.is_match(" "));
+    assert!(!PosixExtendedSpaced.is_match(" "));
+}
+
+#[test]
+fn recognized_posix_classes_keep_ascii_membership() {
+    let inputs = ["", "a", "A", "z", "0", ":", " ", "\u{e9}", "\u{3b1}", "a0A\u{e9}"];
+    check(&PosixAlpha, &inputs);
+    check(&PosixNotAlpha, &inputs);
+    assert!(PosixAlpha.is_match("a"));
+    assert!(!PosixAlpha.is_match("\u{e9}"));
+    assert!(PosixNotAlpha.is_match("\u{e9}"));
 }
