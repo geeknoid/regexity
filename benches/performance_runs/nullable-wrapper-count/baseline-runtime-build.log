@@ -1,0 +1,14 @@
+error: expected one of `(`, `[`, or `{`, found `nullable_expression8`
+ --> target/nullable-tests-source/crates/regexity/tests/support/nullable_expression8.rs:2:14
+  |
+2 | macro_rules! nullable_expression8 {
+  |              ^^^^^^^^^^^^^^^^^^^^ expected one of `(`, `[`, or `{`
+
+error: non-statement macro in statement position: include
+   --> target/nullable-tests-source/crates/regexity/tests/optimization_resume_heldout.rs:509:9
+    |
+509 |         include!("support/nullable_expression8.rs");
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: aborting due to 2 previous errors
+

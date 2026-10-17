@@ -1,0 +1,43 @@
+{
+  "schema": "regexity-nullable-count-actual-route-v1",
+  "production_ref": "f8b0360a6bfc787749c22536bd1803cbef3d6b6b",
+  "elf_sha256": "62f3ab62791205e2806c34f95ec41fa196768368ed084170db959d5e106ea2d8",
+  "actual_callback": "candidate-actual-run-regexity.asm",
+  "public_count": "Fully inlined into Input::run_regexity. candidate-actual-public-count.asm contains only objdump headers and is NOT standalone Count proof.",
+  "count_program": {
+    "states": 4155,
+    "start": 4154,
+    "qualification": "Count branch program arguments, not the separate earlier IsMatch branch with 4097 states."
+  },
+  "relocation_file": "candidate-relocations.txt",
+  "relocation_sha256": "17b84e32665aaf0bfa92f69feb96c4720c97146f72f0adb150c6e605757a1561",
+  "relative_relocations": {
+    "0x2725e0": "0xfa970",
+    "0x2726d8": "0x4afdb",
+    "0x2726e0": "0x69d94",
+    "0x2726e8": "0x6de80",
+    "0x2726f0": "0x71f6c",
+    "0x2726f8": "0x76058"
+  },
+  "table_symbols": {
+    "0x4afdb": "nested spanonly TAGS",
+    "0x69d94": "nested spanonly ARG_A",
+    "0x6de80": "nested spanonly ARG_B",
+    "0x71f6c": "nested spanonly ARG_C",
+    "0x76058": "nested spanonly SPLITS"
+  },
+  "merged_aliases": "Actual symbols bind both __regexity_focusedlong and nested __regexity_focusedspanonly Count closures to 0xfa970. Callgrind's long spelling is a merged-body alias, not evidence of a different selected route.",
+  "generated_source_proof": "Independent Probe bound public Count delegates to spanonly Count and the retained compact/indexed Pike counter; its program states/start match actual Count arguments. Probe is not the measured Focused ELF.",
+  "independent_test_source": "6bb95367fb36083b5988ddafdc1c186e239fdd04",
+  "source_analysis_ref": "078826c76b609bb3983344a4e42c6c6b197d9d6b",
+  "readelf_sha256": "b11b73bdf7f30bebbde72488d3da21405bd82dd289c348b4de65aa332fb8bd21",
+  "readelf_version_file": "readelf-version.txt",
+  "residual": {
+    "total_ir": 674477,
+    "span_workspace_find_inclusive_ir": 634807,
+    "calloc_inclusive_ir": 8743,
+    "qualification": "Warm pattern-text diagnostic attribution only; raw named-region Ir and physical oracle remain authoritative. This is still a strict loss against regex 436264 Ir."
+  },
+  "cold_measured": 0,
+  "full_scope_complete": false
+}

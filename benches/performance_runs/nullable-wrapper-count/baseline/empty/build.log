@@ -1,0 +1,5 @@
+   Compiling regexity_macros_impl v0.1.0 (/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl)
+   Compiling regexity_macros v0.1.0 (/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros)
+   Compiling regexity-focused-instructions v0.0.0 (/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/tools/focused-instructions)
+   Compiling regexity v0.1.0 (/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity)
+    Finished `bench` profile [optimized + debuginfo] target(s) in 1m 42s

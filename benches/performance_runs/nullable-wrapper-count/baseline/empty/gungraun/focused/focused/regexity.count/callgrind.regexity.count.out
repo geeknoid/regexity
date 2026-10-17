@@ -1,0 +1,185 @@
+# callgrind format
+version: 1
+creator: callgrind-3.26.0
+pid: 13716
+cmd:  /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/structural-count-focused/.focused-artifacts/63c80223452a3582d0e7731e2f2b50cf0e42a0fe03205ac4a49564090927c735-33gmarne/focused-f6d8b9bb0affc82d --gungraun-run 00000 00000 00003
+part: 1
+thread: 1
+
+
+desc: I1 cache: 32768 B, 64 B, 8-way associative
+desc: D1 cache: 32768 B, 64 B, 8-way associative
+desc: LL cache: 8388608 B, 64 B, 16-way associative
+
+desc: Timerange: Basic block 0 - 1097298
+desc: Trigger: Program termination
+
+positions: line
+events: Ir Dr Dw I1mr D1mr D1mw ILmr DLmr DLmw
+summary: 105 38 24 1 0 2 1
+
+
+ob=/usr/lib/ld-linux-x86-64.so.2
+fl=???
+fn=0x000000000001b720
+cob=/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/structural-count-focused/.focused-artifacts/63c80223452a3582d0e7731e2f2b50cf0e42a0fe03205ac4a49564090927c735-33gmarne/focused-f6d8b9bb0affc82d
+cfi=???
+cfn=(below main)
+calls=1 0 
+0 105 38 24 1 0 2 1
+
+ob=/usr/lib/libc.so.6
+fl=???
+fn=0x0000000000027e90
+cob=/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/structural-count-focused/.focused-artifacts/63c80223452a3582d0e7731e2f2b50cf0e42a0fe03205ac4a49564090927c735-33gmarne/focused-f6d8b9bb0affc82d
+cfi=???
+cfn=main
+calls=1 0 
+0 105 38 24 1 0 2 1
+
+fn=(below main)
+cfn=0x0000000000027e90
+calls=1 0 
+0 105 38 24 1 0 2 1
+
+ob=/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/structural-count-focused/.focused-artifacts/63c80223452a3582d0e7731e2f2b50cf0e42a0fe03205ac4a49564090927c735-33gmarne/focused-f6d8b9bb0affc82d
+fl=library/std/src/rt.rs
+fn=std::rt::lang_start_internal
+fi=library/core/src/ops/function.rs
+cfi=/opt/rust-toolchain/lib/rustlib/src/rust/library/std/src/rt.rs
+cfn=std::rt::lang_start::<()>::{closure#0}
+calls=1 206 
+287 105 38 24 1 0 2 1
+fe=library/std/src/rt.rs
+
+fl=/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity/src/impl_regex.rs
+fn=<regexity_focused_instructions::Focused as regexity::regex::Regex>::count::<&str>
+396 11 1 7
+fi=/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/ptr/const_ptr.rs
+863 1
+fi=/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/sync/atomic.rs
+3904 2 2
+fi=/opt/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/memchr-2.8.3/src/arch/x86_64/memchr.rs
+153 3 0 1
+cfi=src/arch/x86_64/memchr.rs
+cfn=memchr::arch::x86_64::memchr::memchr_raw::find_avx2
+calls=2 78 
+153 7 1
+fi=/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/option.rs
+2775 2
+fi=/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/ptr/non_null.rs
+1714 1
+fi=/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/slice/iter/macros.rs
+25 1
+0 1
+25 1
+fi=/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/structural-count-focused/release/build/regexity-focused-instructions-71134b5080259c7f/out/pattern.rs
+3 1
+fe=/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity/src/impl_regex.rs
+399 13 9
+
+fl=???
+fn=(below main)
+cob=/usr/lib/libc.so.6
+cfi=???
+cfn=(below main)
+calls=1 0 
+0 105 38 24 1 0 2 1
+
+fn=main
+cfi=library/std/src/rt.rs
+cfn=std::rt::lang_start_internal
+calls=1 152 
+0 105 38 24 1 0 2 1
+
+fl=/opt/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/gungraun-0.19.4/src/macros.rs
+fn=focused::main
+cfn=focused::focused::__run
+calls=1 1524 
+588 105 38 24 1 0 2 1
+
+fn=focused::focused::__run
+cfi=benches/focused.rs
+cfn=focused::regexity::__run_count
+calls=1 9 
+1530 105 38 24 1 0 2 1
+
+fl=/opt/rust-toolchain/lib/rustlib/src/rust/library/std/src/rt.rs
+fn=std::rt::lang_start::<()>::{closure#0}
+cfi=/opt/rust-toolchain/lib/rustlib/src/rust/library/std/src/sys/backtrace.rs
+cfn=std::sys::backtrace::__rust_begin_short_backtrace::<fn(), ()>
+calls=1 162 
+206 105 38 24 1 0 2 1
+
+fl=benches/focused.rs
+fn=focused::regexity::__gungraun_wrapper_id_mod_find::find
+cfn=focused::regexity::__gungraun_wrapper_mod::regexity
+calls=1 10 
+14 105 38 24 1 0 2 1
+
+fn=focused::regexity::__gungraun_wrapper_mod::regexity
+10 3 1 1 1 0 0 1
+fi=/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/hint.rs
+491 3 1 1
+fe=benches/focused.rs
+15 1 1 1
+cfi=src/lib.rs
+cfn=<regexity_focused_instructions::Input>::run_regexity
+calls=1 103 
+15 93 32 21 0 0 2
+16 5 3
+
+fn=focused::regexity::__run_count
+cfn=focused::regexity::__gungraun_wrapper_id_mod_find::find
+calls=1 9 
+9 105 38 24 1 0 2 1
+
+fl=src/lib.rs
+fn=<regexity_focused_instructions::Input>::run_regexity
+103 9 1 7
+104 1 1
+fi=/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/hint.rs
+491 3 1 1 0 0 1
+fi=/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/cmp.rs
+1916 1
+fi=/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/iter/range.rs
+900 1
+0 11 4 1 0 0 1
+fi=/opt/rust-toolchain/lib/rustlib/src/rust/library/alloc/src/alloc.rs
+0 3 1
+fi=/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/hint.rs
+491 4 2 2
+fe=src/lib.rs
+130 1 0 1
+cfi=/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity/src/impl_regex.rs
+cfn=<regexity_focused_instructions::Focused as regexity::regex::Regex>::count::<&str>
+calls=2 396 
+130 44 13 8
+fi=/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/hint.rs
+491 1 0 1
+fi=/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/cmp.rs
+1916 1
+fi=/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/iter/range.rs
+900 1
+fe=src/lib.rs
+134 12 9
+
+fl=/opt/rust-toolchain/lib/rustlib/src/rust/library/std/src/sys/backtrace.rs
+fn=std::sys::backtrace::__rust_begin_short_backtrace::<fn(), ()>
+fi=/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/ops/function.rs
+cfi=/opt/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/gungraun-0.19.4/src/macros.rs
+cfn=focused::main
+calls=1 520 
+250 105 38 24 1 0 2 1
+fe=/opt/rust-toolchain/lib/rustlib/src/rust/library/std/src/sys/backtrace.rs
+
+fl=src/arch/x86_64/memchr.rs
+fn=memchr::arch::x86_64::memchr::memchr_raw::find_avx2
+78 1
+fi=src/arch/x86_64/avx2/memchr.rs
+184 2
+fe=src/arch/x86_64/memchr.rs
+0 2
+86 2 1
+
+totals: 105 38 24 1 0 2 1

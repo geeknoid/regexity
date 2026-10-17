@@ -1,0 +1,8 @@
+00000000000fa970 T regexity::helpers::search::count_prepared_spans_indexed::<false, regexity_focused_instructions::__regexity_focused::__regexity_focusedlong::count::{closure#1}, regexity::helpers::search::count_spans_indexed<regexity_focused_instructions::__regexity_focused::__regexity_focusedlong::count::{closure#1}>::{closure#0}>
+00000000000fa970 T regexity::helpers::search::count_prepared_spans_indexed::<false, regexity_focused_instructions::__regexity_focused::__regexity_focusedspanonly::__regexity_focusedspanonly::count::{closure#1}, regexity::helpers::search::count_spans_indexed<regexity_focused_instructions::__regexity_focused::__regexity_focusedspanonly::__regexity_focusedspanonly::count::{closure#1}>::{closure#0}>
+00000000000fb340 T <regexity_focused_instructions::Input>::run_regexity
+000000000004afdb R regexity_focused_instructions::__regexity_focused::__regexity_focusedspanonly::__regexity_focusedspanonly::TAGS
+0000000000069d94 R regexity_focused_instructions::__regexity_focused::__regexity_focusedspanonly::__regexity_focusedspanonly::ARG_A
+000000000006de80 R regexity_focused_instructions::__regexity_focused::__regexity_focusedspanonly::__regexity_focusedspanonly::ARG_B
+0000000000071f6c R regexity_focused_instructions::__regexity_focused::__regexity_focusedspanonly::__regexity_focusedspanonly::ARG_C
+0000000000076058 R regexity_focused_instructions::__regexity_focused::__regexity_focusedspanonly::__regexity_focusedspanonly::SPLITS

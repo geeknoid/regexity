@@ -1,0 +1,27 @@
+==18227== Callgrind, a call-graph generating cache profiler
+==18227== Copyright (C) 2002-2017, and GNU GPL'd, by Josef Weidendorfer et al.
+==18227== Using Valgrind-3.26.0 and LibVEX; rerun with -h for copyright info
+==18227== Command: /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/structural-count-focused/.focused-artifacts/63c80223452a3582d0e7731e2f2b50cf0e42a0fe03205ac4a49564090927c735-33gmarne/focused-f6d8b9bb0affc82d --gungraun-run 00000 00001 00003
+==18227== Parent PID: 18107
+==18227== 
+--18227-- warning: L3 cache found, using its data for the LL simulation.
+==18227== For interactive control, run 'callgrind_control -h'.
+==18227== 
+==18227== Events    : Ir Dr Dw I1mr D1mr D1mw ILmr DLmr DLmw
+==18227== Collected : 6292330 2040133 975032 1 0 8 1
+==18227== 
+==18227== I   refs:      6,292,330
+==18227== I1  misses:            1
+==18227== LLi misses:            1
+==18227== I1  miss rate:      0.00%
+==18227== LLi miss rate:      0.00%
+==18227== 
+==18227== D   refs:      3,015,165  (2,040,133 rd + 975,032 wr)
+==18227== D1  misses:            8  (        0 rd +       8 wr)
+==18227== LLd misses:            0  (        0 rd +       0 wr)
+==18227== D1  miss rate:       0.0% (      0.0%   +     0.0%  )
+==18227== LLd miss rate:       0.0% (      0.0%   +     0.0%  )
+==18227== 
+==18227== LL refs:               9  (        1 rd +       8 wr)
+==18227== LL misses:             1  (        1 rd +       0 wr)
+==18227== LL miss rate:        0.0% (      0.0%   +     0.0%  )
