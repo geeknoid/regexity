@@ -1,0 +1,26 @@
+{
+  "start_utc": "2026-10-17T06:56:17.382659+00:00",
+  "controller_pid": 19122,
+  "source_ref": "9227a029dba9130c266d3f68e58604cbc488fb87",
+  "source_fingerprint": "97b189017393d4985e7a4a6ca94bbad5b2270a12b74da495e8fb208685c3a4c5",
+  "command": [
+    "cargo",
+    "build",
+    "--locked",
+    "--release",
+    "-p",
+    "regexity_macros_impl",
+    "--features",
+    "unicode-properties",
+    "--target-dir",
+    "target/structural-count-focused"
+  ],
+  "log": "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/benches/performance_runs/nullable-prefix-recovery/cargo-build.log",
+  "modes": {
+    "REGEXITY_NULLABLE_PREFIX_COUNT_ROUTE": "shortcut",
+    "REGEXITY_NULLABLE_COUNT_ROUTE": "delegated"
+  },
+  "child_pid": 19164,
+  "exit_code": 0,
+  "end_utc": "2026-10-17T06:59:55.299146+00:00"
+}
