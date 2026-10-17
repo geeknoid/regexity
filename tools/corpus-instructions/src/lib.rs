@@ -62,6 +62,8 @@ impl Input {
 
     #[inline(never)]
     pub fn run_reference(&self) -> usize {
-        self.reference.find_iter(black_box(self.text.as_str())).count()
+        self.reference
+            .find_iter(black_box(self.text.as_str()))
+            .count()
     }
 }

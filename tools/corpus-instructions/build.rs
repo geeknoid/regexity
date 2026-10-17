@@ -168,7 +168,12 @@ fn main() {
                 record
                     .as_object_mut()
                     .expect("case metadata is an object")
-                    .extend(plans.as_object().expect("plan metadata is an object").clone());
+                    .extend(
+                        plans
+                            .as_object()
+                            .expect("plan metadata is an object")
+                            .clone(),
+                    );
             }
             Err(error) => record["error"] = json!(error.to_string()),
         }

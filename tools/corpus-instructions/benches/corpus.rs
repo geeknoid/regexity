@@ -12,10 +12,7 @@ fn reference(input: &'static Input) {
     black_box(black_box(input).run_reference());
 }
 
-library_benchmark_group!(
-    name = corpus,
-    benchmarks = [regexity, reference]
-);
+library_benchmark_group!(name = corpus, benchmarks = [regexity, reference]);
 
 main!(
     config = LibraryBenchmarkConfig::default()
