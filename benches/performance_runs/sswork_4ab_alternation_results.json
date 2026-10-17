@@ -28,20 +28,27 @@
       "raw_archive_sha256": "6b9df197b3e285d1d24390965a171ead8c18595baefe89557e0a8237dd017b72"
     },
     {
-      "case_index": 2, "selector": 48, "iterations": 8, "expected_reduction": 24,
+      "case_index": 2, "selector": 64, "iterations": 8, "expected_reduction": 24,
       "regexity_Ir": 1552212, "forced_cps_Ir": 169816773, "reference_Ir": 4150586,
       "reference_result": "win", "forced_cps_result": "win",
       "raw_archive": "benches/performance_runs/sswork_4ab_alternation_2_raw.tar.gz",
       "raw_archive_sha256": "ebf5f1e1ec9a301ae5dc1744f2274066b36791383396aee2553989eed4d01ab8"
     },
     {
-      "case_index": 3, "selector": 64, "iterations": 8, "expected_reduction": 24,
+      "case_index": 3, "selector": 96, "iterations": 8, "expected_reduction": 24,
       "regexity_Ir": 1570020, "forced_cps_Ir": 321462830, "reference_Ir": 4165469,
       "reference_result": "win", "forced_cps_result": "win",
       "raw_archive": "benches/performance_runs/sswork_4ab_alternation_3_raw.tar.gz",
       "raw_archive_sha256": "84213f56736d58516f95061ace8d08a81255333071170e5b13b8249c2af44757"
     }
   ],
+  "summary_correction": {
+    "supersedes_summary_commit": "9a0692a",
+    "reason": "Manually transcribed selectors for indexes 2 and 3 were incorrectly written as 48 and 64. Original immutable measurement.json and ORIGINAL_OFFICIAL parity logs correctly identify 64 and 96.",
+    "raw_artifacts_changed": false,
+    "instruction_counters_changed": false,
+    "hotspot_clarification": "SlimAVX2 is called directly by the generated original CASES closure via the literal-set search path, not from the custom AlternationCandidates::find body. The latter is a separate approximately 1.43 million Ir traversal."
+  },
   "strict_win_all_reference_cases": false,
   "global_coverage_complete": false,
   "scope_note": "Four original cases of one official target on an explicitly pinned candidate source; forced-CPS wins do not waive the two Rust regex losses or other target/expression obligations"
