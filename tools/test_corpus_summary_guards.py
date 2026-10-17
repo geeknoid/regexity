@@ -37,7 +37,7 @@ class PortableFixture(unittest.TestCase):
         self.enterContext(patch.object(summary, "DRIVERS", {
             name: self.root / path.relative_to(ROOT) for name, path in summary.DRIVERS.items()
         }))
-        self.enterContext(patch.object(
+        self.committed = self.enterContext(patch.object(
             summary, "committed", side_effect=lambda reference, relative: self.bytes[str(relative)]
         ))
         self.enterContext(patch.object(
@@ -268,6 +268,17 @@ class PortableScopeTests(PortableFixture):
         with self.assertRaisesRegex(ValueError, "source path set"):
             self.scope()
 
+    def test_root_build_inputs_use_production_pin_not_evidence_controller_label(self):
+        self.scope()
+        self.assertIn(
+            (self.report["production_ref"], "Cargo.toml"),
+            [call.args for call in self.committed.call_args_list],
+        )
+        self.assertNotIn(
+            (self.report["controller_commit"], "Cargo.toml"),
+            [call.args for call in self.committed.call_args_list],
+        )
+
     def test_cumulative_summary_rejects_mixed_rustflags(self):
         changed = copy.deepcopy(self.report)
         changed["environment"]["RUSTFLAGS"] = "-C target-cpu=native"
@@ -279,6 +290,33 @@ class PortablePairTests(PortableFixture):
     def test_valid_positive_pair_reads_ir_column(self):
         cell, unused = self.cell()
         self.assertEqual(self.verify(cell), (7, 11))
+
+    def rewrite_raw_profile(self, cell, payload, events, counters):
+        profile = cell["raw_profiles"]["regexity"]
+        header = (
+            f"version: 1\n{profile['command']}\nevents: {events}\nsummary: {counters}\n"
+        ).encode()
+        data = header + b"fn=fixture\n1 9 7\n"
+        profile["sha256"] = summary.sha(data)
+        profile["header_sha256"] = summary.sha(header)
+        payload[profile["profile"]] = data
+        self.archive(cell, payload)
+
+    def test_explicit_ir_column_allows_omitted_non_ir_trailing_counters(self):
+        cell, payload = self.cell()
+        self.rewrite_raw_profile(cell, payload, "Dr Ir Dw Ge", "9 7")
+        self.assertEqual(self.verify(cell), (7, 11))
+
+    def test_omitted_ir_or_duplicate_events_are_not_measurements(self):
+        for index, (events, counters) in enumerate((
+            ("Dr Ir Dw", "9"), ("Dr Dr Ir", "9 9 7"),
+            ("Dr Ir", "9 7 8"), ("Dr Ir Dw", "9 7 nope"),
+        )):
+            with self.subTest(events=events, counters=counters):
+                cell, payload = self.cell(index=index)
+                self.rewrite_raw_profile(cell, payload, events, counters)
+                with self.assertRaises(ValueError):
+                    self.verify(cell)
 
     def test_zero_regexity_ir_is_not_a_strict_win(self):
         cell, unused = self.cell(ours=0)
