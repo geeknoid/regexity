@@ -13,6 +13,7 @@ import tarfile
 
 from corpus_batch_measure import load, production_fingerprint, save
 from corpus_source_measure import materialize
+from expression_comparability import invocation_contract
 
 ROOT = Path(__file__).resolve().parents[2]
 HERE = Path(__file__).resolve().parent
@@ -192,6 +193,10 @@ def verify_report(report, manifest_path, resources):
 
 
 def verify_cell(cell, report, manifest):
+    invocation_record = cell.get("runtime_invocation")
+    if not invocation_record:
+        raise ValueError("legacy measurement lacks retained runtime invocation binding; recollect")
+    expected_invocation = invocation_contract(cell, report)
     prefix = {"baseline": "", "candidate": "family_candidate_", "final": "final_"}[report["stage"]]
     ours_key = "baseline_regexity_ir" if not prefix else prefix + "regexity_ir"
     reference_key = "current_regex_ir" if not prefix else prefix + "reference_ir"
@@ -203,6 +208,8 @@ def verify_cell(cell, report, manifest):
     if any(attestation.get(key) != expected_attestation for key in ("before", "after")):
         raise ValueError("paired executable before/after identity differs")
     record = cell["durable_raw_archive"]
+    if record.get("runtime_invocation_sha256") != invocation_record["sha256"]:
+        raise ValueError("archive lacks exact runtime invocation digest")
     build = report["builds"][cell["build_id"]]
     if (build["elf_sha256"] != cell["executable_sha256"]
             or build["identity"]["indexes"] != cell["build_indexes"]
@@ -225,13 +232,27 @@ def verify_cell(cell, report, manifest):
             raise ValueError("unexpected or duplicate durable archive members")
         payload = {member.name: bundle.extractfile(member).read() for member in members}
     profiles = {value["profile"] for value in raw.values()}
-    haystacks = [name for name in payload if name.endswith("/haystack.txt")]
-    logs = [name for name in payload if name.endswith("/driver.log")]
+    home = Path(cell["measured_profile_directory"])
+    haystacks = [str(home.parent / "haystack.txt")]
+    logs = [str(home.parent / "driver.log")]
+    invocation_path = str(home.parent / "invocation.json")
     generated = build["generated_source"]
-    if (len(haystacks) != 1 or len(logs) != 1
-            or set(payload) != profiles | set(haystacks) | set(logs) | {generated}
+    if (invocation_record["path"] != invocation_path
+            or any(not Path(path).is_relative_to(home) for path in profiles)
+            or any(".." in Path(path).parts for path in profiles)
+            or set(payload) != profiles | set(haystacks) | set(logs) | {generated, invocation_path}
             or sha(payload[generated]) != build["generated_source_sha256"]):
-        raise ValueError("archive lacks exact profiles/input/oracle/generated batch source")
+        raise ValueError("archive lacks exact cell profiles/input/oracle/invocation/generated source")
+    if sha(payload[invocation_path]) != invocation_record["sha256"]:
+        raise ValueError("retained runtime invocation digest differs")
+    invocation = json.loads(payload[invocation_path])
+    expected_invocation.update(
+        profiles={
+            engine: {key: value[key] for key in ("profile", "sha256", "header_sha256", "Ir", "command")}
+            for engine, value in raw.items()},
+        oracle_log_sha256=sha(payload[logs[0]]))
+    if invocation != expected_invocation:
+        raise ValueError("archived actual runtime invocation differs from exact source/input/cell contract")
     data = payload[haystacks[0]]
     if (data != materialize(manifest["inputs"][cell["input_recipe_ref"]])
             or sha(data) != cell["input_sha256"] or len(data) != cell["input_bytes"]):

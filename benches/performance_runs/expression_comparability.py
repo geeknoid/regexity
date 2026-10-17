@@ -3,6 +3,7 @@
 
 import argparse
 from collections import Counter
+from copy import deepcopy
 from enum import StrEnum
 import json
 from pathlib import Path
@@ -141,9 +142,58 @@ def inventory(actual_path=ACTUAL):
     return rows
 
 
+CONTRACT_KEYS = (
+    "id", "expression_index", "pattern", "pattern_sha256", "operation", "dialect",
+    "regime", "iterations", "input_recipe_ref", "input_sha256", "input_bytes",
+)
+
+
+def invocation_contract(cell, report):
+    """Expected retained invocation, never a substitute for collecting one."""
+    home = Path(cell["measured_profile_directory"])
+    if (home.is_absolute() or ".." in home.parts or home.name != "gungraun"
+            or home.parent.name != sha(cell["id"].encode())):
+        raise ValueError("measurement directory is not bound to the exact cell identity")
+    binary = Path(cell["measured_executable"])
+    if binary.is_absolute() or ".." in binary.parts:
+        raise ValueError("measured executable must remain inside the frozen checkout")
+    root = Path(report["checkout_root"])
+    if not root.is_absolute() or ".." in root.parts or root == Path("/"):
+        raise ValueError("invalid frozen invocation checkout root")
+    return {
+        "schema": "regexity-corpus-invocation-v1",
+        "contract": {key: cell[key] for key in CONTRACT_KEYS},
+        "stage": report["stage"],
+        "production_ref": report["production_ref"],
+        "production_fingerprint": report["production_fingerprint"],
+        "build_id": cell["build_id"],
+        "elf_sha256": cell["executable_sha256"],
+        "command": [str(root / binary), "--save-summary=json", "--nocapture",
+                    "--home", str(root / home)],
+        "cwd": str(root),
+        "environment": dict(
+            report["environment"],
+            CORPUS_INDEXES=",".join(map(str, cell["build_indexes"])),
+            CORPUS_CASE=str(cell["expression_index"]),
+            CORPUS_HAYSTACK=str(root / home.parent / "haystack.txt")),
+    }
+
+
 def measured_count_evidence(cell, report):
-    """Validate recorded batch bindings, not a fresh execution or a performance win."""
+    """Require positive portable invocation/raw proof, not claimed metadata alone."""
+    if not _recorded_count_evidence(cell, report):
+        return False
+    from corpus_coverage_summary import verify_cell
+
+    verify_cell(cell, report, report)
+    return True
+
+
+def _recorded_count_evidence(cell, report):
+    """Check the recorded contract before opening its retained evidence."""
     if report is None or cell.get("status") != "measured":
+        return False
+    if not cell.get("runtime_invocation") or not cell.get("durable_raw_archive"):
         return False
     stage = report.get("stage", "baseline")
     if stage not in {"baseline", "candidate", "final"}:
@@ -259,8 +309,8 @@ def annotate_cells(cells, comparisons=None, report=None):
         cell["regexity_correctness_required"] = True
         cell["regexity_correctness_status"] = comparison["regexity_correctness_status"]
         cell["regexity_correctness_obligation"] = "pending"
-        cell["census_comparison"] = dict(comparison)
-        cell["comparison_metadata_revision"] = "source-bound-measured-count-v1"
+        cell["census_comparison"] = deepcopy(comparison)
+        cell["comparison_metadata_revision"] = "source-bound-measured-count-v2"
         cell.pop("comparison_measurement_scope", None)
         if comparison["status"] == Status.UNSUPPORTED:
             if cell["status"] == "measured":
@@ -281,6 +331,9 @@ def annotate_cells(cells, comparisons=None, report=None):
                 "input_sha256": cell["input_sha256"],
                 "qualification": "Recorded source/input only; not current-checkout certification",
             }
+        elif cell["status"] == "measured":
+            cell["comparison_reason"] = (
+                comparison["reason"] + "; retained exact runtime invocation proof missing or incomplete")
     return cells
 
 
@@ -307,7 +360,7 @@ def reconciled_measurements(paths, manifest_path, comparisons=None, resources_pa
         source = identity(path)
         sources.append(source)
         for original in report["cells"]:
-            cell = dict(original)
+            cell = deepcopy(original)
             contract = contracts.get(cell["id"])
             if contract is None or any(cell.get(key) != contract.get(key) for key in keys):
                 raise ValueError(f"measurement differs from declared Count contract: {cell['id']}")

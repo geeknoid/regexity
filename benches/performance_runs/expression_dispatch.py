@@ -73,6 +73,7 @@ def update(path, measurement_paths=(), resources_path=None, census_path=None):
     report["comparison_census_scope"] = "Historical frontend census; not measured Count outcomes"
     report["measurement_reports"] = []
     report["measurement_scope"] = None
+    report["observed_count_outcomes"] = {}
     if measurement_paths:
         reconciled = reconciled_measurements(
             measurement_paths, DISPATCH.parent / "sswork_all_expression_contracts.json.gz",

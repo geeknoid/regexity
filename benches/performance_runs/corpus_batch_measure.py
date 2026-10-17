@@ -133,6 +133,25 @@ def attest_binary(binary, expected):
 
 
 def verify_retained_measurement(cell, stage):
+    invocation = cell.get("runtime_invocation")
+    if not invocation:
+        raise ValueError("legacy measurement lacks retained runtime invocation binding; recollect")
+    certificate = ROOT / invocation["path"]
+    if not certificate.resolve().is_relative_to(ROOT):
+        raise ValueError("runtime invocation certificate escapes checkout")
+    if sha(certificate.read_bytes()) != invocation["sha256"]:
+        raise ValueError("runtime invocation certificate digest differs")
+    proof = load(certificate)
+    home = ROOT / cell["measured_profile_directory"]
+    if (certificate != home.parent / "invocation.json"
+            or home.parent.name != sha(cell["id"].encode())
+            or proof["contract"] != {key: cell[key] for key in expression_comparability.CONTRACT_KEYS}
+            or proof["stage"] != stage
+            or proof["environment"]["CORPUS_CASE"] != str(cell["expression_index"])
+            or proof["environment"]["CORPUS_HAYSTACK"] != str(home.parent / "haystack.txt")
+            or proof["build_id"] != cell["build_id"]
+            or proof["elf_sha256"] != cell["executable_sha256"]):
+        raise ValueError("retained runtime invocation differs from exact cell contract")
     relative = cell.get("measured_executable")
     if not relative:
         raise ValueError("resume lacks a retained executable path; explicit attested migration required")
@@ -149,6 +168,11 @@ def verify_retained_measurement(cell, stage):
         raise ValueError("resume profiles escape checkout")
     retained = profiles(home, binary)
     recorded = cell[prefix + "raw_profiles"]
+    if (proof["profiles"] != {
+            engine: {key: value[key] for key in ("profile", "sha256", "header_sha256", "Ir", "command")}
+            for engine, value in recorded.items()}
+            or proof["oracle_log_sha256"] != sha((home.parent / "driver.log").read_bytes())):
+        raise ValueError("retained invocation profile/oracle digest differs")
     outcome = cell.get("compile_outcome", {})
     if outcome.get("status") != "compiled":
         raise ValueError("resume measured cell lacks a successful original compiler outcome")
@@ -280,7 +304,7 @@ def collect(args):
                         "measurement_commit", "parity", "parity_evidence", "reason", "watchdog",
                         "diagnostic_tail", "executable_attestation", "measured_executable",
                         "measured_profile_directory", "durable_raw_archive", "build_indexes",
-                        "measurement_collection_options", "build_id"):
+                        "measurement_collection_options", "build_id", "runtime_invocation"):
                 if key in cell:
                     cell.setdefault(f"baseline_{key}", cell[key])
                     cell.pop(key)
@@ -445,7 +469,8 @@ def collect(args):
         archive = durable / (args.stage + "-" + sha(cell["id"].encode()) + ".tar.gz")
         measurement = ROOT / cell["measured_profile_directory"]
         paths = [ROOT / profile["profile"] for profile in raw.values()]
-        paths.extend((measurement.parent / "haystack.txt", measurement.parent / "driver.log"))
+        paths.extend((measurement.parent / "haystack.txt", measurement.parent / "driver.log",
+                      measurement.parent / "invocation.json"))
         build_record = report["builds"][cell["build_id"]]
         paths.append(ROOT / build_record["generated_source"])
         binding = {
@@ -455,6 +480,7 @@ def collect(args):
             "elf_sha256": cell["executable_sha256"],
             "profile_sha256": {engine: profile["sha256"] for engine, profile in raw.items()},
             "build_id": cell["build_id"],
+            "runtime_invocation_sha256": cell["runtime_invocation"]["sha256"],
         }
         if cell.get("durable_raw_archive"):
             record = cell["durable_raw_archive"]
@@ -616,6 +642,13 @@ def collect(args):
                               "--home", str((measurement / "gungraun").resolve())]
                 cell["measured_profile_directory"] = str(
                     (measurement / "gungraun").relative_to(ROOT))
+                runtime = expression_comparability.invocation_contract(cell, report)
+                runtime.update(command=list(invocation), cwd=str(ROOT),
+                               environment=focused.frozen_environment(env))
+                if runtime != expression_comparability.invocation_contract(cell, report):
+                    raise ValueError("actual runtime command/environment differs from exact cell contract")
+                invocation_path = measurement / "invocation.json"
+                save(invocation_path, runtime)
                 try:
                     assert_frozen()
                     before = attest_binary(binary, binary_hash)
@@ -640,6 +673,18 @@ def collect(args):
                     raw = profiles(measurement / "gungraun", binary)
                     for profile in raw.values():
                         profile["executable_attestation"] = cell["executable_attestation"]
+                    runtime["profiles"] = {
+                        engine: {key: profile[key] for key in (
+                            "profile", "sha256", "header_sha256", "Ir", "command")}
+                        for engine, profile in raw.items()}
+                    runtime["oracle_log_sha256"] = sha((measurement / "driver.log").read_bytes())
+                    if load(invocation_path) != expression_comparability.invocation_contract(cell, report):
+                        raise ValueError("runtime invocation record changed during collection")
+                    save(invocation_path, runtime)
+                    cell["runtime_invocation"] = {
+                        "path": str(invocation_path.relative_to(ROOT)),
+                        "sha256": sha(invocation_path.read_bytes()),
+                    }
                     parity = list(dict.fromkeys(
                         line.strip() for line in log.splitlines()
                         if "CORPUS_PARITY Count " in line or "CORPUS_SPANS matched=" in line
