@@ -272,24 +272,25 @@ fn exact_expression_one_retains_literal_whitespace_semantics() {
 
 #[test]
 fn concurrent_first_use_keeps_count_and_span_results_independent() {
+    let reference =
+        regex::Regex::new(r"(prefix-one.*[ab].*c|prefix-two.*[xy].*z|prong-three.*[uv].*w)")
+            .expect("oracle");
+    let exact = regex::Regex::new(EXPRESSION_ONE).expect("exact oracle");
     std::thread::scope(|scope| {
         for ordinal in 0..8 {
+            let reference = &reference;
+            let exact = &exact;
             scope.spawn(move || {
-                let reference = regex::Regex::new(
-                    r"(prefix-one.*[ab].*c|prefix-two.*[xy].*z|prong-three.*[uv].*w)",
-                )
-                .expect("oracle");
                 let text = format!(
                     "{}prefix-one!\nprefix-oneac\nprefix-twoxyz",
                     "\u{e9}".repeat(ordinal)
                 );
-                compare(&ConcurrentGuarded, &reference, &text);
-                let exact = regex::Regex::new(EXPRESSION_ONE).expect("exact oracle");
+                compare(&ConcurrentGuarded, reference, &text);
                 let text = format!(
                     "{} # Match numbers\n                    \n                        42  # Floats or scientific notation\n                    \n                ",
                     "!".repeat(ordinal)
                 );
-                compare(&ConcurrentExpressionOne, &exact, &text);
+                compare(&ConcurrentExpressionOne, exact, &text);
             });
         }
     });
