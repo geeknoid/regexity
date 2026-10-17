@@ -35,6 +35,57 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def tool_fingerprint(env=None):
+    env = os.environ if env is None else env
+
+    def command(arguments):
+        return subprocess.check_output(arguments, cwd=ROOT, env=env, text=True).strip()
+
+    tools, launchers = {}, {}
+    for name in ("cargo", "rustc", "valgrind", "gungraun-runner"):
+        located = shutil.which(name, path=env.get("PATH", os.defpath))
+        if located is None:
+            raise RuntimeError(f"required tool not found: {name}")
+        launchers[name] = located
+        path = Path(located).resolve()
+        tools[name] = {"path": str(path), "sha256": sha(path.read_bytes())}
+    sysroot = Path(command([launchers["rustc"], "--print", "sysroot"])).resolve()
+    for name in ("rustc", "cargo"):
+        actual = (sysroot / "bin" / name).resolve()
+        if not actual.is_file():
+            raise RuntimeError(f"selected Rust toolchain lacks actual {name}: {actual}")
+        if command([str(actual), "-vV"]) != command([launchers[name], "-vV"]):
+            raise RuntimeError(f"selected {name} does not match the rustc sysroot toolchain")
+        if str(actual) != tools[name]["path"]:
+            tools[name + "_launcher"] = tools[name]
+        tools[name] = {"path": str(actual), "sha256": sha(actual.read_bytes())}
+    drivers = sorted({path.resolve() for pattern in ("librustc_driver-*.so", "librustc_driver-*.dylib")
+                      for path in (sysroot / "lib").glob(pattern) if path.is_file()})
+    if len(drivers) != 1:
+        raise RuntimeError("selected Rust sysroot must contain one compiler-driver library")
+    driver = drivers[0]
+    if sys.platform.startswith("linux"):
+        linked = command(["ldd", tools["rustc"]["path"]])
+        loaded = re.findall(r"^\s*librustc_driver[^\s]* => (/\S+) \(", linked, re.MULTILINE)
+        if len(loaded) != 1 or Path(loaded[0]).resolve() != driver:
+            raise RuntimeError("loaded rustc driver differs from the selected sysroot library")
+    tools["rustc_driver"] = {"path": str(driver), "sha256": sha(driver.read_bytes())}
+    valgrind = Path(tools["valgrind"]["path"])
+    directories = ({Path(env["VALGRIND_LIB"]).resolve()} if env.get("VALGRIND_LIB") else
+                   {valgrind.parent.parent / "libexec/valgrind",
+                    valgrind.parent.parent / "lib/valgrind"})
+    engines = sorted({path.resolve() for directory in directories
+                      for pattern in ("callgrind-*", "vgpreload_core-*", "vgpreload_callgrind-*")
+                      for path in directory.glob(pattern) if path.is_file()})
+    if not engines:
+        raise RuntimeError("cannot fingerprint installed Callgrind engine and preload libraries")
+    tools["callgrind"] = {str(path): sha(path.read_bytes()) for path in engines}
+    if env.get("GUNGRAUN_RUNNER"):
+        path = Path(env["GUNGRAUN_RUNNER"]).resolve()
+        tools["runner_override"] = {"path": str(path), "sha256": sha(path.read_bytes())}
+    return tools
+
+
 def digest(value):
     return sha(json.dumps(value, sort_keys=True, separators=(",", ":")).encode())
 
@@ -123,8 +174,11 @@ def environment(env):
     return {key: {"sha256": sha(value.encode())}
             if any(secret in key.upper() for secret in ("TOKEN", "PASSWORD", "SECRET", "CREDENTIAL", "AUTH", "API_KEY"))
             else value for key, value in env.items()
-            if key.startswith(("CARGO", "RUST", "REGEXITY", "GAP_", "BATCH_", "GUNGRAUN", "VALGRIND", "LD_"))
-            or key in ("PATH", "HOME", "LANG", "LC_ALL", "TZ", "CC", "CXX", "AR")}
+            if key.startswith(("CARGO", "RUST", "REGEXITY", "GAP_", "BATCH_", "GUNGRAUN",
+                               "VALGRIND", "LD_", "FOCUSED_", "CORPUS_", "CC_", "CXX_",
+                               "AR_", "PKG_CONFIG"))
+            or key in ("PATH", "HOME", "LANG", "LC_ALL", "TZ", "CC", "CXX", "AR",
+                       "LD", "CFLAGS", "CXXFLAGS", "LDFLAGS", "LIBRARY_PATH", "TMPDIR")}
 
 
 class FrozenSource:
@@ -157,7 +211,7 @@ class FrozenSource:
                      if path.is_file() and "target" not in path.relative_to(self.package).parts
                      and (path.suffix in (".rs", ".py", ".toml", ".lock") or path.name == "Cargo.lock"))
         sources = {str(path.relative_to(ROOT)): sha(path.read_bytes()) for path in sorted(paths)}
-        tools = {}
+        tools = tool_fingerprint(self.env)
         for name, arguments in (("rustc", ["-vV"]), ("cargo", ["-V"]),
                                 ("valgrind", ["--version"]), ("gungraun-runner", ["--version"])):
             executable = shutil.which(name, path=self.env["PATH"])
@@ -165,19 +219,9 @@ class FrozenSource:
                 raise RuntimeError(f"required tool not found: {name}")
             version = subprocess.check_output([executable, *arguments], cwd=ROOT,
                                               env=self.env, text=True).strip()
-            tools[name] = {"version": version, "path": executable,
-                           "sha256": sha(Path(executable).read_bytes())}
-        sysroot = Path(subprocess.check_output(["rustc", "--print", "sysroot"], cwd=ROOT,
-                                               env=self.env, text=True).strip())
-        for name in ("rustc", "cargo"):
-            executable = sysroot / "bin" / name
-            tools[name]["toolchain_executable_sha256"] = sha(executable.read_bytes())
+            tools[name]["version"] = version
         if tools["valgrind"]["version"] != "valgrind-3.26.0" or "0.19.4" not in tools["gungraun-runner"]["version"]:
             raise RuntimeError("require pinned Valgrind 3.26.0 and Gungraun 0.19.4")
-        valgrind_lib = Path(tools["valgrind"]["path"]).parent.parent / "libexec/valgrind"
-        for path in sorted(valgrind_lib.glob("*")):
-            if path.is_file():
-                tools[str(path.relative_to(valgrind_lib))] = {"sha256": sha(path.read_bytes())}
         archive = ROOT / "target/tools/valgrind-3.26.0.tar.bz2"
         if archive.exists():
             archive_sha = sha(archive.read_bytes())
