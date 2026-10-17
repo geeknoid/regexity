@@ -1,0 +1,252 @@
+# callgrind format
+version: 1
+creator: callgrind-3.26.0
+pid: 16623
+cmd:  /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/structural-count-focused/.focused-artifacts/ba17ffbc25a886269600e627fa8d62cd8de00d284f332c32f9c1a8b9223d09a1-vqlmr_2y/focused-f6d8b9bb0affc82d --gungraun-run 00000 00000 00003
+part: 1
+thread: 1
+
+
+desc: I1 cache: 32768 B, 64 B, 8-way associative
+desc: D1 cache: 32768 B, 64 B, 8-way associative
+desc: LL cache: 8388608 B, 64 B, 16-way associative
+
+desc: Timerange: Basic block 0 - 292897020
+desc: Trigger: Program termination
+
+positions: line
+events: Ir Dr Dw I1mr D1mr D1mw ILmr DLmr DLmw
+summary: 442597 147524 57398 2 0 5 2
+
+
+ob=/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/structural-count-focused/.focused-artifacts/ba17ffbc25a886269600e627fa8d62cd8de00d284f332c32f9c1a8b9223d09a1-vqlmr_2y/focused-f6d8b9bb0affc82d
+fl=/opt/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/gungraun-0.19.4/src/macros.rs
+fn=focused::main
+cfn=focused::focused::__run
+calls=1 1524 
+588 442597 147524 57398 2 0 5 2
+
+fn=focused::focused::__run
+cfi=benches/focused.rs
+cfn=focused::regexity::__run_count
+calls=1 9 
+1530 442597 147524 57398 2 0 5 2
+
+fl=/opt/rust-toolchain/lib/rustlib/src/rust/library/std/src/rt.rs
+fn=std::rt::lang_start::<()>::{closure#0}
+cfi=/opt/rust-toolchain/lib/rustlib/src/rust/library/std/src/sys/backtrace.rs
+cfn=std::sys::backtrace::__rust_begin_short_backtrace::<fn(), ()>
+calls=1 162 
+206 442597 147524 57398 2 0 5 2
+
+fl=library/std/src/rt.rs
+fn=std::rt::lang_start_internal
+fi=library/core/src/ops/function.rs
+cfi=/opt/rust-toolchain/lib/rustlib/src/rust/library/std/src/rt.rs
+cfn=std::rt::lang_start::<()>::{closure#0}
+calls=1 206 
+287 442597 147524 57398 2 0 5 2
+fe=library/std/src/rt.rs
+
+fl=src/arch/x86_64/memchr.rs
+fn=memchr::arch::x86_64::memchr::memchr_raw::find_avx2
+78 2
+fi=src/arch/x86_64/avx2/memchr.rs
+184 4
+0 6
+fi=/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/ptr/const_ptr.rs
+619 4
+fi=src/arch/x86_64/avx2/memchr.rs
+188 4
+fi=/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/../../stdarch/crates/core_arch/src/x86/avx2.rs
+2163 4 2
+fi=src/vector.rs
+147 2
+fi=src/arch/generic/memchr.rs
+423 2
+fi=src/arch/x86_64/avx2/memchr.rs
+0 10
+fe=src/arch/x86_64/memchr.rs
+86 4 2
+
+fl=benches/focused.rs
+fn=focused::regexity::__run_count
+cfn=focused::regexity::__gungraun_wrapper_id_mod_find::find
+calls=1 9 
+9 442597 147524 57398 2 0 5 2
+
+fn=focused::regexity::__gungraun_wrapper_id_mod_find::find
+cfn=focused::regexity::__gungraun_wrapper_mod::regexity
+calls=1 10 
+14 442597 147524 57398 2 0 5 2
+
+fn=focused::regexity::__gungraun_wrapper_mod::regexity
+10 3 1 1 2 0 0 2
+fi=/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/hint.rs
+491 3 1 1
+fe=benches/focused.rs
+15 1 1 1
+cfi=src/lib.rs
+cfn=<regexity_focused_instructions::Input>::run_regexity
+calls=1 103 
+15 442585 147518 57395 0 0 5
+16 5 3
+
+fl=/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity/src/helpers/search.rs
+fn=regexity::helpers::search::count_prepared_spans_indexed::<true, regexity_focused_instructions::__regexity_focused::__regexity_focusedlong::count::{closure#1}, regexity_focused_instructions::__regexity_focused::__regexity_focusedlong::compact_count_spans<regexity_focused_instructions::__regexity_focused::__regexity_focusedlong::count::{closure#1}>::{closure#0}>
+455 11 1 9 0 0 1
+467 1 0 1
+0 1 0 1
+471 2
+0 24597 8201 5
+fi=/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity/src/helpers/nfa.rs
+0 8193 8193
+237 57351 8193
+0 16386 8193 8193
+fi=/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/slice/index.rs
+573 8193
+fi=/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/slice/mod.rs
+2627 16386
+0 8191 8191
+fi=/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/slice/cmp.rs
+157 8191 8191
+fi=/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/structural-count-focused/release/build/regexity-focused-instructions-71134b5080259c7f/out/pattern.rs
+3 8191
+0 8191 8191
+fi=/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/slice/cmp.rs
+157 8191 8191
+fi=/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/structural-count-focused/release/build/regexity-focused-instructions-71134b5080259c7f/out/pattern.rs
+3 8191
+fe=/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity/src/helpers/search.rs
+490 24579 0 16386
+0 8193 0 8193
+312 32772 24579
+27 8193
+314 8193
+0 24579 8193
+fi=/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/option.rs
+2439 16386 8193
+fe=/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity/src/helpers/search.rs
+321 8193 0 8193
+324 16386 8193
+0 8192
+fi=/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity/src/helpers/unicode.rs
+636 16384 8192
+0 8192 8192
+636 24576 8192
+641 8192
+0 32768 8192 16384
+fe=/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity/src/helpers/search.rs
+471 16384
+fi=/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/ptr/mod.rs
+825 3 1
+fe=/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity/src/helpers/search.rs
+519 3 2
+0 1 1
+519 8 7
+
+fl=src/lib.rs
+fn=<regexity_focused_instructions::Input>::run_regexity
+103 9 1 7
+104 1 1
+fi=/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/hint.rs
+491 3 1 1 0 0 1
+fi=/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/cmp.rs
+1916 1
+fi=/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/iter/range.rs
+900 1
+0 11 4 1 0 0 1
+fi=/opt/rust-toolchain/lib/rustlib/src/rust/library/alloc/src/alloc.rs
+0 7 2 2 0 0 1
+fe=src/lib.rs
+0 1
+fi=/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/hint.rs
+491 1 0 1
+fi=/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/cmp.rs
+1916 1
+fi=/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/iter/range.rs
+900 1
+0 1 0 1
+fi=/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/hint.rs
+491 6 3 2
+fi=/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/ptr/const_ptr.rs
+863 1
+fi=/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/sync/atomic.rs
+3904 1 1
+fi=/opt/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/memchr-2.8.3/src/arch/x86_64/memchr.rs
+153 5 0 1
+cfi=src/arch/x86_64/memchr.rs
+cfn=memchr::arch::x86_64::memchr::memchr_raw::find_avx2
+calls=2 78 
+153 21 2
+fi=/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/option.rs
+2775 2
+fi=/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/sync/atomic.rs
+3904 1 1
+fi=/opt/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/memchr-2.8.3/src/arch/x86_64/memchr.rs
+153 4 0 1
+cfi=src/arch/x86_64/memchr.rs
+cfn=memchr::arch::x86_64::memchr::memchr_raw::find_avx2
+calls=2 78 
+153 21 2
+fi=/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/option.rs
+2775 2
+fi=/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/structural-count-focused/release/build/regexity-focused-instructions-71134b5080259c7f/out/pattern.rs
+3 17 5 12 0 0 1
+0 1
+fi=/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity/src/helpers/search.rs
+450 5 1 1
+cfn=regexity::helpers::search::count_prepared_spans_indexed::<true, regexity_focused_instructions::__regexity_focused::__regexity_focusedlong::count::{closure#1}, regexity_focused_instructions::__regexity_focused::__regexity_focusedlong::compact_count_spans<regexity_focused_instructions::__regexity_focused::__regexity_focusedlong::count::{closure#1}>::{closure#0}>
+calls=2 455 
+450 442444 147482 57365 0 0 1
+450 4 3
+fe=src/lib.rs
+134 12 9
+
+fl=/opt/rust-toolchain/lib/rustlib/src/rust/library/std/src/sys/backtrace.rs
+fn=std::sys::backtrace::__rust_begin_short_backtrace::<fn(), ()>
+fi=/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/ops/function.rs
+cfi=/opt/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/gungraun-0.19.4/src/macros.rs
+cfn=focused::main
+calls=1 520 
+250 442597 147524 57398 2 0 5 2
+fe=/opt/rust-toolchain/lib/rustlib/src/rust/library/std/src/sys/backtrace.rs
+
+fl=???
+fn=main
+cfi=library/std/src/rt.rs
+cfn=std::rt::lang_start_internal
+calls=1 152 
+0 442597 147524 57398 2 0 5 2
+
+fn=(below main)
+cob=/usr/lib/libc.so.6
+cfi=???
+cfn=(below main)
+calls=1 0 
+0 442597 147524 57398 2 0 5 2
+
+ob=/usr/lib/ld-linux-x86-64.so.2
+fl=???
+fn=0x000000000001b720
+cob=/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/structural-count-focused/.focused-artifacts/ba17ffbc25a886269600e627fa8d62cd8de00d284f332c32f9c1a8b9223d09a1-vqlmr_2y/focused-f6d8b9bb0affc82d
+cfi=???
+cfn=(below main)
+calls=1 0 
+0 442597 147524 57398 2 0 5 2
+
+ob=/usr/lib/libc.so.6
+fl=???
+fn=0x0000000000027e90
+cob=/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/structural-count-focused/.focused-artifacts/ba17ffbc25a886269600e627fa8d62cd8de00d284f332c32f9c1a8b9223d09a1-vqlmr_2y/focused-f6d8b9bb0affc82d
+cfi=???
+cfn=main
+calls=1 0 
+0 442597 147524 57398 2 0 5 2
+
+fn=(below main)
+cfn=0x0000000000027e90
+calls=1 0 
+0 442597 147524 57398 2 0 5 2
+
+totals: 442597 147524 57398 2 0 5 2
