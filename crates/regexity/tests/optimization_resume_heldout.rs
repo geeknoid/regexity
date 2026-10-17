@@ -571,7 +571,11 @@ fn alternating_haystacks_do_not_reuse_cached_fold_or_frontier_state() {
                 check_text(&NullableCycles, text);
                 check_text(&NullableContext, text);
             }
-            assert!(NullableContext.find_at("xa", 1).is_some_and(|m| m.range() == (2..2)));
+            assert!(
+                NullableContext
+                    .find_at("xa", 1)
+                    .is_some_and(|m| m.range() == (2..2))
+            );
             assert_eq!(
                 NullableContext
                     .find_iter("a\nb\n")
@@ -606,18 +610,41 @@ fn alternating_haystacks_do_not_reuse_cached_fold_or_frontier_state() {
                 ("a", vec![0..1], vec![0..0, 1..1], vec![0..0]),
                 ("aa", vec![0..2], vec![0..0, 1..1, 2..2], vec![0..0, 1..2]),
             ] {
-                assert_eq!(GreedyEmpty.find_iter(text).map(|m| m.range()).collect::<Vec<_>>(), greedy);
-                assert_eq!(LazyEmpty.find_iter(text).map(|m| m.range()).collect::<Vec<_>>(), lazy);
-                assert_eq!(StartOrA.find_iter(text).map(|m| m.range()).collect::<Vec<_>>(), start);
+                assert_eq!(
+                    GreedyEmpty
+                        .find_iter(text)
+                        .map(|m| m.range())
+                        .collect::<Vec<_>>(),
+                    greedy
+                );
+                assert_eq!(
+                    LazyEmpty
+                        .find_iter(text)
+                        .map(|m| m.range())
+                        .collect::<Vec<_>>(),
+                    lazy
+                );
+                assert_eq!(
+                    StartOrA
+                        .find_iter(text)
+                        .map(|m| m.range())
+                        .collect::<Vec<_>>(),
+                    start
+                );
                 check_text(&GreedyEmpty, text);
                 check_text(&LazyEmpty, text);
                 check_text(&StartOrA, text);
             }
             assert_eq!(
-                ScalarEmpty.find_iter("\u{e9}\u{1f980}").map(|m| m.range()).collect::<Vec<_>>(),
+                ScalarEmpty
+                    .find_iter("\u{e9}\u{1f980}")
+                    .map(|m| m.range())
+                    .collect::<Vec<_>>(),
                 vec![0..0, 2..2, 6..6]
             );
-            let caps = NullableLines.captures("\nab").expect("first alternative matches");
+            let caps = NullableLines
+                .captures("\nab")
+                .expect("first alternative matches");
             assert_eq!(caps.name("left").map(|m| m.range()), Some(1..3));
             assert!(caps.name("right").is_none());
             assert!(caps.name("tail").is_none());
@@ -646,7 +673,10 @@ fn alternating_haystacks_do_not_reuse_cached_fold_or_frontier_state() {
             assert_eq!(ByteEmpty.count(b"\xc3\xa9"), 3);
             assert_eq!(ByteEmpty.count_span_bytes(b"\xc3\xa9"), 0);
             assert_eq!(
-                ByteEmpty.find_iter(b"\xc3\xa9").map(|m| m.range()).collect::<Vec<_>>(),
+                ByteEmpty
+                    .find_iter(b"\xc3\xa9")
+                    .map(|m| m.range())
+                    .collect::<Vec<_>>(),
                 vec![0..0, 1..1, 2..2]
             );
         }
@@ -664,7 +694,13 @@ fn alternating_haystacks_do_not_reuse_cached_fold_or_frontier_state() {
                 ("\u{e9}\n", vec![3..3], vec![2..2, 3..3]),
             ] {
                 check_text(&RustDollar, text);
-                assert_eq!(RustDollar.find_iter(text).map(|m| m.range()).collect::<Vec<_>>(), strict);
+                assert_eq!(
+                    RustDollar
+                        .find_iter(text)
+                        .map(|m| m.range())
+                        .collect::<Vec<_>>(),
+                    strict
+                );
                 check_soft_dollar(&DotNetDollar, text, &soft);
                 check_soft_dollar(&PcreDollar, text, &soft);
             }
@@ -673,13 +709,28 @@ fn alternating_haystacks_do_not_reuse_cached_fold_or_frontier_state() {
         fn check_soft_dollar<R: Regex>(matcher: &R, text: &str, spans: &[std::ops::Range<usize>]) {
             assert_eq!(matcher.count(text), spans.len());
             assert_eq!(matcher.count_span_bytes(text), 0);
-            assert_eq!(matcher.find_iter(text).map(|m| m.range()).collect::<Vec<_>>(), spans);
             assert_eq!(
-                matcher.captures_iter(text).map(|caps| {
-                    (caps.get(0).expect("whole match").range(),
-                     caps.get(1).expect("end capture").range())
-                }).collect::<Vec<_>>(),
-                spans.iter().cloned().map(|range| (range.clone(), range)).collect::<Vec<_>>()
+                matcher
+                    .find_iter(text)
+                    .map(|m| m.range())
+                    .collect::<Vec<_>>(),
+                spans
+            );
+            assert_eq!(
+                matcher
+                    .captures_iter(text)
+                    .map(|caps| {
+                        (
+                            caps.get(0).expect("whole match").range(),
+                            caps.get(1).expect("end capture").range(),
+                        )
+                    })
+                    .collect::<Vec<_>>(),
+                spans
+                    .iter()
+                    .cloned()
+                    .map(|range| (range.clone(), range))
+                    .collect::<Vec<_>>()
             );
             for from in text.char_indices().map(|(at, _)| at).chain([text.len()]) {
                 let expected = spans.iter().find(|range| range.start >= from).cloned();
@@ -691,8 +742,17 @@ fn alternating_haystacks_do_not_reuse_cached_fold_or_frontier_state() {
         #[test]
         fn nullable_delegation_does_not_change_other_backend_or_nonnullable_controls() {
             regex!(DfaControl, r"(a+?)b", dialect = Rust, force_backend = Dfa);
-            regex!(LazyDfaControl, r"(a+?)b", dialect = Rust, force_backend = LazyDfa);
-            regex!(NonnullableControl, r"\n(?P<left>ab|a)|(?P<right>cd)", dialect = Rust);
+            regex!(
+                LazyDfaControl,
+                r"(a+?)b",
+                dialect = Rust,
+                force_backend = LazyDfa
+            );
+            regex!(
+                NonnullableControl,
+                r"\n(?P<left>ab|a)|(?P<right>cd)",
+                dialect = Rust
+            );
             for text in ["", "aaab", "\na\ncd", "x\u{e9}\nab\n", "b\n", "\n\n"] {
                 check_text(&DfaControl, text);
                 check_text(&LazyDfaControl, text);

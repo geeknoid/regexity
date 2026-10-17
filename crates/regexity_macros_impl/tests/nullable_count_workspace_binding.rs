@@ -23,14 +23,20 @@ fn compact(tokens: TokenStream) -> String {
 
 fn named_body(tokens: TokenStream, keyword: &str, name: &str) -> TokenStream {
     let tokens = tokens.into_iter().collect::<Vec<_>>();
-    let index = tokens.windows(2).position(|pair| {
-        matches!(&pair[0], TokenTree::Ident(ident) if ident == keyword)
-            && matches!(&pair[1], TokenTree::Ident(ident) if ident == name)
-    }).unwrap_or_else(|| panic!("missing directly bound {keyword} {name}"));
-    tokens[index + 2..].iter().find_map(|token| match token {
-        TokenTree::Group(body) if body.delimiter() == Delimiter::Brace => Some(body.stream()),
-        _ => None,
-    }).expect("named generated item has a body")
+    let index = tokens
+        .windows(2)
+        .position(|pair| {
+            matches!(&pair[0], TokenTree::Ident(ident) if ident == keyword)
+                && matches!(&pair[1], TokenTree::Ident(ident) if ident == name)
+        })
+        .unwrap_or_else(|| panic!("missing directly bound {keyword} {name}"));
+    tokens[index + 2..]
+        .iter()
+        .find_map(|token| match token {
+            TokenTree::Group(body) if body.delimiter() == Delimiter::Brace => Some(body.stream()),
+            _ => None,
+        })
+        .expect("named generated item has a body")
 }
 
 fn build(pattern: &str, label: &str) -> TokenStream {
@@ -42,8 +48,11 @@ fn build(pattern: &str, label: &str) -> TokenStream {
         let directory = std::path::PathBuf::from(directory);
         std::fs::write(directory.join(format!("{label}.rs")), tokens.to_string())
             .expect("retain exact generated source");
-        std::fs::write(directory.join(format!("{label}.facts.txt")), format!("{facts:#?}"))
-            .expect("retain exact compiler diagnostics");
+        std::fs::write(
+            directory.join(format!("{label}.facts.txt")),
+            format!("{facts:#?}"),
+        )
+        .expect("retain exact compiler diagnostics");
     }
     tokens
 }
@@ -58,8 +67,8 @@ fn assert_nullable_binding(tokens: TokenStream) {
     let wrapper = named_body(root, "mod", "__regexity_probespanonly");
     let wrapper_count = compact(named_body(wrapper.clone(), "fn", "count"));
     // The baseline is deliberately checked as generic, not credited with delegation.
-    let expected = std::env::var("REGEXITY_NULLABLE_COUNT_ROUTE")
-        .unwrap_or_else(|_| "delegated".to_owned());
+    let expected =
+        std::env::var("REGEXITY_NULLABLE_COUNT_ROUTE").unwrap_or_else(|_| "delegated".to_owned());
     match expected.as_str() {
         "generic" => {
             assert!(wrapper_count.contains("count_spans("), "{wrapper_count}");
@@ -68,8 +77,7 @@ fn assert_nullable_binding(tokens: TokenStream) {
         }
         "delegated" => {
             assert_eq!(
-                wrapper_count,
-                "self::__regexity_probespanonly::count(bytes)",
+                wrapper_count, "self::__regexity_probespanonly::count(bytes)",
                 "Count must descend into the nested same-named NFA, not recreate a workspace per match"
             );
         }
@@ -77,11 +85,13 @@ fn assert_nullable_binding(tokens: TokenStream) {
     }
     let nested = named_body(wrapper, "mod", "__regexity_probespanonly");
     let count = compact(named_body(nested.clone(), "fn", "count"));
-    assert!(count.contains("compact_count_spans(bytes,MIN_LEN,"), "{count}");
+    assert!(
+        count.contains("compact_count_spans(bytes,MIN_LEN,"),
+        "{count}"
+    );
     let compact_count = compact(named_body(nested, "fn", "compact_count_spans"));
     assert!(
-        compact_count.contains("pike_count_spans_indexed")
-            && compact_count.contains("program()"),
+        compact_count.contains("pike_count_spans_indexed") && compact_count.contains("program()"),
         "the bound nested Count must enter the retained indexed workspace: {compact_count}"
     );
 }
@@ -97,9 +107,15 @@ fn natural_corpus_nullable_wrapper_reaches_the_nested_retained_workspace() {
 #[test]
 fn nullable_count_delegation_is_structural_not_a_corpus_identity_patch() {
     for (label, pattern) in [
-        ("renamed", CORPUS_PATTERN.replace("WHITESPACES", "HORIZONTAL")),
+        (
+            "renamed",
+            CORPUS_PATTERN.replace("WHITESPACES", "HORIZONTAL"),
+        ),
         ("digits", CORPUS_PATTERN.replace("[0-9]+", "[2-7]+")),
-        ("words", CORPUS_PATTERN.replace("decimal integer", "decimal numeral")),
+        (
+            "words",
+            CORPUS_PATTERN.replace("decimal integer", "decimal numeral"),
+        ),
     ] {
         assert_ne!(pattern, CORPUS_PATTERN);
         assert_nullable_binding(build(&pattern, label));
