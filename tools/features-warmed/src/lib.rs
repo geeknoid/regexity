@@ -34,7 +34,8 @@ impl Input {
         certificate.as_object_mut().expect("certificate object").remove("reference_observable");
         eprintln!("NATIVE_PARITY {certificate}");
         assert!(
-            certificate["reference_status"] != "semantic-mismatch",
+            certificate["reference_status"] != "semantic-mismatch"
+                && certificate["reference_status"] != "compile-failure",
             "native operation parity failed: {certificate}"
         );
         input
@@ -85,7 +86,8 @@ impl Input {
             }
         });
         let status = match &self.reference {
-            Ok(_) if baseline != expected || reference_answer != Some(baseline)
+            _ if baseline != expected => "semantic-mismatch",
+            Ok(_) if reference_answer != Some(baseline)
                 || baseline_observable != reference_observable => "semantic-mismatch",
             Ok(_) => "parity",
             Err(_) if reason.is_empty() || stream => "compile-failure",
