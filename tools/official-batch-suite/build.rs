@@ -10,9 +10,9 @@ fn original_items(source: &str) -> String {
             syn::Item::Use(item) if item.to_token_stream().to_string().contains("gungraun") => {
                 continue;
             }
-            syn::Item::Fn(item) => item.attrs.retain(|attribute| {
-                !attribute.path().is_ident("library_benchmark")
-            }),
+            syn::Item::Fn(item) => item
+                .attrs
+                .retain(|attribute| !attribute.path().is_ident("library_benchmark")),
             _ => {}
         }
         writeln!(output, "{}", item.into_token_stream()).expect("format original AST");
@@ -29,18 +29,22 @@ fn literal_source(benches: &std::path::Path) -> String {
         if let syn::Item::Fn(mut function) = item
             && function.sig.ident == "dictionary"
         {
-                assert_eq!(function.attrs.len(), 1, "one original benchmark attribute");
-                assert_eq!(
-                    function.attrs[0].path().to_token_stream().to_string(),
-                    "metabench :: benchmark"
-                );
-                function.attrs = vec![syn::parse_quote!(
-                    #[library_benchmark(setup = shared_literal_set_input)]
-                )];
-                callbacks.push(function.into_token_stream().to_string());
+            assert_eq!(function.attrs.len(), 1, "one original benchmark attribute");
+            assert_eq!(
+                function.attrs[0].path().to_token_stream().to_string(),
+                "metabench :: benchmark"
+            );
+            function.attrs = vec![syn::parse_quote!(
+                #[library_benchmark(setup = shared_literal_set_input)]
+            )];
+            callbacks.push(function.into_token_stream().to_string());
         }
     }
-    assert_eq!(callbacks.len(), 1, "exactly one original unpaired dictionary arm");
+    assert_eq!(
+        callbacks.len(),
+        1,
+        "exactly one original unpaired dictionary arm"
+    );
     format!(
         "use gungraun::prelude::*;\nuse std::hint::black_box;\n{}\n{}\n{}\n\
          library_benchmark_group!(name = dictionary_group, benchmarks = [dictionary]);\n\
@@ -53,7 +57,10 @@ fn literal_source(benches: &std::path::Path) -> String {
 
 fn main() {
     let package = PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").expect("manifest"));
-    let root = package.parent().and_then(|path| path.parent()).expect("root");
+    let root = package
+        .parent()
+        .and_then(|path| path.parent())
+        .expect("root");
     let benches = root.join("crates/regexity/benches");
     for name in [
         "batch_economics.rs",
@@ -78,9 +85,14 @@ fn main() {
     };
     let mut oracle = original_items(&native);
     // The oracle is a different executable; it never warms the measured process.
-    oracle.push_str("pub fn oracle_records() -> Vec<serde_json::Value> {\nlet mut records = Vec::new();\n");
+    oracle.push_str(
+        "pub fn oracle_records() -> Vec<serde_json::Value> {\nlet mut records = Vec::new();\n",
+    );
     if kind == "batch" {
-        let size: usize = env::var("BATCH_SIZE").expect("batch size").parse().expect("size");
+        let size: usize = env::var("BATCH_SIZE")
+            .expect("batch size")
+            .parse()
+            .expect("size");
         assert!([1, 2, 5, 10, 25, 100].contains(&size));
         for index in 0..size {
             writeln!(
@@ -116,6 +128,9 @@ fn main() {
     parsed.items.retain(|item| {
         !matches!(item, syn::Item::Fn(function) if function.sig.ident == "instruction_config")
     });
-    fs::write(out.join("oracle.rs"), parsed.into_token_stream().to_string())
-        .expect("write separate-process oracle AST");
+    fs::write(
+        out.join("oracle.rs"),
+        parsed.into_token_stream().to_string(),
+    )
+    .expect("write separate-process oracle AST");
 }

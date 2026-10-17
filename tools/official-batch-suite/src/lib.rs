@@ -4,7 +4,10 @@ fn input_hash(input: &[u8]) -> String {
     format!("{:x}", Sha256::digest(input))
 }
 
-#[allow(dead_code, reason = "retain original generated members without deleting aliases")]
+#[allow(
+    dead_code,
+    reason = "retain original generated members without deleting aliases"
+)]
 mod original {
     include!(concat!(env!("OUT_DIR"), "/oracle.rs"));
 }
