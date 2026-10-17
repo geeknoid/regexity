@@ -1,0 +1,32 @@
+
+running 27 tests
+test alternating_haystacks_do_not_reuse_cached_fold_or_frontier_state ... ok
+test anchored_envelope_ignores_unicode_only_outside_consumed_prefix ... ok
+test anchored_envelope_short_and_vector_scans_preserve_first_rejection ... ok
+test byte_anchored_envelope_count_retains_fallback_behavior ... ok
+test byte_folded_count_uses_ascii_folding_and_original_byte_offsets ... ok
+test byte_marker_count_checks_invalid_utf8_and_all_byte_offsets ... ok
+test captures_lazy_and_bounded_marker_controls_keep_their_contracts ... ok
+test folded_guards_handle_many_rejected_candidates_and_late_unicode ... ok
+test folded_scan_guards_keep_exceptional_folds_before_and_after_start ... ok
+test indexed_resume_assertion_tails_keep_rust_anchor_context ... ok
+test marker_resume_crosses_dispatch_and_index_width_boundaries ... ok
+test marker_resume_rewinds_one_complete_unicode_scalar ... ok
+test natural_nullable_capture_storage_still_rejects_interior_utf8_start - should panic ... ok
+test natural_nullable_captures_still_reject_interior_utf8_start - should panic ... ok
+test natural_nullable_corpus_count_preserves_all_observable_match_results ... ok
+test natural_nullable_find_still_rejects_interior_utf8_start - should panic ... ok
+test natural_nullable_is_match_still_rejects_interior_utf8_start - should panic ... ok
+test nullable_byte_count_uses_byte_empty_advancement_even_for_invalid_utf8 ... ok
+test nullable_captured_families_preserve_priority_and_original_start_context ... ok
+test nullable_count_calls_do_not_share_mutable_frontiers_between_threads ... ok
+test nullable_count_reuses_state_across_lf_and_no_lf_length_boundaries ... ok
+test nullable_delegation_does_not_change_other_backend_or_nonnullable_controls ... ok
+test nullable_dollar_final_lf_difference_is_an_explicit_dialect_contract ... ok
+test nullable_greedy_lazy_and_capture_priority_have_explicit_contracts ... ok
+test reverse_inner_folded_candidates_reject_prefixes_without_losing_later_matches ... ok
+test rust_dollar_is_strict_and_pcre_end_z_keeps_one_final_newline ... ok
+test shared_marker_nondeterministic_tails_preserve_branch_priority_and_context ... ok
+
+test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.78s
+
