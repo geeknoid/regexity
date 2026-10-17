@@ -4414,6 +4414,7 @@ fn assert_finite_onepass_span_count(
     public_type: &str,
     literal: &str,
     conservative_bound: u32,
+    fixed_capture: Option<(usize, usize)>,
 ) {
     assert_span_count_facts(builder, ComplexityBound::LinearWithRestart {
         max_validation_bytes: Some(conservative_bound), max_candidates: None,
@@ -4425,26 +4426,43 @@ fn assert_finite_onepass_span_count(
     assert!(count.contains("run_from (bytes , from) . map (| (start , end , _) | (start , end))"), "{count}");
     assert_eq!(count.matches("run_from (bytes , from)").count(), 1);
     let run = public_module_function_body(source, public_type, "run_from");
+    let (driver, walk_name) = if let Some((start, end)) = fixed_capture {
+        assert!(run.contains("run_span_from (bytes , from) ?"), "{run}");
+        assert!(run.contains("caps [0] ="), "{run}");
+        assert!(run.contains("caps [1] ="), "{run}");
+        assert!(run.contains(&format!("start + {start} as usize , start + {end} as usize")), "{run}");
+        assert_eq!(run.matches("caps [").count(), 2, "{run}");
+        assert!(!run.contains("slots"), "{run}");
+        (public_module_function_body(source, public_type, "run_span_from"), "walk_span")
+    } else {
+        assert!(run.contains("slots"), "{run}");
+        (run.clone(), "walk")
+    };
     for required in [
-        "let at = next_candidate (bytes , search) ?",
-        "walk (bytes , at)",
-        "if at >= bytes . len ()",
-        "search = :: regexity :: onepass_next_start (bytes , at , UTF8)",
+        "let at = next_candidate (bytes , search) ?".to_owned(),
+        format!("{walk_name} (bytes , at)"),
+        "if at >= bytes . len ()".to_owned(),
+        "search = :: regexity :: onepass_next_start (bytes , at , UTF8)".to_owned(),
     ] {
-        assert!(run.contains(required), "{run}");
+        assert!(driver.contains(&required), "{driver}");
     }
     let candidate = public_module_function_body(source, public_type, "next_candidate");
     assert!(candidate.contains(&format!("Substring :: new ({})",
         proc_macro2::Literal::byte_string(literal.as_bytes()))), "{candidate}");
     assert!(candidate.contains("f . find (bytes , start)"), "{candidate}");
-    let walk = public_module_function_body(source, public_type, "walk");
-    assert!(walk.contains(":: regexity :: onepass_find (& tables () , bytes , at , TERMINATOR , & mut slots) ?"), "{walk}");
+    let walk = public_module_function_body(source, public_type, walk_name);
+    if fixed_capture.is_some() {
+        assert!(walk.contains(":: regexity :: onepass_find_span (& tables () , bytes , at , TERMINATOR)"), "{walk}");
+        assert!(!walk.contains("slots"), "{walk}");
+    } else {
+        assert!(walk.contains(":: regexity :: onepass_find (& tables () , bytes , at , TERMINATOR , & mut slots) ?"), "{walk}");
+    }
     let tables = public_module_function_body(source, public_type, "tables");
     assert!(tables.contains("OnePassTables"), "{tables}");
     assert!(tables.contains("utf8 : TABLE_UTF8"), "{tables}");
     let scope = public_module_source(source, public_type);
     assert!(scope.contains("const TABLE_UTF8 : bool = true"), "{scope}");
-    for body in [&count, &run, &walk] {
+    for body in [&count, &run, &driver, &walk] {
         assert!(!body.contains("find_span_captures"), "{body}");
         assert!(!body.contains("dfa_find_span"), "{body}");
     }
@@ -7653,7 +7671,8 @@ fn fixed_opener_field_sequences_emit_compact_parser() {
         }
         if name == "GitlabToken" || name == "PartUuid" {
             let (literal, bound) = if name == "GitlabToken" { ("glcbt-", 128) } else { ("PARTUUID=", 180) };
-            assert_finite_onepass_span_count(&builder, &source, name, literal, bound);
+            let fixed_capture = if name == "PartUuid" { Some((9, 45)) } else { None };
+            assert_finite_onepass_span_count(&builder, &source, name, literal, bound, fixed_capture);
             continue;
         }
         if name == "InfoRecord" || name == "OnHandler" {

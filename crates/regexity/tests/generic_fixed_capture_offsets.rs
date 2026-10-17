@@ -312,6 +312,21 @@ witness!(
     ]
 );
 
+witness!(
+    fixed_opener_uuid_capture_uses_byte_offsets_after_prefix,
+    FixedOpenerUuid,
+    r"PARTUUID=([0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12})",
+    &[
+        "",
+        "PARTUUID=12345678-abCD-0123-abcd-0123456789ab",
+        "\u{e9}PARTUUID=12345678-abCD-0123-abcd-0123456789ab!",
+        "PARTUUID=12345678-abCD-0123-abcd-0123456789a",
+        "PARTUUID=12345678-abCD-0123-abcd-0123456789ag",
+        "PARTUUID=bad PARTUUID=12345678-abCD-0123-abcd-0123456789ab",
+        "PARTUUID=12345678_abCD-0123-abcd-0123456789ab",
+    ]
+);
+
 regex!(
     NaturalTwelve,
     r"\A(a)(b)(c)(d)(e)(f)(g)(h)(i)(j)(k)(l)",
