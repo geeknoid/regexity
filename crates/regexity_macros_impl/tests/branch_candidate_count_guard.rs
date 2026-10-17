@@ -44,7 +44,11 @@ fn selected(pattern: &str) -> (TokenStream, String) {
         .unicode(false)
         .build_reporting()
         .expect("candidate fixture compiles");
-    assert_eq!(facts.strategy, SearchStrategy::BranchCandidates, "{pattern}");
+    assert_eq!(
+        facts.strategy,
+        SearchStrategy::BranchCandidates,
+        "{pattern}"
+    );
     let body = selected_count::body(tokens.clone(), "CandidateGuard");
     assert!(body.contains("count_spans"), "{body}");
     assert!(body.contains("run_forward"), "{body}");
@@ -79,8 +83,14 @@ fn original_hot_16_and_32_bind_the_candidate_only_cps_count() {
 fn heldout_names_still_bind_candidate_only_count_and_full_validation() {
     let (tokens, _) = selected(HELDOUT);
     let source = tokens.to_string();
-    assert!(source.contains("1024"), "bounded original branch must remain");
-    assert!(source.contains("NCAPS"), "original CPS validator must remain");
+    assert!(
+        source.contains("1024"),
+        "bounded original branch must remain"
+    );
+    assert!(
+        source.contains("NCAPS"),
+        "original CPS validator must remain"
+    );
     assert!(function(tokens, "run_from").is_some());
 }
 
@@ -141,24 +151,22 @@ fn descriptors(tokens: TokenStream, output: &mut Vec<Descriptor>) {
             let back = fields
                 .iter()
                 .find_map(|token| match token {
-                    TokenTree::Group(group) if group.delimiter() == Delimiter::Bracket => {
-                        Some(
-                            group
-                                .stream()
-                                .into_iter()
-                                .filter_map(|token| match token {
-                                    TokenTree::Group(range) => {
-                                        let values = range.stream().into_iter().collect::<Vec<_>>();
-                                        Some((
-                                            u8::try_from(number(&values[0])).expect("byte range"),
-                                            u8::try_from(number(&values[2])).expect("byte range"),
-                                        ))
-                                    }
-                                    _ => None,
-                                })
-                                .collect(),
-                        )
-                    }
+                    TokenTree::Group(group) if group.delimiter() == Delimiter::Bracket => Some(
+                        group
+                            .stream()
+                            .into_iter()
+                            .filter_map(|token| match token {
+                                TokenTree::Group(range) => {
+                                    let values = range.stream().into_iter().collect::<Vec<_>>();
+                                    Some((
+                                        u8::try_from(number(&values[0])).expect("byte range"),
+                                        u8::try_from(number(&values[2])).expect("byte range"),
+                                    ))
+                                }
+                                _ => None,
+                            })
+                            .collect(),
+                    ),
                     _ => None,
                 })
                 .expect("generated backward range array");
@@ -211,9 +219,22 @@ fn actual_emitted_needles_are_a_necessary_condition_at_every_start() {
         }
     }
     let witnesses = [
-        "quartzAZ", "ravenAZ", "sableAZ", "TULIPAZ", "umberAZ", "vividAZ",
-        "WHORLAZ", "xenonAZ", "!Q", "!R", "!S", "!T",
-        "ABCDEFGHIJKLMNOPQRST-OPAL", "12-plum", "1234567-reed", "12-silt",
+        "quartzAZ",
+        "ravenAZ",
+        "sableAZ",
+        "TULIPAZ",
+        "umberAZ",
+        "vividAZ",
+        "WHORLAZ",
+        "xenonAZ",
+        "!Q",
+        "!R",
+        "!S",
+        "!T",
+        "ABCDEFGHIJKLMNOPQRST-OPAL",
+        "12-plum",
+        "1234567-reed",
+        "12-silt",
     ];
     for witness in witnesses {
         for padding in [0, 1, 15, 16, 17, 31, 32, 63, 64, 65] {
