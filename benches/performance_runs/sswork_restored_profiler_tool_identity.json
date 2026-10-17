@@ -1,0 +1,26 @@
+{
+  "callgrind": {
+    "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/profiler-local/libexec/valgrind/callgrind-amd64-linux": "4b5abfd386b4cfa358f45669fb66081277d51d8d2b691a37621f4ba5df19b391",
+    "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/profiler-local/libexec/valgrind/vgpreload_core-amd64-linux.so": "286ecae805f08987f996b3731ad1ac76ceed64406cc52c036d53a5a135c13eab"
+  },
+  "cargo": {
+    "path": "/opt/rust-toolchain/bin/cargo",
+    "sha256": "8444c029f79f048b26ef56afdad4deb4df852d467cd7f940c8eaea61d6237c57"
+  },
+  "gungraun-runner": {
+    "path": "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/bin/gungraun-runner",
+    "sha256": "52a7a9326e427616513ab032695c28ea8ce034c702aa75b23f5e10c3a5c423a0"
+  },
+  "rustc": {
+    "path": "/opt/rust-toolchain/bin/rustc",
+    "sha256": "f4792cc1f456580c6c4fe71016f0184fe932941b47ef5233bf2e826d1a878c76"
+  },
+  "rustc_driver": {
+    "path": "/opt/rust-toolchain/lib/librustc_driver-3b01fa07aa6028da.so",
+    "sha256": "ef6956aec5624e44c32d29d4e77b1ed96a06a1eedf7d903034866d34a174622b"
+  },
+  "valgrind": {
+    "path": "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/profiler-local/bin/valgrind",
+    "sha256": "502c885dfb24f4431828fa754810d1666d1f61d08e043f16efe21390864cdc09"
+  }
+}
