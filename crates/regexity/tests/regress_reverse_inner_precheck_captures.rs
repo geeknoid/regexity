@@ -261,8 +261,9 @@ fn suffix_gate_audit_pinned<R: Regex>(
     }
 }
 
-// Every twin has the same numbered captures and an unreachable branch on these
-// NUL-free haystacks. Pin both to explicit spans, not merely to one another.
+// A composite prefix avoids the separate single-class positional scanner, so
+// these controls exercise the suffix pre-check rather than a competing lowering.
+// Every twin has identical captures and an unreachable NUL branch on these inputs.
 macro_rules! suffix_gate_audit_case {
     ($name:ident, $pattern:literal, $twin:literal, $precheck:literal,
      $haystack:literal, $expected:expr, $miss:literal) => {
@@ -295,120 +296,120 @@ macro_rules! suffix_gate_audit_case {
 
 suffix_gate_audit_case!(
     suffix_gate_audit_capture_wrapped_backref,
-    r"(a+)xyz(\1)",
-    r"(?:(a+)xyz(\1)|\x00\x00\x00\x00)",
+    r"((?:ab|cd)+)xyz(\1)",
+    r"(?:((?:ab|cd)+)xyz(\1)|\x00\x00\x00\x00)",
     false,
-    "!axyza!",
-    &[Some((1, 6)), Some((1, 2)), Some((5, 6))],
-    "!axyzb!"
+    "!abxyzab!",
+    &[Some((1, 8)), Some((1, 3)), Some((6, 8))],
+    "!abxyzef!"
 );
 
 suffix_gate_audit_case!(
     suffix_gate_audit_atomic_wrapped_backref,
-    r"(a+)xyz(?>\1)",
-    r"(?:(a+)xyz(?>\1)|\x00\x00\x00\x00)",
+    r"((?:ab|cd)+)xyz(?>\1)",
+    r"(?:((?:ab|cd)+)xyz(?>\1)|\x00\x00\x00\x00)",
     false,
-    "!axyza!",
-    &[Some((1, 6)), Some((1, 2))],
-    "!axyzb!"
+    "!abxyzab!",
+    &[Some((1, 8)), Some((1, 3))],
+    "!abxyzef!"
 );
 
 suffix_gate_audit_case!(
     suffix_gate_audit_loop_wrapped_backref,
-    r"(a+)xyz(?:\1){1,2}q",
-    r"(?:(a+)xyz(?:\1){1,2}q|\x00\x00\x00\x00)",
+    r"((?:ab|cd)+)xyz(?:\1){1,2}q",
+    r"(?:((?:ab|cd)+)xyz(?:\1){1,2}q|\x00\x00\x00\x00)",
     false,
-    "!axyzaaq!",
-    &[Some((1, 8)), Some((1, 2))],
-    "!axyzq!"
+    "!abxyzababq!",
+    &[Some((1, 11)), Some((1, 3))],
+    "!abxyzq!"
 );
 
 suffix_gate_audit_case!(
     suffix_gate_audit_positive_assertion_backref,
-    r"(a+)xyz(?=\1q)\1q",
-    r"(?:(a+)xyz(?=\1q)\1q|\x00\x00\x00\x00)",
+    r"((?:ab|cd)+)xyz(?=\1q)\1q",
+    r"(?:((?:ab|cd)+)xyz(?=\1q)\1q|\x00\x00\x00\x00)",
     false,
-    "!axyzaq!",
-    &[Some((1, 7)), Some((1, 2))],
-    "!axyza!"
+    "!abxyzabq!",
+    &[Some((1, 9)), Some((1, 3))],
+    "!abxyzab!"
 );
 
 suffix_gate_audit_case!(
     suffix_gate_audit_negative_assertion_backref,
-    r"(a+)xyz(?!\1q)",
-    r"(?:(a+)xyz(?!\1q)|\x00\x00\x00\x00)",
+    r"((?:ab|cd)+)xyz(?!\1q)",
+    r"(?:((?:ab|cd)+)xyz(?!\1q)|\x00\x00\x00\x00)",
     false,
-    "!axyzar!",
-    &[Some((1, 5)), Some((1, 2))],
-    "!axyzaq!"
+    "!abxyzabr!",
+    &[Some((1, 6)), Some((1, 3))],
+    "!abxyzabq!"
 );
 
 suffix_gate_audit_case!(
     suffix_gate_audit_expression_conditional_backref,
-    r"(a+)xyz(?(?=\1)\1|r)",
-    r"(?:(a+)xyz(?(?=\1)\1|r)|\x00\x00\x00\x00)",
+    r"((?:ab|cd)+)xyz(?(?=\1)\1|r)",
+    r"(?:((?:ab|cd)+)xyz(?(?=\1)\1|r)|\x00\x00\x00\x00)",
     false,
-    "!axyza!",
-    &[Some((1, 6)), Some((1, 2))],
-    "!axyzb!"
+    "!abxyzab!",
+    &[Some((1, 8)), Some((1, 3))],
+    "!abxyzef!"
 );
 
 suffix_gate_audit_case!(
     suffix_gate_audit_late_alternation_backref,
-    r"(a+)xyzq(?:r|\1)",
-    r"(?:(a+)xyzq(?:r|\1)|\x00\x00\x00\x00)",
+    r"((?:ab|cd)+)xyzq(?:r|\1)",
+    r"(?:((?:ab|cd)+)xyzq(?:r|\1)|\x00\x00\x00\x00)",
     false,
-    "!axyzqa!",
-    &[Some((1, 7)), Some((1, 2))],
-    "!axyzqb!"
+    "!abxyzqab!",
+    &[Some((1, 9)), Some((1, 3))],
+    "!abxyzqef!"
 );
 
 suffix_gate_audit_case!(
     suffix_gate_audit_optional_backref,
-    r"(a+)xyz(?:\1)?q",
-    r"(?:(a+)xyz(?:\1)?q|\x00\x00\x00\x00)",
+    r"((?:ab|cd)+)xyz(?:\1)?q",
+    r"(?:((?:ab|cd)+)xyz(?:\1)?q|\x00\x00\x00\x00)",
     false,
-    "!axyzq!",
-    &[Some((1, 6)), Some((1, 2))],
-    "!axyza!"
+    "!abxyzq!",
+    &[Some((1, 7)), Some((1, 3))],
+    "!abxyzab!"
 );
 
 suffix_gate_audit_case!(
     suffix_gate_audit_capture_without_dependency,
-    r"(a+)xyz(q)",
-    r"(?:(a+)xyz(q)|\x00\x00\x00\x00)",
+    r"((?:ab|cd)+)xyz(q)",
+    r"(?:((?:ab|cd)+)xyz(q)|\x00\x00\x00\x00)",
     true,
-    "!axyzq!",
-    &[Some((1, 6)), Some((1, 2)), Some((5, 6))],
-    "!axyzr!"
+    "!abxyzq!",
+    &[Some((1, 7)), Some((1, 3)), Some((6, 7))],
+    "!abxyzr!"
 );
 
 suffix_gate_audit_case!(
     suffix_gate_audit_loop_without_dependency,
-    r"(a+)xyz(?:q|r){1,2}",
-    r"(?:(a+)xyz(?:q|r){1,2}|\x00\x00\x00\x00)",
+    r"((?:ab|cd)+)xyz(?:q|r){1,2}",
+    r"(?:((?:ab|cd)+)xyz(?:q|r){1,2}|\x00\x00\x00\x00)",
     true,
-    "!axyzqr!",
-    &[Some((1, 7)), Some((1, 2))],
-    "!axyzb!"
+    "!abxyzqr!",
+    &[Some((1, 8)), Some((1, 3))],
+    "!abxyzef!"
 );
 
 suffix_gate_audit_case!(
     suffix_gate_audit_assertion_without_dependency,
-    r"(a+)xyz(?=q)",
-    r"(?:(a+)xyz(?=q)|\x00\x00\x00\x00)",
+    r"((?:ab|cd)+)xyz(?=q)",
+    r"(?:((?:ab|cd)+)xyz(?=q)|\x00\x00\x00\x00)",
     true,
-    "!axyzq!",
-    &[Some((1, 5)), Some((1, 2))],
-    "!axyzr!"
+    "!abxyzq!",
+    &[Some((1, 6)), Some((1, 3))],
+    "!abxyzr!"
 );
 
 suffix_gate_audit_case!(
     suffix_gate_audit_expression_conditional_without_dependency,
-    r"(a+)xyz(?(?=q)q|r)",
-    r"(?:(a+)xyz(?(?=q)q|r)|\x00\x00\x00\x00)",
+    r"((?:ab|cd)+)xyz(?(?=q)q|r)",
+    r"(?:((?:ab|cd)+)xyz(?(?=q)q|r)|\x00\x00\x00\x00)",
     true,
-    "!axyzq!",
-    &[Some((1, 6)), Some((1, 2))],
-    "!axyzb!"
+    "!abxyzq!",
+    &[Some((1, 7)), Some((1, 3))],
+    "!abxyzef!"
 );
