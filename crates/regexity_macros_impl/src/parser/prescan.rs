@@ -324,10 +324,7 @@ impl Prescan<'_> {
                 self.skip_class_ws();
             }
         }
-        if !self.profile.empty_classes
-            && !leading_dash
-            && self.chars.get(self.i) == Some(&']')
-        {
+        if !self.profile.empty_classes && !leading_dash && self.chars.get(self.i) == Some(&']') {
             self.i += 1;
         }
     }
