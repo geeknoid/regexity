@@ -125,7 +125,32 @@ class OfficialBatchContracts(unittest.TestCase):
         self.assertTrue(all(cell["status"] == "not_run" for cell in rows.values()))
         self.assertTrue(all("regexity_ir" not in cell for cell in rows.values()))
 
+    def test_resume_rejects_certificate_or_membership_mutation_before_execution(self):
+        contracts = self.batch[:1]
+        original = {
+            "schema": "regexity-official-batch-certificate-v1",
+            "group": "duplicates/1/independent", "contracts": contracts,
+            "profiles": {"0/regexity": {"Ir": 17}},
+        }
+        original["certificate_sha256"] = runner.digest(original)
+        for key, changed in (
+            ("group", "duplicates/1/batch"), ("contracts", []),
+            ("profiles", {"0/regexity": {"Ir": 0}}), ("certificate_sha256", "wrong"),
+        ):
+            record = copy.deepcopy(original)
+            record[key] = changed
+            with self.assertRaises(ValueError):
+                runner.verify(None, record, contracts, "duplicates/1/independent")
+
+    def test_native_builds_use_original_generator_and_private_workspace(self):
+        command = runner.build_command("official-batch-generator")
+        self.assertEqual(command[-2:], ["--bin", "official-batch-generator"])
+        self.assertIn(str(PACKAGE / "Cargo.toml"), command)
+        self.assertIn("--locked", command)
+        native = runner.build_command("official_batch")
+        self.assertEqual(native[:2], ["cargo", "bench"])
+        self.assertEqual(native[-3:], ["--bench", "official_batch", "--no-run"])
+
 
 if __name__ == "__main__":
     unittest.main()
-

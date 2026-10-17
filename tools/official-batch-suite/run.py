@@ -84,6 +84,15 @@ def verify_elf(guard, record, recipe):
             raise ValueError("native artifacts must be genuine ELF executables")
 
 
+def build_command(name):
+    manifest = str(PACKAGE / "Cargo.toml")
+    if name == "official_batch":
+        return ["cargo", "bench", "--locked", "--manifest-path", manifest,
+                "--bench", name, "--no-run"]
+    return ["cargo", "build", "--release", "--locked", "--manifest-path", manifest,
+            "--bin", name]
+
+
 def verify(guard, result, contracts, group):
     if (result.get("schema") != "regexity-official-batch-certificate-v1"
             or result["group"] != group or result["contracts"] != contracts
@@ -103,6 +112,22 @@ def verify(guard, result, contracts, group):
     if any(record["environment"] != environment(env)
            for record in (result["artifact"], result["oracle_artifact"])):
         raise ValueError("native environment differs from the original group selectors")
+    names = ["official-batch-oracle", "official_batch"]
+    if contracts[0]["suite"] == "batch":
+        names.append("official-batch-generator")
+    if result["build_commands"] != {
+            name: build_command(name) + ["--message-format=json"] for name in names}:
+        raise ValueError("original native Cargo build invocation differs")
+    expected_retained = {
+        result["native_source"], result["oracle_source"], result["oracle_log"],
+        *result["logs"].values(), *result["build_logs"].values(),
+    }
+    if result["generator"] is not None:
+        expected_retained.update((result["generated_source"], result["generator_log"]))
+    if (set(result["build_logs"]) != set(names)
+            or len(result["retained"]) != len(expected_retained)
+            or {item["path"] for item in result["retained"]} != expected_retained):
+        raise ValueError("certificate must retain every source, oracle, driver and build log")
     for item in result["retained"]:
         if sha((ROOT / item["path"]).read_bytes()) != item["sha256"]:
             raise ValueError("changed retained source, oracle, generator, or driver log")
@@ -111,6 +136,8 @@ def verify(guard, result, contracts, group):
     native = ROOT / result["native_source"]
     if sha(native.read_bytes()) != result["native_source_sha256"]:
         raise ValueError("retained actual native source differs")
+    if sha((ROOT / result["oracle_source"]).read_bytes()) != result["oracle_source_sha256"]:
+        raise ValueError("retained original oracle AST differs")
     if oracle_records(ROOT / result["oracle_log"], contracts) != result["oracle"]:
         raise ValueError("retained separate-process oracle differs")
     if result["generator"] is not None:
@@ -166,15 +193,16 @@ def collect(args, group, contracts, guard, base_env):
     retained = []
     generator_record = None
     native = None
+    build_logs = {}
     if contracts[0]["suite"] == "batch":
         native = directory / "generated.rs"
         generator_env = env | {"BATCH_SUITE_KIND": "literal"}
         generator, generator_record = guard.build(
-            ["cargo", "build", "--release", "--locked", "--manifest-path", str(PACKAGE / "Cargo.toml"),
-             "--bin", "official-batch-generator"],
+            build_command("official-batch-generator"),
             generator_env, directory / "generator", "official-batch-generator",
             {"group": group, "purpose": "original_codegen"},
         )
+        build_logs["official-batch-generator"] = directory / "generator/official-batch-generator-build.log"
         cohort, size, mode = group.split("/")
         command = [str(generator), "--emit-native", cohort, size, mode, "none", str(native)]
         guard.assert_frozen()
@@ -191,11 +219,11 @@ def collect(args, group, contracts, guard, base_env):
         env["BATCH_SUITE_KIND"] = "literal"
     recipe = recipe_for(group, contracts, sha(native.read_bytes()) if native else None)
     oracle, oracle_artifact = guard.build(
-        ["cargo", "build", "--release", "--locked", "--manifest-path", str(PACKAGE / "Cargo.toml"),
-         "--bin", "official-batch-oracle"],
+        build_command("official-batch-oracle"),
         env, directory / "oracle", "official-batch-oracle",
         recipe | {"purpose": "separate_process_oracle"},
     )
+    build_logs["official-batch-oracle"] = directory / "oracle/official-batch-oracle-build.log"
     oracle_log = directory / "oracle.log"
     guard.assert_frozen()
     guard.verify_binary(oracle_artifact)
@@ -215,11 +243,19 @@ def collect(args, group, contracts, guard, base_env):
     if native is not None and native_source.read_bytes() != native.read_bytes():
         raise ValueError("actual compiled native source differs from original generator output")
     retained.append(native_source)
+    oracle_source = directory / "actual-oracle.rs"
+    guard.assert_frozen()
+    with oracle_source.open("wb") as stream:
+        subprocess.run([str(oracle), "--oracle-source"], cwd=ROOT, env=env, stdout=stream, check=True)
+    guard.assert_frozen()
+    guard.verify_binary(oracle_artifact)
+    retained.append(oracle_source)
     binary, artifact = guard.build(
-        ["cargo", "bench", "--locked", "--manifest-path", str(PACKAGE / "Cargo.toml"),
-         "--bench", "official_batch", "--no-run"],
+        build_command("official_batch"),
         env, directory / "artifact", "official_batch", recipe,
     )
+    build_logs["official_batch"] = directory / "artifact/official_batch-build.log"
+    retained.extend(build_logs.values())
     profiles, commands, logs = {}, {}, {}
     for member, engine, selector in selectors(contracts):
         key = f"{member}/{engine}"
@@ -242,6 +278,12 @@ def collect(args, group, contracts, guard, base_env):
         "generated_source": str(native.relative_to(ROOT)) if native else None,
         "native_source": str(native_source.relative_to(ROOT)),
         "native_source_sha256": sha(native_source.read_bytes()),
+        "oracle_source": str(oracle_source.relative_to(ROOT)),
+        "oracle_source_sha256": sha(oracle_source.read_bytes()),
+        "generator_log": str((directory / "generator.log").relative_to(ROOT)) if native else None,
+        "build_commands": {name: build_command(name) + ["--message-format=json"]
+                           for name in build_logs},
+        "build_logs": {name: str(path.relative_to(ROOT)) for name, path in build_logs.items()},
         "profiles": profiles, "commands": commands, "logs": logs,
         "retained": [{"path": str(path.relative_to(ROOT)), "sha256": sha(path.read_bytes())}
                      for path in retained],
