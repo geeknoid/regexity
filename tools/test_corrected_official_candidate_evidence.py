@@ -100,12 +100,15 @@ class CorrectedOfficialEvidenceTests(unittest.TestCase):
     def test_separate_repeated_native_parity_and_only_input_attestation_in_each_arm(self):
         for _, files, directory, record in self.cases:
             parity = record["parity"]
-            attestations = {line.split("ORIGINAL_OFFICIAL ", 1)[1]
+            attestations = [line.split("ORIGINAL_OFFICIAL ", 1)[1]
                             for line in files[directory + "/parity.log"][0].decode().splitlines()
-                            if "ORIGINAL_OFFICIAL " in line}
+                            if "ORIGINAL_OFFICIAL " in line]
             self.assertEqual(len(attestations), 1)
             self.assertEqual(json.loads(attestations.pop()), parity)
             self.assertEqual(parity["regexity"], parity["reference"])
+            self.assertEqual(set(record["profiles"]), set(record["recipe"]["engines"]))
+            if "forced-cps" in record["profiles"]:
+                self.assertEqual(parity["forced-cps"], parity["reference"])
             self.assertGreater(parity["iterations"], 0)
             expected = {key: value for key, value in parity.items()
                         if key not in ("regexity", "reference", "forced-cps")}
@@ -113,8 +116,8 @@ class CorrectedOfficialEvidenceTests(unittest.TestCase):
                              "Separate native process before fresh measured processes")
             for engine in record["profiles"]:
                 lines = files[f"{directory}/{engine}.log"][0].decode().splitlines()
-                inputs = {line.split("ORIGINAL_OFFICIAL_INPUT ", 1)[1]
-                          for line in lines if "ORIGINAL_OFFICIAL_INPUT " in line}
+                inputs = [line.split("ORIGINAL_OFFICIAL_INPUT ", 1)[1]
+                          for line in lines if "ORIGINAL_OFFICIAL_INPUT " in line]
                 self.assertEqual(len(inputs), 1)
                 self.assertEqual(json.loads(inputs.pop()), expected)
                 self.assertFalse(any("ORIGINAL_OFFICIAL " in line for line in lines))
@@ -221,6 +224,79 @@ class CorrectedOfficialEvidenceTests(unittest.TestCase):
                     costs = re.findall(r"(?m)^\s*([\d,]+)\s+\([^)]*%\)\s+", body)
                     self.assertEqual(sum(int(value.replace(",", "")) for value in costs),
                                      profile["Ir"])
+
+    def test_complete_four_target_matrix_preserves_all_107_cases_and_218_actual_arms(self):
+        summary = json.loads((RUNS / f"{PREFIX}_official_107_results.json").read_bytes())
+        self.assertEqual(summary["production_ref"], REFERENCE)
+        self.assertEqual(summary["production_fingerprint"], FINGERPRINT)
+        self.assertFalse(summary["global_coverage_complete"])
+        self.assertFalse(summary["final_integrated_source"])
+        self.assertEqual(summary["original_target_denominator"], 22)
+        self.assertEqual(summary["measured_collector_targets"], 4)
+        self.assertEqual((summary["measured_cases"], summary["measured_arms"]), (107, 218))
+        cases = {(record["recipe"]["suite"], record["recipe"]["case_index"]): (path, record)
+                 for path, _, _, record in self.cases}
+        self.assertEqual(len(cases), 107)
+        expected_counts = {"reduced_regressions": 12, "bounded_cps_attribution": 84,
+                           "backend_attribution": 7, "alternation_candidate_attribution": 4}
+        targets = {target["target"]: target for target in summary["targets"]}
+        self.assertEqual(set(targets), set(expected_counts))
+        self.assertEqual(sum(len(record["profiles"]) for _, record in cases.values()), 218)
+        for target, count in expected_counts.items():
+            self.assertEqual(sorted(index for suite, index in cases if suite == target),
+                             list(range(count)))
+            self.assertEqual(targets[target]["measured_cases"], count)
+        rows = summary["rows"]
+        keys = [(row["target"], row["case_index"]) for row in rows]
+        self.assertEqual(len(keys), len(set(keys)))
+        self.assertEqual(set(keys), set(cases))
+        counts = {"strict_win": 0, "loss": 0, "tie": 0}
+        for row in rows:
+            path, record = cases[(row["target"], row["case_index"])]
+            self.assertEqual(ROOT / row["raw_archive"], path)
+            self.assertEqual(row["recipe"], record["recipe"])
+            self.assertEqual(row["input_parity"], record["parity"])
+            self.assertEqual(row["selector"], record["recipe"]["selector"])
+            self.assertEqual(row["operation"], record["recipe"]["operation"])
+            self.assertEqual(row["arms"], {
+                engine: {key: profile[key] for key in
+                         ("Ir", "profile_sha256", "executable_sha256")}
+                for engine, profile in record["profiles"].items()})
+            ours, reference = (record["profiles"][engine]["Ir"] for engine in ("ours", "regex"))
+            outcome = "strict_win" if ours < reference else "loss" if ours > reference else "tie"
+            self.assertEqual(row["selected_result"], outcome)
+            counts[outcome] += 1
+        self.assertEqual(counts, {"strict_win": 81, "loss": 26, "tie": 0})
+        self.assertEqual((summary["selected_strict_wins"], summary["selected_losses"],
+                          summary["selected_ties"]), (81, 26, 0))
+        for target, details in targets.items():
+            selected = [row["selected_result"] for row in rows if row["target"] == target]
+            self.assertEqual((details["selected_strict_wins"], details["selected_losses"],
+                              details["selected_ties"]),
+                             tuple(selected.count(name) for name in ("strict_win", "loss", "tie")))
+            self.assertEqual(details["measured_arms"],
+                             sum(len(row["arms"]) for row in rows if row["target"] == target))
+
+    def test_full_evidence_checksum_manifest_has_no_missing_duplicate_or_changed_artifacts(self):
+        manifest = RUNS / f"{PREFIX}_official_107_evidence.sha256"
+        entries = [line.split("  ", 1) for line in manifest.read_text().splitlines()]
+        expected = {str(path.relative_to(ROOT)) for path, _, _, _ in self.cases}
+        expected.update(str((RUNS / name).relative_to(ROOT)) for name in
+                        (f"{PREFIX}_official_sources.tar.gz", f"{PREFIX}_official_inventory.json",
+                         f"{PREFIX}_official_107_results.json", f"{PREFIX}_bounded_results.json"))
+        for _, _, _, record in self.cases:
+            if (record["recipe"]["suite"] == "bounded_cps_attribution"
+                    and record["profiles"]["ours"]["Ir"] >= record["profiles"]["regex"]["Ir"]):
+                index = record["recipe"]["case_index"]
+                expected.update(str((RUNS / f"{PREFIX}_bounded_{index:02}_{engine}_attribution.txt")
+                                    .relative_to(ROOT)) for engine in record["profiles"])
+        names = [name for _, name in entries]
+        self.assertEqual(len(names), len(set(names)))
+        self.assertEqual(set(names), expected)
+        for checksum, name in entries:
+            with self.subTest(artifact=name):
+                self.assertRegex(checksum, r"^[0-9a-f]{64}$")
+                self.assertEqual(sha((ROOT / name).read_bytes()), checksum)
 
 
 if __name__ == "__main__":
