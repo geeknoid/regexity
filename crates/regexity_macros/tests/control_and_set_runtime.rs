@@ -1,5 +1,7 @@
 //! Public generated API regressions; no private frontend test seam is required.
 
+#![allow(clippy::unwrap_used, reason = "fixtures assert that captures exist")]
+
 use regexity::{Regex, RegexSet};
 use regexity_macros::{regex, regex_set};
 

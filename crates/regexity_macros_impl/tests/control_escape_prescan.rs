@@ -1,5 +1,7 @@
 //! Control operands must not acquire regex syntax during capture discovery.
 
+#![allow(clippy::panic, reason = "test failures report the dialect and pattern")]
+
 use regexity_macros_impl::dialect::Dialect;
 use regexity_macros_impl::{CompileErrorKind, RegexBuilder};
 
