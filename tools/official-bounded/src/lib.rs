@@ -81,7 +81,10 @@ mod original {
         let counts = check_parity.then(|| {
             let ours = run(prepare(args("ours")));
             let reference = run(prepare(args("regex")));
-            assert_eq!(ours, reference, "original native operation reduction parity");
+            assert_eq!(
+                ours, reference,
+                "original native operation reduction parity"
+            );
             (ours, reference)
         });
         let engine = std::env::var("REGEXITY_OFFICIAL_ENGINE").expect("explicit native engine");
@@ -175,6 +178,6 @@ fn input_sha256(bytes: &[u8]) -> String {
     format!("{:x}", Sha256::digest(bytes))
 }
 
-pub use original::{Input, run, warm};
 #[cfg(any(feature = "reduced", feature = "bounded-cps"))]
 pub use original::check_parity;
+pub use original::{Input, run, warm};
