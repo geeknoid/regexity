@@ -380,11 +380,12 @@ impl Emitter {
             candidates.map_or_else(TokenStream::new, |candidates| {
                 let candidates = candidates.iter().map(|b| Literal::u8_suffixed(*b));
                 let min = Literal::usize_suffixed(min as usize);
-                let max_bytes = Literal::usize_suffixed((max as usize).saturating_mul(4));
+                let max = Literal::usize_suffixed(max as usize);
                 // A suffix byte must lie within the repetition's UTF-8 byte
                 // envelope. Reject misses before scanning and counting its units.
                 quote! {
-                    let candidate_limit = bytes.len().min(pos.saturating_add(#max_bytes).saturating_add(1));
+                    let candidate_limit = bytes.len()
+                        .min(pos.saturating_add(#max.saturating_mul(4usize)).saturating_add(1));
                     let candidate_floor = pos.saturating_add(#min);
                     if candidate_floor >= candidate_limit
                         || #rt::scan_to(&bytes[..candidate_limit], candidate_floor, &[ #( #candidates ),* ])
