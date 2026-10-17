@@ -5,17 +5,26 @@ import argparse
 from collections import Counter
 import gzip
 import hashlib
+import importlib.util
 import json
 import os
 from pathlib import Path
 import re
+import shlex
+import stat
 import subprocess
 import sys
 import tarfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-from native_source import save, sha
+from native_source import digest, instruction_count, save, sha
+from native_region_artifact import profile_header_sha256
+
+_stress_spec = importlib.util.spec_from_file_location(
+    "matrix_original_stress", ROOT / "tools/stress-warmed/run.py")
+_stress = importlib.util.module_from_spec(_stress_spec)
+_stress_spec.loader.exec_module(_stress)
 
 
 def case_directory(base, suite, comparison, index):
@@ -30,6 +39,83 @@ def verify_stress_lifecycle(record):
         raise ValueError("stress lifecycle does not preserve the original setup")
     if not record["oracle"]["artifact"] or not record["oracle"]["log_sha256"]:
         raise ValueError("original stress requires separate-process native parity evidence")
+
+
+def retained_path(relative):
+    path = ROOT / relative
+    if Path(relative).is_absolute() or not path.resolve().is_relative_to(ROOT / "target"):
+        raise ValueError("retained native evidence must remain below target/")
+    if path.is_symlink() or not path.is_file():
+        raise ValueError("retained native evidence is missing or is a symlink")
+    return path
+
+
+def verify_stress_artifact(record, artifact, recipe):
+    if (artifact["frozen"] != digest(record["source_identity"]) or
+            artifact["recipe"] != digest(recipe) or
+            artifact["environment"] != record["source_identity"]["environment"]):
+        raise ValueError("retained stress executable source/recipe/environment binding differs")
+    path = retained_path(artifact["path"])
+    data = path.read_bytes()
+    if not data.startswith(b"\x7fELF") or sha(data) != artifact["sha256"]:
+        raise ValueError("retained stress executable bytes differ")
+    mode = path.stat().st_mode
+    if not stat.S_ISREG(mode) or mode & 0o222 or not mode & 0o111:
+        raise ValueError("retained stress executable must be a read-only executable file")
+    if path.parent.stat().st_mode & 0o077:
+        raise ValueError("retained stress executable directory must be private")
+    certificate = retained_path(
+        str(path.parent.relative_to(ROOT) / f"{artifact['name']}-executable.json"))
+    if json.loads(certificate.read_text()) != artifact:
+        raise ValueError("retained stress executable certificate differs")
+    return path
+
+
+def verify_stress_evidence(record):
+    verify_stress_lifecycle(record)
+    for relative, expected in record["source_identity"]["source_sha256"].items():
+        path = ROOT / relative
+        if (Path(relative).is_absolute() or not path.resolve().is_relative_to(ROOT) or
+                not path.is_file() or sha(path.read_bytes()) != expected):
+            raise ValueError("retained stress source differs from the current frozen harness")
+    binary = verify_stress_artifact(record, record["artifact"], record["recipe"])
+    oracle = record["oracle"]
+    oracle_binary = verify_stress_artifact(
+        record, oracle["artifact"],
+        record["recipe"] | {"purpose": "Separate-process exact original reduction parity"})
+    if oracle["command"] != [str(oracle_binary)]:
+        raise ValueError("retained oracle invocation differs from its private executable")
+    oracle_log = retained_path(oracle["log"])
+    if sha(oracle_log.read_bytes()) != oracle["log_sha256"]:
+        raise ValueError("retained oracle log differs")
+    if _stress.read_parity(oracle_log) != record["parity"]:
+        raise ValueError("retained oracle parity differs")
+    if set(record["profiles"]) != {"regexity", "reference"}:
+        raise ValueError("original stress requires both native arms")
+    for engine, profile in record["profiles"].items():
+        raw_path = retained_path(profile["profile"])
+        raw = raw_path.read_bytes()
+        if (sha(raw) != profile["profile_sha256"] or
+                profile_header_sha256(raw) != profile["header_sha256"] or
+                instruction_count(raw, raw_path) != profile["Ir"] or
+                profile["executable_sha256"] != record["artifact"]["sha256"] or
+                profile["identity_sha256"] != digest(record["artifact"])):
+            raise ValueError("retained native stress profile counter or certificate differs")
+        commands = [line for line in raw.decode().splitlines() if line.startswith("cmd:")]
+        if commands != [profile["command"]]:
+            raise ValueError("retained native stress profile command differs")
+        command = shlex.split(profile["command"].removeprefix("cmd:"))
+        if not command or command[0] != str(binary):
+            raise ValueError("retained native stress profile identifies the wrong executable")
+        invocation = record["commands"][engine]
+        home = binary.parent.parent / engine
+        if (len(invocation) != 5 or invocation[0] != str(binary) or
+                invocation[1] != _stress.selection(record["parity"]["index"], engine) or
+                invocation[2:4] != ["--nocapture", "--home"] or
+                invocation[4] != str(home) or not raw_path.is_relative_to(home)):
+            raise ValueError("retained native stress invocation differs from its named region")
+        _stress.verify_setup(
+            home.parent / f"{engine}.log", engine, record["parity"])
 
 
 def main():
@@ -67,7 +153,7 @@ def main():
             if measurement.exists():
                 record = json.loads(measurement.read_text())
                 if args.suite == "stress":
-                    verify_stress_lifecycle(record)
+                    verify_stress_evidence(record)
                 if record["source_identity"]["production_ref"] != args.production_ref:
                     raise ValueError("existing measurement has a different production pin")
                 if record["source_identity"]["production_fingerprint"] != args.expected_source_fingerprint:
@@ -112,7 +198,7 @@ def main():
             if measurement.exists():
                 record = json.loads(measurement.read_text())
                 if args.suite == "stress":
-                    verify_stress_lifecycle(record)
+                    verify_stress_evidence(record)
                 identity = record["source_identity"]
                 if (identity["production_ref"] != args.production_ref or
                         identity["production_fingerprint"] != args.expected_source_fingerprint):
