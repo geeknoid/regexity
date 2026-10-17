@@ -1,0 +1,127 @@
+{
+  "schema_version": 1,
+  "classification": "scoped_correctness_not_performance_evidence",
+  "tested_commit": "e074fae50d1d53207a8631c5fb5ef1f365d9449f",
+  "production_baseline": "27ea7d1166feff660dec94060d41dba4023521ec",
+  "rust_changes_since_baseline": "Test module wiring and new DFA transition serialization tests only; no production behavior changes.",
+  "environment": {
+    "CARGO_BUILD_JOBS": "1",
+    "compiler": "rustc 1.97.1 (f4154c5f17 2026-09-01) (1.97.1-ms-20260901.3+f4154c5f17)",
+    "compiler_commit": "f4154c5f17429a9c48723f12ee941e42b410204d",
+    "host": "x86_64-unknown-linux-gnu",
+    "llvm": "22.1.6",
+    "nullable_count_route_override": null
+  },
+  "cargo_commands": [
+    {
+      "argv": ["cargo", "test", "-p", "regexity_macros_impl", "--lib", "emit::dfa::tests"],
+      "exit_code": 0,
+      "passed": 2,
+      "failed": 0,
+      "coverage": "Dense little-endian bytes and half-size cutoff; actual emitted sparse const arrays compiled with rustc -Dwarnings and executed for zero/nonzero/mixed/repeated/final runs, u16 maximum values, and 65535/65536 run lengths."
+    },
+    {
+      "argv": ["cargo", "test", "-p", "regexity_macros_impl", "--features", "unicode-properties", "--no-fail-fast"],
+      "exit_code": 101,
+      "completed_result_groups": 45,
+      "passed": 1454,
+      "failed": 2,
+      "ignored_existing": 1,
+      "unit_passed": 1008,
+      "unit_failed": 2,
+      "failures": [
+        "emit::tests::regex::gettext_tokenizer_span_count_prices_nfa_state_width",
+        "emit::tests::regex::shared_nfa_span_count_reports_whole_iteration_restarts"
+      ],
+      "all_integration_and_doc_targets_completed": true,
+      "nullable_count_workspace_binding": {"passed": 3, "failed": 0},
+      "log_sha256": "6aea8300475f4a35c6c132062ded1e24dffbe90051c0d00cbedc94ba202ca0a6"
+    },
+    {
+      "argv": ["cargo", "build", "-p", "regexity", "--features", "unicode-properties"],
+      "exit_code": 0,
+      "corpus_dev_dependency_built": false
+    },
+    {
+      "argv": ["cargo", "clippy", "--workspace", "--", "-D", "warnings"],
+      "exit_code": 101,
+      "blocking_macro_library_diagnostics": 204,
+      "scope_note": "Existing diagnostics block completion; no broad lint cleanup or suppressions applied.",
+      "log_sha256": "bb58cdd4d7aeddccf0cd9773ce6504bec0db084721f4b227831bc931550094cc"
+    },
+    {
+      "argv": ["cargo", "fmt", "--all", "--check"],
+      "exit_code": 1,
+      "scope_note": "Existing repository formatting differences; neither touched Rust path appeared in the differences. New test file passes a direct rustfmt --edition 2024 --check."
+    }
+  ],
+  "direct_runtime": {
+    "purpose": "Compile unchanged runtime test sources against the normal Cargo-built runtime without building its giant corpus dev dependency. Not a replacement for full workspace Cargo execution.",
+    "argv_template": [
+      "rustc", "--edition=2024", "--test", "{source}", "--crate-name", "{name}",
+      "-L", "dependency=target/debug/deps",
+      "--extern", "regexity=target/debug/libregexity.rlib",
+      "--extern", "regex=target/debug/deps/libregex-f2191e36a950b8cd.rlib",
+      "--extern", "regexity_macros_impl=target/debug/deps/libregexity_macros_impl-ef76a705246fe967.rlib",
+      "--extern", "proc_macro2=target/debug/deps/libproc_macro2-cc7d646773d64358.rlib",
+      "-o", "target/direct-{name}"
+    ],
+    "execution_argv_template": ["target/direct-{name}"],
+    "artifacts": [
+      {"path": "target/debug/libregexity.rlib", "sha256": "28dd6dc72eb4cb8dcf5129d912922fb559f6f95545fd004ae29ff0acdfd357b8"},
+      {"path": "target/debug/deps/libregex-f2191e36a950b8cd.rlib", "sha256": "4dcb1b3709f1ee76cb9f6a3d58415d549cb5de10d295cd3240c4dee817ecfbcb"},
+      {"path": "target/debug/deps/libregexity_macros_impl-ef76a705246fe967.rlib", "sha256": "295454e9416090c63844badcaf21c679f753933014c0505a466b667c1cf2a415"},
+      {"path": "target/debug/deps/libproc_macro2-cc7d646773d64358.rlib", "sha256": "968fa227e6500aeca6ae392f2433d8c8703f04a97d76fc6a75db343c0680ab21"}
+    ],
+    "cases": [
+      {
+        "name": "delimiter_line_count",
+        "source": "crates/regexity/tests/delimiter_line_count.rs",
+        "source_sha256": "0aa002fc123761327e773e8becb7e6065d653ba9ef22574a17658416bf07d4b9",
+        "binary_sha256": "b67f8677e8583c0e38ef819f326c6f7e392085d1ecfc9b6faca7cbd016ac4e66",
+        "passed": 5,
+        "failed": 0
+      },
+      {
+        "name": "dfa_strategy",
+        "source": "crates/regexity/tests/dfa_strategy.rs",
+        "source_sha256": "38e7f3f3e07b31b30ff0788089a9f10c1ce6e9d0caf20aff69404420cbb0445a",
+        "binary_sha256": "0fc977fb02eca119ec78f64138d5d0982f0e4ed5cfbac0331f99241826be1abe",
+        "passed": 34,
+        "failed": 1,
+        "failure": "optional_chain_uses_a_linear_strategy",
+        "assertion_line": 546,
+        "observed": "Literal",
+        "expected": "ReverseSuffix",
+        "note": "Existing production strategy mismatch; no assertion modified."
+      },
+      {
+        "name": "banded_span_count_capture_erasure",
+        "source": "crates/regexity/tests/banded_span_count_capture_erasure.rs",
+        "source_sha256": "29289694b4597cebc23a401f41cc8e089f52c1f2c5584ba12fe3e7ac078182b4",
+        "binary_sha256": "f5970dc941221177e96699ae41cdd2b536872a11176f67832af970a148f6676e",
+        "passed": 1,
+        "failed": 0
+      },
+      {
+        "name": "nullable_prefix_shortcut",
+        "source": "crates/regexity/tests/nullable_prefix_shortcut.rs",
+        "source_sha256": "86b966a223258e3191c0d4e0cc77c3ffd7fcd1daf40b301a134e6971eeeb10b3",
+        "binary_sha256": "c333dc725b7180cf852f6242f74bd79529121f146cf5af8e836398d980fd3691",
+        "passed": 14,
+        "failed": 0
+      }
+    ],
+    "temporary_binaries_removed": true,
+    "provenance_log_sha256": "70072702099427a9f22ad2f13bf853069c24d1660ccb56cada3aa0f9512bdf10"
+  },
+  "not_executed_here": [
+    "Full workspace cargo build/test (independent validation worker owns this).",
+    "Instruction-count or benchmark profiling.",
+    "Generic fallback patch 047a947: rejected because it violates the unchanged nullable workspace delegation contract."
+  ],
+  "pending_commands": 0,
+  "all_repository_tests_pass": false,
+  "strict_workspace_lint_pass": false,
+  "universal_performance_win_claim": false
+}
