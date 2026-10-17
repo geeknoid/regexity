@@ -1,0 +1,70 @@
+{
+  "candidate": "a80d3ddefc70a22c06f561bb8bfb72d693b1cbb0",
+  "tested_attached_merge": "45bbb052b076e54f24e9a7e448927173e137f571",
+  "baseline": "83ceec6ffc11eb8a4cf2bc600bd8aa1d19e759b7",
+  "test_commit": "40b61ce68c3049f2c160d48f6de870aad1b3c3b3",
+  "test_source": "crates/regexity/tests/python_open_conditional_runtime.rs",
+  "unchanged_test_blob": "908a4276bb07c2ea8ce0eb46774be224c2c0c925",
+  "candidate_identity": {
+    "method": "git diff candidate -- all four production files: empty",
+    "files": [
+      "crates/regexity_macros_impl/src/emit/emitter/composites.rs",
+      "crates/regexity_macros_impl/src/emit/emitter/conditionals.rs",
+      "crates/regexity_macros_impl/src/emit/emitter/state.rs",
+      "crates/regexity_macros_impl/src/emit/regex.rs"
+    ]
+  },
+  "build": {
+    "command": "CARGO_BUILD_JOBS=1 RUSTC_WRAPPER= cargo build --locked -j1 -p regexity --lib",
+    "result": "PASS",
+    "elapsed": "3m 38s"
+  },
+  "compile_command": "rustc --edition=2024 --test crates/regexity/tests/python_open_conditional_runtime.rs -L dependency=target/debug/deps --extern regexity=target/debug/deps/libregexity-a5d73cbb07af7d99.rlib --extern regexity_macros_impl=target/debug/deps/libregexity_macros_impl-20342fa9d487df12.rlib -C target-cpu=x86-64-v3 -o target/python_open_conditional_runtime_candidate",
+  "run_command": "target/python_open_conditional_runtime_candidate --include-ignored --test-threads=1",
+  "method": "Unchanged committed test source compiled directly against actual Cargo facade/proc-macro libraries, not cargo test; avoids unrelated benchmark-corpus dev-dependencies. No stubs, rewritten matcher logic, new branches or detached checkout.",
+  "results": {
+    "total": 26,
+    "passed": 20,
+    "failed": 6,
+    "ignored": 0,
+    "seconds": 2.91,
+    "baseline_passed": 7,
+    "baseline_failed": 19,
+    "python_runtime_fixtures": "17/17 PASS; all 13 previously failing Python fixtures now pass",
+    "live_reference_audits": "2/2 PASS: actual Python 3.12.15 and actual PCRE2 10.48",
+    "passing_cross_dialect_control": "dotnet_rtl_uncompleted_outer_selects_no",
+    "unchanged_baseline_failures": [
+      "dotnet_open_capture_reference_control",
+      "dotnet_reopened_capture_reference_control",
+      "dotnet_rtl_open_capture_reference_control",
+      "pcre_open_capture_reference_control",
+      "pcre_reopened_capture_reference_control",
+      "pcre_recursive_reentrant_reference_control"
+    ],
+    "scope": "Python-only candidate passes every Python fixture. Six preexisting non-Python failures remain hard failing and are not claimed fixed or silently ignored."
+  },
+  "previous_emitter_gate": {
+    "test_source": "crates/regexity/tests/emitter_candidate_runtime.rs",
+    "test_commit": "d730da3038c290b9bfde6cf69085175877411c1b",
+    "method": "Same unchanged test source compiled with rustc --test against candidate Cargo libraries and real Rust regex oracle library",
+    "passed": 39,
+    "failed": 0,
+    "seconds": 2.12
+  },
+  "lint": {
+    "unchanged_test_command": "clippy-driver --edition=2024 --test crates/regexity/tests/python_open_conditional_runtime.rs -L dependency=target/debug/deps --extern regexity=target/debug/deps/libregexity-a5d73cbb07af7d99.rlib --extern regexity_macros_impl=target/debug/deps/libregexity_macros_impl-20342fa9d487df12.rlib -C target-cpu=x86-64-v3 --emit=metadata -o target/python_open_conditional_runtime.rmeta -D warnings",
+    "unchanged_test_result": "PASS",
+    "library_command": "CARGO_BUILD_JOBS=1 RUSTC_WRAPPER= cargo clippy --locked -j1 -p regexity --lib -- -D warnings",
+    "library_result": "FAIL: 205 macro implementation errors, compared with 204 in archived emitter baseline",
+    "new_candidate_diagnostic": "clippy::useless_let_if_seq at emit/emitter/conditionals.rs:57-66; production owner notified, no production edits by test worker"
+  },
+  "logs": [
+    "conditional-candidate-build.log.gz",
+    "conditional-candidate-compile.log.gz",
+    "conditional-candidate-runtime.log.gz",
+    "conditional-candidate-test-clippy.log.gz",
+    "conditional-candidate-library-clippy.log.gz",
+    "conditional-emitter-compile.log.gz",
+    "conditional-emitter-runtime.log.gz"
+  ]
+}
