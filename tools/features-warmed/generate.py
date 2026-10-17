@@ -56,7 +56,8 @@ def main():
         reason = unsupported(flags, work, decoded_pattern, corpus)
         snapshots.append(
             f"{i} => snapshot!({ty}, {work}, FEATURES[index].corpus),")
-        metadata.append(f"({json.dumps(work)}, {json.dumps(flags)}, {json.dumps(reason)})")
+        metadata.append(
+            f"({json.dumps(work)}, {json.dumps(flags)}, {json.dumps(reason, ensure_ascii=False)})")
         if not reason:
             references.append(i)
         if work in ("count", "byte_count"):
