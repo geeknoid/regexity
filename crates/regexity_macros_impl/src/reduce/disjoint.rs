@@ -126,13 +126,29 @@ pub(crate) fn adjacent_required_set(node: &Node, dir: Dir) -> FirstSet {
         Node::Anchor(_) | Node::Boundary(_) | Node::Lookaround { .. } => FirstSet::Nullable(None),
         Node::Capture { child, .. } | Node::Atomic(child) => adjacent_required_set(child, dir),
         Node::Concatenate(v) => {
+            let mut classes: Option<CharClass> = None;
             for k in 0..v.len() {
-                match adjacent_required_set(&v[dir.nth(v.len(), k)], dir) {
-                    FirstSet::Nullable(None) => {}
+                let (next, required) = match adjacent_required_set(&v[dir.nth(v.len(), k)], dir) {
+                    FirstSet::Nullable(None) => continue,
+                    FirstSet::Nullable(Some(set)) => (set, false),
+                    FirstSet::Required(Some(set)) => (set, true),
                     answer => return answer,
+                };
+                // Every nullable consuming edge can be skipped, exposing the next
+                // child's edge. Include them all before deciding disjointness.
+                if let Some(classes) = &mut classes {
+                    if classes.negated || classes.has_ops() || next.negated || next.has_ops() {
+                        return FirstSet::Unknown;
+                    }
+                    classes.union_with(next);
+                } else {
+                    classes = Some(next);
+                }
+                if required {
+                    return FirstSet::Required(classes);
                 }
             }
-            FirstSet::Nullable(None)
+            FirstSet::Nullable(classes)
         }
         // Everything else is `Unknown` — never safe to atomicize past.
         _ => FirstSet::Unknown,
