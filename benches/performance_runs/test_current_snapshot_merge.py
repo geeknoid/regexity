@@ -20,13 +20,15 @@ SOURCE = fixtures.SOURCE
 HASH = fixtures.HASH
 
 
-class SnapshotMergeTests(unittest.TestCase):
+class SnapshotMergeTests(fixtures.SourceFixture):
     @classmethod
     def setUpClass(cls):
-        cls.identity = snapshot.production_identity(SOURCE)
+        super().setUpClass()
+        global SOURCE
+        SOURCE = fixtures.SOURCE
 
     def setUp(self):
-        temporary = tempfile.TemporaryDirectory(prefix=".snapshot-merge-", dir=fixtures.ROOT)
+        temporary = tempfile.TemporaryDirectory(prefix=".snapshot-merge-", dir=snapshot.ROOT)
         self.addCleanup(temporary.cleanup)
         directory = Path(temporary.name)
         self.args = argparse.Namespace(

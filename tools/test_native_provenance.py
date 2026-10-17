@@ -19,6 +19,8 @@ sys.path.insert(0, str(ROOT / "benches/performance_runs"))
 
 import corpus_batch_measure as corpus
 import native_source as native
+import pike_native
+from git_fixture import production_checkout
 
 sys.path.insert(0, str(ROOT / "tools/inventory-gap"))
 spec = importlib.util.spec_from_file_location(
@@ -49,9 +51,11 @@ class CheckoutFixture(unittest.TestCase):
 class StageContractTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.reference = subprocess.check_output(
-            ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True
-        ).strip()
+        super().setUpClass()
+        directory, baseline, cls.reference = cls.enterClassContext(production_checkout(ROOT))
+        cls.enterClassContext(patch.object(native, "ROOT", directory))
+        cls.enterClassContext(patch.object(pike_native, "ROOT", directory))
+        cls.enterClassContext(patch.object(native, "BASELINE", baseline))
         cls.fingerprint = native.production_fingerprint()
 
     def configure(self, *arguments):
@@ -85,7 +89,7 @@ class StageContractTests(unittest.TestCase):
 
     def test_historical_source_cannot_be_rebound_to_baseline(self):
         with self.assertRaises(RuntimeError):
-            native.require_committed_source("acc7ef2")
+            native.require_committed_source(native.BASELINE)
 
     def test_candidate_requires_explicit_full_reference_and_fingerprint(self):
         cases = (
@@ -150,7 +154,7 @@ class StageContractTests(unittest.TestCase):
 
     def test_historical_tracked_output_is_immutable(self):
         with self.assertRaisesRegex(ValueError, "historical tracked"):
-            native.writable_output(ROOT / "Cargo.toml")
+            native.writable_output(native.ROOT / "crates/regexity/src/lib.rs")
 
 
 class FrozenExecutableTests(CheckoutFixture):

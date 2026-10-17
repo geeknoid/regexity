@@ -16,11 +16,13 @@ from unittest.mock import patch
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(ROOT / "tools"))
 
 import current_snapshot as snapshot
+from git_fixture import production_checkout
 
 
-SOURCE = "6d85914688ad0057714cb3f9300353975c3bfdc6"
+SOURCE = "0" * 40
 HASH = "a" * 64
 
 
@@ -103,11 +105,17 @@ def cell(identifier="corpus_losses/0/tiny/count", family="corpus_losses"):
     }
 
 
-class ReportGuardTests(unittest.TestCase):
+class SourceFixture(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        super().setUpClass()
+        global SOURCE
+        directory, _, SOURCE = cls.enterClassContext(production_checkout(ROOT))
+        cls.enterClassContext(patch.object(snapshot, "ROOT", directory))
         cls.identity = snapshot.production_identity(SOURCE)
 
+
+class ReportGuardTests(SourceFixture):
     def report(self):
         context = dict(
             self.identity, stage="final",
@@ -411,9 +419,9 @@ class CompactCellTests(unittest.TestCase):
         self.assertEqual(row["current_evidence"]["profiles"], profiles[(HASH, original["id"])])
 
 
-class SnapshotUpdateTests(unittest.TestCase):
+class SnapshotUpdateTests(SourceFixture):
     def setUp(self):
-        self.temporary = tempfile.TemporaryDirectory(prefix=".snapshot-tests-", dir=ROOT)
+        self.temporary = tempfile.TemporaryDirectory(prefix=".snapshot-tests-", dir=snapshot.ROOT)
         self.addCleanup(self.temporary.cleanup)
         directory = Path(self.temporary.name)
         self.args = argparse.Namespace(
