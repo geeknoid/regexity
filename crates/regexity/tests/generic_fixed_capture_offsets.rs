@@ -19,7 +19,7 @@ fn assert_oracle(matcher: &impl Regex, pattern: &str, haystacks: &[&str]) {
         for from in haystack
             .char_indices()
             .map(|(index, _)| index)
-            .chain([haystack.len(), haystack.len() + 1])
+            .chain([haystack.len(), haystack.len() + 1, usize::MAX])
         {
             let actual = matcher.captures_at(haystack, from);
             let expected = reference.captures_at(haystack, from);
@@ -384,7 +384,7 @@ fn deterministic_fixed_width_mutations_preserve_every_capture() {
     for index in 0..valid.len() {
         for replacement in ["a", "z", "\n", "\u{e9}", "\u{1f980}"] {
             let mut mutation = valid.to_owned();
-            mutation.replace_range(index..index + 1, replacement);
+            mutation.replace_range(index..=index, replacement);
             assert_oracle(&PackedTwelve, pattern, &[&mutation]);
             let appended = format!("{mutation} {valid}");
             assert_oracle(&PackedTwelve, pattern, &[&appended]);
