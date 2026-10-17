@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "evidence_type": "parent_observed_scoped_validation",
+  "observer": "Parent Judge Ivy",
+  "archivist_reran_tests": false,
+  "production_source_pin": "657bbb308329feb985fe7806116f47c881593a59",
+  "source_pin_policy": "Exact tested production source remains 657bbb308329feb985fe7806116f47c881593a59 even if the integration root subsequently advances through evidence-only or test-only commits.",
+  "archive": {
+    "path": "benches/performance_runs/sswork_ivy_657bbb3_scoped_logs.tar.gz",
+    "sha256": "da1dffe36ab8d7821bc2e781cff1a42c7d65f242f4ab2c564abc95f388d62909",
+    "provenance": "Actual raw logs captured and gzip-tar archived by Parent Judge Ivy; supplied as base64 and decoded verbatim by the archivist."
+  },
+  "scoped_results": {
+    "unique_passed": 155,
+    "failed_tests": 0,
+    "cargo_tests": {
+      "passed": 51,
+      "suites": [
+        {"name": "macros_impl admission control", "passed": 6},
+        {"name": "macros_impl Rust extended", "passed": 15},
+        {"name": "macros_impl Rust source", "passed": 14},
+        {"name": "macros_impl parser units", "passed": 9},
+        {"name": "macro control", "passed": 7}
+      ]
+    },
+    "unchanged_native_rustc_tests": {
+      "passed": 104,
+      "suites": [
+        {"name": "Rust extended", "passed": 20},
+        {"name": "Python empty B", "passed": 14},
+        {"name": "live Python 3.12", "passed": 5},
+        {"name": "emitter candidate", "passed": 39},
+        {"name": "prefilter ordinary MACROCONTROL", "passed": 6},
+        {"name": "Voltron unchanged final", "passed": 20, "test_source_revision": "efce25a"}
+      ],
+      "compile_command_template": "rustc --edition=2024 --test SOURCE -L dependency=target/debug/deps --extern regexity=target/debug/libregexity.rlib --extern regexity_macros_impl=target/debug/libregexity_macros_impl.rlib --extern regex=target/debug/deps/libregex-f2191e36a950b8cd.rlib",
+      "execution": "Execute each compiled native test binary.",
+      "source_chain": [
+        "Real regexity and regexity_macros_impl libraries were built by Cargo at the exact production source pin, with an empty build wrapper and -j1; build passed.",
+        "Native tests were compiled unchanged against those Cargo-built real libraries and then executed.",
+        "Voltron test source was extracted unchanged using git show efce25a.",
+        "Voltron initial compilation could not find relative target/support/strategy.rs; unchanged committed support was copied to ignored target, without editing tests, then compilation and execution succeeded."
+      ]
+    }
+  },
+  "excluded_or_incomplete": {
+    "original_facade_cargo_attempt": {
+      "status": "authorized_interruption",
+      "detail": "Interrupted while compiling unconditional regexity_bench_corpus dev dependency; not a Cargo test PASS."
+    },
+    "older_native_109": {
+      "source_revision": "fe1f568",
+      "passed": 9,
+      "included_in_scoped_155": false,
+      "detail": "Separate older-pin exact native evidence retained in the archive, not added to the scoped total."
+    },
+    "full_mandatory_ordinary_fuzz": {
+      "source_revision": "657bbb308329feb985fe7806116f47c881593a59",
+      "status_at_parent_capture": "RUNNING",
+      "required_oracles": "All required oracles enabled.",
+      "completion_claim": false
+    }
+  },
+  "scope": "Evidence artifacts only. No production or test source edits, Rust builds, or test reruns by the archivist.",
+  "checkout_provenance": {
+    "initial_attached_branch": "sswork2",
+    "initial_head": "c749783f4a3de4a8483e7fe1d777966b4b0726e6",
+    "fetched_branch": "origin sswork3 --depth=50",
+    "fetched_revision": "130f16ca5ceb5b9064ed6a712132b4fabc7febdb",
+    "fast_forward": "Refused by git as unrelated histories, including after fetching sswork2 --depth=50; original attached checkout ancestry preserved on evidence-ivy-657bbb3."
+  }
+}
