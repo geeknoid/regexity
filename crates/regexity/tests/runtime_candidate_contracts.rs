@@ -1,7 +1,9 @@
 #![allow(missing_docs, reason = "focused runtime candidate integration tests")]
 
-use regexity::helpers::onepass::{ONEPASS_ABSENT as ABSENT, OnePassTables, try_at_is_match};
-use regexity::helpers::{LiteralSet, scan_to};
+// The public helper directly calls the private try_at_is_match kernel.
+use regexity::helpers::{
+    LiteralSet, ONEPASS_ABSENT as ABSENT, OnePassTables, onepass_is_match as try_at_is_match, scan_to,
+};
 use regexity::regex;
 
 regex!(
