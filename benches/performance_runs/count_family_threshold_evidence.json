@@ -11,16 +11,40 @@
   },
   "extraction": {
     "worker": "01a14a5a-172f-70fc-9394-8e6dc454dc0a",
+    "delivery": "Reader completed before direct request could be delivered; supervisor 01a14a32-2447-7050-94b8-f931ace7f44d forwarded full reader TSV, alias JSON and provenance content",
     "method": "Unchanged canonical Rust source compiled directly with same-source cached rlibs; planner introspection only",
     "rustc": "1.97.1",
+    "rustc_commit": "f4154c5f17429a9c48723f12ee941e42b410204d",
+    "host": "x86_64-unknown-linux-gnu",
     "llvm": "22.1.6",
     "edition": "2024",
     "opt_level": 3,
     "lto": "fat",
     "codegen_units": 1,
     "binary_sha256": "67060ef02679f94bed2d084090e617d9aba3a9d52d01dcbaeecc156e17397a4c",
+    "argv_root": "Original reader checkout; $ROOT placeholders below are provenance, not this checkout's files",
+    "build_argv": [
+      "rustc", "--edition=2024", "--crate-name", "count_family_attribution",
+      "crates/regexity/benches/count_family_attribution.rs",
+      "-C", "opt-level=3", "-C", "lto=fat", "-C", "codegen-units=1",
+      "-L", "dependency=$ROOT/target/release/deps",
+      "--extern", "regexity=$ROOT/target/release/deps/libregexity-7232cd22b94b1fc7.rlib",
+      "--extern", "regexity_macros_impl=$ROOT/target/release/deps/libregexity_macros_impl-3a45959c790b7bd4.rlib",
+      "-o", "target/count-family-attribution-planner"
+    ],
+    "rlibs": [
+      {"path": "target/release/deps/libregexity-7232cd22b94b1fc7.rlib", "sha256": "e5884deecae54ddbcf5b87320d560664eeb7db9ea6580a26b084d939b4e9d112"},
+      {"path": "target/release/deps/libregexity_macros_impl-3a45959c790b7bd4.rlib", "sha256": "251b07d8b3af9616a8df82a1e658d379d183dbd21f30aaf6dddd7db97d990dd1"}
+    ],
+    "introspection_argv_templates": [
+      ["--families"], ["--plans", "FAMILY"], ["--thresholds", "FAMILY"],
+      ["--fixture", "FAMILY"], ["FAMILY", "LENGTH", "DENSITY", "selected", "--empty"]
+    ],
+    "selected_plan_rows": "benches/performance_runs/count_family_selected_plans.tsv",
+    "selected_plan_format": "Transcribed 41 original columns plus explicit family column; not byte-identical to reader TSV. MeasuredHeldOut is an existing planner enum, not a new measurement.",
     "reported_selected_plan_tsv_sha256": "f5066f950645b57f7b24c9d79c558815a819045ebbf82de256f126c501da4247",
     "reported_input_alias_json_sha256": "c39970b21e7ad55897996a2d465f03956d0dcab761a338efcabddc62637965d3",
+    "reported_hash_qualification": "Hashes refer to original reader artifacts, not reformatted committed JSON/TSV. Full alias groups and selected-plan fields are preserved here.",
     "official_cargo_benchmark_build_completed": false,
     "measurement_status": "planner_thresholds_and_input_identity_only",
     "current_profiling_pairs": 0,
@@ -35,9 +59,18 @@
     "calibration": "max(p//2,1), p, high, 2*high",
     "held_out": "all other points"
   },
+  "materialization": {
+    "source_lines": "crates/regexity/benches/count_family_attribution.rs:126-143",
+    "encoding": "ASCII",
+    "dense": "Start empty; while len(text) + len(sample) < requested_length append sample then '~'. Do not pad or truncate to requested length.",
+    "sparse": "Start with '~' repeated requested_length; if requested_length > len(sample), replace len(sample) bytes at each offset in range(requested_length//3, requested_length-len(sample), 8192) with sample.",
+    "identity": "Hash exact materialized bytes, not requested length. All sparse lengths are distinct within each family.",
+    "reader_cli_confirmation": "All 72 actual lengths confirmed using original CLI FAMILY LENGTH DENSITY selected --empty; this does not establish Count parity or profiling."
+  },
   "families": [
     {
       "name": "node-modules",
+      "sample": "node_modules/webpack",
       "decision": "Accepted",
       "threshold_stdout": [859, 11021],
       "threshold_source": "--thresholds",
@@ -45,12 +78,13 @@
       "high": 11021,
       "points": [429, 858, 859, 860, 5940, 11020, 11021, 11022, 22042],
       "dense_aliases": [
-        {"requested_lengths": [858, 859, 860], "actual_input_bytes": 840},
-        {"requested_lengths": [11020, 11021, 11022], "actual_input_bytes": 11004}
+        {"requested_lengths": [858, 859, 860], "actual_input_bytes": 840, "actual_input_sha256": "d1ffd2ba36afac2aa03d00e64aa2d10a9563d30107ba4abb766a0cbfb1104bd9"},
+        {"requested_lengths": [11020, 11021, 11022], "actual_input_bytes": 11004, "actual_input_sha256": "8f68b21e076f9a8c4d1c404f23f1f2c1f418aa6055149c96e8f5c0848dd292ea"}
       ]
     },
     {
       "name": "web-assets",
+      "sample": "assets/javascript",
       "decision": "NotAmortized",
       "threshold_stdout": [],
       "threshold_source": "--plans selected proposed_low/proposed_high columns 30/31",
@@ -58,12 +92,13 @@
       "high": 9268,
       "points": [311, 621, 622, 623, 4945, 9267, 9268, 9269, 18536],
       "dense_aliases": [
-        {"requested_lengths": [621, 622, 623], "actual_input_bytes": 612},
-        {"requested_lengths": [9267, 9268, 9269], "actual_input_bytes": 9252}
+        {"requested_lengths": [621, 622, 623], "actual_input_bytes": 612, "actual_input_sha256": "9e5d8eb8833ce7e5b5e61cf1733da2616ebb728449e50d1ce699b09ea4d2359d"},
+        {"requested_lengths": [9267, 9268, 9269], "actual_input_bytes": 9252, "actual_input_sha256": "7a6f4c3043260b0f69075b084360e712f7c1980a9143f32fe870db2a464a08ff"}
       ]
     },
     {
       "name": "packages",
+      "sample": "packages/typescript",
       "decision": "Accepted",
       "threshold_stdout": [555, 9268],
       "threshold_source": "--thresholds",
@@ -71,12 +106,13 @@
       "high": 9268,
       "points": [277, 554, 555, 556, 4911, 9267, 9268, 9269, 18536],
       "dense_aliases": [
-        {"requested_lengths": [554, 555, 556], "actual_input_bytes": 540},
-        {"requested_lengths": [9267, 9268, 9269], "actual_input_bytes": 9260}
+        {"requested_lengths": [554, 555, 556], "actual_input_bytes": 540, "actual_input_sha256": "3da6f9777d79b0b27b4a37a99656832b04362ed56fd701f75cc29113987e5b39"},
+        {"requested_lengths": [9267, 9268, 9269], "actual_input_bytes": 9260, "actual_input_sha256": "270ddbe42e2f547dd7bc52a28c14494d639c71e172f4a47a9c697109b4163593"}
       ]
     },
     {
       "name": "vendor",
+      "sample": "vendor/symfony",
       "decision": "Accepted",
       "threshold_stdout": [517, 9268],
       "threshold_source": "--thresholds",
@@ -84,8 +120,8 @@
       "high": 9268,
       "points": [258, 516, 517, 518, 4892, 9267, 9268, 9269, 18536],
       "dense_aliases": [
-        {"requested_lengths": [516, 517, 518], "actual_input_bytes": 510},
-        {"requested_lengths": [9267, 9268, 9269], "actual_input_bytes": 9255}
+        {"requested_lengths": [516, 517, 518], "actual_input_bytes": 510, "actual_input_sha256": "674a50c5d71ed7e15412faa452f85a7507fe69b9a47db8c0f6de71c3b47775e8"},
+        {"requested_lengths": [9267, 9268, 9269], "actual_input_bytes": 9255, "actual_input_sha256": "95f7f3455b9df5cbcd4e37689b0b8f75c9fd9330122e7ac9f9d767fa2f5a33bc"}
       ]
     }
   ],
