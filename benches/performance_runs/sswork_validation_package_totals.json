@@ -1,0 +1,3597 @@
+{
+  "schema_version": 1,
+  "source_commit": "2acb19677c3fed4ea92433b32c59fc4793f3506e",
+  "commands": [
+    {
+      "id": "workspace",
+      "command": "cargo test --workspace --exclude regexity_fuzz_tests --all-features --no-fail-fast",
+      "exit_code": 101,
+      "packages": {
+        "regexity": {
+          "passed": 1537,
+          "failed": 7,
+          "ignored": 2,
+          "suites": 236
+        },
+        "regexity_bench_corpus": {
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0,
+          "suites": 3
+        },
+        "regexity_codegen_tests": {
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0,
+          "suites": 3
+        },
+        "regexity_macros": {
+          "passed": 33,
+          "failed": 0,
+          "ignored": 1,
+          "suites": 3
+        },
+        "regexity_macros_impl": {
+          "passed": 1456,
+          "failed": 0,
+          "ignored": 1,
+          "suites": 45
+        },
+        "regexity_nostd_tests": {
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "suites": 3
+        },
+        "regexity_tests": {
+          "passed": 1251,
+          "failed": 0,
+          "ignored": 0,
+          "suites": 60
+        }
+      },
+      "suites": [
+        {
+          "package": "regexity",
+          "target": "unittests src/lib.rs",
+          "status": "FAILED",
+          "passed": 353,
+          "failed": 1,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/alloc_failure.rs",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 1,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/allocation.rs",
+          "status": "ok",
+          "passed": 12,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/alternation_candidates.rs",
+          "status": "ok",
+          "passed": 11,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/alternation_switch.rs",
+          "status": "ok",
+          "passed": 9,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/anchored_class_envelope_count.rs",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/anchored_field_validator_count.rs",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/anchored_prefix_word.rs",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/anchored_requirement_count.rs",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/anchored_segmented_path_count.rs",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/anchored_segmented_word.rs",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/anchored_validator_count.rs",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/anchored_whitespace_record_count.rs",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/api_ergonomics.rs",
+          "status": "ok",
+          "passed": 8,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/api_surface.rs",
+          "status": "ok",
+          "passed": 9,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/ascii_str_matching.rs",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/atomic_loop_capture_rollback.rs",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/banded_span_count_capture_erasure.rs",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/boundary_class_suffix_count.rs",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/boundary_digit_marker_suffix_count.rs",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/boundary_fixed_class_count.rs",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/boundary_literal_count.rs",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/boundary_numeric_fields_count.rs",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/bounded_anchored_class_validator_count.rs",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/bounded_cps_scan.rs",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/bounded_numeric_suffix_count.rs",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/branch_keyword_phrase_count.rs",
+          "status": "ok",
+          "passed": 13,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/capture_names_is_nameable.rs",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/capture_participation.rs",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/capture_rollback.rs",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/captured_folded_literal_count.rs",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/captured_literal_set_count.rs",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/char_class_run_scan.rs",
+          "status": "ok",
+          "passed": 7,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/class_nullable_greedy_suffix_count.rs",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/class_set_ops.rs",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/class_set_ops_are_dialect_gated.rs",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/class_unit_greedy_suffix_count.rs",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/codegen_size.rs",
+          "status": "FAILED",
+          "passed": 2,
+          "failed": 2,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/command_context_count.rs",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/compact_literal_alternation_count.rs",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/conditional_capture_rollback.rs",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/correctness_corpus_regressions.rs",
+          "status": "ok",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/count_dfa_support_ownership.rs",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/coverage_runtime.rs",
+          "status": "ok",
+          "passed": 33,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/customer_parity.rs",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/delimited_field_count.rs",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/delimited_word_list_count.rs",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/delimiter_line_count.rs",
+          "status": "ok",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/deterministic_delimited_count.rs",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/deterministic_identifier_field_count.rs",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/deterministic_numeric_sequence_count.rs",
+          "status": "ok",
+          "passed": 7,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/deterministic_path_segment_count.rs",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/deterministic_record_count.rs",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/deterministic_small_form_count.rs",
+          "status": "ok",
+          "passed": 6,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/dfa_strategy.rs",
+          "status": "FAILED",
+          "passed": 34,
+          "failed": 1,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/dialect_oracle_regressions.rs",
+          "status": "ok",
+          "passed": 9,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/dialect_semantics.rs",
+          "status": "ok",
+          "passed": 41,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/direct_anchored_start_count.rs",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/direct_pike_start_scan.rs",
+          "status": "ok",
+          "passed": 12,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/direct_tagged_pike.rs",
+          "status": "ok",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/doc_conventions.rs",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/dotnet_semantics.rs",
+          "status": "FAILED",
+          "passed": 3,
+          "failed": 1,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/edge_pair_alternation_count.rs",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/end_anchored_count_terminal_guard.rs",
+          "status": "FAILED",
+          "passed": 0,
+          "failed": 1,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/end_anchored_reverse_count.rs",
+          "status": "ok",
+          "passed": 34,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/end_captured_word_record.rs",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/end_description_record.rs",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/end_exclusive_prefix.rs",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/escaped_delimited_class_count.rs",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/everything_greedy.rs",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/expressions_corpus_regressions.rs",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/feature_alternation_dispatch.rs",
+          "status": "ok",
+          "passed": 6,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/feature_atomic_possessive.rs",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/feature_backreferences.rs",
+          "status": "ok",
+          "passed": 7,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/feature_bounded_repeats.rs",
+          "status": "ok",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/feature_bytes.rs",
+          "status": "ok",
+          "passed": 12,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/feature_conditionals_octal.rs",
+          "status": "ok",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/feature_counts.rs",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/feature_literal_quoting.rs",
+          "status": "ok",
+          "passed": 9,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/feature_lookaround.rs",
+          "status": "ok",
+          "passed": 8,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/feature_pcre_extensions.rs",
+          "status": "ok",
+          "passed": 30,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/feature_shared_capture_names.rs",
+          "status": "ok",
+          "passed": 6,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/find_at_char_boundary.rs",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/find_at_reverse_prefilter.rs",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/finite_folded_literal_set.rs",
+          "status": "ok",
+          "passed": 6,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/finite_keyword_phrase_count.rs",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/finite_literal_expansion_count.rs",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/finite_literal_small_set_count.rs",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/finite_successor_count_contracts.rs",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/firstset_utf8_needle_prefilter.rs",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/fixed_byte_run_class_count.rs",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/fixed_command_record_count.rs",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/fixed_literal_probe_count.rs",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/fixed_marker_record_count.rs",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/fixed_opener_field_count.rs",
+          "status": "ok",
+          "passed": 19,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/fixed_opener_terminal_field_count.rs",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/fixed_prefix_tail_count.rs",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/fixed_prefix_two_field_count.rs",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/fixed_route_count.rs",
+          "status": "ok",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/folded_keyword_delimited_count.rs",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/folded_literal_count.rs",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/folded_names.rs",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/folded_prefix_alternation.rs",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/folded_prefix_tail_count.rs",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/folded_tag_attribute_count.rs",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/generated_capture_layout_regressions.rs",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/generated_derives.rs",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/greedy_class_segment_count.rs",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/guarded_unit_greedy_suffix_count.rs",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/heterogeneous_literal_alternation_count.rs",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/independent_end_literal_count.rs",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/inner_assignment_count.rs",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/io_layers.rs",
+          "status": "ok",
+          "passed": 9,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/keyword_token_tail_count.rs",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/labeled_numeric_identifier_count.rs",
+          "status": "ok",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/lazy_dfa_on_demand.rs",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/line_record_count.rs",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/literal_runs.rs",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/literal_set_priority_overlap.rs",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/lookaround_capture_rollback.rs",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/loop_atomicity_scopes.rs",
+          "status": "ok",
+          "passed": 7,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/markup_count.rs",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/maximal_class_run_count.rs",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/mixed_gap_alternation_count.rs",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/mixed_opener_atom_count.rs",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/modified_keyword_count.rs",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/multi_delimited_count.rs",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/multi_prefix_count.rs",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/newline_candidate_count.rs",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/nonboundary_nullable_greedy_suffix_count.rs",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/nullable_greedy_suffix_count.rs",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/nullable_prefix_shortcut.rs",
+          "status": "ok",
+          "passed": 14,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/numeric_token_alternation_count.rs",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/numeric_token_sequence_count.rs",
+          "status": "ok",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/onepass_candidate_start.rs",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/operation_portfolios.rs",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/optimization_resume_heldout.rs",
+          "status": "ok",
+          "passed": 27,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/optional_path.rs",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/p12_family_inputs.rs",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/paired_block_delimiter_count.rs",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/panic_contracts.rs",
+          "status": "ok",
+          "passed": 17,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/path_opener_count.rs",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/path_opener_count_correctness.rs",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/performance_count_regressions.rs",
+          "status": "ok",
+          "passed": 19,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/pike_attribution_inputs.rs",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/pike_count_attribution_inputs.rs",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/placeholder_count.rs",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/positive_minimum_class_nullable_suffix_count.rs",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/positive_minimum_class_unit_suffix_count.rs",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/prefix_any_end_count.rs",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/prefix_suffix_class_count.rs",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/prefixed_class_tail_count.rs",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/public_types.rs",
+          "status": "ok",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/push_after_finish.rs",
+          "status": "ok",
+          "passed": 10,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/push_metamorphic.rs",
+          "status": "ok",
+          "passed": 22,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/regexes_batch.rs",
+          "status": "ok",
+          "passed": 12,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/regexset_parity.rs",
+          "status": "ok",
+          "passed": 8,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/regress_atomic_variable_width_body.rs",
+          "status": "ok",
+          "passed": 7,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/regress_backward_loop_body_edge.rs",
+          "status": "ok",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/regress_backward_prefilter_atomicity.rs",
+          "status": "ok",
+          "passed": 6,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/regress_backward_prefilter_leftmost.rs",
+          "status": "ok",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/regress_ci_prefilter_non_ascii.rs",
+          "status": "ok",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/regress_ci_teddy_fold.rs",
+          "status": "ok",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/regress_classpair_set_ops.rs",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/regress_common_suffix_factoring.rs",
+          "status": "ok",
+          "passed": 8,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/regress_emit_budget.rs",
+          "status": "ok",
+          "passed": 9,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/regress_end_anchored_floor.rs",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/regress_explicit_capture.rs",
+          "status": "ok",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/regress_exponential_backtracking.rs",
+          "status": "ok",
+          "passed": 12,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/regress_frame_stack_loop.rs",
+          "status": "ok",
+          "passed": 6,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/regress_fused_run_unconfirmed_start.rs",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/regress_inline_flag_scope.rs",
+          "status": "ok",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/regress_loop_stack_depth.rs",
+          "status": "ok",
+          "passed": 26,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/regress_nested_possessive_merge.rs",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/regress_nullable_count_lookaround.rs",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/regress_onepass_boundary_accept.rs",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/regress_optional_literal_dense_count.rs",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/regress_pike_utf8_seed_boundary.rs",
+          "status": "ok",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/regress_possessive_single_repeat.rs",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/regress_reverse_inner_precheck_captures.rs",
+          "status": "FAILED",
+          "passed": 5,
+          "failed": 1,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/regress_scoped_case_prefilter.rs",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/regress_unicode_category_atomic.rs",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/regress_unknown_escape.rs",
+          "status": "ok",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/regress_vectorized_unicode_floor.rs",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/replacement_templates.rs",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/required_candidate_streams.rs",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/required_class_delimited_count.rs",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/required_inner_field_count.rs",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/residual46_anchored_literal_primitives_count.rs",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/residual46_boundary_command_fold_count.rs",
+          "status": "ok",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/residual46_greedy_path_token_count.rs",
+          "status": "ok",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/residual46_shared_primitives_count.rs",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/residual47_fixed_record_count.rs",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/residual47_literal_class_edge_count.rs",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/residual47_prefix_class_count.rs",
+          "status": "ok",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/residual_delimiter_count.rs",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/reverse_alternative_run_count.rs",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/reverse_assertions.rs",
+          "status": "ok",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/reverse_end_class_field_count.rs",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/reverse_end_finite_count.rs",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/reverse_end_word_count.rs",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/reverse_identifier_param_count.rs",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/reverse_inner_nullable_prefix.rs",
+          "status": "ok",
+          "passed": 14,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/reverse_inner_seed_guard.rs",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/reverse_numeric_field_count.rs",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/rtl_metamorphic.rs",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/scaling_capture_atomicity.rs",
+          "status": "ok",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 1,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/shared_anchored_prefix_count.rs",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/shared_count_memo.rs",
+          "status": "ok",
+          "passed": 13,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/sherlock_counts.rs",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/sherlock_last_two.rs",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/simple_literal_count.rs",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/single_byte_literal_count.rs",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/span_only.rs",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/split_mutation_guards.rs",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/sswork3_optimization_semantics.rs",
+          "status": "ok",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/static_captures_len.rs",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/suffix_fixed_field_count.rs",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/suffix_marker_search.rs",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/token_alternation_count.rs",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/trailing_class_probe.rs",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/unbounded_anchored_class_validator_count.rs",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/uncovered_paths.rs",
+          "status": "ok",
+          "passed": 9,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/unicode_age.rs",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/unicode_nullable_greedy_suffix_count.rs",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/unicode_unit_fallback_greedy_suffix_count.rs",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/unicode_word_nullable_greedy_suffix_count.rs",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/unit_fallback_greedy_suffix_count.rs",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/whitespace_delimited_suffix_count.rs",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/word_ending_n.rs",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/word_nullable_greedy_suffix_count.rs",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/word_punctuation_runs.rs",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/word_space_literal.rs",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/work_budget_regressions.rs",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "tests/xor_unicode_push_width.rs",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_bench_corpus",
+          "target": "unittests src/lib.rs",
+          "status": "ok",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_bench_corpus",
+          "target": "tests/parity.rs",
+          "status": "ok",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_codegen_tests",
+          "target": "unittests src/lib.rs",
+          "status": "ok",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_codegen_tests",
+          "target": "tests/generated.rs",
+          "status": "ok",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_macros",
+          "target": "unittests src/lib.rs",
+          "status": "ok",
+          "passed": 23,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_macros",
+          "target": "tests/ui.rs",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_macros_impl",
+          "target": "unittests src/lib.rs",
+          "status": "ok",
+          "passed": 1010,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_macros_impl",
+          "target": "tests/anchored_count_kernel_admission.rs",
+          "status": "ok",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_macros_impl",
+          "target": "tests/batch.rs",
+          "status": "ok",
+          "passed": 22,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_macros_impl",
+          "target": "tests/bounded_field_count_binding.rs",
+          "status": "ok",
+          "passed": 14,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_macros_impl",
+          "target": "tests/ci_substring_admission_heldout.rs",
+          "status": "ok",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_macros_impl",
+          "target": "tests/class_suffix_fixed_width_admission.rs",
+          "status": "ok",
+          "passed": 7,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_macros_impl",
+          "target": "tests/common_prefix_capturefree_admission_heldout.rs",
+          "status": "ok",
+          "passed": 6,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_macros_impl",
+          "target": "tests/count_alternative_pruning_admission.rs",
+          "status": "ok",
+          "passed": 7,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_macros_impl",
+          "target": "tests/deterministic_count_admission_heldout.rs",
+          "status": "ok",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_macros_impl",
+          "target": "tests/dfa_acceleration_admission.rs",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_macros_impl",
+          "target": "tests/dialects.rs",
+          "status": "ok",
+          "passed": 64,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_macros_impl",
+          "target": "tests/end_anchored_reverse_count_admission.rs",
+          "status": "ok",
+          "passed": 8,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_macros_impl",
+          "target": "tests/execution_plan.rs",
+          "status": "ok",
+          "passed": 82,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_macros_impl",
+          "target": "tests/filtered_literal_ci_count_admission.rs",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_macros_impl",
+          "target": "tests/fixed_capture_proof_admission_heldout.rs",
+          "status": "ok",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_macros_impl",
+          "target": "tests/fixed_segments_admission.rs",
+          "status": "ok",
+          "passed": 7,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_macros_impl",
+          "target": "tests/folded_prefix_bounded_admission.rs",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_macros_impl",
+          "target": "tests/frozen_count_public_binding.rs",
+          "status": "ok",
+          "passed": 8,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_macros_impl",
+          "target": "tests/frozen_runtime_count_binding.rs",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_macros_impl",
+          "target": "tests/general_class_run_admission_heldout.rs",
+          "status": "ok",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_macros_impl",
+          "target": "tests/greedy_chain_count_admission.rs",
+          "status": "ok",
+          "passed": 13,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_macros_impl",
+          "target": "tests/legion_v2_count_binding.rs",
+          "status": "ok",
+          "passed": 14,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_macros_impl",
+          "target": "tests/nullable_count_workspace_binding.rs",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_macros_impl",
+          "target": "tests/nullable_prefix_count_binding.rs",
+          "status": "ok",
+          "passed": 9,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_macros_impl",
+          "target": "tests/nullable_soft_end_admission.rs",
+          "status": "ok",
+          "passed": 7,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_macros_impl",
+          "target": "tests/once_purity.rs",
+          "status": "ok",
+          "passed": 9,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_macros_impl",
+          "target": "tests/onepass_span_count_admission.rs",
+          "status": "ok",
+          "passed": 6,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_macros_impl",
+          "target": "tests/onepass_start_scan_plan.rs",
+          "status": "ok",
+          "passed": 6,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_macros_impl",
+          "target": "tests/p20_heldout_admission.rs",
+          "status": "ok",
+          "passed": 6,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_macros_impl",
+          "target": "tests/p20_yuzu_admission.rs",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_macros_impl",
+          "target": "tests/parse_errors.rs",
+          "status": "ok",
+          "passed": 18,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_macros_impl",
+          "target": "tests/positional_class_marker_admission_heldout.rs",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_macros_impl",
+          "target": "tests/public_surface.rs",
+          "status": "ok",
+          "passed": 7,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_macros_impl",
+          "target": "tests/record_required_piece_binding.rs",
+          "status": "ok",
+          "passed": 7,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_macros_impl",
+          "target": "tests/reverse_candidate_admission.rs",
+          "status": "ok",
+          "passed": 8,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_macros_impl",
+          "target": "tests/root_search_admission.rs",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_macros_impl",
+          "target": "tests/selected_cps_proofs_admission.rs",
+          "status": "ok",
+          "passed": 9,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_macros_impl",
+          "target": "tests/selected_nfa_span_admission.rs",
+          "status": "ok",
+          "passed": 11,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_macros_impl",
+          "target": "tests/tagged_arena_routes.rs",
+          "status": "ok",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_macros_impl",
+          "target": "tests/tangerine_acceleration_admission.rs",
+          "status": "ok",
+          "passed": 8,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_macros_impl",
+          "target": "tests/tangerine_nullable_oracle.rs",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_macros_impl",
+          "target": "tests/tuning.rs",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_macros_impl",
+          "target": "tests/whole_ascii_count_guard.rs",
+          "status": "ok",
+          "passed": 8,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_macros_impl",
+          "target": "tests/whole_ci_nullable_admission_heldout.rs",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_nostd_tests",
+          "target": "unittests src/lib.rs",
+          "status": "ok",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_nostd_tests",
+          "target": "tests/runtime.rs",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_tests",
+          "target": "unittests src/lib.rs",
+          "status": "ok",
+          "passed": 7,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_tests",
+          "target": "tests/anchored_count_kernel_heldout.rs",
+          "status": "ok",
+          "passed": 24,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_tests",
+          "target": "tests/bounded_field_count_heldout.rs",
+          "status": "ok",
+          "passed": 44,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_tests",
+          "target": "tests/byte_encoding_count_heldouts.rs",
+          "status": "ok",
+          "passed": 8,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_tests",
+          "target": "tests/ci_substring_heldout.rs",
+          "status": "ok",
+          "passed": 16,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_tests",
+          "target": "tests/class_capitalized_unicode_heldout.rs",
+          "status": "ok",
+          "passed": 22,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_tests",
+          "target": "tests/class_run_operations.rs",
+          "status": "ok",
+          "passed": 13,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_tests",
+          "target": "tests/class_suffix_fixed_width_heldout.rs",
+          "status": "ok",
+          "passed": 60,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_tests",
+          "target": "tests/common_prefix_capturefree_heldout.rs",
+          "status": "ok",
+          "passed": 17,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_tests",
+          "target": "tests/count_alternative_pruning_heldout.rs",
+          "status": "ok",
+          "passed": 17,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_tests",
+          "target": "tests/count_fixed_width_regression.rs",
+          "status": "ok",
+          "passed": 50,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_tests",
+          "target": "tests/deterministic_record_count_heldout.rs",
+          "status": "ok",
+          "passed": 23,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_tests",
+          "target": "tests/dfa_runtime_acceleration.rs",
+          "status": "ok",
+          "passed": 24,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_tests",
+          "target": "tests/dfa_span_operation_routing.rs",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_tests",
+          "target": "tests/dfa_terminal_proofs_heldout.rs",
+          "status": "ok",
+          "passed": 34,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_tests",
+          "target": "tests/end_anchored_reverse_count_heldout.rs",
+          "status": "ok",
+          "passed": 30,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_tests",
+          "target": "tests/filtered_literal_ci_count_heldout.rs",
+          "status": "ok",
+          "passed": 24,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_tests",
+          "target": "tests/filtered_literal_public_regressions.rs",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_tests",
+          "target": "tests/fixed_capture_proof_heldout.rs",
+          "status": "ok",
+          "passed": 23,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_tests",
+          "target": "tests/flat_final_count_heldouts.rs",
+          "status": "ok",
+          "passed": 7,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_tests",
+          "target": "tests/folded_prefix_bounded_fallback.rs",
+          "status": "ok",
+          "passed": 17,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_tests",
+          "target": "tests/frozen_kelvin_capture_witness.rs",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_tests",
+          "target": "tests/frozen_runtime_boundary_oracles.rs",
+          "status": "ok",
+          "passed": 20,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_tests",
+          "target": "tests/general_class_run_heldout.rs",
+          "status": "ok",
+          "passed": 12,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_tests",
+          "target": "tests/generalization.rs",
+          "status": "ok",
+          "passed": 45,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_tests",
+          "target": "tests/greedy_chain_count_heldout.rs",
+          "status": "ok",
+          "passed": 15,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_tests",
+          "target": "tests/indexed_frontier.rs",
+          "status": "ok",
+          "passed": 13,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_tests",
+          "target": "tests/indexed_priority.rs",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_tests",
+          "target": "tests/keyword_phrase_local_fold_heldout.rs",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_tests",
+          "target": "tests/legion_v2_count_semantics.rs",
+          "status": "ok",
+          "passed": 40,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_tests",
+          "target": "tests/literal_count_streams.rs",
+          "status": "ok",
+          "passed": 12,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_tests",
+          "target": "tests/mutants_config.rs",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_tests",
+          "target": "tests/nullable_soft_end_regression.rs",
+          "status": "ok",
+          "passed": 34,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_tests",
+          "target": "tests/numeric_count_simd_heldout.rs",
+          "status": "ok",
+          "passed": 18,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_tests",
+          "target": "tests/onepass_span_count_heldout.rs",
+          "status": "ok",
+          "passed": 26,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_tests",
+          "target": "tests/onepass_start_scan.rs",
+          "status": "ok",
+          "passed": 29,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_tests",
+          "target": "tests/ordinary_dfa_byte_eoi.rs",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_tests",
+          "target": "tests/ordinary_dfa_predicates.rs",
+          "status": "ok",
+          "passed": 32,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_tests",
+          "target": "tests/p20_heldout_semantics.rs",
+          "status": "ok",
+          "passed": 48,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_tests",
+          "target": "tests/p20_range_run_oracle.rs",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_tests",
+          "target": "tests/p20_tinker_independent.rs",
+          "status": "ok",
+          "passed": 27,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_tests",
+          "target": "tests/p20_yuzu_nullable_anchors.rs",
+          "status": "ok",
+          "passed": 31,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_tests",
+          "target": "tests/positional_class_marker_heldout.rs",
+          "status": "ok",
+          "passed": 11,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_tests",
+          "target": "tests/record_required_piece.rs",
+          "status": "ok",
+          "passed": 16,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_tests",
+          "target": "tests/reverse_candidate_proofs.rs",
+          "status": "ok",
+          "passed": 23,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_tests",
+          "target": "tests/root_search_priority.rs",
+          "status": "ok",
+          "passed": 36,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_tests",
+          "target": "tests/selected_cps_proofs_heldout.rs",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 64
+        },
+        {
+          "package": "regexity_tests",
+          "target": "tests/selected_cps_proofs_heldout.rs",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 64
+        },
+        {
+          "package": "regexity_tests",
+          "target": "tests/selected_cps_proofs_heldout.rs",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 64
+        },
+        {
+          "package": "regexity_tests",
+          "target": "tests/selected_cps_proofs_heldout.rs",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 64
+        },
+        {
+          "package": "regexity_tests",
+          "target": "tests/selected_cps_proofs_heldout.rs",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 64
+        },
+        {
+          "package": "regexity_tests",
+          "target": "tests/selected_cps_proofs_heldout.rs",
+          "status": "ok",
+          "passed": 65,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_tests",
+          "target": "tests/selected_nfa_spans.rs",
+          "status": "ok",
+          "passed": 35,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_tests",
+          "target": "tests/snap_contract_drift.rs",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_tests",
+          "target": "tests/tagged_arena_lifecycle.rs",
+          "status": "ok",
+          "passed": 28,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_tests",
+          "target": "tests/tangerine_acceleration_semantics.rs",
+          "status": "ok",
+          "passed": 49,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_tests",
+          "target": "tests/tangerine_scanner_boundaries.rs",
+          "status": "ok",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_tests",
+          "target": "tests/whole_ascii_count_guard.rs",
+          "status": "ok",
+          "passed": 13,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_tests",
+          "target": "tests/whole_ci_nullable_heldout.rs",
+          "status": "ok",
+          "passed": 80,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity",
+          "target": "Doc-tests regexity",
+          "status": "ok",
+          "passed": 59,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_bench_corpus",
+          "target": "Doc-tests regexity_bench_corpus",
+          "status": "ok",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_codegen_tests",
+          "target": "Doc-tests regexity_codegen_tests",
+          "status": "ok",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_macros",
+          "target": "Doc-tests regexity_macros",
+          "status": "ok",
+          "passed": 9,
+          "failed": 0,
+          "ignored": 1,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_macros_impl",
+          "target": "Doc-tests regexity_macros_impl",
+          "status": "ok",
+          "passed": 11,
+          "failed": 0,
+          "ignored": 1,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_nostd_tests",
+          "target": "Doc-tests regexity_nostd_tests",
+          "status": "ok",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_tests",
+          "target": "Doc-tests regexity_tests",
+          "status": "ok",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        }
+      ],
+      "failed_test_names": [
+        "helpers::count_kernel::tests::count_helper_inventory_is_exhaustive_and_classified",
+        "counting_keeps_bounded_repeats_flat",
+        "generated_code_has_not_grown",
+        "optional_chain_uses_a_linear_strategy",
+        "empty_capable_plus_final_capture",
+        "end_anchored_count_preserves_terminal_and_nullable_semantics",
+        "only_the_suffixes_that_read_capture_state_lose_the_pre_check"
+      ],
+      "raw_log": "benches/performance_runs/sswork_validation_workspace.log.gz"
+    }
+  ]
+}
