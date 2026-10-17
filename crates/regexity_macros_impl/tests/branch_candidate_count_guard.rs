@@ -271,26 +271,29 @@ fn actual_emitted_needles_are_a_necessary_condition_at_every_start() {
                 }
                 restart = candidate + 1;
             }
-            assert!(reached_match, "candidate stream lost {expected:?} in {hay:?}");
-        }
-
-        #[test]
-        fn punctuation_prefix_override_keeps_the_required_literal_rejection_guard() {
-            let (tokens, _) = RegexBuilder::new(
-                "PrefixOverrideGuard",
-                r"!([a-z]{1,8}quartz|[0-9]{1,8}raven)",
-            )
-            .dialect(Dialect::Rust)
-            .force_operation_backend(RegexOperation::Count, PlanBackend::Cps)
-            .build_reporting()
-            .expect("bounded punctuation-prefix control");
-            let body = selected_count::body(tokens, "PrefixOverrideGuard");
-            assert!(body.contains("first_prefix_start"), "{body}");
-            assert!(body.contains("REQUIRED_LITERAL"), "{body}");
-            assert!(body.contains("find_byte_set"), "{body}");
-            assert!(body.contains("run_forward"), "{body}");
+            assert!(
+                reached_match,
+                "candidate stream lost {expected:?} in {hay:?}"
+            );
         }
     }
+}
+
+#[test]
+fn punctuation_prefix_override_keeps_the_required_literal_rejection_guard() {
+    let (tokens, _) = RegexBuilder::new(
+        "PrefixOverrideGuard",
+        r"!([a-z]{1,8}quartz|[0-9]{1,8}raven)",
+    )
+    .dialect(Dialect::Rust)
+    .force_operation_backend(RegexOperation::Count, PlanBackend::Cps)
+    .build_reporting()
+    .expect("bounded punctuation-prefix control");
+    let body = selected_count::body(tokens, "PrefixOverrideGuard");
+    assert!(body.contains("first_prefix_start"), "{body}");
+    assert!(body.contains("REQUIRED_LITERAL"), "{body}");
+    assert!(body.contains("find_byte_set"), "{body}");
+    assert!(body.contains("run_forward"), "{body}");
 }
 
 #[test]
