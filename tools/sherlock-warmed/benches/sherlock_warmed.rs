@@ -41,5 +41,6 @@ main!(
                 .expect("explicit original Sherlock case index"),
         )
         .tool(gungraun::Callgrind::default()),
-    library_benchmark_groups = sherlock, sherlock_search
+    library_benchmark_groups = sherlock,
+    sherlock_search
 );
