@@ -1,0 +1,39 @@
+{
+  "schema": "regexity-provisional-collection-status-v1",
+  "report": "benches/performance_runs/corpus-resume024.json.gz",
+  "limits": "benches/performance_runs/corpus-resume024-provenance-limits.json",
+  "production_ref": "e1701e95a51ca849ac346c102855baac4f46814a",
+  "expression_range": [24, 32],
+  "collection_exit_code": 0,
+  "source_unchanged": true,
+  "raw_outcomes": {
+    "declared": 104,
+    "applicable": 104,
+    "correctness_failures": 0,
+    "other_failures": 0,
+    "unsupported": 0,
+    "unmeasured": 0,
+    "warm_pairs": 104,
+    "cold_pairs": 0,
+    "strict_wins": 94,
+    "losses": 10,
+    "ties": 0
+  },
+  "raw_comparison_acceptance": "provisional_not_certified",
+  "strictly_certified_pairs": 0,
+  "legacy_portable_verification": {
+    "exit_code": 1,
+    "error": "ValueError: malformed or substituted named-region raw profile",
+    "location": "corpus_coverage_summary.py:139 at e18f466",
+    "first_profile_events": ["Ir", "Dr", "Dw", "I1mr", "D1mr", "D1mw", "ILmr", "DLmr", "DLmw"],
+    "first_profile_summary": [75, 27, 18, 1, 0, 1, 1],
+    "observation": "Pinned Callgrind omits trailing non-Ir zero counters; the legacy verifier requires equal event/summary lengths. No guard was bypassed."
+  },
+  "strict_recollection_required": "Original receipt lacks integrated actual compiler-driver proof. Repaired verification alone cannot retroactively certify it.",
+  "shared_elf_sha256": "9dff192e0d97458da3f83beb123f76abfa1e0867a8618cdf797a674e989aad84",
+  "cache_branch": "benchmark-compiled-cache-024",
+  "cache_archive_sha256": "22000fb685dabd4cfa70cc334663ed5d998e695b9e98c79250865c4c2c3d1877",
+  "cache_policy": "Recovery only; never merge into a pull request.",
+  "full_corpus_declared_cells": 217464,
+  "full_corpus_or_native_goal_complete": false
+}

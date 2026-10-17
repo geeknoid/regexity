@@ -1,0 +1,72 @@
+{
+  "schema": "regexity-provisional-bounded-corpus-status-v1",
+  "classification": "provisional_pending_repaired_attestation_policy",
+  "production_ref": "e1701e95a51ca849ac346c102855baac4f46814a",
+  "production_fingerprint": "1a1078fb797a590c59316341cc2f76caba7877be956da298aaef7b4668f472eb",
+  "controller_ref": "e18f466",
+  "scope": {
+    "expression_start_inclusive": 0,
+    "expression_end_exclusive": 8,
+    "regimes_per_expression": 13,
+    "operation": "Count",
+    "dialect": "Rust",
+    "inventory_cells": 104
+  },
+  "report": "benches/performance_runs/corpus-recovered-000.json.gz",
+  "initial_inventory_summary": "benches/performance_runs/corpus-recovered-000-initial-inventory-summary.json",
+  "portable_verification": {
+    "status": "failed",
+    "error": "ValueError: malformed or substituted named-region raw profile",
+    "observed_raw_header": {
+      "events": "Ir Dr Dw I1mr D1mr D1mw ILmr DLmr DLmw",
+      "summary_example": "3816 400 58 1 0 1 1"
+    },
+    "qualification": "The frozen verifier requires equal event/summary lengths, while the retained Callgrind profile has fewer trailing counter values. No verifier guard was changed or bypassed. The initial summary still records the pre-measurement inventory and is not the final measured coverage."
+  },
+  "durable_raw_directory": "benches/performance_runs/corpus-recovered000-raw",
+  "observed": {
+    "warm_measured_pairs": 26,
+    "cold_measured_pairs": 0,
+    "compile_failure_cells": 78,
+    "semantic_failure_cells": 0,
+    "tool_failure_cells": 0,
+    "remaining_unattempted_cells": 0,
+    "verified_unsupported_exclusions": 0,
+    "wins": 25,
+    "losses": 1,
+    "ties": 0
+  },
+  "nonwins": [
+    {
+      "id": "all-expressions/1/pattern-text/count",
+      "regexity_ir": 21133,
+      "regex_ir": 4683
+    }
+  ],
+  "compile_failure_scope": {
+    "expression_indices": [2, 3, 4, 5, 6, 7],
+    "native_parse_error_offsets": [25, 44, 44, 24, 24, 21],
+    "diagnostic": "lookbehind is not part of the Rust dialect",
+    "qualification": "Exact original compiler diagnostics are retained per cell in the report. Native-only parse outcomes are failures/unresolved, not proven two-engine unsupported exclusions."
+  },
+  "full_goal_accounting_for_this_report_only": {
+    "declared_corpus_count_cells": 217464,
+    "warm_measured_pairs": 26,
+    "corpus_cells_without_measured_pair": 217438,
+    "cold_measured_pairs": 0,
+    "native_noncorpus_measured_pairs": 0,
+    "all_applicable_strict_wins_established": false
+  },
+  "compiled_cache": {
+    "branch": "benchmark-compiled-cache-000",
+    "never_merge_into_pr": true,
+    "archive_path": "target/corpus000-durable-cache/compiled-and-attested.tar.gz",
+    "archive_sha256": "a5e294de205b48779e404fd5bd852b0dd767585d798bb71b0db87e05d60d729a",
+    "elf_sha256": "462245f687b794dcc7fb76160f6c858c8612e0edf37ed20a68e0a2a5e457d92e",
+    "elf_path": "target/corpus-recovered-build/.corpus-artifacts/befc18e2d0737d8ae5b0184296016c03455d94e8c19d16126bbd39f214d8fc39/corpus",
+    "contents": "Original immutable ELF and cache identity/environment, generated build outputs, build log, original report, pinned tool attestation and source/evidence refs.",
+    "restore_in_existing_checkout": "git show <fetched-cache-ref>:target/corpus000-durable-cache/compiled-and-attested.tar.gz | tar -xz -C .",
+    "durability": "Named cache ref was verified in the worker mirror after a normal commit in a repository-local no-checkout worktree context."
+  },
+  "qualification": "Frozen collector and production bytes were not changed. Actual native Count/span parity logs, named-region Ir profiles and original before/after ELF attestations were retained. Portable verification failed on the recorded raw header shape; measured counts above are provisional collector outcomes, not certified coverage. No retrospective guards or new historical attestations are asserted; retain the original ELF for explicitly authorized certification or fresh recollection."
+}

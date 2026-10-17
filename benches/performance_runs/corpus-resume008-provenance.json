@@ -1,0 +1,26 @@
+{
+  "schema": "regexity-supplemental-provenance-limitations-v1",
+  "report": "benches/performance_runs/corpus-resume008.json.gz",
+  "expression_range": [8, 16],
+  "production_ref": "e1701e95a51ca849ac346c102855baac4f46814a",
+  "production_fingerprint": "1a1078fb797a590c59316341cc2f76caba7877be956da298aaef7b4668f472eb",
+  "collector_sha256": "6639b8155dc84df13fa9e4b899787dac428561ef38f12d8036f0072225a1a7f9",
+  "acceptance": "provisional_raw_collection_only",
+  "original_tool_receipt_contains_rustc_driver": false,
+  "supplemental_rustc_driver": {
+    "path": "/opt/rust-toolchain/lib/librustc_driver-3b01fa07aa6028da.so",
+    "sha256": "ef6956aec5624e44c32d29d4e77b1ed96a06a1eedf7d903034866d34a174622b",
+    "observation": "after collector launch, before batch build completion",
+    "retroactive_prebuild_attestation": false
+  },
+  "limitations": [
+    "Original collector does not include the compiler-driver library in its frozen tool identity.",
+    "Supplemental cache archive and hash observations do not repair the original tool receipt.",
+    "Generated outputs are retained separately; source and immutable ELF checks remain enforced by the unchanged collector.",
+    "Raw outcomes require repaired strict verifier review before admission into measured or winning denominators.",
+    "Compile failures are not proven paired-engine syntax exclusions.",
+    "Warm Count collection does not measure cold behavior or complete the full corpus and native inventory."
+  ],
+  "binary_recovery_branch": "benchmark-compiled-cache-008",
+  "binary_recovery_branch_must_not_be_merged": true
+}

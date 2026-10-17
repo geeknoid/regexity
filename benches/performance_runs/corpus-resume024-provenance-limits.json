@@ -1,0 +1,24 @@
+{
+  "schema": "regexity-provisional-collection-limits-v1",
+  "report": "benches/performance_runs/corpus-resume024.json.gz",
+  "production_ref": "e1701e95a51ca849ac346c102855baac4f46814a",
+  "controller_ref": "e18f4667324e2a0fff062afc8c28a221233fa3a3",
+  "production_fingerprint": "1a1078fb797a590c59316341cc2f76caba7877be956da298aaef7b4668f472eb",
+  "expression_range": [24, 32],
+  "declared_cells": 104,
+  "operation": "Count",
+  "measurement": "warmed Gungraun 0.19.4 named-region Callgrind 3.26.0 Ir",
+  "acceptance": "provisional_pending_strict_verifier_revalidation",
+  "limitations": [
+    "The original collector fingerprints rustc but does not integrate the actual rustc_driver shared-library identity into its before/after/cache guards.",
+    "Supplemental actual compiler hashes were captured during dependency compilation before the batch ELF existed, not at the original collector start.",
+    "A supplemental postbuild compiler hash and original generated output, executable, cache identity, report and tool resources are preserved separately; these cannot retroactively establish a missing original guard.",
+    "Portable cross-report cohort acceptance and positive-counter validation require the independent verifier repair.",
+    "No cold measurements, noncorpus native measurements, unsupported exclusions, universal performance or full-corpus completion are established by this shard."
+  ],
+  "cache_branch": "benchmark-compiled-cache-024",
+  "cache_policy": "Separate recovery-only branch; never merge compiled ELF or tool cache assets into a pull request.",
+  "cache_archive_path": "target/corpus024-durable-cache/compiled-and-attested.tar.gz",
+  "cache_restore": "git show benchmark-compiled-cache-024:target/corpus024-durable-cache/compiled-and-attested.tar.gz | tar -xz -C .",
+  "full_corpus_declared_cells": 217464
+}
