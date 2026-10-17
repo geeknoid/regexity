@@ -30,6 +30,10 @@ pub(in crate::emit) struct Emitter {
     pub(in crate::emit) line_terminator: u8,
     /// What a backreference to a non-participating group does.
     pub(in crate::emit) unset_backref: UnsetBackref,
+    /// Whether conditionals require a completed capture, as in Python.
+    pub(in crate::emit) completed_capture_conditionals: bool,
+    /// Lexically open captures and their lazily allocated prior-completion slots.
+    pub(in crate::emit) open_conditional_captures: HashMap<u32, Option<CaptureSlot>>,
     /// Whether nullable unbounded loops use Rust's capture-preserving priority.
     pub(in crate::emit) preserve_consuming_captures: bool,
     /// Whether the matcher reads a `[u8]` haystack one byte at a time rather
@@ -181,6 +185,8 @@ impl Emitter {
             capture_layout: CaptureLayout::new(caps_base),
             line_terminator: b'\n',
             unset_backref: UnsetBackref::Fail,
+            completed_capture_conditionals: false,
+            open_conditional_captures: HashMap::new(),
             preserve_consuming_captures: false,
             bytes: false,
             memo: false,

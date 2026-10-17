@@ -50531,6 +50531,8 @@ fn emit_regex_selected(
         );
         em.line_terminator = opts.line_terminator;
         em.unset_backref = opts.unset_backref;
+        em.completed_capture_conditionals =
+            opts.semantic_profile.dialect == crate::dialect::Dialect::Python;
         em.preserve_consuming_captures =
             opts.semantic_profile.dialect == crate::dialect::Dialect::Rust;
         em.subroutine_bodies.clone_from(&subroutines);

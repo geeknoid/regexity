@@ -577,13 +577,36 @@ impl Emitter {
                 r
             },
         );
+        let outer = self
+            .completed_capture_conditionals
+            .then(|| self.open_conditional_captures.insert(number, None));
         let child_then_close = self.emit(child, &close);
+        let completion_slot = outer.and_then(|outer| {
+            let slot = self.open_conditional_captures.remove(&number).flatten();
+            if let Some(outer) = outer {
+                self.open_conditional_captures.insert(number, outer);
+            }
+            slot
+        });
+        // An opening span is not participation. Keep the previous completed
+        // capture available to conditionals until this capture closes.
+        let save_completion = completion_slot.map(|slot| {
+            quote! {
+                let prev_completion = caps[#slot];
+                caps[#slot] = prev;
+            }
+        });
+        let restore_completion = completion_slot.map(|slot| {
+            quote! { caps[#slot] = prev_completion; }
+        });
         self.push_fn(
             "capopen",
             quote! {
                 let prev = caps[#n];
+                #save_completion
                 caps[#n] = ::core::option::Option::Some((pos, pos));
                 let r = #child_then_close(bytes, caps, pos);
+                #restore_completion
                 if r.is_none() {
                     caps[#n] = prev;
                 }
