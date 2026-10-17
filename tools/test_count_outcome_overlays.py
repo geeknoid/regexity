@@ -160,6 +160,13 @@ class OutcomeOverlayTests(unittest.TestCase):
         self.assertEqual(pending.get("observed_count_outcomes", {}), {})
         self.assertEqual(pending["measurement_reports"], [])
         self.assertIsNone(pending["measurement_scope"])
+        self.assertEqual(pending["confirmed_comparable_by_operation_oracle"], 0)
+        self.assertEqual(pending["regexity_correctness_pending_cells"], 78)
+        self.assertEqual(sum(row["measured_pairs"] for row in pending["partitions"]), 0)
+        self.assertEqual(sum(row["confirmed_comparable_by_operation_oracle"]
+                             for row in pending["partitions"]), 0)
+        self.assertEqual(sum(row["jobs_requiring_compile_or_measurement"]
+                             for row in pending["partitions"]), 65)
 
     def test_unmeasured_attempt_does_not_decrement_dispatch_jobs(self):
         self.measured.update(
@@ -239,6 +246,26 @@ class OutcomeOverlayTests(unittest.TestCase):
             with self.subTest(invoke=invoke.__name__):
                 with self.assertRaisesRegex(ValueError, "source scope differs"):
                     invoke(error=ValueError("source scope differs"))
+
+
+class CompleteDispatchInventoryTests(unittest.TestCase):
+    def test_full_inventory_keeps_all_contracts_pending_without_explicit_measurements(self):
+        report = comparison.load(dispatch.DISPATCH)
+        original_file_digest = comparison.sha(dispatch.DISPATCH.read_bytes())
+        with patch.object(dispatch, "load", return_value=report), patch.object(dispatch, "save") as save:
+            counts = dispatch.update(dispatch.DISPATCH)
+        updated = save.call_args.args[1]
+        self.assertEqual(updated["declared_count_cells"], 217464)
+        self.assertEqual(sum(counts.values()), 217464)
+        self.assertEqual(updated["regexity_correctness_required_cells"], 217464)
+        self.assertEqual(updated["regexity_correctness_pending_cells"], 217464)
+        self.assertEqual(updated["confirmed_comparable_by_operation_oracle"], 0)
+        self.assertEqual(sum(row["declared_cells"] for row in updated["partitions"]), 217464)
+        self.assertEqual(sum(row["measured_pairs"] for row in updated["partitions"]), 0)
+        self.assertEqual(updated["measurement_reports"], [])
+        self.assertIsNone(updated["measurement_scope"])
+        self.assertEqual(updated["observed_count_outcomes"], {})
+        self.assertEqual(comparison.sha(dispatch.DISPATCH.read_bytes()), original_file_digest)
 
 
 if __name__ == "__main__":
