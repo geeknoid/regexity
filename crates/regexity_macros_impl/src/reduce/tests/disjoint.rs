@@ -21,16 +21,22 @@ fn nullable_adjacent_optional(c: char) -> Node {
 #[test]
 fn nullable_adjacent_required_union_both_directions() {
     let node = Node::Concatenate(vec![nullable_adjacent_optional('b'), Node::One('a')]);
-    for (node, dir) in [
-        (node.clone(), Dir::Forward),
-        (crate::reduce::mirror::mirror(&node), Dir::Backward),
+    for node in [
+        node.clone(),
+        Node::Capture { number: 1, name: None, child: Box::new(node.clone()) },
+        Node::Atomic(Box::new(node)),
     ] {
-        let FirstSet::Required(Some(set)) = adjacent_required_set(&node, dir) else {
-            panic!("b?a always consumes, with either a or b at its execution edge");
-        };
-        assert!(set.contains('a'));
-        assert!(set.contains('b'));
-        assert!(!set.contains('c'));
+        for (node, dir) in [
+            (node.clone(), Dir::Forward),
+            (crate::reduce::mirror::mirror(&node), Dir::Backward),
+        ] {
+            let FirstSet::Required(Some(set)) = adjacent_required_set(&node, dir) else {
+                panic!("b?a always consumes, with either a or b at its execution edge");
+            };
+            assert!(set.contains('a'));
+            assert!(set.contains('b'));
+            assert!(!set.contains('c'));
+        }
     }
 }
 
@@ -116,12 +122,18 @@ fn nullable_adjacent_capture_follow_requires_giveback() {
 
 #[test]
 fn nullable_adjacent_unknown_blocks_atomicity() {
+    let mut except_b = CharClass::single('b');
+    except_b.negated = true;
+    let mut difference = set_ranges(&[('a', 'z')]);
+    difference.ops.push((SetOp::Difference, CharClass::single('b')));
     for unknown in [
         Node::Backreference {
             index: 1,
             ignore_case: false,
         },
         Node::Alternate(vec![Node::Empty, Node::One('a')]),
+        Node::Set(except_b),
+        Node::Set(difference),
     ] {
         let node = Node::Concatenate(vec![nullable_adjacent_optional('b'), unknown]);
         for (node, dir) in [
@@ -155,8 +167,10 @@ fn nullable_adjacent_zero_width_and_required_stop() {
             behind: false,
             child: Box::new(Node::One('z')),
         },
+        nullable_adjacent_optional('d'),
         Node::One('a'),
         Node::One('z'),
+        Node::Backreference { index: 1, ignore_case: false },
     ]);
     for (node, dir) in [
         (node.clone(), Dir::Forward),
@@ -167,6 +181,7 @@ fn nullable_adjacent_zero_width_and_required_stop() {
         };
         assert!(set.contains('a'));
         assert!(set.contains('b'));
+        assert!(set.contains('d'));
         assert!(
             !set.contains('z'),
             "neither lookaround content nor later tokens are an edge"
