@@ -505,6 +505,8 @@ fn alternating_haystacks_do_not_reuse_cached_fold_or_frontier_state() {
                 }
             });
         }
+    });
+}
 
         include!("support/nullable_expression8.rs");
 
@@ -817,7 +819,5 @@ fn alternating_haystacks_do_not_reuse_cached_fold_or_frontier_state() {
                         }
                     });
                 }
-            });
-        }
     });
 }
