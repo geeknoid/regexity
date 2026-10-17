@@ -435,7 +435,9 @@ mod tests {
 
         for (left, right) in [('a', '\u{10000}'), ('\u{10000}', 'a')] {
             let mut class = CharClass::single(left);
-            class.ops.push((SetOp::SymmetricDifference, CharClass::single(right)));
+            class
+                .ops
+                .push((SetOp::SymmetricDifference, CharClass::single(right)));
             let root = Node::SingleLoop {
                 unit: SingleUnit::Set(class),
                 min: 4,
