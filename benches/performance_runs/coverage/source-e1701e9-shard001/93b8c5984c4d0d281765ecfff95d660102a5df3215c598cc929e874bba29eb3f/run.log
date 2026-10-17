@@ -1,0 +1,29 @@
+focused::focused::regexity count:(setup(Operation :: Count))
+FOCUSED_PARITY Count regexity=0 reference=0
+FOCUSED_SPANS regexity=[] reference=[]
+- end of stdout/stderr
+  Instructions:                        2571|N/A                  (*********)
+  L1 Hits:                             3299|N/A                  (*********)
+  LL Hits:                                3|N/A                  (*********)
+  RAM Hits:                               1|N/A                  (*********)
+  Total read+write:                    3303|N/A                  (*********)
+  Estimated Cycles:                    3349|N/A                  (*********)
+focused::focused::reference count:(setup(Operation :: Count))
+FOCUSED_PARITY Count regexity=0 reference=0
+FOCUSED_SPANS regexity=[] reference=[]
+- end of stdout/stderr
+  Instructions:                       37014|N/A                  (*********)
+  L1 Hits:                            47465|N/A                  (*********)
+  LL Hits:                                4|N/A                  (*********)
+  RAM Hits:                               1|N/A                  (*********)
+  Total read+write:                   47470|N/A                  (*********)
+  Estimated Cycles:                   47520|N/A                  (*********)
+  Comparison with regexity count:(setup(Operation :: Count))
+  Instructions:                        2571|37014                (-93.0540%) [-14.3967x]
+  L1 Hits:                             3299|47465                (-93.0496%) [-14.3877x]
+  LL Hits:                                3|4                    (-25.0000%) [-1.33333x]
+  RAM Hits:                               1|1                    (No change)
+  Total read+write:                    3303|47470                (-93.0419%) [-14.3718x]
+  Estimated Cycles:                    3349|47520                (-92.9524%) [-14.1893x]
+
+Gungraun result: Ok. 2 without regressions; 0 regressed; 6 filtered; 2 benchmarks finished in 1.10832s
