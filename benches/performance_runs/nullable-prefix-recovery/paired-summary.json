@@ -6,6 +6,7 @@
   "strict_reference_losses": 0,
   "ties": 0,
   "native_improvements": 4,
+  "native_ties": 9,
   "native_regressions": 0,
   "reference_unchanged_pairs": 13,
   "full_scope_complete": false,
