@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Collect bounded official Sherlock batches without merging lifetime contracts."""
+"""Collect bounded original Sherlock or stress batches with separate contracts."""
 
 import argparse
 from collections import Counter
@@ -18,21 +18,31 @@ sys.path.insert(0, str(ROOT / "tools"))
 from native_source import save, sha
 
 
+def case_directory(base, suite, comparison, index):
+    return base / comparison / f"{index:02}" if suite == "sherlock" else base / f"{index:02}"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--suite", choices=("sherlock", "stress"), default="sherlock")
     parser.add_argument("--start", type=int, required=True)
     parser.add_argument("--end", type=int, required=True, help="inclusive case index")
     parser.add_argument("--production-ref", required=True)
     parser.add_argument("--expected-source-fingerprint", required=True)
     args = parser.parse_args()
-    names = re.findall(
-        r'^\s+\w+,\s+"([^"]+)",', (ROOT / "crates/regexity/benches/suite.rs").read_text(),
-        re.MULTILINE,
-    )
-    if len(names) != 39 or not 0 <= args.start <= args.end < len(names):
-        parser.error("expected 39 original cases and a valid inclusive batch range")
-    base = ROOT / "target/sherlock-matrix"
-    stem = f"sswork_sherlock_{args.start:02}_{args.end:02}"
+    source_names = (("suite.rs",) if args.suite == "sherlock" else
+                    ("stress_suite.rs", "stress2_suite.rs", "stress3_suite.rs"))
+    names = [name for source in source_names for name in re.findall(
+        r'^\s+\w+,\s+"([^"]+)",',
+        (ROOT / "crates/regexity/benches" / source).read_text(), re.MULTILINE)]
+    if args.suite == "stress":
+        names.append("large_literal_set")
+    expected_cases = 39 if args.suite == "sherlock" else 30
+    if len(names) != expected_cases or not 0 <= args.start <= args.end < len(names):
+        parser.error(f"expected {expected_cases} original cases and a valid inclusive batch range")
+    comparisons = ("original", "borrowed") if args.suite == "sherlock" else ("original",)
+    base = ROOT / "target" / f"{args.suite}-matrix"
+    stem = f"sswork_{args.suite}_{args.start:02}_{args.end:02}"
     destination = ROOT / "benches/performance_runs"
     outputs = [destination / (stem + suffix) for suffix in
                (".json", "_measurements.json.gz", "_raw.tar.gz")]
@@ -41,8 +51,8 @@ def main():
     env = os.environ.copy()
     env["CARGO_BUILD_JOBS"] = "1"
     for index in range(args.start, args.end + 1):
-        for comparison in ("original", "borrowed"):
-            directory = base / comparison / f"{index:02}"
+        for comparison in comparisons:
+            directory = case_directory(base, args.suite, comparison, index)
             measurement = directory / "measurement.json"
             if measurement.exists():
                 record = json.loads(measurement.read_text())
@@ -53,12 +63,15 @@ def main():
                 continue
             directory.mkdir(parents=True, exist_ok=True)
             command = [
-                sys.executable, str(ROOT / "tools/sherlock-warmed/run.py"),
+                sys.executable, str(ROOT / "tools" / f"{args.suite}-warmed/run.py"),
                 "--stage", "candidate", "--production-ref", args.production_ref,
                 "--expected-source-fingerprint", args.expected_source_fingerprint,
-                "--case-index", str(index), "--comparison", comparison,
-                "--output", str(directory), "--target-dir", str(ROOT / "target/sherlock-build"),
+                "--case-index", str(index),
+                "--output", str(directory),
+                "--target-dir", str(ROOT / "target" / f"{args.suite}-build"),
             ]
+            if args.suite == "sherlock":
+                command.extend(["--comparison", comparison])
             save(directory / "collection-command.json", command)
             with (directory / "collection.log").open("w") as log:
                 try:
@@ -77,8 +90,8 @@ def main():
 
     rows, measurements = [], []
     for index, name in enumerate(names):
-        for comparison in ("original", "borrowed"):
-            directory = base / comparison / f"{index:02}"
+        for comparison in comparisons:
+            directory = case_directory(base, args.suite, comparison, index)
             row = {"case_index": index, "name": name, "comparison": comparison,
                    "operation": "Count", "temperature": "warmed", "status": "unmeasured"}
             measurement = directory / "measurement.json"
@@ -103,6 +116,7 @@ def main():
                 row.update(status="measured", result="win" if ours < reference else
                            "loss" if ours > reference else "tie",
                            regexity_Ir=ours, reference_Ir=reference,
+                           iterations=parity["iterations"],
                            expected_matches=parity["expected"],
                            measurement_sha256=sha(measurement.read_bytes()))
                 measurements.append(record)
@@ -114,25 +128,28 @@ def main():
         stream.write(json.dumps(measurements, sort_keys=True, separators=(",", ":")).encode() + b"\n")
     with tarfile.open(outputs[2], "w:gz") as archive:
         for index in range(args.start, args.end + 1):
-            for comparison in ("original", "borrowed"):
-                directory = base / comparison / f"{index:02}"
+            for comparison in comparisons:
+                directory = case_directory(base, args.suite, comparison, index)
                 for path in sorted(directory.rglob("*")):
                     if path.is_file() and (path.suffix in (".json", ".log", ".out") or
                                            path.name.endswith(".summary.json")):
                         archive.add(path, arcname=str(path.relative_to(ROOT)), recursive=False)
     counts = {comparison: dict(Counter(row.get("result", row["status"]) for row in rows
                                       if row["comparison"] == comparison))
-              for comparison in ("original", "borrowed")}
+              for comparison in comparisons}
+    contracts = {
+        "original": "Unchanged official by-value bodies, including native repetitions and input destruction.",
+    }
+    if args.suite == "sherlock":
+        contracts["borrowed"] = (
+            "Separate borrowed-input search companion; neither input is destroyed in-region.")
     save(outputs[0], {
-        "schema": "regexity-official-sherlock-matrix-v1",
+        "schema": f"regexity-official-{args.suite}-matrix-v1",
         "production_ref": args.production_ref,
         "production_fingerprint": args.expected_source_fingerprint,
         "orchestrator_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
         "batch": {"start": args.start, "end": args.end},
-        "contracts": {
-            "original": "Unchanged official by-value bodies, including reference input destruction.",
-            "borrowed": "Separate borrowed-input search companion; neither input is destroyed in-region.",
-        },
+        "contracts": contracts,
         "measurement": "Actual positive warmed Gungraun Callgrind Ir; no timing proxy or subtraction.",
         "counts": counts, "rows": rows,
         "artifacts": {path.name: sha(path.read_bytes()) for path in outputs[1:]},
