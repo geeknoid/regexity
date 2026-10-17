@@ -196,7 +196,6 @@ fn unknown_posix_names_remain_errors_in_pcre_and_go() {
             );
         }
     }
-
 }
 
 #[test]
