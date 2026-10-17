@@ -1,5 +1,28 @@
 {
   "schema": "regexity-persistent-pool-checkpoint-v1",
+  "persistent_current922": {
+    "worker_id": "01a14932-17d9-760c-aade-c489c8abfaf0",
+    "branch": "persistent-current922",
+    "approved_checkout": "772b316",
+    "status": "gate_passed_recovery_start",
+    "gate": {
+      "verifier": "01a1492c-714b-738f-af79-8a1aa566a292",
+      "verified_utc": "2026-10-17T09:29:00.691Z",
+      "mirror": "/output/tasks/01a146a9-9f14-739e-8b1b-1feaf1db2777/workers/01a1492e-635f-71c5-9fc0-e35c46271b15/github-com-geeknoid-regexity-bff16d3b0da0.git",
+      "ref": "refs/heads/durability-gate-checkpoint",
+      "commit": "4f4dd295864c239d7c4add7206eb9453a011e75b",
+      "checkpoint_blob": "ce37ac6ec89162b3f17f5162fbd6339f9c3d71bb",
+      "checkpoint_bytes": 31052,
+      "checkpoint_sha256": "5450e63332755786523d92be107c557131310e8a1f4be0cb31f9c947917346c2",
+      "result": "Parent independently verified normal named-ref replication and exact raw bytes."
+    },
+    "recovery": "Authorized ONE bounded existing922 compiled-cache and pinned tool-cache recovery; no identical cold rebuild. Current worker named-ref replication must be inspected before recovery.",
+    "next_job": "Exact queue argv job0000 source indices0..8 all13 regimes, then strict existing summary and job0001 source8..16.",
+    "cache_recovered": false,
+    "corpus_jobs_executed": 0,
+    "full_scope_complete": false,
+    "qualification": "Historical sections below retain their original pins and lifecycle states; this section is current execution authority. Source-only fusion and regressing fc2/c11 remain separate and unauthorized."
+  },
   "durability_probe": {
     "worker_id": "01a1492e-635f-71c5-9fc0-e35c46271b15",
     "base_sha": "f8ca91a582780e54b958566a8c93e8310d9389e8",
