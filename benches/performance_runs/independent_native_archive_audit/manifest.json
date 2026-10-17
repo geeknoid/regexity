@@ -3,7 +3,7 @@
   "auditor_worker": "01a14bf4-3813-7571-a338-d56f349116c0",
   "audited_root": "19a367741b047880aac8f5cf80410d199163f95f",
   "scope": "Independent Python stdlib archive/source audit and unchanged existing unittest execution; no compilation, native execution or profiling.",
-  "status": "committed_before_test_execution",
+  "status": "audit_complete_with_explicit_inherited_helper_setup_error",
   "original_tests_preserved": [
     "tools/test_fe1f_expression1_evidence.py",
     "tools/test_original_stress_candidate_evidence.py",
@@ -17,6 +17,8 @@
     "actual_profile_arms": 60,
     "separate_native_oracles": 30,
     "retained_elf_files": 60,
+    "distinct_measured_elf_digests": 1,
+    "distinct_oracle_elf_digests": 1,
     "strict_wins": 29,
     "losses": 1,
     "loss": {"case_index": 3, "regexity_ir": 676478, "reference_ir": 648497},
@@ -57,10 +59,90 @@
     "direct_helpers": {
       "run": 72, "passed": 72, "failures": 0, "class_setup_errors": 1,
       "error": "test_measured_count_evidence.MeasuredCountEvidenceTests.setUpClass: ValueError: actual compile census source changed",
+      "test_methods_not_executed_due_to_class_setup_error": 47,
+      "nonexempt_production_source_mismatches": 35,
       "first_nonexempt_source_mismatch": "crates/regexity/src/helpers/dfa.rs",
       "census_sha256": "258b826e60bbced4017f368393b89aaee6bff92fe15ef0263b1c5e4245978931",
       "audited_root_sha256": "949c93446060f1332b3fe61fc293f98a2156df9ff9946330980647377e346ff6"
     }
   },
-  "test_results": null
+  "test_results": {
+    "final_executed_unique_tests": 103,
+    "passed": 103,
+    "test_method_failures": 0,
+    "requested_original_suites": {
+      "test_fe1f_expression1_evidence": 6,
+      "test_original_stress_candidate_evidence": 5,
+      "test_original_stress_setup": 12,
+      "passed": 23
+    },
+    "new_independent_archive_tests": {"run": 8, "passed": 8},
+    "runnable_helper_tests": {
+      "test_corpus_summary_guards": 35,
+      "test_expression_comparability": 31,
+      "test_measured_count_evidence.HistoricalControllerBindingTests": 6,
+      "passed": 72
+    },
+    "broader_helper_run_class_setup_errors": 1,
+    "broader_helper_test_methods_not_executed": 47,
+    "all_requested_primary_tests_passed": true,
+    "all_broader_helpers_passed": false,
+    "commands": [
+      {
+        "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=tools:benches/performance_runs python -m unittest -v test_fe1f_expression1_evidence test_original_stress_candidate_evidence test_original_stress_setup",
+        "exit_code": 0,
+        "run": 23,
+        "log": "original_admission_tests.log.gz"
+      },
+      {
+        "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=tools:benches/performance_runs python -m unittest -v test_independent_native_archive_audit",
+        "exit_code": 1,
+        "run": 8,
+        "log": "independent_archive_tests.initial.log.gz",
+        "note": "Seven passed; one audit-only expected extra driver path corrected before final run."
+      },
+      {
+        "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=tools:benches/performance_runs python -m unittest -v test_corpus_summary_guards test_measured_count_evidence test_expression_comparability",
+        "exit_code": 1,
+        "run": 72,
+        "class_setup_errors": 1,
+        "log": "helper_admission_tests.log.gz"
+      },
+      {
+        "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=tools:benches/performance_runs python -m unittest -v test_independent_native_archive_audit test_fe1f_expression1_evidence test_original_stress_candidate_evidence test_original_stress_setup test_corpus_summary_guards test_expression_comparability",
+        "exit_code": 0,
+        "run": 97,
+        "log": "final_scoped_tests.log.gz"
+      },
+      {
+        "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=tools:benches/performance_runs python -m unittest -v test_measured_count_evidence.HistoricalControllerBindingTests",
+        "exit_code": 0,
+        "run": 6,
+        "log": "historical_controller_tests.log.gz"
+      }
+    ]
+  },
+  "assertion_audit": {
+    "original_test_files_unchanged_from_audited_root": true,
+    "production_files_unchanged_from_audited_root": true,
+    "structural_elf_checks": "All 60 retained stress executable copies and the shared DFA ELF have ELF64 x86-64 executable headers, bounded load segments and file-backed executable entry points. This is not independent compilation.",
+    "ir_checks": "Independent events/summary Ir column parser reconciles all 86 positive raw counters with records and matrices, including both explicit losses; rejects missing, ambiguous, noninteger, wallclock-only and nonpositive counters.",
+    "existing_stress_assertions": "All original setup contracts, 30 separate oracle reductions, original repetitions, raw/header/ELF/certificate/recipe/environment digests and exact arm selectors are asserted.",
+    "existing_dfa_assertions": "All 13 original recipe/input contracts, single repetitions, paired profiles, invocation certificates, generated source/private ELF and Count/ordered-span oracles are asserted.",
+    "source_checks": "All 215 stress source-map entries reconcile against retained source bytes for every case; existing DFA tests reconcile retained source bytes and declared historical fingerprint.",
+    "lifecycle_checks": "Static inspection of retained stress source and adapter preserves reference-only presearch and excludes extra selected reductions from selected setup wrappers. Separate parity process performs the original reductions. No ALT lifecycle changes found in the inspected retained adapter.",
+    "additional_dfa_driver_log": "The 14th driver.log is a batch-level compiler JSON log; it contains compiler-artifact records, not another Count oracle."
+  },
+  "log_sha256": {
+    "original_admission_tests.log.gz": "43e1d95acebeddc9d6be0a17231e260c80888f51b2b8d7bdc0525a2418cf367b",
+    "independent_archive_tests.initial.log.gz": "5cee4c247a107949f7095f27adbfb198ad25a85565f6d0d867266ce46cb4b750",
+    "helper_admission_tests.log.gz": "03ceb201dcf69e9444f793cb4b53a046b08d56ec8e73801bc821f68618f6a5a4",
+    "final_scoped_tests.log.gz": "bb16ffcb49c1070c8b40bba64174b0b7cfba48db12dbc3dc2dbb1af2635a72e6",
+    "historical_controller_tests.log.gz": "e8cbbadb7832a7877ec255d58796b287eb39c1872fec475dbad6d88d970337e9"
+  },
+  "original_test_sha256": {
+    "tools/test_fe1f_expression1_evidence.py": "0cc0b875f25463348160479861e3e318a2d95c4b3f8c0bb3d5bcaf5a5b701ca4",
+    "tools/test_original_stress_candidate_evidence.py": "9e3290e47fd0c2fdd00106ebbb85be9620016ef60347032e7b364801e57f470a",
+    "tools/test_original_stress_setup.py": "59131b919e2f0073fb0c6abbb4f69133d111ce052017ceaf8817f6f1505f98b0"
+  }
 }
