@@ -1,0 +1,77 @@
+{
+  "schema": "regexity-original-prebuild-receipt-v1",
+  "production_ref": "9227a029dba9130c266d3f68e58604cbc488fb87",
+  "production_fingerprint": "97b189017393d4985e7a4a6ca94bbad5b2270a12b74da495e8fb208685c3a4c5",
+  "tools": {
+    "cargo": {
+      "path": "/opt/rust-toolchain/bin/cargo",
+      "sha256": "8444c029f79f048b26ef56afdad4deb4df852d467cd7f940c8eaea61d6237c57"
+    },
+    "rustc": {
+      "path": "/opt/rust-toolchain/bin/rustc",
+      "sha256": "f4792cc1f456580c6c4fe71016f0184fe932941b47ef5233bf2e826d1a878c76"
+    },
+    "valgrind": {
+      "path": "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/tools/installed/bin/valgrind",
+      "sha256": "4f9844aa79930f1fad974cf650091b3969ec18c16e00896345f1b555bb356462"
+    },
+    "gungraun-runner": {
+      "path": "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/tools/installed/bin/gungraun-runner",
+      "sha256": "52a7a9326e427616513ab032695c28ea8ce034c702aa75b23f5e10c3a5c423a0"
+    },
+    "rustc_driver": {
+      "path": "/opt/rust-toolchain/lib/librustc_driver-3b01fa07aa6028da.so",
+      "sha256": "ef6956aec5624e44c32d29d4e77b1ed96a06a1eedf7d903034866d34a174622b"
+    },
+    "callgrind": {
+      "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/tools/installed/libexec/valgrind/callgrind-amd64-linux": "a8bff8f9d558586970cd689eaa953ad5f63fc5439470108025c9eb6e3e713278",
+      "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/tools/installed/libexec/valgrind/vgpreload_core-amd64-linux.so": "79442c01e5d5e64ddf9e9003f801eeb29e1af1b34e462b3748abcd16251251d3"
+    }
+  },
+  "effective_environment": {
+    "REGEXITY_MUTANTS": "1",
+    "HOME": "/workspace",
+    "CARGO_HOME": "/opt/cargo",
+    "CARGO_BUILD_JOBS": "1",
+    "RUSTUP_HOME": "/opt/msrustup",
+    "RUSTC_WRAPPER": "",
+    "VALGRIND_LIB": "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/tools/installed/libexec/valgrind",
+    "PATH": "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/tools/installed/bin:/workspace/go/bin:/opt/msrustup/bin:/opt/cargo/bin:/usr/share/dotnet:/usr/local/go/bin:/asp/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+    "GUNGRAUN_ENVS": "VALGRIND_LIB"
+  },
+  "command": [
+    "python",
+    "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/tools/focused-instructions/run.py",
+    "--pattern",
+    "\n                (?P<WHITESPACES>[ \\t]+)                    | # spaces and horizontal tabs\n                (?P<NUMBER>[0-9]+\\b)                       | # decimal integer\n                (?P<NAME>n\\b)                              | # only n is allowed\n                (?P<PARENTHESIS>[()])                      |\n                (?P<OPERATOR>[-*/%+?:]|[><!]=?|==|&&|\\|\\|) | # !, *, /, %, +, -, <, >,\n                                                             # <=, >=, ==, !=, &&, ||,\n                                                             # ? :\n                                                             # unary and bitwise ops\n                                                             # not allowed\n                (?P<INVALID>\\w+|.)                           # invalid token\n            ",
+    "--haystack",
+    "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/benches/performance_runs/nullable-wrapper-count/inputs/pattern-text.txt",
+    "--regime",
+    "pattern-text",
+    "--output",
+    "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/benches/performance_runs/nullable-prefix-recovery/candidate/pattern-text",
+    "--iterations",
+    "1",
+    "--operations",
+    "count",
+    "--target-dir",
+    "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/structural-count-focused",
+    "--production-ref",
+    "9227a029dba9130c266d3f68e58604cbc488fb87",
+    "--expected-source-fingerprint",
+    "97b189017393d4985e7a4a6ca94bbad5b2270a12b74da495e8fb208685c3a4c5",
+    "--baseline-ref",
+    "f8b0360a6bfc787749c22536bd1803cbef3d6b6b"
+  ],
+  "measurement_state": "prebuild_not_measured",
+  "source_exact_922": true,
+  "source_not_stacked_with_816_or_fc2": true,
+  "baseline_reuse_receipt_sha256": "57954a50320d91fb8561d196d9e590aa70b99f748e763514880776ee3d5888c6",
+  "runtime14_status": "corrected1340 baseline14pass; candidate pending",
+  "baseline_codegen_passed": 9,
+  "start_utc": "2026-10-17T06:35:07.281591+00:00",
+  "controller_pid": 2152,
+  "recovery_head": "0ea4827860efa6712d5f6d2d89aedcd484f01055",
+  "log": "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/benches/performance_runs/nullable-prefix-recovery/candidate-pattern-text-controller.log",
+  "child_pid": 2194
+}
