@@ -67,7 +67,13 @@ class MeasuredCountEvidenceTests(PortableFixture):
         self.assertTrue(comparison.measured_count_evidence(self.cell, self.report))
 
     def reject(self):
-        self.assertFalse(comparison.measured_count_evidence(self.cell, self.report))
+        try:
+            admitted = comparison.measured_count_evidence(self.cell, self.report)
+        except ValueError:
+            with self.assertRaises(ValueError):
+                comparison.annotate_cells([self.cell], self.census, self.report)
+            return
+        self.assertFalse(admitted)
         comparison.annotate_cells([self.cell], self.census, self.report)
         self.assertNotEqual(self.cell["comparison_eligibility"], comparison.CONFIRMED)
         self.assertTrue(self.cell["regexity_correctness_required"])

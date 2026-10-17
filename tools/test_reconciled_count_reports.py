@@ -145,7 +145,7 @@ class ReconciledReportTests(PortableFixture):
         self.payload[log] = oracle_log().replace(b"CORPUS_SPANS matched=1", b"CORPUS_SPANS matched=0")
         self.attest_invocation(self.row, self.payload)
         self.archive(self.row, self.payload)
-        with self.assertRaisesRegex(ValueError, "Count/span evidence differs|totals disagree"):
+        with self.assertRaisesRegex(ValueError, "Count/span evidence differs|totals.*disagree"):
             self.reconcile()
 
     def test_changed_pinned_tools_fail_before_any_overlay_is_returned(self):

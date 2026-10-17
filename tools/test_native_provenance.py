@@ -597,10 +597,13 @@ class CorpusCollectorTests(CheckoutFixture):
         home = self.directory / "empty"
         home.mkdir()
         with self.assertRaisesRegex(ValueError, "missing named-region"):
-            corpus.profiles(home)
-        self.write("empty/regexity/one.out", "events: Ir\nsummary: 1\n")
+            corpus.profiles(home, self.original)
+        self.write(
+            "empty/regexity/one.out",
+            f"cmd: {self.original} --gungraun-run 00000 00000 00000\nevents: Ir\nsummary: 1\n",
+        )
         with self.assertRaisesRegex(ValueError, "missing named-region"):
-            corpus.profiles(home)
+            corpus.profiles(home, self.original)
 
     def test_attestation_rejects_symlink_even_with_matching_bytes(self):
         symlink = self.directory / "symlink"

@@ -174,6 +174,7 @@ class CompileCensusSelectionTests(BatchFixture):
             self.collect()
         self.assertEqual(self.fixture.invocations, [])
 
+
     def test_explicit_stale_source_census_is_not_relaxed_by_override(self):
         self.census["sources"][0]["sha256"] = "0" * 64
         corpus.save(self.args.compile_census, self.census)
@@ -189,6 +190,81 @@ class CompileCensusSelectionTests(BatchFixture):
             self.collect()
         self.assertEqual(self.fixture.invocations, [])
 
+
+class ChildInvocationTests(BatchFixture):
+    def test_collector_certificate_records_actual_command_environment_and_child_evidence(self):
+        calls = []
+
+        def capture(command, directory, timeout, environment):
+            if command[0] != "cargo":
+                calls.append((list(command), directory, dict(environment)))
+            return self.fixture.invoke(command, directory, timeout, environment)
+
+        with patch.object(corpus, "invoke", side_effect=capture):
+            report = self.collect()
+        self.assertEqual(len(calls), len(report["cells"]))
+        for cell, call in zip(report["cells"], calls, strict=True):
+            command, directory, environment = call
+            certificate = corpus.load(self.fixture.directory / cell["runtime_invocation"]["path"])
+            self.assertEqual(certificate["command"], command)
+            self.assertEqual(certificate["environment"], corpus.focused.frozen_environment(environment))
+            self.assertEqual(certificate["environment"]["CORPUS_CASE"], str(cell["expression_index"]))
+            self.assertEqual(certificate["environment"]["CORPUS_INDEXES"], "0,1,2")
+            self.assertEqual(certificate["oracle_log_sha256"],
+                             corpus.sha((directory / "driver.log").read_bytes()))
+            self.assertEqual(certificate["contract"]["id"], cell["id"])
+
+    def test_collection_rejects_wrong_engine_command_before_recording_measured_counters(self):
+        original = self.fixture.invoke
+
+        def substituted(invocation, directory, timeout, environment):
+            code = original(invocation, directory, timeout, environment)
+            if invocation[0] != "cargo":
+                profile = directory / "gungraun/regexity/callgrind.out"
+                profile.write_bytes(profile.read_bytes().replace(
+                    b"--gungraun-run 00000 00000 00000", b"--gungraun-run 00000 00001 00000",
+                ))
+            return code
+
+        with patch.object(corpus, "invoke", side_effect=substituted):
+            report = self.collect()
+        self.assertEqual(report["summary"], {"collection_failure": 3})
+        for cell in report["cells"]:
+            self.assertIsNone(cell.get("family_candidate_regexity_ir"))
+            self.assertNotIn("durable_raw_archive", cell)
+
+    def test_collection_rejects_successful_exit_with_only_one_child_oracle(self):
+        original = self.fixture.invoke
+
+        def truncated(invocation, directory, timeout, environment):
+            code = original(invocation, directory, timeout, environment)
+            if invocation[0] != "cargo":
+                log = directory / "driver.log"
+                log.write_bytes(log.read_bytes().split(b"corpus::corpus::reference\n")[0])
+            return code
+
+        with patch.object(corpus, "invoke", side_effect=truncated):
+            report = self.collect()
+        self.assertEqual(report["summary"], {"collection_failure": 3})
+        for cell in report["cells"]:
+            self.assertIsNone(cell.get("family_candidate_regexity_ir"))
+            self.assertNotEqual(cell.get("family_candidate_status"), "measured")
+
+    def test_resume_rejects_rehashed_certificate_when_second_child_oracle_is_missing(self):
+        report = self.collect()
+        cell = report["cells"][0]
+        path = self.fixture.directory / cell["runtime_invocation"]["path"]
+        certificate = corpus.load(path)
+        log = path.parent / "driver.log"
+        log.write_bytes(log.read_bytes().split(b"corpus::corpus::reference\n")[0])
+        certificate["oracle_log_sha256"] = corpus.sha(log.read_bytes())
+        corpus.save(path, certificate)
+        cell["runtime_invocation"]["sha256"] = corpus.sha(path.read_bytes())
+        corpus.save(self.args.output, report)
+        self.fixture.invocations.clear()
+        with self.assertRaisesRegex(ValueError, "oracle|child"):
+            self.collect()
+        self.assertEqual(self.fixture.invocations, [])
 
 class BatchCacheTests(BatchFixture):
     def test_evidence_head_and_production_ref_labels_do_not_invalidate_identical_source_cache(self):
