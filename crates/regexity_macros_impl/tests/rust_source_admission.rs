@@ -304,3 +304,53 @@ fn rust_class_ranges_require_literal_right_endpoints() {
         "the non-Unicode JavaScript union reading is distinct: {result:?}"
     );
 }
+
+#[test]
+fn rust_class_ranges_require_literal_left_endpoints_without_losing_set_operations() {
+    for pattern in [
+        r"[\d-a]",
+        r"[\w-$]",
+        r"[\D-a]",
+        r"[\s-a]",
+        r"[\p{L}-a]",
+        r"[\d-\w]",
+        r"[\d-a-z]",
+        r"(?x)[\d - a]",
+        "(?x)[\\d #comment\n-a]",
+        "(?x)[\\d- #comment\n]",
+    ] {
+        assert_rust_admission(pattern, false);
+    }
+    for pattern in [
+        r"[\d]",
+        r"[\d-]",
+        r"[\d--a]",
+        r"[\d---a]",
+        r"[\d&&a]",
+        r"[\d~~a]",
+        r"[\d\-a]",
+        r"(?x)[\d- ]",
+        r"(?x)[\d- -a]",
+        r"[\d -a]",
+        r"[\d - ]",
+    ] {
+        assert_rust_admission(pattern, true);
+    }
+    for dialect in [
+        Dialect::Pcre,
+        Dialect::Python,
+        Dialect::DotNet,
+        Dialect::JavaScript,
+    ] {
+        for pattern in [r"[\d-a]", r"[\d-]", r"[\d\-a]"] {
+            let result = RegexBuilder::new("ForeignClass", pattern)
+                .dialect(dialect)
+                .build();
+            assert!(
+                result.is_ok(),
+                "preserve existing frontend admission, not a native validity claim: \
+                 {dialect:?} {pattern:?}: {result:?}"
+            );
+        }
+    }
+}
