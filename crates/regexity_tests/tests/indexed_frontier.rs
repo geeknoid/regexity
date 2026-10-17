@@ -412,9 +412,7 @@ fn indexed_workspace_rejects_invalid_preparation() {
 
 #[test]
 fn prefix_handoffs_at_nonzero_offsets_keep_the_original_count_cursor() {
-    use regexity::helpers::{
-        IndexedSpanShortcut, pike_count_spans_indexed_prefix_shortcut,
-    };
+    use regexity::helpers::{IndexedSpanShortcut, pike_count_spans_indexed_prefix_shortcut};
 
     let indexed = cutoff().indexed();
     let reference = regex::Regex::new("ac|a|b+").expect("priority reference");
@@ -437,7 +435,10 @@ fn prefix_handoffs_at_nonzero_offsets_keep_the_original_count_cursor() {
                 }
                 let end = at + bytes[at..].iter().take_while(|&&byte| byte == b'b').count();
                 handoffs += 1;
-                Some(IndexedSpanShortcut::Prefix { start: at, at: end - 1 })
+                Some(IndexedSpanShortcut::Prefix {
+                    start: at,
+                    at: end - 1,
+                })
             },
         );
         assert_eq!(count, reference.find_iter(&text).count());
@@ -461,8 +462,9 @@ fn prefix_handoff_look_assertions_observe_original_left_context() {
             Op::Match,
         ],
         true,
-    ).indexed();
-    let reference = regex::Regex::new(r"\Ba+").expect("original-context assertion");
+    )
+    .indexed();
+    let reference = regex::Regex::new(r"(?-u:\B)a+").expect("original-context assertion");
     for text in ["xaaa!xaaaa", "\u{e9}aaa!xaaa", "!aaa!", "xaaaa", ""] {
         let count = pike_count_spans_indexed_prefix_shortcut(
             &program.tables(),
