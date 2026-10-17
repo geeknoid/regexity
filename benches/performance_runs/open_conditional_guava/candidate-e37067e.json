@@ -36,11 +36,36 @@
     "scoped_rustfmt": "PASS",
     "unchanged_native_fixture_clippy_driver": "PASS: direct clippy-driver --edition=2024 --test against actual Cargo libraries, --emit=metadata -D warnings"
   },
+  "independent_reports": {
+    "source_review": {
+      "worker": "President Teddy, 01a14c04-f432-77e3-85f8-e617caaa720e",
+      "exact_pin": "e37067e175ab446dff22c2ac0c76d021738c22b7",
+      "findings": 0,
+      "scope": "Four authorized source segments; source-only review, not native execution."
+    },
+    "native_reproduction": {
+      "worker": "Officer Jujube, 01a14c09-7b65-7397-84e0-560826809632",
+      "reported_at": "2026-10-17T22:57:28.820Z",
+      "exact_pin": "e37067e175ab446dff22c2ac0c76d021738c22b7",
+      "build": "PASS: independent cold regular J1 build, 267 seconds",
+      "conditional_passed": 26,
+      "emitter_passed": 39,
+      "rollback_passed": 1,
+      "features_passed": 5,
+      "additional_emitter_unit_passed": 39,
+      "total_passed": 110,
+      "failed": 0,
+      "ignored": 0,
+      "strict_fixture_lint": "PASS",
+      "provenance": "Independent fresh Cargo libraries and unchanged tester-authored sources; full-tree diff against exact pin empty. Report retained in the shared status channel. Raw output is in that worker's tool logs, not this owner's compressed logs.",
+      "limitations": "Library Clippy not independently rerun; live Python/PCRE audits executed, but .NET snapshots exercised without a new live .NET invocation."
+    }
+  },
   "notes": [
     "Opening positions use operation-local checked scratch slots for Python, PCRE and .NET general captures, with scoped save/restore supporting recursion and right-to-left execution.",
     "Completed user capture slots remain unchanged until close, preserving previous iterations and ordinary conditional reads.",
     "Root leaf capture fast path is preserved and does not allocate this scratch.",
     "An initial pre-root build was stopped before the authorized root merge; no successful result is claimed for that interrupted attempt.",
-    "Independent source review and candidate reproduction are coordinated by the parent."
+    "Independent source review and candidate reproduction completed on the exact frozen source pin; see independently reported counts above."
   ]
 }
