@@ -71,7 +71,7 @@ fn exact_expression_one_naturally_selects_the_guarded_dfa_count() {
     let body = count_body(EXPRESSION_ONE, false);
     assert_rejection_before_dfa(&body, "REQUIRED_LITERAL_FIRST_BYTES");
     assert!(
-        body.starts_with("static REQUIRED_LITERAL_FIRST_BYTES"),
+        body.starts_with("{ static REQUIRED_LITERAL_FIRST_BYTES"),
         "{body}"
     );
     assert!(
