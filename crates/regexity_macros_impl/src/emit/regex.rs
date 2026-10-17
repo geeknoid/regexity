@@ -10425,7 +10425,9 @@ fn lower_guarded_deterministic(cx: &mut RegexCountContext<'_>) -> TokenStream {
         return quote! {
             #[inline]
             pub fn count(bytes: &[u8]) -> usize {
-                #prefix_guard
+                {
+                    #prefix_guard
+                }
                 #required_count_guard
                 if bytes.len() < MIN_LEN {
                     return 0;
