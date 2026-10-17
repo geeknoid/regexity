@@ -181,7 +181,7 @@ def count_oracle_evidence(log):
             if (parity is None or spans is None
                     or parity[1] != parity[2] or parity[1] != spans[1]
                     or (count is not None and parity[1] != count)):
-                raise ValueError("child Count and ordered-span oracle totals missing or disagree")
+                raise ValueError("child Count and ordered-span oracle totals disagree or are missing")
             count = parity[1]
             evidence.extend(block[1:3])
             position += 5
@@ -349,7 +349,10 @@ def _recorded_count_evidence(cell, report):
     executable = str(Path(report.get("checkout_root", str(ROOT))) / cell.get("measured_executable", ""))
     for engine, scalar in (("regexity", ours), ("reference", reference)):
         profile = raw[engine]
-        validate_child_command(profile.get("command"), executable, engine)
+        try:
+            validate_child_command(profile.get("command"), executable, engine)
+        except ValueError:
+            return False
         if (type(scalar) is not int or scalar <= 0
                 or type(profile.get("Ir")) is not int or profile["Ir"] != scalar
                 or profile.get("executable_attestation") != attestation

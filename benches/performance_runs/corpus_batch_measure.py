@@ -68,7 +68,7 @@ def profiles(home, binary=None):
         lines = data.decode().splitlines()
         commands = [line for line in lines if line.startswith("cmd:")]
         if len(commands) != 1:
-            raise ValueError("profile must retain exactly one corpus child command")
+            raise ValueError("missing named-region child command or duplicate corpus command")
         command_line = commands[0]
         if binary is None:
             raise ValueError("profile validation requires the exact paired executable")
