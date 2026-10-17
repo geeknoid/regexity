@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "classification": "incompatible_unchanged_source_contracts",
+  "source_commit": "27ea7d1166feff660dec94060d41dba4023521ec",
+  "pattern": {
+    "length_bytes": 802,
+    "sha256": "73fc689301093c2a7823c95f3e1bd3851143f985e383454d55991aabb47b433b",
+    "comparison": "Exact equality of raw Rust string literal contents, including whitespace and comments interpreted as literal pattern text.",
+    "unit_source": "crates/regexity_macros_impl/src/emit/tests/regex.rs",
+    "unit_function": "gettext_tokenizer_span_count_prices_nfa_state_width",
+    "integration_source": "crates/regexity/tests/support/nullable_expression8.rs"
+  },
+  "shared_builder_configuration": {
+    "constructor": "RegexBuilder::new(type_name, pattern)",
+    "explicit_setters": {
+      "dialect": "Rust"
+    },
+    "all_other_options": "RegexBuilder::new defaults",
+    "reduce": true,
+    "heuristics": true,
+    "push": false,
+    "dfa": true,
+    "forced_backend": null,
+    "forced_operation": null,
+    "runtime_path": "::regexity"
+  },
+  "requirements": [
+    {
+      "test": "emit::tests::regex::gettext_tokenizer_span_count_prices_nfa_state_width",
+      "path": "crates/regexity_macros_impl/src/emit/tests/regex.rs",
+      "assertion_line_at_source_commit": 12833,
+      "type_name": "GettextProbe",
+      "wrapper_count_must_contain": ":: count_spans (bytes , true , __regexity_gettextprobespanonly :: MIN_LEN , run_from",
+      "observed_result": "FAIL",
+      "observed_wrapper_count_body": "self :: __regexity_gettextprobespanonly :: count (bytes)"
+    },
+    {
+      "test": "natural_corpus_nullable_wrapper_reaches_the_nested_retained_workspace",
+      "path": "crates/regexity_macros_impl/tests/nullable_count_workspace_binding.rs",
+      "assertion_line_at_source_commit": 79,
+      "type_name": "Probe",
+      "wrapper_count_must_equal_without_whitespace": "self::__regexity_probespanonly::count(bytes)",
+      "environment_route_default": "delegated",
+      "observed_result": "PASS"
+    }
+  ],
+  "reason": "After renaming generated identifiers uniformly, both builders have identical patterns and configuration. The integration assertion requires an exact body containing only a delegated call; that body cannot contain the generic count_spans callback required by the unit assertion. No structural eligibility predicate can distinguish these inputs. Selecting by type name or test environment would game the tests.",
+  "production_decision": "Preserve the retained indexed workspace delegation. Do not integrate 047a94793ba49ed16321c1c06787c58a383be2ba, weaken assertions, or select behavior by fixture identity.",
+  "other_observed_baseline_failure": {
+    "test": "emit::tests::regex::shared_nfa_span_count_reports_whole_iteration_restarts",
+    "path": "crates/regexity_macros_impl/src/emit/tests/regex.rs",
+    "assertion_line_at_source_commit": 2891,
+    "first_pattern": "(\\b.*Z|a?)",
+    "observed_wrapper_count_body": "self :: __regexity_sharednfaspanspanonly :: count (bytes)"
+  },
+  "baseline_commands": [
+    {
+      "argv": ["cargo", "test", "-p", "regexity_macros_impl", "--lib", "gettext_tokenizer_span_count_prices_nfa_state_width"],
+      "passed": 0,
+      "failed": 1
+    },
+    {
+      "argv": ["cargo", "test", "-p", "regexity_macros_impl", "--lib", "shared_nfa_span_count_reports_whole_iteration_restarts"],
+      "passed": 0,
+      "failed": 1
+    },
+    {
+      "argv": ["cargo", "test", "-p", "regexity_macros_impl", "--test", "nullable_count_workspace_binding"],
+      "passed": 3,
+      "failed": 0
+    }
+  ],
+  "execution_environment": {
+    "CARGO_BUILD_JOBS": "1",
+    "rustc_version": "1.97.1",
+    "nullable_count_route_override": null
+  },
+  "performance_claim": null,
+  "resolution_needed": "An authorized decision must reconcile the mutually exclusive source-shape contracts before all unchanged repository tests can pass."
+}
