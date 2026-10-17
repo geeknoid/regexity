@@ -1,0 +1,551 @@
+
+target/corpus-4ab-expression01/batch-000000/corpus:     file format elf64-x86-64
+
+
+Disassembly of section .text:
+
+00000000002b4db0 <<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once>:
+<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once:
+/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/ops/function.rs:250
+  2b4db0:	55                   	push   %rbp
+  2b4db1:	41 57                	push   %r15
+  2b4db3:	41 56                	push   %r14
+  2b4db5:	41 55                	push   %r13
+  2b4db7:	41 54                	push   %r12
+  2b4db9:	53                   	push   %rbx
+  2b4dba:	48 83 ec 18          	sub    $0x18,%rsp
+  2b4dbe:	48 89 f3             	mov    %rsi,%rbx
+  2b4dc1:	49 89 fe             	mov    %rdi,%r14
+  2b4dc4:	64 48 8b 04 25 28 00 	mov    %fs:0x28,%rax
+  2b4dcb:	00 00 
+  2b4dcd:	48 89 44 24 10       	mov    %rax,0x10(%rsp)
+core::sync::atomic::atomic_load::<u32>:
+/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/sync/atomic.rs:3905
+  2b4dd2:	4c 8b 2d af dc 15 00 	mov    0x15dcaf(%rip),%r13        # 412a88 <_DYNAMIC+0x3c0>
+  2b4dd9:	41 8b 45 68          	mov    0x68(%r13),%eax
+<std::sync::once_lock::OnceLock<regexity::helpers::simd::range_scanner::RangeScanner>>::get:
+/opt/rust-toolchain/lib/rustlib/src/rust/library/std/src/sync/once_lock.rs:156
+  2b4ddd:	85 c0                	test   %eax,%eax
+  2b4ddf:	0f 85 66 03 00 00    	jne    2b514b <<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once+0x39b>
+<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once:
+  2b4de5:	45 31 ff             	xor    %r15d,%r15d
+/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity/src/helpers/simd/range_scanner.rs:1019
+  2b4de8:	48 85 db             	test   %rbx,%rbx
+  2b4deb:	0f 84 79 04 00 00    	je     2b526a <<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once+0x4ba>
+  2b4df1:	48 8d 2d 48 4d d9 ff 	lea    -0x26b2b8(%rip),%rbp        # 49b40 <GCC_except_table142+0x98c8>
+  2b4df8:	31 c9                	xor    %ecx,%ecx
+  2b4dfa:	eb 13                	jmp    2b4e0f <<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once+0x5f>
+  2b4dfc:	0f 1f 40 00          	nopl   0x0(%rax)
+/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/first-loss-build/release/build/regexity-corpus-instructions-e1d9d35067fc3d5b/out/generated.rs:2
+  2b4e00:	48 ff c2             	inc    %rdx
+  2b4e03:	48 89 d1             	mov    %rdx,%rcx
+/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity/src/helpers/simd/range_scanner.rs:1019
+  2b4e06:	48 39 da             	cmp    %rbx,%rdx
+  2b4e09:	0f 83 5b 04 00 00    	jae    2b526a <<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once+0x4ba>
+/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity/src/helpers/simd/range_scanner.rs:1022
+  2b4e0f:	41 0f b6 45 60       	movzbl 0x60(%r13),%eax
+  2b4e14:	48 63 44 85 00       	movslq 0x0(%rbp,%rax,4),%rax
+  2b4e19:	48 01 e8             	add    %rbp,%rax
+  2b4e1c:	ff e0                	jmp    *%rax
+core::slice::index::get_offset_len_noubcheck::<u8>:
+/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/slice/index.rs:89
+  2b4e1e:	49 8d 34 0e          	lea    (%r14,%rcx,1),%rsi
+  2b4e22:	41 80 7d 62 01       	cmpb   $0x1,0x62(%r13)
+  2b4e27:	0f 85 d7 00 00 00    	jne    2b4f04 <<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once+0x154>
+<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once:
+/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/slice/iter/macros.rs:384
+  2b4e2d:	48 89 d8             	mov    %rbx,%rax
+  2b4e30:	48 29 c8             	sub    %rcx,%rax
+  2b4e33:	31 d2                	xor    %edx,%edx
+  2b4e35:	66 66 2e 0f 1f 84 00 	data16 cs nopw 0x0(%rax,%rax,1)
+  2b4e3c:	00 00 00 00 
+  2b4e40:	0f b6 3c 16          	movzbl (%rsi,%rdx,1),%edi
+<regexity::helpers::simd::range_scanner::RangeScanner>::member_bitmap:
+/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity/src/helpers/simd/range_scanner.rs:475
+  2b4e44:	41 89 f8             	mov    %edi,%r8d
+  2b4e47:	41 c1 e8 06          	shr    $0x6,%r8d
+  2b4e4b:	4f 8b 44 c5 00       	mov    0x0(%r13,%r8,8),%r8
+<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once:
+/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/slice/iter/macros.rs:384
+  2b4e50:	49 0f a3 f8          	bt     %rdi,%r8
+  2b4e54:	0f 82 75 01 00 00    	jb     2b4fcf <<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once+0x21f>
+/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/slice/iter/macros.rs:390
+  2b4e5a:	48 ff c2             	inc    %rdx
+/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/ptr/non_null.rs:1714
+  2b4e5d:	48 39 d0             	cmp    %rdx,%rax
+/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/slice/iter/macros.rs:180
+  2b4e60:	75 de                	jne    2b4e40 <<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once+0x90>
+  2b4e62:	31 c0                	xor    %eax,%eax
+/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/option.rs:1161
+  2b4e64:	48 01 ca             	add    %rcx,%rdx
+/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/first-loss-build/release/build/regexity-corpus-instructions-e1d9d35067fc3d5b/out/generated.rs:2
+  2b4e67:	48 83 f8 01          	cmp    $0x1,%rax
+  2b4e6b:	0f 84 7f 01 00 00    	je     2b4ff0 <<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once+0x240>
+  2b4e71:	e9 f4 03 00 00       	jmp    2b526a <<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once+0x4ba>
+  2b4e76:	66 2e 0f 1f 84 00 00 	cs nopw 0x0(%rax,%rax,1)
+  2b4e7d:	00 00 00 
+/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity/src/helpers/simd/range_scanner.rs:1032
+  2b4e80:	4c 89 ef             	mov    %r13,%rdi
+  2b4e83:	4c 89 f6             	mov    %r14,%rsi
+  2b4e86:	48 89 da             	mov    %rbx,%rdx
+  2b4e89:	45 31 c0             	xor    %r8d,%r8d
+  2b4e8c:	c5 f8 77             	vzeroupper
+  2b4e8f:	ff 15 4b dd 15 00    	call   *0x15dd4b(%rip)        # 412be0 <_DYNAMIC+0x518>
+/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/first-loss-build/release/build/regexity-corpus-instructions-e1d9d35067fc3d5b/out/generated.rs:2
+  2b4e95:	48 83 f8 01          	cmp    $0x1,%rax
+  2b4e99:	0f 84 51 01 00 00    	je     2b4ff0 <<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once+0x240>
+  2b4e9f:	e9 c6 03 00 00       	jmp    2b526a <<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once+0x4ba>
+  2b4ea4:	66 66 66 2e 0f 1f 84 	data16 data16 cs nopw 0x0(%rax,%rax,1)
+  2b4eab:	00 00 00 00 00 
+/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity/src/helpers/simd/range_scanner.rs:1035
+  2b4eb0:	4c 89 ef             	mov    %r13,%rdi
+  2b4eb3:	4c 89 f6             	mov    %r14,%rsi
+  2b4eb6:	48 89 da             	mov    %rbx,%rdx
+  2b4eb9:	45 31 c0             	xor    %r8d,%r8d
+  2b4ebc:	c5 f8 77             	vzeroupper
+  2b4ebf:	ff 15 23 dd 15 00    	call   *0x15dd23(%rip)        # 412be8 <_DYNAMIC+0x520>
+/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/first-loss-build/release/build/regexity-corpus-instructions-e1d9d35067fc3d5b/out/generated.rs:2
+  2b4ec5:	48 83 f8 01          	cmp    $0x1,%rax
+  2b4ec9:	0f 84 21 01 00 00    	je     2b4ff0 <<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once+0x240>
+  2b4ecf:	e9 96 03 00 00       	jmp    2b526a <<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once+0x4ba>
+  2b4ed4:	66 66 66 2e 0f 1f 84 	data16 data16 cs nopw 0x0(%rax,%rax,1)
+  2b4edb:	00 00 00 00 00 
+/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity/src/helpers/simd/range_scanner.rs:1027
+  2b4ee0:	4c 89 ef             	mov    %r13,%rdi
+  2b4ee3:	4c 89 f6             	mov    %r14,%rsi
+  2b4ee6:	48 89 da             	mov    %rbx,%rdx
+  2b4ee9:	45 31 c0             	xor    %r8d,%r8d
+  2b4eec:	c5 f8 77             	vzeroupper
+  2b4eef:	ff 15 fb dc 15 00    	call   *0x15dcfb(%rip)        # 412bf0 <_DYNAMIC+0x528>
+/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/first-loss-build/release/build/regexity-corpus-instructions-e1d9d35067fc3d5b/out/generated.rs:2
+  2b4ef5:	48 83 f8 01          	cmp    $0x1,%rax
+  2b4ef9:	0f 84 f1 00 00 00    	je     2b4ff0 <<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once+0x240>
+  2b4eff:	e9 66 03 00 00       	jmp    2b526a <<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once+0x4ba>
+  2b4f04:	4d 8b 65 40          	mov    0x40(%r13),%r12
+  2b4f08:	4d 8b 45 48          	mov    0x48(%r13),%r8
+  2b4f0c:	41 f6 45 61 01       	testb  $0x1,0x61(%r13)
+  2b4f11:	74 60                	je     2b4f73 <<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once+0x1c3>
+/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity/src/helpers/simd/range_scanner.rs:480
+  2b4f13:	4d 01 c0             	add    %r8,%r8
+  2b4f16:	31 d2                	xor    %edx,%edx
+/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/slice/iter/macros.rs:384
+  2b4f18:	44 0f b6 0e          	movzbl (%rsi),%r9d
+  2b4f1c:	b8 01 00 00 00       	mov    $0x1,%eax
+  2b4f21:	45 84 c9             	test   %r9b,%r9b
+/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity/src/helpers/simd/range_scanner.rs:480
+  2b4f24:	0f 88 97 00 00 00    	js     2b4fc1 <<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once+0x211>
+  2b4f2a:	48 ff c6             	inc    %rsi
+  2b4f2d:	4d 89 c2             	mov    %r8,%r10
+  2b4f30:	4c 89 e7             	mov    %r12,%rdi
+  2b4f33:	66 66 66 66 2e 0f 1f 	data16 data16 data16 cs nopw 0x0(%rax,%rax,1)
+  2b4f3a:	84 00 00 00 00 00 
+/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/ptr/non_null.rs:1714
+  2b4f40:	4d 85 d2             	test   %r10,%r10
+/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/slice/iter/macros.rs:180
+  2b4f43:	74 1b                	je     2b4f60 <<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once+0x1b0>
+  2b4f45:	49 89 fb             	mov    %rdi,%r11
+/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/ptr/non_null.rs:656
+  2b4f48:	48 83 c7 02          	add    $0x2,%rdi
+/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/slice/iter/macros.rs:332
+  2b4f4c:	49 83 c2 fe          	add    $0xfffffffffffffffe,%r10
+/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity/src/helpers/simd/range_scanner.rs:480
+  2b4f50:	45 38 0b             	cmp    %r9b,(%r11)
+/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/slice/iter/macros.rs:332
+  2b4f53:	77 eb                	ja     2b4f40 <<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once+0x190>
+  2b4f55:	45 3a 4b 01          	cmp    0x1(%r11),%r9b
+  2b4f59:	77 e5                	ja     2b4f40 <<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once+0x190>
+  2b4f5b:	eb 64                	jmp    2b4fc1 <<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once+0x211>
+  2b4f5d:	0f 1f 00             	nopl   (%rax)
+/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/slice/iter/macros.rs:390
+  2b4f60:	48 ff c2             	inc    %rdx
+  2b4f63:	b8 00 00 00 00       	mov    $0x0,%eax
+/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/ptr/non_null.rs:1714
+  2b4f68:	49 8d 3c 1e          	lea    (%r14,%rbx,1),%rdi
+  2b4f6c:	48 39 fe             	cmp    %rdi,%rsi
+/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/slice/iter/macros.rs:180
+  2b4f6f:	75 a7                	jne    2b4f18 <<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once+0x168>
+  2b4f71:	eb 4e                	jmp    2b4fc1 <<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once+0x211>
+/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/slice/iter/macros.rs:331
+  2b4f73:	4d 01 c0             	add    %r8,%r8
+  2b4f76:	31 d2                	xor    %edx,%edx
+/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/slice/iter/macros.rs:384
+  2b4f78:	0f b6 06             	movzbl (%rsi),%eax
+<core::ptr::non_null::NonNull<u8>>::add:
+/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/ptr/non_null.rs:656
+  2b4f7b:	48 ff c6             	inc    %rsi
+  2b4f7e:	4d 89 c1             	mov    %r8,%r9
+  2b4f81:	4d 89 e3             	mov    %r12,%r11
+<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once:
+  2b4f84:	66 66 66 2e 0f 1f 84 	data16 data16 cs nopw 0x0(%rax,%rax,1)
+  2b4f8b:	00 00 00 00 00 
+/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/ptr/non_null.rs:1714
+  2b4f90:	4d 85 c9             	test   %r9,%r9
+/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/slice/iter/macros.rs:180
+  2b4f93:	74 1b                	je     2b4fb0 <<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once+0x200>
+  2b4f95:	4d 89 da             	mov    %r11,%r10
+/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/ptr/non_null.rs:656
+  2b4f98:	49 83 c3 02          	add    $0x2,%r11
+/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/slice/iter/macros.rs:332
+  2b4f9c:	49 83 c1 fe          	add    $0xfffffffffffffffe,%r9
+/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity/src/helpers/simd/range_scanner.rs:480
+  2b4fa0:	41 38 02             	cmp    %al,(%r10)
+/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/slice/iter/macros.rs:332
+  2b4fa3:	77 eb                	ja     2b4f90 <<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once+0x1e0>
+  2b4fa5:	41 3a 42 01          	cmp    0x1(%r10),%al
+  2b4fa9:	77 e5                	ja     2b4f90 <<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once+0x1e0>
+  2b4fab:	eb 22                	jmp    2b4fcf <<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once+0x21f>
+  2b4fad:	0f 1f 00             	nopl   (%rax)
+/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/slice/iter/macros.rs:390
+  2b4fb0:	48 ff c2             	inc    %rdx
+  2b4fb3:	b8 00 00 00 00       	mov    $0x0,%eax
+/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/ptr/non_null.rs:1714
+  2b4fb8:	49 8d 3c 1e          	lea    (%r14,%rbx,1),%rdi
+  2b4fbc:	48 39 fe             	cmp    %rdi,%rsi
+/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/slice/iter/macros.rs:180
+  2b4fbf:	75 b7                	jne    2b4f78 <<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once+0x1c8>
+/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/option.rs:1161
+  2b4fc1:	48 01 ca             	add    %rcx,%rdx
+/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/first-loss-build/release/build/regexity-corpus-instructions-e1d9d35067fc3d5b/out/generated.rs:2
+  2b4fc4:	48 83 f8 01          	cmp    $0x1,%rax
+  2b4fc8:	74 26                	je     2b4ff0 <<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once+0x240>
+  2b4fca:	e9 9b 02 00 00       	jmp    2b526a <<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once+0x4ba>
+  2b4fcf:	b8 01 00 00 00       	mov    $0x1,%eax
+/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/option.rs:1161
+  2b4fd4:	48 01 ca             	add    %rcx,%rdx
+/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/first-loss-build/release/build/regexity-corpus-instructions-e1d9d35067fc3d5b/out/generated.rs:2
+  2b4fd7:	48 83 f8 01          	cmp    $0x1,%rax
+  2b4fdb:	0f 85 89 02 00 00    	jne    2b526a <<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once+0x4ba>
+  2b4fe1:	66 66 66 66 66 66 2e 	data16 data16 data16 data16 data16 cs nopw 0x0(%rax,%rax,1)
+  2b4fe8:	0f 1f 84 00 00 00 00 
+  2b4fef:	00 
+/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/slice/index.rs:568
+  2b4ff0:	48 89 d8             	mov    %rbx,%rax
+  2b4ff3:	48 29 d0             	sub    %rdx,%rax
+  2b4ff6:	0f 82 22 01 00 00    	jb     2b511e <<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once+0x36e>
+<[u8]>::starts_with:
+/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/slice/mod.rs:2627
+  2b4ffc:	48 83 f8 38          	cmp    $0x38,%rax
+  2b5000:	0f 82 fa fd ff ff    	jb     2b4e00 <<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once+0x50>
+<u8 as core::slice::cmp::SlicePartialEq<u8>>::equal_same_length:
+/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/slice/cmp.rs:157
+  2b5006:	c5 fd 6f 05 32 b5 d8 	vmovdqa -0x274ace(%rip),%ymm0        # 40540 <GCC_except_table142+0x2c8>
+  2b500d:	ff 
+  2b500e:	c4 c1 7d ef 44 16 18 	vpxor  0x18(%r14,%rdx,1),%ymm0,%ymm0
+  2b5015:	c5 fd 6f 0d 43 b7 d8 	vmovdqa -0x2748bd(%rip),%ymm1        # 40760 <GCC_except_table142+0x4e8>
+  2b501c:	ff 
+  2b501d:	c4 c1 75 ef 0c 16    	vpxor  (%r14,%rdx,1),%ymm1,%ymm1
+  2b5023:	c5 f5 eb c0          	vpor   %ymm0,%ymm1,%ymm0
+  2b5027:	c4 e2 7d 17 c0       	vptest %ymm0,%ymm0
+<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once:
+/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/first-loss-build/release/build/regexity-corpus-instructions-e1d9d35067fc3d5b/out/generated.rs:2
+  2b502c:	74 36                	je     2b5064 <<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once+0x2b4>
+<[u8]>::starts_with:
+/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/slice/mod.rs:2627
+  2b502e:	48 83 f8 3e          	cmp    $0x3e,%rax
+  2b5032:	0f 82 c8 fd ff ff    	jb     2b4e00 <<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once+0x50>
+<u8 as core::slice::cmp::SlicePartialEq<u8>>::equal_same_length:
+/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/slice/cmp.rs:157
+  2b5038:	c5 fd 6f 05 c0 b9 d8 	vmovdqa -0x274640(%rip),%ymm0        # 40a00 <GCC_except_table142+0x788>
+  2b503f:	ff 
+  2b5040:	c4 c1 7d ef 44 16 1e 	vpxor  0x1e(%r14,%rdx,1),%ymm0,%ymm0
+  2b5047:	c5 fd 6f 0d 91 b9 d8 	vmovdqa -0x27466f(%rip),%ymm1        # 409e0 <GCC_except_table142+0x768>
+  2b504e:	ff 
+  2b504f:	c4 c1 75 ef 0c 16    	vpxor  (%r14,%rdx,1),%ymm1,%ymm1
+  2b5055:	c5 f5 eb c0          	vpor   %ymm0,%ymm1,%ymm0
+  2b5059:	c4 e2 7d 17 c0       	vptest %ymm0,%ymm0
+<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once:
+/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/first-loss-build/release/build/regexity-corpus-instructions-e1d9d35067fc3d5b/out/generated.rs:2
+  2b505e:	0f 85 9c fd ff ff    	jne    2b4e00 <<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once+0x50>
+core::sync::atomic::atomic_load::<*mut ()>:
+/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/sync/atomic.rs:3904
+  2b5064:	4c 8b 25 1d db 15 00 	mov    0x15db1d(%rip),%r12        # 412b88 <_DYNAMIC+0x4c0>
+  2b506b:	49 8b 04 24          	mov    (%r12),%rax
+memchr::arch::x86_64::memchr::memchr_raw:
+/opt/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/memchr-2.8.3/src/arch/x86_64/memchr.rs:153
+  2b506f:	bf 23 00 00 00       	mov    $0x23,%edi
+  2b5074:	4c 89 f6             	mov    %r14,%rsi
+  2b5077:	4d 8d 2c 1e          	lea    (%r14,%rbx,1),%r13
+  2b507b:	4c 89 ea             	mov    %r13,%rdx
+  2b507e:	c5 f8 77             	vzeroupper
+  2b5081:	ff d0                	call   *%rax
+<core::option::Option<*const u8> as core::ops::try_trait::Try>::branch:
+/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/option.rs:2775
+  2b5083:	48 83 f8 01          	cmp    $0x1,%rax
+  2b5087:	75 79                	jne    2b5102 <<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once+0x352>
+core::sync::atomic::atomic_load::<*mut ()>:
+/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/sync/atomic.rs:3904
+  2b5089:	49 8b 04 24          	mov    (%r12),%rax
+memchr::arch::x86_64::memchr::memchr_raw:
+/opt/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/memchr-2.8.3/src/arch/x86_64/memchr.rs:153
+  2b508d:	bf 23 00 00 00       	mov    $0x23,%edi
+  2b5092:	4c 89 f6             	mov    %r14,%rsi
+  2b5095:	4c 89 ea             	mov    %r13,%rdx
+  2b5098:	ff d0                	call   *%rax
+<core::option::Option<*const u8> as core::ops::try_trait::Try>::branch:
+/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/option.rs:2775
+  2b509a:	48 83 f8 01          	cmp    $0x1,%rax
+  2b509e:	75 62                	jne    2b5102 <<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once+0x352>
+core::sync::atomic::atomic_load::<*mut ()>:
+/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/sync/atomic.rs:3904
+  2b50a0:	49 8b 04 24          	mov    (%r12),%rax
+memchr::arch::x86_64::memchr::memchr_raw:
+/opt/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/memchr-2.8.3/src/arch/x86_64/memchr.rs:153
+  2b50a4:	bf 4d 00 00 00       	mov    $0x4d,%edi
+  2b50a9:	4c 89 f6             	mov    %r14,%rsi
+  2b50ac:	4c 89 ea             	mov    %r13,%rdx
+  2b50af:	ff d0                	call   *%rax
+<core::option::Option<*const u8> as core::ops::try_trait::Try>::branch:
+/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/option.rs:2775
+  2b50b1:	48 83 f8 01          	cmp    $0x1,%rax
+  2b50b5:	75 4b                	jne    2b5102 <<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once+0x352>
+core::sync::atomic::atomic_load::<u32>:
+/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/sync/atomic.rs:3905
+  2b50b7:	4c 8b 3d ea d9 15 00 	mov    0x15d9ea(%rip),%r15        # 412aa8 <_DYNAMIC+0x3e0>
+  2b50be:	41 8b 87 60 01 00 00 	mov    0x160(%r15),%eax
+<std::sync::once_lock::OnceLock<regexity::helpers::literal::substring::Substring>>::get:
+/opt/rust-toolchain/lib/rustlib/src/rust/library/std/src/sync/once_lock.rs:156
+  2b50c5:	85 c0                	test   %eax,%eax
+  2b50c7:	0f 85 94 00 00 00    	jne    2b5161 <<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once+0x3b1>
+<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once:
+/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity/src/helpers/literal/substring.rs:138
+  2b50cd:	41 80 bf 48 01 00 00 	cmpb   $0x1,0x148(%r15)
+  2b50d4:	01 
+  2b50d5:	0f 85 99 00 00 00    	jne    2b5174 <<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once+0x3c4>
+memchr::arch::x86_64::memchr::memchr_raw:
+/opt/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/memchr-2.8.3/src/arch/x86_64/memchr.rs:153
+  2b50db:	41 0f b6 bf 49 01 00 	movzbl 0x149(%r15),%edi
+  2b50e2:	00 
+core::sync::atomic::atomic_load::<*mut ()>:
+/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/sync/atomic.rs:3904
+  2b50e3:	49 8b 04 24          	mov    (%r12),%rax
+memchr::arch::x86_64::memchr::memchr_raw:
+/opt/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/memchr-2.8.3/src/arch/x86_64/memchr.rs:153
+  2b50e7:	4c 89 f6             	mov    %r14,%rsi
+  2b50ea:	4c 89 ea             	mov    %r13,%rdx
+  2b50ed:	ff d0                	call   *%rax
+<core::option::Option<*const u8> as core::ops::try_trait::Try>::branch:
+/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/option.rs:2775
+  2b50ef:	48 83 f8 01          	cmp    $0x1,%rax
+  2b50f3:	75 0d                	jne    2b5102 <<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once+0x352>
+<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once:
+/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/first-loss-build/release/build/regexity-corpus-instructions-e1d9d35067fc3d5b/out/generated.rs:2
+  2b50f5:	48 81 fb 83 00 00 00 	cmp    $0x83,%rbx
+  2b50fc:	0f 83 b9 00 00 00    	jae    2b51bb <<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once+0x40b>
+  2b5102:	45 31 ff             	xor    %r15d,%r15d
+/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/ops/function.rs:250
+  2b5105:	64 48 8b 04 25 28 00 	mov    %fs:0x28,%rax
+  2b510c:	00 00 
+  2b510e:	48 3b 44 24 10       	cmp    0x10(%rsp),%rax
+  2b5113:	0f 84 61 01 00 00    	je     2b527a <<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once+0x4ca>
+  2b5119:	e9 84 01 00 00       	jmp    2b52a2 <<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once+0x4f2>
+/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/slice/index.rs:569
+  2b511e:	64 48 8b 04 25 28 00 	mov    %fs:0x28,%rax
+  2b5125:	00 00 
+  2b5127:	48 3b 44 24 10       	cmp    0x10(%rsp),%rax
+  2b512c:	0f 85 70 01 00 00    	jne    2b52a2 <<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once+0x4f2>
+  2b5132:	48 8d 0d e7 5e 13 00 	lea    0x135ee7(%rip),%rcx        # 3eb020 <__frame_dummy_init_array_entry+0x970>
+  2b5139:	48 89 d7             	mov    %rdx,%rdi
+  2b513c:	48 89 de             	mov    %rbx,%rsi
+  2b513f:	48 89 da             	mov    %rbx,%rdx
+  2b5142:	c5 f8 77             	vzeroupper
+  2b5145:	ff 15 55 da 15 00    	call   *0x15da55(%rip)        # 412ba0 <_DYNAMIC+0x4d8>
+/opt/rust-toolchain/lib/rustlib/src/rust/library/std/src/sync/once_lock.rs:410
+  2b514b:	e8 d4 7c fe ff       	call   29ce24 <<std::sync::once_lock::OnceLock<regexity::helpers::simd::range_scanner::RangeScanner>>::initialize::<<std::sync::once_lock::OnceLock<regexity::helpers::simd::range_scanner::RangeScanner>>::get_or_init<regexity_corpus_instructions::__regexity_corpus1::count::{closure#0}>::{closure#0}, !>>
+  2b5150:	45 31 ff             	xor    %r15d,%r15d
+/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity/src/helpers/simd/range_scanner.rs:1019
+  2b5153:	48 85 db             	test   %rbx,%rbx
+  2b5156:	0f 85 95 fc ff ff    	jne    2b4df1 <<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once+0x41>
+  2b515c:	e9 09 01 00 00       	jmp    2b526a <<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once+0x4ba>
+/opt/rust-toolchain/lib/rustlib/src/rust/library/std/src/sync/once_lock.rs:410
+  2b5161:	e8 84 7e fe ff       	call   29cfea <<std::sync::once_lock::OnceLock<regexity::helpers::literal::substring::Substring>>::initialize::<<std::sync::once_lock::OnceLock<regexity::helpers::literal::substring::Substring>>::get_or_init<regexity_corpus_instructions::__regexity_corpus1::count::{closure#1}>::{closure#0}, !>>
+/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity/src/helpers/literal/substring.rs:138
+  2b5166:	41 80 bf 48 01 00 00 	cmpb   $0x1,0x148(%r15)
+  2b516d:	01 
+  2b516e:	0f 84 67 ff ff ff    	je     2b50db <<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once+0x32b>
+<memchr::memmem::searcher::PrefilterState>::new:
+/opt/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/memchr-2.8.3/src/memmem/searcher.rs:904
+  2b5174:	48 c7 44 24 08 01 00 	movq   $0x1,0x8(%rsp)
+  2b517b:	00 00 
+<memchr::memmem::Finder>::find:
+  2b517d:	4d 8b 8f 10 01 00 00 	mov    0x110(%r15),%r9
+/opt/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/memchr-2.8.3/src/memmem/searcher.rs:216
+  2b5184:	4c 39 cb             	cmp    %r9,%rbx
+  2b5187:	0f 82 da 00 00 00    	jb     2b5267 <<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once+0x4b7>
+  2b518d:	4d 8b 87 08 01 00 00 	mov    0x108(%r15),%r8
+  2b5194:	48 8d 74 24 08       	lea    0x8(%rsp),%rsi
+/opt/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/memchr-2.8.3/src/memmem/searcher.rs:222
+  2b5199:	4c 89 ff             	mov    %r15,%rdi
+  2b519c:	4c 89 f2             	mov    %r14,%rdx
+  2b519f:	48 89 d9             	mov    %rbx,%rcx
+  2b51a2:	41 ff 97 e8 00 00 00 	call   *0xe8(%r15)
+  2b51a9:	48 81 fb 83 00 00 00 	cmp    $0x83,%rbx
+  2b51b0:	0f 93 c1             	setae  %cl
+<core::option::Option<usize>>::map::<usize, <regexity::helpers::literal::substring::Substring>::find::{closure#1}>:
+/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/option.rs:1161
+  2b51b3:	84 c8                	test   %cl,%al
+  2b51b5:	0f 84 ac 00 00 00    	je     2b5267 <<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once+0x4b7>
+<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once:
+  2b51bb:	31 c0                	xor    %eax,%eax
+  2b51bd:	48 8b 0d ac da 15 00 	mov    0x15daac(%rip),%rcx        # 412c70 <_DYNAMIC+0x5a8>
+  2b51c4:	48 8b 15 ad da 15 00 	mov    0x15daad(%rip),%rdx        # 412c78 <_DYNAMIC+0x5b0>
+  2b51cb:	48 8b 35 ae da 15 00 	mov    0x15daae(%rip),%rsi        # 412c80 <_DYNAMIC+0x5b8>
+  2b51d2:	45 31 ff             	xor    %r15d,%r15d
+  2b51d5:	45 31 c0             	xor    %r8d,%r8d
+  2b51d8:	bf 01 00 00 00       	mov    $0x1,%edi
+  2b51dd:	41 b9 01 00 00 00    	mov    $0x1,%r9d
+/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity/src/helpers/dfa.rs:246
+  2b51e3:	49 39 d8             	cmp    %rbx,%r8
+  2b51e6:	73 59                	jae    2b5241 <<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once+0x491>
+  2b51e8:	66 bf 01 00          	mov    $0x1,%di
+  2b51ec:	0f 1f 40 00          	nopl   0x0(%rax)
+/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity/src/helpers/dfa.rs:253
+  2b51f0:	47 0f b6 1c 06       	movzbl (%r14,%r8,1),%r11d
+/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity/src/helpers/dfa.rs:182
+  2b51f5:	46 0f b6 1c 19       	movzbl (%rcx,%r11,1),%r11d
+<usize as core::convert::From<u16>>::from:
+/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/convert/num.rs:82
+  2b51fa:	0f b7 ff             	movzwl %di,%edi
+<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once:
+/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity/src/helpers/dfa.rs:183
+  2b51fd:	48 6b ff 7c          	imul   $0x7c,%rdi,%rdi
+  2b5201:	4c 01 df             	add    %r11,%rdi
+  2b5204:	48 81 ff 9c a3 0e 00 	cmp    $0xea39c,%rdi
+  2b520b:	0f 83 99 00 00 00    	jae    2b52aa <<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once+0x4fa>
+  2b5211:	0f b7 3c 7a          	movzwl (%rdx,%rdi,2),%edi
+/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity/src/helpers/dfa.rs:254
+  2b5215:	66 85 ff             	test   %di,%di
+  2b5218:	4d 0f 48 d0          	cmovs  %r8,%r10
+  2b521c:	4c 0f 48 c8          	cmovs  %rax,%r9
+/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity/src/helpers/dfa.rs:260
+  2b5220:	81 e7 ff 7f 00 00    	and    $0x7fff,%edi
+/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity/src/helpers/dfa.rs:261
+  2b5226:	74 29                	je     2b5251 <<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once+0x4a1>
+/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity/src/helpers/dfa.rs:264
+  2b5228:	49 ff c0             	inc    %r8
+/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity/src/helpers/dfa.rs:246
+  2b522b:	4c 39 c3             	cmp    %r8,%rbx
+  2b522e:	75 c0                	jne    2b51f0 <<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once+0x440>
+/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity/src/helpers/dfa.rs:266
+  2b5230:	44 0f b7 c7          	movzwl %di,%r8d
+  2b5234:	41 81 f8 38 1e 00 00 	cmp    $0x1e38,%r8d
+  2b523b:	0f 87 8b 00 00 00    	ja     2b52cc <<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once+0x51c>
+  2b5241:	80 3c 3e 01          	cmpb   $0x1,(%rsi,%rdi,1)
+  2b5245:	4d 89 d0             	mov    %r10,%r8
+  2b5248:	74 45                	je     2b528f <<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once+0x4df>
+/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/first-loss-build/release/build/regexity-corpus-instructions-e1d9d35067fc3d5b/out/generated.rs:2
+  2b524a:	4d 85 c9             	test   %r9,%r9
+  2b524d:	74 0a                	je     2b5259 <<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once+0x4a9>
+  2b524f:	eb 19                	jmp    2b526a <<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once+0x4ba>
+  2b5251:	4d 89 d0             	mov    %r10,%r8
+  2b5254:	4d 85 c9             	test   %r9,%r9
+  2b5257:	75 11                	jne    2b526a <<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once+0x4ba>
+  2b5259:	49 ff c7             	inc    %r15
+  2b525c:	49 39 d8             	cmp    %rbx,%r8
+  2b525f:	0f 82 73 ff ff ff    	jb     2b51d8 <<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once+0x428>
+  2b5265:	eb 03                	jmp    2b526a <<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once+0x4ba>
+  2b5267:	45 31 ff             	xor    %r15d,%r15d
+/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/ops/function.rs:250
+  2b526a:	64 48 8b 04 25 28 00 	mov    %fs:0x28,%rax
+  2b5271:	00 00 
+  2b5273:	48 3b 44 24 10       	cmp    0x10(%rsp),%rax
+  2b5278:	75 28                	jne    2b52a2 <<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once+0x4f2>
+  2b527a:	4c 89 f8             	mov    %r15,%rax
+  2b527d:	48 83 c4 18          	add    $0x18,%rsp
+  2b5281:	5b                   	pop    %rbx
+  2b5282:	41 5c                	pop    %r12
+  2b5284:	41 5d                	pop    %r13
+  2b5286:	41 5e                	pop    %r14
+  2b5288:	41 5f                	pop    %r15
+  2b528a:	5d                   	pop    %rbp
+  2b528b:	c5 f8 77             	vzeroupper
+  2b528e:	c3                   	ret
+/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/first-loss-build/release/build/regexity-corpus-instructions-e1d9d35067fc3d5b/out/generated.rs:2
+  2b528f:	49 ff c7             	inc    %r15
+/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/ops/function.rs:250
+  2b5292:	64 48 8b 04 25 28 00 	mov    %fs:0x28,%rax
+  2b5299:	00 00 
+  2b529b:	48 3b 44 24 10       	cmp    0x10(%rsp),%rax
+  2b52a0:	74 d8                	je     2b527a <<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once+0x4ca>
+  2b52a2:	c5 f8 77             	vzeroupper
+  2b52a5:	e8 c6 43 13 00       	call   3e9670 <__stack_chk_fail@plt>
+/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity/src/helpers/dfa.rs:183
+  2b52aa:	64 48 8b 04 25 28 00 	mov    %fs:0x28,%rax
+  2b52b1:	00 00 
+  2b52b3:	48 3b 44 24 10       	cmp    0x10(%rsp),%rax
+  2b52b8:	75 e8                	jne    2b52a2 <<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once+0x4f2>
+  2b52ba:	48 8d 15 37 5a 13 00 	lea    0x135a37(%rip),%rdx        # 3eacf8 <__frame_dummy_init_array_entry+0x648>
+  2b52c1:	be 9c a3 0e 00       	mov    $0xea39c,%esi
+  2b52c6:	ff 15 b4 d6 15 00    	call   *0x15d6b4(%rip)        # 412980 <_DYNAMIC+0x2b8>
+/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity/src/helpers/dfa.rs:266
+  2b52cc:	64 48 8b 04 25 28 00 	mov    %fs:0x28,%rax
+  2b52d3:	00 00 
+  2b52d5:	48 3b 44 24 10       	cmp    0x10(%rsp),%rax
+  2b52da:	75 c6                	jne    2b52a2 <<regexity_corpus_instructions::CASES::{closure#2} as core::ops::function::FnOnce<(&str,)>>::call_once+0x4f2>
+  2b52dc:	48 8d 15 55 59 13 00 	lea    0x135955(%rip),%rdx        # 3eac38 <__frame_dummy_init_array_entry+0x588>
+  2b52e3:	be 39 1e 00 00       	mov    $0x1e39,%esi
+  2b52e8:	ff 15 92 d6 15 00    	call   *0x15d692(%rip)        # 412980 <_DYNAMIC+0x2b8>
+  2b52ee:	cc                   	int3
+  2b52ef:	cc                   	int3
+
+00000000002b52f0 <<regexity_corpus_instructions::CASES::{closure#3} as core::ops::function::FnOnce<(&str,)>>::call_once>:
+<regexity_corpus_instructions::CASES::{closure#3} as core::ops::function::FnOnce<(&str,)>>::call_once:
+/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/ops/function.rs:250
+  2b52f0:	55                   	push   %rbp
+  2b52f1:	41 57                	push   %r15
+  2b52f3:	41 56                	push   %r14
+  2b52f5:	41 55                	push   %r13
+  2b52f7:	41 54                	push   %r12
+  2b52f9:	53                   	push   %rbx
+  2b52fa:	48 81 ec d8 00 00 00 	sub    $0xd8,%rsp
+  2b5301:	48 89 fb             	mov    %rdi,%rbx
+  2b5304:	64 48 8b 04 25 28 00 	mov    %fs:0x28,%rax
+  2b530b:	00 00 
+  2b530d:	48 89 84 24 d0 00 00 	mov    %rax,0xd0(%rsp)
+  2b5314:	00 
+<core::iter::adapters::map::Map<regexity::matches::Matches<regexity_corpus_instructions::Corpus1>, regexity_corpus_instructions::CASES::{closure#3}::{closure#0}>>::new:
+/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/iter/adapters/map.rs:69
+  2b5315:	48 c7 44 24 18 00 00 	movq   $0x0,0x18(%rsp)
+  2b531c:	00 00 
+  2b531e:	48 c7 44 24 28 00 00 	movq   $0x0,0x28(%rsp)
+  2b5325:	00 00 
+  2b5327:	c6 44 24 30 01       	movb   $0x1,0x30(%rsp)
+  2b532c:	c6 44 24 38 00       	movb   $0x0,0x38(%rsp)
+  2b5331:	48 c7 44 24 40 01 00 	movq   $0x1,0x40(%rsp)
+  2b5338:	00 00 
+  2b533a:	48 89 74 24 48       	mov    %rsi,0x48(%rsp)
+  2b533f:	48 89 54 24 50       	mov    %rdx,0x50(%rsp)
+  2b5344:	48 8d 7c 24 70       	lea    0x70(%rsp),%rdi
+  2b5349:	48 8d 74 24 18       	lea    0x18(%rsp),%rsi
+<regexity_corpus_instructions::CASES::{closure#3} as core::ops::function::FnOnce<(&str,)>>::call_once:
+/opt/rust-toolchain/lib/rustlib/src/rust/library/alloc/src/vec/spec_from_iter_nested.rs:24
+  2b534e:	e8 bd e5 ff ff       	call   2b3910 <<core::iter::adapters::map::Map<regexity::matches::Matches<regexity_corpus_instructions::Corpus1>, regexity_corpus_instructions::CASES::{closure#3}::{closure#0}> as core::iter::traits::iterator::Iterator>::next>
+  2b5353:	80 7c 24 70 00       	cmpb   $0x0,0x70(%rsp)
+  2b5358:	0f 84 f6 00 00 00    	je     2b5454 <<regexity_corpus_instructions::CASES::{closure#3} as core::ops::function::FnOnce<(&str,)>>::call_once+0x164>
+  2b535e:	48 89 5c 24 10       	mov    %rbx,0x10(%rsp)
+/opt/rust-toolchain/lib/rustlib/src/rust/library/alloc/src/vec/spec_from_iter_nested.rs:26
+  2b5363:	c5 f8 10 44 24 78    	vmovups 0x78(%rsp),%xmm0
+  2b5369:	c5 f8 29 04 24       	vmovaps %xmm0,(%rsp)
+alloc::alloc::alloc:
+/opt/rust-toolchain/lib/rustlib/src/rust/library/alloc/src/alloc.rs:99
+  2b536e:	ff 15 d4 d5 15 00    	call   *0x15d5d4(%rip)        # 412948 <_DYNAMIC+0x280>
+/opt/rust-toolchain/lib/rustlib/src/rust/library/alloc/src/alloc.rs:101
+  2b5374:	bf 40 00 00 00       	mov    $0x40,%edi
+  2b5379:	be 08 00 00 00       	mov    $0x8,%esi
+  2b537e:	ff 15 cc d5 15 00    	call   *0x15d5cc(%rip)        # 412950 <_DYNAMIC+0x288>
+<alloc::raw_vec::RawVecInner>::try_allocate_in:
+/opt/rust-toolchain/lib/rustlib/src/rust/library/alloc/src/raw_vec/mod.rs:469
+  2b5384:	48 85 c0             	test   %rax,%rax
+  2b5387:	0f 84 89 01 00 00    	je     2b5516 <<regexity_corpus_instructions::CASES::{closure#3} as core::ops::function::FnOnce<(&str,)>>::call_once+0x226>
+<regexity_corpus_instructions::CASES::{closure#3} as core::ops::function::FnOnce<(&str,)>>::call_once:
+  2b538d:	49 89 c6             	mov    %rax,%r14
+  2b5390:	c5 f8 28 04 24       	vmovaps (%rsp),%xmm0
+core::ptr::write::<(usize, usize)>:
+/opt/rust-toolchain/lib/rustlib/src/rust/library/core/src/ptr/mod.rs:1933
+  2b5395:	c5 f8 11 00          	vmovups %xmm0,(%rax)
+<regexity_corpus_instructions::CASES::{closure#3} as core::ops::function::FnOnce<(&str,)>>::call_once:
+/opt/rust-toolchain/lib/rustlib/src/rust/library/alloc/src/vec/spec_from_iter_nested.rs:36
+  2b5399:	48 c7 44 24 58 04 00 	movq   $0x4,0x58(%rsp)
+  2b53a0:	00 00 
+  2b53a2:	48 89 44 24 60       	mov    %rax,0x60(%rsp)
+  2b53a7:	48 c7 44 24 68 01 00 	movq   $0x1,0x68(%rsp)
+  2b53ae:	00 00 
