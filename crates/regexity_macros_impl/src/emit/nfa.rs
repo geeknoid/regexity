@@ -50,6 +50,7 @@ use super::regex::{
     EmitContext, RegexImplShape, capture_names_array, emit_name_index, emit_push_type,
     emit_regex_impl, emit_required_literal_guard, nfa_class_run_entry_points,
     nfa_class_run_span_shortcut, nfa_deterministic_repetition_span,
+    nfa_nullable_prefix_count_shortcut,
 };
 use crate::ast::Node;
 use crate::dfa::Look;
@@ -197,7 +198,9 @@ pub(super) fn emit_nfa(
             rt,
             opts.line_terminator,
             !opts.bytes,
-            nfa_class_run_span_shortcut(root, opts).as_ref(),
+            nfa_class_run_span_shortcut(root, opts)
+                .or_else(|| nfa_nullable_prefix_count_shortcut(root, opts))
+                .as_ref(),
         )
     };
     program_defs.extend(positional_defs);

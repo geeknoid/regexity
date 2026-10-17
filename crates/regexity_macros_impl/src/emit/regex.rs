@@ -30606,6 +30606,64 @@ pub(super) fn nfa_class_run_entry_points(root: &Node, opts: &EmitContext) -> Opt
     })
 }
 
+pub(super) fn nfa_nullable_prefix_count_shortcut(
+    root: &Node,
+    opts: &EmitContext,
+) -> Option<TokenStream> {
+    const MAX_PREFIXES: usize = 16;
+
+    fn capture_child(mut node: &Node) -> &Node {
+        while let Node::Capture { child, .. } = node {
+            node = child;
+        }
+        node
+    }
+
+    if !opts.heuristics || opts.right_to_left {
+        return None;
+    }
+    let Node::Alternate(branches) = capture_child(root) else {
+        return None;
+    };
+    let empty = branches
+        .iter()
+        .position(|branch| matches!(capture_child(branch), Node::Empty))?;
+    let mut prefixes = Vec::new();
+    for branch in &branches[..empty] {
+        let prefix = super::emitter::branch_literal_prefix_bytes(branch)?;
+        if !prefixes.contains(&prefix) {
+            if prefixes.len() == MAX_PREFIXES {
+                return None;
+            }
+            prefixes.push(prefix);
+        }
+    }
+    let tests = prefixes.iter().map(|prefix| {
+        let prefix = Literal::byte_string(prefix);
+        quote! { bytes[from..].starts_with(#prefix) }
+    });
+    let candidate = if prefixes.is_empty() {
+        quote! { false }
+    } else {
+        quote! { #(#tests)||* }
+    };
+    let rt = &opts.runtime_path;
+    Some(quote! {
+        |bytes: &[u8], from: usize| {
+            if #candidate {
+                ::core::option::Option::None
+            } else {
+                // Every earlier alternative needs a missing prefix; the empty
+                // alternative wins here without changing the driver's cursor.
+                ::core::option::Option::Some(#rt::helpers::IndexedSpanShortcut::Match {
+                    start: from,
+                    end: from,
+                })
+            }
+        }
+    })
+}
+
 pub(super) fn nfa_class_run_span_shortcut(root: &Node, opts: &EmitContext) -> Option<TokenStream> {
     let (class, marker) = class_run_alternative(root, opts)?;
     let marker = Literal::u8_unsuffixed(marker);
@@ -50187,28 +50245,27 @@ fn emit_regex_selected(
         let span_attr = generated_code_attr();
         let span_rt = &opts.runtime_path;
         let span_utf8 = !opts.bytes;
-        let span_count = if optimized_span_count
-            && (!capture_erased_fallback || nullable_pike_span_count)
-        {
-            quote! {
-                #[inline]
-                pub(super) fn count(bytes: &[u8]) -> usize {
-                    self::#span_module::count(bytes)
+        let span_count =
+            if optimized_span_count && (!capture_erased_fallback || nullable_pike_span_count) {
+                quote! {
+                    #[inline]
+                    pub(super) fn count(bytes: &[u8]) -> usize {
+                        self::#span_module::count(bytes)
+                    }
                 }
-            }
-        } else {
-            quote! {
-                #[inline]
-                pub(super) fn count(bytes: &[u8]) -> usize {
-                    #span_rt::count_spans(
-                        bytes,
-                        #span_utf8,
-                        #span_module::MIN_LEN,
-                        run_from,
-                    )
+            } else {
+                quote! {
+                    #[inline]
+                    pub(super) fn count(bytes: &[u8]) -> usize {
+                        #span_rt::count_spans(
+                            bytes,
+                            #span_utf8,
+                            #span_module::MIN_LEN,
+                            run_from,
+                        )
+                    }
                 }
-            }
-        };
+            };
         Some((
             quote! {
                 #span_attr

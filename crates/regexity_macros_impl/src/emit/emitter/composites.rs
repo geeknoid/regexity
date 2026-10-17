@@ -699,7 +699,19 @@ fn classify_branch_first_bytes(node: &Node) -> Option<BranchFirstBytes> {
 }
 
 fn branch_prefix_bytes(node: &Node) -> Vec<Vec<u8>> {
-    fn prefix(node: &Node, out: &mut Vec<Vec<u8>>) -> bool {
+    branch_prefix_bytes_with_folding(node, true)
+}
+
+pub(in crate::emit) fn branch_literal_prefix_bytes(node: &Node) -> Option<Vec<u8>> {
+    let bytes: Vec<u8> = branch_prefix_bytes_with_folding(node, false)
+        .into_iter()
+        .flatten()
+        .collect();
+    (!bytes.is_empty()).then_some(bytes)
+}
+
+fn branch_prefix_bytes_with_folding(node: &Node, folding: bool) -> Vec<Vec<u8>> {
+    fn prefix(node: &Node, out: &mut Vec<Vec<u8>>, folding: bool) -> bool {
         if out.len() >= 2 {
             return false;
         }
@@ -716,7 +728,7 @@ fn branch_prefix_bytes(node: &Node) -> Vec<Vec<u8>> {
                     }
                 }
             }
-            Node::Set(cc) => {
+            Node::Set(cc) if folding => {
                 let Some(c) = set_as_case_fold(cc) else {
                     return false;
                 };
@@ -733,13 +745,13 @@ fn branch_prefix_bytes(node: &Node) -> Vec<Vec<u8>> {
             }
             Node::Boundary(_) | Node::Anchor(_) | Node::Empty => {}
             Node::Capture { child, .. } | Node::Atomic(child) => {
-                if !prefix(child, out) {
+                if !prefix(child, out, folding) {
                     return false;
                 }
             }
             Node::Concatenate(children) => {
                 for child in children {
-                    if !prefix(child, out) {
+                    if !prefix(child, out, folding) {
                         return false;
                     }
                 }
@@ -750,7 +762,7 @@ fn branch_prefix_bytes(node: &Node) -> Vec<Vec<u8>> {
     }
 
     let mut bytes = Vec::with_capacity(2);
-    prefix(node, &mut bytes);
+    prefix(node, &mut bytes, folding);
     bytes
 }
 

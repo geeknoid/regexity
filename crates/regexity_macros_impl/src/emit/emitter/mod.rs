@@ -15,6 +15,7 @@ pub(in crate::emit) use class_test::is_unicode_letter_class;
 /// the first-byte classifier will and will not commit to.
 #[cfg(test)]
 pub(in crate::emit) use composites::branch_first_bytes;
+pub(in crate::emit) use composites::branch_literal_prefix_bytes;
 pub(in crate::emit) use state::{CaptureLayout, CaptureSlot, Dir, Emitter};
 pub(in crate::emit) use subroutine::{
     MATCH_START_SLOT_U32, collect_subroutines, has_match_start_reset,
