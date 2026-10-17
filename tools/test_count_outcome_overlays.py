@@ -16,12 +16,14 @@ import expression_comparability as comparison
 import expression_dispatch as dispatch
 from all_expression_instructions import REGIMES
 from test_expression_comparability import bound_identity
-from test_expression_dispatch import DispatchTests
+import test_expression_dispatch as dispatch_tests
 
 
 class OutcomeOverlayTests(unittest.TestCase):
     def setUp(self):
-        fixture = DispatchTests("test_summary_retains_source_bindings_and_human_authorization")
+        fixture = dispatch_tests.DispatchTests(
+            "test_summary_retains_source_bindings_and_human_authorization"
+        )
         fixture.setUp()
         self.dispatch_report = fixture.report
         self.expressions = fixture.expressions
@@ -78,10 +80,14 @@ class OutcomeOverlayTests(unittest.TestCase):
                          return_value=self.overlay, side_effect=error) as reconcile,
             patch.object(dispatch, "save") as save,
         ):
-            counts = dispatch.update(
-                HERE / "unused-dispatch.json", self.paths if paths is None else paths,
-                self.resources,
-            )
+            try:
+                counts = dispatch.update(
+                    HERE / "unused-dispatch.json", self.paths if paths is None else paths,
+                    self.resources,
+                )
+            except ValueError:
+                save.assert_not_called()
+                raise
         return counts, save.call_args.args[1], reconcile
 
     def ledger_inventory(self, paths=None, error=None):
@@ -99,10 +105,14 @@ class OutcomeOverlayTests(unittest.TestCase):
             patch.object(ledger, "save") as save,
             patch("sys.stdout", new_callable=io.StringIO),
         ):
-            ledger.inventory(
-                HERE / "unused-ledger.json", self.paths if paths is None else paths,
-                self.resources,
-            )
+            try:
+                ledger.inventory(
+                    HERE / "unused-ledger.json", self.paths if paths is None else paths,
+                    self.resources,
+                )
+            except ValueError:
+                save.assert_not_called()
+                raise
         return save.call_args.args[1], reconcile
 
     def test_dispatch_moves_one_cell_not_all_regimes_or_whole_expression(self):
@@ -141,6 +151,15 @@ class OutcomeOverlayTests(unittest.TestCase):
         second, _, _ = self.dispatch_update()
         self.assertEqual(first, second)
         self.assertEqual(second[comparison.CONFIRMED], 1)
+
+    def test_dispatch_removing_explicit_reports_clears_stale_observed_outcomes(self):
+        _, measured, _ = self.dispatch_update()
+        self.assertEqual(measured["observed_count_outcomes"], {"measured": 1})
+        counts, pending, _ = self.dispatch_update(paths=[])
+        self.assertNotIn(comparison.CONFIRMED, counts)
+        self.assertEqual(pending.get("observed_count_outcomes", {}), {})
+        self.assertEqual(pending["measurement_reports"], [])
+        self.assertIsNone(pending["measurement_scope"])
 
     def test_unmeasured_attempt_does_not_decrement_dispatch_jobs(self):
         self.measured.update(
@@ -216,11 +235,10 @@ class OutcomeOverlayTests(unittest.TestCase):
         self.assertFalse(row["win"])
 
     def test_verifier_failure_propagates_without_publishing_a_successful_overlay(self):
-        for module, invoke in ((dispatch, self.dispatch_update), (ledger, self.ledger_inventory)):
-            with self.subTest(module=module.__name__), patch.object(module, "save") as save:
+        for invoke in (self.dispatch_update, self.ledger_inventory):
+            with self.subTest(invoke=invoke.__name__):
                 with self.assertRaisesRegex(ValueError, "source scope differs"):
                     invoke(error=ValueError("source scope differs"))
-                save.assert_not_called()
 
 
 if __name__ == "__main__":

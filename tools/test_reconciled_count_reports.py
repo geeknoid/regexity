@@ -88,6 +88,14 @@ class ReconciledReportTests(PortableFixture):
         with self.assertRaisesRegex(ValueError, "conflicting reconciled Count attempts"):
             self.reconcile([self.report, changed])
 
+    def test_conflicting_duplicate_manifest_contracts_cannot_silently_choose_last(self):
+        conflicting = dict(self.manifest["cells"][0], iterations=2)
+        self.manifest["cells"].insert(0, conflicting)
+        self.write_manifest()
+        self.report["manifest_sha256"] = summary.sha(self.manifest_path.read_bytes())
+        with self.assertRaisesRegex(ValueError, "duplicate|conflicting"):
+            self.reconcile()
+
     def test_unmeasured_report_never_gets_promoted_from_present_old_counters(self):
         self.row.update(status="unmeasured", parity="not_run")
         result = self.reconcile()
