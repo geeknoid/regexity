@@ -77,6 +77,11 @@ def profiles(home, binary=None):
             elif line.startswith("summary:"):
                 summary = line.split()[1:]
         if events and summary and "Ir" in events:
+            if (len(set(events)) != len(events)
+                    or not events.index("Ir") < len(summary) <= len(events)
+                    or any(not re.fullmatch(r"[0-9]+", value) for value in summary)
+                    or int(summary[events.index("Ir")]) <= 0):
+                raise ValueError("invalid or nonpositive named-region instruction counters")
             if engine in found:
                 raise ValueError(f"duplicate {engine} profile")
             header = []

@@ -16,6 +16,10 @@ from corpus_source_measure import materialize
 
 ROOT = Path(__file__).resolve().parents[2]
 HERE = Path(__file__).resolve().parent
+PRODUCTION_ROOTS = {
+    "Cargo.toml", "Cargo.lock", "build.rs", ".cargo/config.toml",
+    "rust-toolchain", "rust-toolchain.toml",
+}
 DRIVERS = {
     name: HERE / name for name in (
         "corpus_batch_measure.py", "corpus_source_measure.py", "family_replay.py",
@@ -43,6 +47,31 @@ def committed(reference, relative):
     return subprocess.check_output(
         ["git", "show", f"{reference}:{relative}"], cwd=ROOT,
     )
+
+
+def source_paths(report):
+    crates = ("regexity", "regexity_macros", "regexity_macros_impl")
+    production = subprocess.check_output(
+        ["git", "ls-tree", "-r", "--name-only", report["production_ref"], "--",
+         *sorted(PRODUCTION_ROOTS), *(f"crates/{crate}" for crate in crates)],
+        cwd=ROOT, text=True,
+    ).splitlines()
+    controller = subprocess.check_output(
+        ["git", "ls-tree", "-r", "--name-only", report["controller_commit"], "--",
+         "expressions.json", "tools/expression-bench/loss_cases.tsv", "tools/corpus-instructions"],
+        cwd=ROOT, text=True,
+    ).splitlines()
+    return {
+        path for path in production
+        if path in PRODUCTION_ROOTS or any(
+            path.startswith(f"crates/{crate}/src/")
+            or path in (f"crates/{crate}/Cargo.toml", f"crates/{crate}/build.rs")
+            for crate in crates)
+    } | {
+        path for path in controller
+        if path in ("expressions.json", "tools/expression-bench/loss_cases.tsv")
+        or ("target" not in Path(path).parts and Path(path).suffix in (".rs", ".toml", ".lock"))
+    }
 
 
 def tool_scope(tools):
@@ -85,8 +114,10 @@ def verify_report(report, manifest_path, resources):
         raise ValueError("runner override differs from pinned Gungraun executable")
     if production_fingerprint(report["source_sha256"]) != report["production_fingerprint"]:
         raise ValueError("production fingerprint does not match source map")
+    if set(report["source_sha256"]) != source_paths(report):
+        raise ValueError("incomplete frozen production/build/harness source path set")
     for relative, digest in report["source_sha256"].items():
-        reference = (report["production_ref"] if relative.startswith("crates/")
+        reference = (report["production_ref"] if relative.startswith("crates/") or relative in PRODUCTION_ROOTS
                      else report["controller_commit"])
         if sha(committed(reference, relative)) != digest:
             raise ValueError(f"source bytes differ from committed identity: {relative}")
@@ -115,6 +146,12 @@ def verify_report(report, manifest_path, resources):
                 or identity["environment"] != dict(
                     report["environment"], CORPUS_INDEXES=",".join(map(str, indexes)))):
             raise ValueError("batch build is not bound to the frozen source/tool/environment identities")
+        if identity["build"] != [
+            "cargo", "bench", "--locked", "--manifest-path",
+            str(Path(report["checkout_root"]) / "tools/corpus-instructions/Cargo.toml"),
+            "--bench", "corpus", "--no-run", "--message-format=json",
+        ]:
+            raise ValueError("batch build command differs from the declared native harness")
     return {
         "production_fingerprint": report["production_fingerprint"],
         "production_ref": report["production_ref"],
@@ -196,7 +233,9 @@ def verify_cell(cell, report, manifest):
             header.append(line)
         if (len(commands) != 1 or commands[0] != profile["command"]
                 or len(events) != 1 or len(summaries) != 1 or "Ir" not in events[0]
-                or len(events[0]) != len(summaries[0])):
+                or len(set(events[0])) != len(events[0])
+                or not events[0].index("Ir") < len(summaries[0]) <= len(events[0])
+                or any(not re.fullmatch(r"[0-9]+", value) for value in summaries[0])):
             raise ValueError("malformed or substituted named-region raw profile")
         invocation = shlex.split(commands[0].removeprefix("cmd:"))
         if (not invocation or not Path(invocation[0]).is_absolute()
