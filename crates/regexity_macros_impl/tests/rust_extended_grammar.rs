@@ -199,6 +199,39 @@ fn unknown_posix_names_remain_errors_in_pcre_and_go() {
 }
 
 #[test]
+fn zero_repeat_sources_codegen_with_and_without_reduction() {
+    for pattern in [
+        r"(a){0}",
+        r"(?<x>a){0}(?<y>b)",
+        r"(a)(?<x>b){0}",
+        r"((?<x>a){0})",
+    ] {
+        for reduce in [false, true] {
+            assert!(
+                RegexBuilder::new("ZeroRepeat", pattern)
+                    .dialect(Dialect::Rust)
+                    .reduce(reduce)
+                    .build()
+                    .is_ok(),
+                "{pattern:?}, reduce={reduce}"
+            );
+        }
+    }
+}
+
+#[test]
+fn linked_reference_removes_unreachable_names_but_preserves_numbering_holes() {
+    for (pattern, names) in [
+        (r"(?<x>a){0}(?<y>b)", &[None, None, Some("y")][..]),
+        (r"(a)(?<x>b){0}", &[None, None][..]),
+        (r"((?<x>a){0})", &[None, None][..]),
+    ] {
+        let reference = regex::Regex::new(pattern).expect("reference control must compile");
+        assert_eq!(reference.capture_names().collect::<Vec<_>>(), names);
+    }
+}
+
+#[test]
 fn linked_reference_trims_only_unreachable_trailing_capture_slots() {
     for (pattern, slots) in [
         (r"(a){0}", 1),
