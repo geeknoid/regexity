@@ -1,0 +1,9 @@
+
+running 4 tests
+test finite_byte_scanners_preserve_invalid_utf8_and_absolute_offsets ... ok
+test finite_scanner_prefixes_preserve_unicode_and_continuation_context ... ok
+test forward_prefix_count_preserves_decoys_greediness_and_folded_unicode_matches ... ok
+test reverse_bounded_confirmation_preserves_ascii_and_unicode_spans ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
+

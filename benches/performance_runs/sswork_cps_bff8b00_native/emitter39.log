@@ -1,0 +1,46 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.14s
+     Running unittests src/lib.rs (target/debug/deps/regexity_macros_impl-41b91c60a9910672)
+
+running 39 tests
+test emit::tests::emitter::alloc_slot_hands_out_increasing_slots ... ok
+test emit::tests::emitter::an_unbounded_loop_is_routed_by_kind_to_its_own_shape ... ok
+test emit::tests::emitter::ascii_fold_scanner_keeps_non_ascii_simple_fold_candidates ... ok
+test emit::tests::emitter::atomic_general_loop_max_cap_tracks_finiteness ... ok
+test emit::tests::emitter::atomic_general_loop_uses_strict_progress ... ok
+test emit::tests::emitter::bounded_general_loop_unrolls_max_minus_min_copies ... ok
+test emit::tests::emitter::bounded_general_loop_unrolls_to_the_limit_then_counts ... ok
+test emit::tests::emitter::build_next_start_uses_a_folded_prefilter_for_a_non_ascii_case_fold ... ok
+test emit::tests::emitter::build_next_start_uses_a_multi_literal_prefilter_for_an_alternation ... ok
+test emit::tests::emitter::build_next_start_uses_direct_find_for_ascii_only_first_set ... ok
+test emit::tests::emitter::build_next_start_uses_exact_byte_candidates_for_an_ascii_case_pair_class ... ok
+test emit::tests::emitter::byte_mode_does_not_utf8_encode_a_high_byte_first_set ... ok
+test emit::tests::emitter::byte_mode_emits_no_utf8_decoding ... ok
+test emit::tests::emitter::case_pair_scanner_byte_mode_excludes_unicode_fold_candidates ... ok
+test emit::tests::emitter::case_pair_scanner_does_not_skip_nullable_or_anchored_starts ... ok
+test emit::tests::emitter::case_pair_scanner_preserves_multichar_folded_substring_guards ... ok
+test emit::tests::emitter::case_pair_scanner_rejects_non_pairs_negation_and_set_operations ... ok
+test emit::tests::emitter::corrupt_capture_slot_request_is_rejected_before_tokens_are_emitted ... ok
+test emit::tests::emitter::end_anchored_reverse_candidate_is_lowered_directly_from_its_fact ... ok
+test emit::tests::emitter::fast_previous_steps_are_scoped_by_loop_direction_and_bound ... ok
+test emit::tests::emitter::finite_ascii_scans_reject_the_first_unit_before_scanning ... ok
+test emit::tests::emitter::finite_single_byte_scans_use_the_unit_test_without_a_scanner ... ok
+test emit::tests::emitter::finite_vectorized_scans_respect_byte_and_utf8_width_budgets ... ok
+test emit::tests::emitter::greedy_vectorized_loop_preserves_observable_or_cross_run_order ... ok
+test emit::tests::emitter::greedy_vectorized_loop_scans_back_to_suffix_candidates ... ok
+test emit::tests::emitter::greedy_vectorized_loop_scans_forward_when_suffix_absorbs_the_run ... ok
+test emit::tests::emitter::item_test_uses_equality_for_single_char_ranges ... ok
+test emit::tests::emitter::items_test_groups_several_ranges_into_one_matches ... ok
+test emit::tests::emitter::items_test_keeps_builtins_beside_the_grouped_ranges ... ok
+test emit::tests::emitter::items_test_leaves_a_few_ranges_as_a_chain ... ok
+test emit::tests::emitter::previous_character_steps_keep_zero_and_utf8_fallbacks ... ok
+test emit::tests::emitter::single_loop_lazy_max_stop_tracks_finiteness ... ok
+test emit::tests::emitter::single_loop_min_zero_emits_no_min_check ... ok
+test emit::tests::emitter::single_loop_vectorizes_scannable_min0_unit ... ok
+test emit::tests::emitter::small_non_ascii_literal_set_compares_utf8_directly ... ok
+test emit::tests::emitter::sparse_empty_atomic_loop_checks_one_byte_before_scanning ... ok
+test emit::tests::emitter::try_emit_switch_dispatches_multi_branch_distinct_first_bytes ... ok
+test emit::tests::emitter::try_emit_switch_refines_shared_first_bytes_with_the_second_byte ... ok
+test emit::tests::emitter::vectorized_greedy_floor_tracks_min ... ok
+
+test result: ok. 39 passed; 0 failed; 0 ignored; 0 measured; 976 filtered out; finished in 0.03s
+

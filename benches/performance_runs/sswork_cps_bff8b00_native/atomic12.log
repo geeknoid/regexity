@@ -1,0 +1,27 @@
+
+running 4 tests
+test atomic_alternation_commits ... ok
+test atomic_group_blocks_backtracking ... ok
+test possessive_blocks_backtracking ... ok
+test possessive_star_then_literal ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 1 test
+test a_failed_branch_does_not_leak_captures_out_of_an_atomic_general_loop ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 7 tests
+test a_capture_inside_a_loop_body_does_not_reach_past_the_loop ... ok
+test a_counted_loop_inside_a_lookahead_still_backtracks ... ok
+test a_loop_body_keeps_the_backtracking_its_own_iterations_need ... ok
+test a_loop_last_in_a_group_still_captures_what_it_did_before ... ok
+test a_reverse_prefilter_rechecks_a_loop_inside_a_group ... ok
+test an_outer_continuation_keeps_a_body_loop_non_atomic ... ok
+test p1s_pattern_captures_the_same_text_it_always_did ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

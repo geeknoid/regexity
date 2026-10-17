@@ -1,0 +1,10 @@
+
+running 5 tests
+test a_counted_repeat_over_an_alternation_agrees ... ok
+test a_counted_repeat_with_a_nullable_body_agrees ... ok
+test greedy_and_lazy_counted_repeats_select_the_same_spans ... ok
+test greedy_counted_repeat_agrees_with_the_regex_crate ... ok
+test nested_counted_repeats_agree ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
