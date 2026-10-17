@@ -53,12 +53,83 @@ fn single_builtin_and_literal() {
 #[test]
 fn are_complementary_pairs() {
     use Builtin::*;
-    assert!(are_complementary(&Digit, &NotDigit));
-    assert!(are_complementary(&NotDigit, &Digit));
-    assert!(are_complementary(&Word, &NotWord));
-    assert!(are_complementary(&Space, &NotSpace));
+    for (positive, negative) in outer_negation_builtin_pairs() {
+        assert!(are_complementary(&positive, &negative), "{positive:?}");
+        assert!(are_complementary(&negative, &positive), "{negative:?}");
+        assert!(!are_complementary(&positive, &positive), "{positive:?}");
+        assert!(!are_complementary(&negative, &negative), "{negative:?}");
+    }
     assert!(!are_complementary(&Digit, &Word));
     assert!(!are_complementary(&Digit, &Digit));
+
+    let folded = |inner, ascii, negated| CaseFolded {
+        inner: Box::new(inner),
+        ascii,
+        negated,
+    };
+    for (left, right) in [
+        (Digit, AsciiNotDigit),
+        (Word, PythonNotWord),
+        (Word, DotNetNotWord),
+        (Space, PythonNotSpace),
+        (
+            UnicodeCategory("L".into()),
+            NotUnicodeCategory("Lu".into()),
+        ),
+        (CategoryMask(1), NotCategoryMask(2)),
+        (
+            CharRanges(vec![('a', 'z')]),
+            NotCharRanges(vec![('a', 'y')]),
+        ),
+        (
+            folded(UnicodeCategory("Lu".into()), false, false),
+            folded(UnicodeCategory("Ll".into()), false, true),
+        ),
+        (
+            folded(UnicodeCategory("Lu".into()), false, false),
+            folded(UnicodeCategory("Lu".into()), true, true),
+        ),
+        (
+            folded(UnicodeCategory("Lu".into()), false, false),
+            folded(NotUnicodeCategory("Lu".into()), false, false),
+        ),
+    ] {
+        assert!(!are_complementary(&left, &right), "{left:?}, {right:?}");
+        assert!(!are_complementary(&right, &left), "{right:?}, {left:?}");
+    }
+}
+
+fn outer_negation_builtin_pairs() -> Vec<(Builtin, Builtin)> {
+    use Builtin::*;
+    let ranges = vec![('\0', '\0'), ('a', 'z'), ('\u{10ffff}', '\u{10ffff}')];
+    let mut pairs = vec![
+        (Digit, NotDigit),
+        (Word, NotWord),
+        (Space, NotSpace),
+        (AsciiDigit, AsciiNotDigit),
+        (AsciiWord, AsciiNotWord),
+        (AsciiSpace, AsciiNotSpace),
+        (PythonWord, PythonNotWord),
+        (PythonSpace, PythonNotSpace),
+        (DotNetWord, DotNetNotWord),
+        (
+            UnicodeCategory("Lu".into()),
+            NotUnicodeCategory("Lu".into()),
+        ),
+        (CategoryMask(1), NotCategoryMask(1)),
+        (CategoryMask(0), NotCategoryMask(0)),
+        (CharRanges(ranges.clone()), NotCharRanges(ranges)),
+        (CharRanges(vec![]), NotCharRanges(vec![])),
+    ];
+    for ascii in [false, true] {
+        let folded = |negated| CaseFolded {
+            inner: Box::new(UnicodeCategory("Lu".into())),
+            ascii,
+            negated,
+        };
+        pairs.push((folded(false), folded(true)));
+    }
+    pairs
 }
 
 #[test]
@@ -125,6 +196,133 @@ fn classes_disjoint_cases() {
     // Reversed argument order (positive literal first, negated set second).
     assert!(classes_disjoint(&CharClass::single('x'), &nx));
     assert!(!classes_disjoint(&CharClass::single('y'), &nx));
+
+    // A complement proof is invalid once a union or set operation changes it.
+    let mut union = builtin_class(Builtin::Digit);
+    union.push_char('a');
+    let mut difference = builtin_class(Builtin::Digit);
+    difference
+        .ops
+        .push((SetOp::Difference, CharClass::single('5')));
+    for (left, right) in [
+        (union, builtin_class(Builtin::NotDigit)),
+        (difference, builtin_class(Builtin::Digit)),
+    ] {
+        assert!(!classes_disjoint(&left, &right));
+        assert!(!classes_disjoint(&right, &left));
+    }
+}
+
+#[test]
+fn outer_negation_preserves_complement_quadrants() {
+    for (positive, negative) in outer_negation_builtin_pairs() {
+        for negate_left in [false, true] {
+            for negate_right in [false, true] {
+                let mut left = builtin_class(positive.clone());
+                let mut right = builtin_class(negative.clone());
+                left.negated = negate_left;
+                right.negated = negate_right;
+                // Opposite inner predicates remain complements only when the
+                // outer negations agree. Otherwise they denote the same set.
+                if negate_left == negate_right {
+                    assert!(classes_disjoint(&left, &right), "{left:?}, {right:?}");
+                    assert!(classes_disjoint(&right, &left), "{right:?}, {left:?}");
+                } else {
+                    // An empty predicate is also disjoint from itself.
+                    let witnesses = ['\0', 'a', 'A', '5', ' ', '\u{10ffff}'];
+                    if witnesses.iter().any(|&c| left.contains(c)) {
+                        assert!(!classes_disjoint(&left, &right), "{left:?}, {right:?}");
+                        assert!(!classes_disjoint(&right, &left), "{right:?}, {left:?}");
+                    }
+                }
+            }
+        }
+        for builtin in [positive, negative] {
+            let left = builtin_class(builtin.clone());
+            let mut right = builtin_class(builtin);
+            right.negated = true;
+            assert!(classes_disjoint(&left, &right), "{left:?}, {right:?}");
+            assert!(classes_disjoint(&right, &left), "{right:?}, {left:?}");
+        }
+    }
+}
+
+#[test]
+fn outer_negation_overlap_has_independent_membership_witnesses() {
+    for (positive, negative, inside, outside) in [
+        (Builtin::Digit, Builtin::NotDigit, '5', 'a'),
+        (Builtin::AsciiDigit, Builtin::AsciiNotDigit, '5', '\u{0665}'),
+        (Builtin::PythonWord, Builtin::PythonNotWord, '\u{00b2}', '-'),
+        (Builtin::DotNetWord, Builtin::DotNetNotWord, '\u{0301}', '-'),
+        (Builtin::PythonSpace, Builtin::PythonNotSpace, '\u{001c}', 'a'),
+        (
+            Builtin::UnicodeCategory("Lu".into()),
+            Builtin::NotUnicodeCategory("Lu".into()),
+            'A',
+            'a',
+        ),
+    ] {
+        for (negate_left, negate_right, witness) in
+            [(false, true, inside), (true, false, outside)]
+        {
+            let mut left = builtin_class(positive.clone());
+            let mut right = builtin_class(negative.clone());
+            left.negated = negate_left;
+            right.negated = negate_right;
+            assert!(left.contains(witness));
+            assert!(right.contains(witness));
+            for dir in [Dir::Forward, Dir::Backward] {
+                assert!(!content_disjoint_from_following(
+                    &left,
+                    &Follow::new(&[Node::Set(right.clone())]),
+                    dir,
+                ));
+            }
+        }
+    }
+}
+
+#[test]
+fn outer_negation_reduction_retains_required_giveback() {
+    for dir in [Dir::Forward, Dir::Backward] {
+        for negate_left in [false, true] {
+            for negate_right in [false, true] {
+                let mut left = builtin_class(Builtin::Digit);
+                let mut right = builtin_class(Builtin::NotDigit);
+                left.negated = negate_left;
+                right.negated = negate_right;
+                let repeated = Node::SingleLoop {
+                    unit: SingleUnit::Set(left),
+                    min: 1,
+                    max: u32::MAX,
+                    kind: LoopKind::Greedy,
+                };
+                let nodes = match dir {
+                    Dir::Forward => vec![repeated, Node::Set(right), Node::Anchor(AnchorKind::End)],
+                    Dir::Backward => {
+                        vec![Node::Anchor(AnchorKind::Beginning), Node::Set(right), repeated]
+                    }
+                };
+                let reduced = crate::reduce::driver::reduce(Node::Concatenate(nodes), dir);
+                let Node::Concatenate(nodes) = reduced else {
+                    panic!("expected the loop and required successor to survive");
+                };
+                let kind = nodes.iter().find_map(|node| match node {
+                    Node::SingleLoop { kind, .. } => Some(*kind),
+                    _ => None,
+                });
+                assert_eq!(
+                    kind,
+                    Some(if negate_left == negate_right {
+                        LoopKind::Atomic
+                    } else {
+                        LoopKind::Greedy
+                    }),
+                    "{dir:?}, outer negations {negate_left}/{negate_right}: {nodes:?}",
+                );
+            }
+        }
+    }
 }
 
 #[test]
