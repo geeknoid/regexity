@@ -16,6 +16,9 @@ enum Route {
     ScalarUnfiltered,
     ScalarLazy,
     BitmapRange,
+    BitmapLow,
+    BitmapHigh,
+    BitmapWhole,
     BitmapSparse,
 }
 
@@ -63,6 +66,9 @@ fn assert_route(pattern: &str, dialect: Dialect, route: Route) {
                 && body.contains("p+=clen;")
         }
         Route::BitmapRange => body.contains("asu32") && body.contains("97u32..=122u32"),
+        Route::BitmapLow => body.contains("asu32") && body.contains("0u32..=1u32"),
+        Route::BitmapHigh => body.contains("asu32") && body.contains("126u32..=127u32"),
+        Route::BitmapWhole => body.contains("asu32") && body.contains("0u32..=127u32"),
         Route::BitmapSparse => body.contains("u128>>"),
         route => {
             body.contains("decode_char(bytes,end)")
@@ -113,6 +119,11 @@ fn reference_slots(captures: regex::Captures<'_>) -> Slots {
 fn compare(ours: &impl Regex<str>, reference: &regex::Regex, text: &str) {
     let context = format!("{}/{text:?}", ours.as_str());
     assert_eq!(ours.captures_len(), reference.captures_len(), "{context}");
+    assert_eq!(
+        ours.static_captures_len(),
+        reference.static_captures_len(),
+        "{context}"
+    );
     assert_eq!(
         ours.capture_names().collect::<Vec<_>>(),
         reference.capture_names().collect::<Vec<_>>(),
@@ -479,6 +490,30 @@ runtime_fixture!(
     Sparse,
     r"([a-cx-z])x|Z",
     BitmapSparse
+);
+runtime_fixture!(
+    bitmap_lowest_valid_interval,
+    Lowest,
+    r"([\x00-\x01])x|Z",
+    BitmapLow
+);
+runtime_fixture!(
+    bitmap_highest_valid_interval,
+    Highest,
+    r"([\x7e-\x7f])x|Z",
+    BitmapHigh
+);
+runtime_fixture!(
+    bitmap_full_ascii_interval,
+    Whole,
+    r"([\x00-\x7f])x|Z",
+    BitmapWhole
+);
+runtime_fixture!(
+    bitmap_negated_full_ascii_interval,
+    NegatedWhole,
+    r"([^\x00-\x7f])x|Z",
+    BitmapWhole
 );
 
 regex!(
