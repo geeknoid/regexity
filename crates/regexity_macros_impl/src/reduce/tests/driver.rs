@@ -1,11 +1,180 @@
 //! Reduction unit tests for the `driver` pass.
 
 use crate::ast::{AnchorKind, BoundaryKind, INFINITE, LoopKind, Node, SingleUnit};
-use crate::char_class::{Builtin, CharClass};
+use crate::char_class::{Builtin, CharClass, ClassItem, SetOp};
 use crate::dir::Dir;
 use crate::reduce::driver::*;
 
 use super::support::*;
+
+#[test]
+fn set_reduction_merges_interval_unions() {
+    for (input, expected) in [
+        (vec![('b', 'd'), ('a', 'c')], vec![('a', 'd')]),
+        (vec![('d', 'f'), ('a', 'c')], vec![('a', 'f')]),
+        (
+            vec![('e', 'g'), ('a', 'c'), ('b', 'b')],
+            vec![('a', 'c'), ('e', 'g')],
+        ),
+        (
+            vec![('m', 'z'), ('a', 'z'), ('b', 'c'), ('a', 'z')],
+            vec![('a', 'z')],
+        ),
+        (
+            vec![('z', 'z'), ('a', 'a'), ('m', 'm')],
+            vec![('a', 'a'), ('m', 'm'), ('z', 'z')],
+        ),
+    ] {
+        let class = set_ranges(&input);
+        let reduced = set_reduction_assert_preserves_all_scalars(&class);
+        assert_eq!(reduced, Node::Set(set_ranges(&expected)));
+    }
+}
+
+#[test]
+fn set_reduction_unicode_boundaries_preserve_membership() {
+    for (input, expected) in [
+        (
+            vec![('\u{1}', '\u{2}'), ('\0', '\0')],
+            vec![('\0', '\u{2}')],
+        ),
+        (
+            vec![('\u{80}', '\u{81}'), ('\u{7e}', '\u{7f}')],
+            vec![('\u{7e}', '\u{81}')],
+        ),
+        (
+            vec![('\u{e000}', '\u{e001}'), ('\u{d7fe}', '\u{d7ff}')],
+            vec![('\u{d7fe}', '\u{d7ff}'), ('\u{e000}', '\u{e001}')],
+        ),
+        (
+            vec![(char::MAX, char::MAX), ('\u{10fffd}', '\u{10fffe}')],
+            vec![('\u{10fffd}', char::MAX)],
+        ),
+        (
+            vec![(char::MAX, char::MAX), ('\0', char::MAX)],
+            vec![('\0', char::MAX)],
+        ),
+    ] {
+        let class = set_ranges(&input);
+        let reduced = set_reduction_assert_preserves_all_scalars(&class);
+        assert_eq!(reduced, Node::Set(set_ranges(&expected)));
+    }
+}
+
+#[test]
+fn set_reduction_conservative_guards_preserve_membership() {
+    assert_eq!(
+        set_reduction_assert_preserves_all_scalars(&CharClass::empty()),
+        Node::Nothing
+    );
+    let mut negated_empty = CharClass::empty();
+    negated_empty.negated = true;
+    assert_eq!(
+        set_reduction_assert_preserves_all_scalars(&negated_empty),
+        Node::Set(negated_empty)
+    );
+
+    let base = set_ranges(&[('b', 'd'), ('a', 'c')]);
+    let mut guarded = Vec::new();
+    let mut negated = base.clone();
+    negated.negated = true;
+    guarded.push(negated);
+    for first in [false, true] {
+        let mut builtin = base.clone();
+        let item = ClassItem::Builtin(Builtin::AsciiDigit);
+        if first {
+            builtin.items.insert(0, item);
+        } else {
+            builtin.items.push(item);
+        }
+        guarded.push(builtin);
+    }
+    let mut reversed = base.clone();
+    reversed.push_range('z', 'a');
+    guarded.push(reversed);
+    for op in [
+        SetOp::Union,
+        SetOp::Intersection,
+        SetOp::Difference,
+        SetOp::SymmetricDifference,
+    ] {
+        let mut class = base.clone();
+        class.ops.push((op, set_ranges(&[('c', 'f')])));
+        guarded.push(class);
+    }
+    let mut ordered = base;
+    ordered
+        .ops
+        .push((SetOp::Difference, CharClass::single('c')));
+    ordered
+        .ops
+        .push((SetOp::Union, CharClass::single('z')));
+    ordered.negated = true;
+    guarded.push(ordered);
+    for class in guarded {
+        let reduced = set_reduction_assert_preserves_all_scalars(&class);
+        assert_eq!(reduced, Node::Set(class));
+    }
+}
+
+#[test]
+fn set_reduction_folded_classes_preserve_membership() {
+    for ascii in [false, true] {
+        for ranges in [
+            vec![('a', 'c'), ('b', 'd')],
+            vec![('\u{3c3}', '\u{3c3}'), ('\u{3c2}', '\u{3c2}')],
+            vec![('7', '7'), ('7', '7')],
+        ] {
+            let mut class = set_ranges(&ranges);
+            class.fold_case(ascii);
+            set_reduction_assert_preserves_all_scalars(&class);
+        }
+        let mut builtin = CharClass::builtin(Builtin::UnicodeCategory("Lu".into()));
+        builtin.push_char('a');
+        builtin.fold_case(ascii);
+        let reduced = set_reduction_assert_preserves_all_scalars(&builtin);
+        assert_eq!(reduced, Node::Set(builtin));
+    }
+}
+
+#[test]
+fn set_reduction_duplicate_literals_collapse() {
+    for scalar in ['a', '\0', '\u{e9}', '\u{1f980}', char::MAX] {
+        let class = set_ranges(&[(scalar, scalar); 3]);
+        assert_eq!(
+            set_reduction_assert_preserves_all_scalars(&class),
+            Node::One(scalar)
+        );
+        let mut negated = class;
+        negated.negated = true;
+        set_reduction_assert_preserves_all_scalars(&negated);
+    }
+}
+
+fn set_reduction_assert_preserves_all_scalars(class: &CharClass) -> Node {
+    let reduced = reduce_set(class.clone());
+    for scalar in '\0'..=char::MAX {
+        let actual = match &reduced {
+            Node::Nothing => false,
+            Node::One(literal) => scalar == *literal,
+            Node::Notone(literal) => scalar != *literal,
+            Node::Set(set) => set.contains(scalar),
+            other => panic!("set reduction produced a non-character node: {other:?}"),
+        };
+        assert_eq!(
+            actual,
+            class.contains(scalar),
+            "membership changed at {scalar:?}: {class:?} -> {reduced:?}"
+        );
+    }
+    if let Node::Set(set) = &reduced {
+        assert_eq!(reduce_set(set.clone()), reduced);
+    }
+    for dir in [Dir::Forward, Dir::Backward] {
+        assert_eq!(reduce(Node::Set(class.clone()), dir), reduced);
+    }
+    reduced
+}
 
 #[test]
 fn reduce_set_collapses() {

@@ -40,6 +40,114 @@ fn xor_width_bounds_cover_both_operands_without_widening_shrink_only_ops() {
 }
 
 #[test]
+fn duplicate_singleton_exact_scalar_and_nested_union() {
+    for scalar in ['a', '\0', '\u{e9}', '\u{3c3}', '\u{1f980}', char::MAX] {
+        for copies in [2, 3, 32] {
+            let mut class = CharClass::empty();
+            for _ in 0..copies {
+                class.push_char(scalar);
+            }
+            assert_eq!(class.as_single_char(), Some(scalar));
+        }
+        let mut nested = CharClass::single(scalar);
+        nested.union_with(CharClass::single(scalar));
+        nested.union_with(nested.clone());
+        assert_eq!(nested.as_single_char(), Some(scalar));
+    }
+}
+
+#[test]
+fn duplicate_singleton_distinct_scalars_are_not_literals() {
+    for (left, right) in [
+        ('a', 'b'),
+        ('a', 'A'),
+        ('\u{3c3}', '\u{3c2}'),
+        ('\0', '\u{1}'),
+        ('\u{10fffe}', char::MAX),
+    ] {
+        for scalars in [[left, left, right], [right, left, left]] {
+            let mut class = CharClass::empty();
+            for scalar in scalars {
+                class.push_char(scalar);
+            }
+            assert_eq!(class.as_single_char(), None);
+        }
+    }
+}
+
+#[test]
+fn duplicate_singleton_ranges_builtins_and_empty_are_rejected() {
+    assert_eq!(CharClass::empty().as_single_char(), None);
+    for item in [
+        ClassItem::Range('a', 'z'),
+        ClassItem::Range('z', 'a'),
+        ClassItem::Builtin(Builtin::AsciiDigit),
+        ClassItem::Builtin(Builtin::CharRanges(vec![('a', 'a')])),
+    ] {
+        for first in [false, true] {
+            let mut class = CharClass::single('a');
+            class.push_char('a');
+            if first {
+                class.items.insert(0, item.clone());
+            } else {
+                class.items.push(item.clone());
+            }
+            assert_eq!(class.as_single_char(), None);
+        }
+    }
+}
+
+#[test]
+fn duplicate_singleton_negation_and_all_set_ops_are_rejected() {
+    let mut class = CharClass::single('a');
+    class.push_char('a');
+    let mut negated = class.clone();
+    negated.negated = true;
+    assert_eq!(negated.as_single_char(), None);
+    for op in [
+        SetOp::Union,
+        SetOp::Intersection,
+        SetOp::Difference,
+        SetOp::SymmetricDifference,
+    ] {
+        for rhs in [CharClass::empty(), CharClass::single('a')] {
+            let mut with_op = class.clone();
+            with_op.ops.push((op, rhs));
+            assert_eq!(with_op.as_single_char(), None);
+        }
+    }
+}
+
+#[test]
+fn duplicate_singleton_folded_letters_are_not_literals() {
+    for (ascii, lower, upper) in [
+        (true, 'a', 'A'),
+        (false, 'a', 'A'),
+        (false, '\u{3c3}', '\u{3a3}'),
+        (false, '\u{10428}', '\u{10400}'),
+    ] {
+        let mut class = CharClass::single(lower);
+        class.push_char(lower);
+        class.fold_case(ascii);
+        assert!(class.contains(lower));
+        assert!(class.contains(upper));
+        assert_eq!(class.as_single_char(), None);
+    }
+}
+
+#[test]
+fn duplicate_singleton_folded_uncased_scalars_remain_literals() {
+    for ascii in [false, true] {
+        for scalar in ['\0', '7', '_', '\u{1f980}', char::MAX] {
+            let mut class = CharClass::single(scalar);
+            class.push_char(scalar);
+            class.fold_case(ascii);
+            assert_eq!(class.as_single_char(), Some(scalar));
+        }
+    }
+}
+
+#[test]
 fn single_and_as_single_char() {
     let c = CharClass::single('q');
     assert!(!c.negated);
