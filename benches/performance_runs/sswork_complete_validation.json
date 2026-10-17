@@ -5366,6 +5366,19 @@
       "suites": [],
       "python_summary": null,
       "raw_log": "benches/performance_runs/sswork_validation_clippy-ci.log.gz"
+    },
+    {
+      "id": "fmt",
+      "command": "cargo fmt --all --check",
+      "environment": {},
+      "status": "fail",
+      "started_at": "2026-10-17T22:41:07.568Z",
+      "exit_code": 1,
+      "signal": null,
+      "finished_at": "2026-10-17T22:41:11.709Z",
+      "suites": [],
+      "python_summary": null,
+      "raw_log": "benches/performance_runs/sswork_validation_fmt.log.gz"
     }
   ]
 }
