@@ -1,0 +1,30 @@
+{
+  "schema": "regexity-nullable-prefix-recovery-v1",
+  "start_utc": "2026-10-17T06:25:25Z",
+  "integration_base": "77bf854cef97646906934c41b0395935ae2ecdda",
+  "branch": "recovery-nullable-922",
+  "authorization": "One bounded exclusive heavy-lane recovery; no identical cold restart after external termination.",
+  "baseline": "f8b0360a6bfc787749c22536bd1803cbef3d6b6b",
+  "candidate": "9227a029dba9130c266d3f68e58604cbc488fb87",
+  "corrected_tests": "1340db7cbeedc7d7a7291dbef30cfd5bb3d3b9c6",
+  "phase": "raw_archive_and_original_driver_verified_before_build",
+  "result": "not_measured",
+  "tools_archive_sha256": "3466d1e23e1d31cead1da487d13d6aa7c60a5eb91520eb4f84173cb10db52087",
+  "compiled_cache_sha256": "a1aa2af6650e291c74bfd58d3f2d5022c5424bd6785fe2ccf02e72c9ea3daac3",
+  "archive_verification": "Original pinned receipts, raw git-show local donor objects, durable donor mirror git-show, and extracted local archive SHA256 agree. Archives never passed through checkout text filters.",
+  "compiler": {
+    "path": "/opt/rust-toolchain/bin/rustc",
+    "sha256": "f4792cc1f456580c6c4fe71016f0184fe932941b47ef5233bf2e826d1a878c76",
+    "driver_path": "/opt/rust-toolchain/lib/librustc_driver-3b01fa07aa6028da.so",
+    "driver_sha256": "ef6956aec5624e44c32d29d4e77b1ed96a06a1eedf7d903034866d34a174622b",
+    "cargo_sha256": "8444c029f79f048b26ef56afdad4deb4df852d467cd7f940c8eaea61d6237c57"
+  },
+  "valgrind_sha256": "4f9844aa79930f1fad974cf650091b3969ec18c16e00896345f1b555bb356462",
+  "gungraun_runner_sha256": "52a7a9326e427616513ab032695c28ea8ce034c702aa75b23f5e10c3a5c423a0",
+  "source_policy": "Exact source anchors fetched separately; no donor ancestry merges or tool/cache binaries in deliverable.",
+  "scope": "Corrected14runtime9codegen and existing27runtime3route on f8 and922 where feasible; first pattern-text then all13 warm Count regimes.",
+  "full_scope_complete": false,
+  "inventory_cells": 217464,
+  "native_targets": 22,
+  "cold_measured": 0
+}
