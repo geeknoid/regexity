@@ -29,6 +29,7 @@ from native_source import (
 
 HERE = Path(__file__).resolve().parent
 SOURCE = ROOT / "crates/regexity/benches/p12_family_attribution.rs"
+CORE_RECIPE = SOURCE.with_suffix(".sh")
 MISS_RECIPE = ROOT / "tools/expression-bench/literal_miss_calibration.sh"
 PACKAGE = ROOT / "tools/p12-instructions"
 PIN = "1f46101dcaaa9fbea8a93d346768ffc6838b0c8c"
@@ -177,6 +178,8 @@ def generated(case):
 
 
 def materialize(case, length, density):
+    if density not in ("sparse", "dense", "miss"):
+        raise ValueError(f"unknown native P12 density: {density}")
     sample = case["sample"].encode()
     if density == "dense":
         return (sample + b"~") * (length // (len(sample) + 1))
@@ -191,6 +194,9 @@ def inventory(shard):
     if shard not in range(3):
         raise ValueError(f"invalid P12 shard: {shard}")
     cases = contracts()
+    variant_loops = re.findall(r"for variant in ([\w -]+); do", CORE_RECIPE.read_text())
+    if variant_loops != ["selected forced", "selected forced"]:
+        raise ValueError("unrecognized P12 runtime/compiler variant expansion")
     holdouts = contracts("LITERAL_MISS_HOLDOUTS")
     if set(cases) & set(holdouts):
         raise ValueError("P12 core and literal-miss holdout names overlap")
@@ -282,7 +288,7 @@ def execute(args, report):
     env.update(RUSTC_WRAPPER="", CARGO_BUILD_JOBS="1", REGEXITY_MUTANTS="1",
                CARGO_TARGET_DIR=str(args.target_dir.resolve()))
     guard = FrozenSource(args, args.production_ref, PACKAGE, env,
-                         extra=(SOURCE, MISS_RECIPE, Path(__file__), HERE / "canonical_inventory.py",
+                         extra=(SOURCE, CORE_RECIPE, MISS_RECIPE, Path(__file__), HERE / "canonical_inventory.py",
                                 HERE / "family_replay.py"))
     if args.resume:
         guard.resume(report.get("native_source_identity"))
@@ -560,6 +566,7 @@ def main():
                    "status": "historical_only_not_current_inventory"}
                   for path in (HERE / f"p12_shard{index}_inventory.json" for index in range(3))],
               "recipe_sha256": sha(MISS_RECIPE.read_bytes()),
+              "core_recipe_sha256": sha(CORE_RECIPE.read_bytes()),
               "source_sha256": sha(SOURCE.read_bytes()), "cells": cells,
               "measurement": "actual warmed Gungraun named-region Ir; no subtraction"}
     if args.resume:
@@ -568,6 +575,7 @@ def main():
                 or existing["schema"] != report["schema"]
                 or existing["source_sha256"] != report["source_sha256"]
                 or existing["recipe_sha256"] != report["recipe_sha256"]
+                or existing["core_recipe_sha256"] != report["core_recipe_sha256"]
                 or [cell["id"] for cell in existing["cells"]] != [cell["id"] for cell in cells]):
             raise ValueError("resume inventory, stage or source differs")
         report = existing

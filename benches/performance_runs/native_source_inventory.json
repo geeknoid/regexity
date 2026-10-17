@@ -15,6 +15,27 @@
       "Mixed job, variant, scope-membership, reference and nonmatching metric grains cannot be summed"
     ]
   },
+  "companion_source_sha256": {
+    "crates/regexity/benches/feature_cases.rs": "7deb9abf75b7185dd1f072366909a7b4de3403a4f7bfc297e63cf8b53476167c",
+    "crates/regexity/benches/customer_suite.rs": "39d2b6e1053c0f634837fd81a2f80d3a10d0819e9416e5effe6fdec2c24275cf",
+    "crates/regexity/benches/suite.rs": "9a79697ea3c3d46fd38176265a4e27be1f84700702556411b2c4b102b67978c7",
+    "crates/regexity/benches/stress_suite.rs": "89bd3979a827b7280198521a1373a72e1cd9794f8be0b7a3dce3df6ef014ff2a",
+    "crates/regexity/benches/stress2_suite.rs": "7ea13ddb04bd18b09734eef57c579f44a1b441974caa28dbe20cf48bd93f5470",
+    "crates/regexity/benches/stress3_suite.rs": "80c505ecd3e7e294d8d20e8cc542eb60afbf51f47fe21a633758630e0f40d3f4",
+    "crates/regexity/benches/literal_set_suite.rs": "83b131c21afdd17a84bc7826a10acf74eb47dc00c2d7b8919fe4aad36d6a773f",
+    "crates/regexity/benches/codegen_cases.rs": "c3cc819bd7089356e9d3fd55524f54550840b047c27b3b72befc1982d8f0df70",
+    "crates/regexity/benches/p12_family_attribution.sh": "eff99202954f507c976ae15af6b913ab0a239fae0759a5b9d4a9ecd1a1b6c9df",
+    "crates/regexity/benches/pike_geometric.sh": "cc07a0ed1b8f9480898691b47dc029cb76a57f877bc8d2c8d2d8209fd6fe873e",
+    "crates/regexity_bench_corpus/build.rs": "1f2ee862498e416c02fca8d9d6c9ef61af8036aad844478ba46f55336669d40e",
+    "tools/expression-bench/pike_idle_scan.sh": "be443346b4db7081503ff279a9b94f57ddb082fc69c5edc222d82799ec16467a",
+    "tools/features-warmed/generate.py": "77464e607712de39a744abbfff55708005b481aface0f98e8f5be8511fb8af44",
+    "tools/features-warmed/src/lib.rs": "74aa8c9df616b75d9830a753991f24aa284366c7b850f5bc9be0a729ac9adb05",
+    "tools/sherlock-warmed/src/lib.rs": "f3b9a3299a820fa94b0bb3e13248ad4196fb3f921287f367bec4fa8ecf86b8ce",
+    "tools/stress-warmed/src/lib.rs": "8bb7ee2250927c97e8781d4968c344f95b23ff2a57319bc04bf34cc3853bca3d",
+    "tools/p12-instructions/src/lib.rs": "3e844e5feb76c420fc1ce82e207b43a520de7aac4375532dcf8500b58e1708a5",
+    "tools/pike-instructions/src/lib.rs": "74373bad5b8869bfe092fd77309adc76717a7cc4bceda500cf7f22c816d6a70b",
+    "tools/pike-instructions/benches/attribution.rs": "8ed66e1e5a094b4d557d24ebef5f524fd84fa3241f42570c0468edc47ec502ab"
+  },
   "identity_axes": [
     "source_commit", "recipe_path", "case", "operation", "reduction", "dialect",
     "unicode", "casefold", "bytes", "input_recipe", "actual_input_sha256",
