@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "candidate_production_commit": "f2a8c7bebddcd91f6993f832f7a17098f36503f3",
+  "independent_fixture_origin": "288ab4753e56983974b6d0153e32528284e4020f",
+  "fixture_import_commit": "6b90863",
+  "fixture": "crates/regexity/tests/cold_literal_prefilter_optimization.rs",
+  "fixture_sha256": "d80ee3c4abd8c251ceafc2f9b2544e02e805a0d28de33aecc2a9ac23f141acae",
+  "production_prefilter_sha256": "35cc3c7a383609a37fa9c6b4fcda1fc27d4cff4fde2b9f4bd1a166ee31c88a00",
+  "rustc": "1.97.1 (f4154c5f17 2026-09-01), x86_64-unknown-linux-gnu",
+  "compile_command": "rustc --edition=2024 --test crates/regexity/tests/cold_literal_prefilter_optimization.rs -L dependency=target/debug/deps --extern regexity=target/debug/deps/libregexity-a5d73cbb07af7d99.rlib --extern regex=target/debug/deps/libregex-be6fdd00c10d8a6e.rlib --extern regexity_macros_impl=target/debug/deps/libregexity_macros_impl-20342fa9d487df12.rlib --extern proc_macro2=target/debug/deps/libproc_macro2-cc7d646773d64358.rlib --extern aho_corasick=target/debug/deps/libaho_corasick-6063810a67b1963f.rlib -C target-cpu=x86-64-v3 -o target/edi_cold_literal_candidate_native",
+  "discovery_command": "target/edi_cold_literal_candidate_native --list",
+  "execution_command": "target/edi_cold_literal_candidate_native --test-threads=1",
+  "compile_exit": 0,
+  "discovery_exit": 0,
+  "execution_exit": 0,
+  "discovered": 17,
+  "passed": 17,
+  "failed": 0,
+  "ignored": 0,
+  "filtered_out": 0,
+  "artifact_sha256": {
+    "target/edi_cold_literal_candidate_native": "83c5d046a40a01e6ddd8fca70623d6dba97baf6adb400e78e5b3152aa92f4427",
+    "target/debug/deps/libregexity-a5d73cbb07af7d99.rlib": "198c501cd159bbe577e00e47449fc4245df6d279cc7f6d81562d75653aa1b3b7",
+    "target/debug/deps/libregexity_macros_impl-20342fa9d487df12.rlib": "6f6868d4df514df32c2c7a816ab57355f7db29a67948013f998a1de8c810dde7",
+    "target/debug/deps/libregex-be6fdd00c10d8a6e.rlib": "d04fadc4e3900ad2d44fdde52d1c0df6228200acb7d445151e6aad755e58c27c",
+    "edi_cold_literal_candidate_compile.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "edi_cold_literal_candidate_discovery.log": "383ffa1e51b0ee7426bc3a95cf3ce600c4775ceae1bb1b2878c1dc95b5b9c5fe",
+    "edi_cold_literal_candidate_run.log": "2601827ff1119afd2d2c3602c2b6fc5ac1b50410969f95282b834a83456948cf"
+  },
+  "retained_log_archive": "sswork_edi_cold_literal_native_final_logs.tar.gz",
+  "coverage": [
+    "Actual canonical public Count binding asserts both exact original long literals and Prefilter::find use.",
+    "Cold first operation is count on a distinct generated matcher without prior search or warming.",
+    "Real regex oracle parity includes captures, anchors, backtracking, overlapping priority and every byte origin.",
+    "Generic direct pair oracles include UTF8 and invalid bytes, absent tails, empty fallback, usize::MAX and concurrent readers.",
+    "LiteralSet ordered spans, pattern IDs and count semantics remain unchanged.",
+    "Unchanged original credential pattern parity passes; its hot scanner is not changed by this candidate."
+  ],
+  "limitations": [
+    "This is native rustc harness evidence, not a completed Cargo test run.",
+    "Initial manual linking attempts lacked explicit dependencies or selected a different proc_macro2 build; final command above compiles and executes without source changes.",
+    "The logs are retained; native ELF and dependency hashes identify local artifacts but those large binaries are not archived here.",
+    "No actual Gungraun instruction counts have been measured for this candidate.",
+    "Workspace and runtime-only Clippy retain pre-existing diagnostics documented in sswork_edi_cold_literal_candidate.json.",
+    "The original credential stress performance loss remains unresolved."
+  ]
+}
