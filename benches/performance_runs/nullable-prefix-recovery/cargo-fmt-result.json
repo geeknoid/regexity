@@ -1,0 +1,16 @@
+{
+  "start_utc": "2026-10-17T07:11:32.426509+00:00",
+  "command": [
+    "cargo",
+    "fmt",
+    "--check",
+    "-p",
+    "regexity_macros_impl",
+    "-p",
+    "regexity"
+  ],
+  "source_ref": "9227a029dba9130c266d3f68e58604cbc488fb87",
+  "child_pid": 24166,
+  "exit_code": 1,
+  "end_utc": "2026-10-17T07:11:37.623896+00:00"
+}

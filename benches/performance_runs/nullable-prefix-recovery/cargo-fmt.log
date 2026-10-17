@@ -1,0 +1,1851 @@
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity/src/route_regressions.rs:220:
+                         alloc::vec![(start, end)],
+                         "{haystack:?}"
+                     );
+[31m-                    for from in
+(B[m[31m-                        (0..=haystack.len()).filter(|&from| haystack.is_char_boundary(from))
+(B[m[32m+                    for from in (0..=haystack.len()).filter(|&from| haystack.is_char_boundary(from))
+(B[m                     {
+                         let expected = captures_by_offset.iter().find_map(
+                             |&(offset, capture_start, capture_end)| {
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity/src/route_regressions.rs:257:
+                 for haystack in ["", "a", "aa", "ac", "\u{e9}\u{1f600}"] {
+                     assert_eq!(matcher.count(haystack), 0, "{haystack:?}");
+                     assert!(matcher.find_iter(haystack).next().is_none());
+[31m-                    for from in
+(B[m[31m-                        (0..=haystack.len()).filter(|&from| haystack.is_char_boundary(from))
+(B[m[32m+                    for from in (0..=haystack.len()).filter(|&from| haystack.is_char_boundary(from))
+(B[m                     {
+                         assert!(!matcher.is_match_at(haystack, from));
+                         assert!(matcher.find_at(haystack, from).is_none());
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity/src/route_regressions.rs:295:
+                     4,
+                     &[(0, 2, 3), (1, 2, 3), (2, 3, 3), (3, 3, 3)][..]
+                 ),
+[31m-                (
+(B[m[31m-                    "\u{e9}ab",
+(B[m[31m-                    2,
+(B[m[31m-                    4,
+(B[m[31m-                    &[(0, 3, 3), (2, 3, 3), (3, 3, 3)][..]
+(B[m[31m-                ),
+(B[m[32m+                ("\u{e9}ab", 2, 4, &[(0, 3, 3), (2, 3, 3), (3, 3, 3)][..]),
+(B[m             ]
+         );
+     };
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity/src/route_regressions.rs:321:
+             4,
+             &[(0, 2, 3), (1, 3, 3), (2, 3, 3), (3, 3, 3)][..]
+         ),
+[31m-        (
+(B[m[31m-            "\u{e9}ab",
+(B[m[31m-            2,
+(B[m[31m-            4,
+(B[m[31m-            &[(0, 3, 3), (2, 3, 3), (3, 3, 3)][..]
+(B[m[31m-        ),
+(B[m[32m+        ("\u{e9}ab", 2, 4, &[(0, 3, 3), (2, 3, 3), (3, 3, 3)][..]),
+(B[m     ]
+ );
+ 
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity/tests/finite_successor_count_contracts.rs:9:
+ 
+ fn assert_oracle(matcher: &impl Regex, pattern: &str, text: &str) {
+     let reference = regex::Regex::new(pattern).unwrap();
+[31m-    let expected: Vec<_> = reference.find_iter(text).map(|m| (m.start(), m.end())).collect();
+(B[m[31m-    let actual: Vec<_> = matcher.find_iter(text).map(|m| (m.start(), m.end())).collect();
+(B[m[32m+    let expected: Vec<_> = reference
+(B[m[32m+        .find_iter(text)
+(B[m[32m+        .map(|m| (m.start(), m.end()))
+(B[m[32m+        .collect();
+(B[m[32m+    let actual: Vec<_> = matcher
+(B[m[32m+        .find_iter(text)
+(B[m[32m+        .map(|m| (m.start(), m.end()))
+(B[m[32m+        .collect();
+(B[m     assert_eq!(matcher.count(text), expected.len(), "{pattern}: {text:?}");
+     assert_eq!(actual, expected, "{pattern}: {text:?}");
+[31m-    let expected: Vec<Vec<_>> = reference.captures_iter(text).map(|caps| {
+(B[m[31m-        (0..reference.captures_len())
+(B[m[31m-            .map(|group| caps.get(group).map(|m| (m.start(), m.end())))
+(B[m[31m-            .collect()
+(B[m[31m-    }).collect();
+(B[m[31m-    let actual: Vec<Vec<_>> = matcher.captures_iter(text).map(|caps| {
+(B[m[31m-        (0..reference.captures_len())
+(B[m[31m-            .map(|group| caps.get(group).map(|m| (m.start(), m.end())))
+(B[m[31m-            .collect()
+(B[m[31m-    }).collect();
+(B[m[32m+    let expected: Vec<Vec<_>> = reference
+(B[m[32m+        .captures_iter(text)
+(B[m[32m+        .map(|caps| {
+(B[m[32m+            (0..reference.captures_len())
+(B[m[32m+                .map(|group| caps.get(group).map(|m| (m.start(), m.end())))
+(B[m[32m+                .collect()
+(B[m[32m+        })
+(B[m[32m+        .collect();
+(B[m[32m+    let actual: Vec<Vec<_>> = matcher
+(B[m[32m+        .captures_iter(text)
+(B[m[32m+        .map(|caps| {
+(B[m[32m+            (0..reference.captures_len())
+(B[m[32m+                .map(|group| caps.get(group).map(|m| (m.start(), m.end())))
+(B[m[32m+                .collect()
+(B[m[32m+        })
+(B[m[32m+        .collect();
+(B[m     assert_eq!(actual, expected, "{pattern}: {text:?}");
+ }
+ 
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity/tests/finite_successor_count_contracts.rs:47:
+         ] {
+             let text = format!("{padding}{suffix}");
+             assert_eq!(OptionalPlural.count(&text), expected, "{text:?}");
+[31m-            assert_eq!(OptionalPlural.find_iter(&text).count(), expected, "{text:?}");
+(B[m[31m-            assert_eq!(OptionalPlural.captures_iter(&text).count(), expected, "{text:?}");
+(B[m             assert_eq!(
+[31m-                OptionalPlural.captures(&text).and_then(|caps| caps.get(1)).map(|m| m.as_str()),
+(B[m[32m+                OptionalPlural.find_iter(&text).count(),
+(B[m[32m+                expected,
+(B[m[32m+                "{text:?}"
+(B[m[32m+            );
+(B[m[32m+            assert_eq!(
+(B[m[32m+                OptionalPlural.captures_iter(&text).count(),
+(B[m[32m+                expected,
+(B[m[32m+                "{text:?}"
+(B[m[32m+            );
+(B[m[32m+            assert_eq!(
+(B[m[32m+                OptionalPlural
+(B[m[32m+                    .captures(&text)
+(B[m[32m+                    .and_then(|caps| caps.get(1))
+(B[m[32m+                    .map(|m| m.as_str()),
+(B[m                 captured,
+                 "{text:?}"
+             );
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity/tests/finite_successor_count_contracts.rs:65:
+     dialect: Dialect,
+     samples: &[&str],
+ ) {
+[31m-    let facts = RegexBuilder::new(name, pattern).dialect(dialect).codegen_facts().unwrap();
+(B[m[32m+    let facts = RegexBuilder::new(name, pattern)
+(B[m[32m+        .dialect(dialect)
+(B[m[32m+        .codegen_facts()
+(B[m[32m+        .unwrap();
+(B[m     assert!(facts.operations.find().dispatch.banded);
+     assert_eq!(facts.operations.find().dispatch.density_probe, None);
+[31m-    let threshold = usize::try_from(facts.operations.find().dispatch.thresholds().next().unwrap()).unwrap();
+(B[m[32m+    let threshold = usize::try_from(
+(B[m[32m+        facts
+(B[m[32m+            .operations
+(B[m[32m+            .find()
+(B[m[32m+            .dispatch
+(B[m[32m+            .thresholds()
+(B[m[32m+            .next()
+(B[m[32m+            .unwrap(),
+(B[m[32m+    )
+(B[m[32m+    .unwrap();
+(B[m     for sample in samples {
+         assert_oracle(matcher, pattern, sample);
+         for bytes in [threshold - 1, threshold, threshold + 1] {
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity/tests/finite_successor_count_contracts.rs:88:
+         r"send\s*\[\s*(\S+)\s+(\d+)\s*\]",
+         Dialect::Go,
+         &[
+[31m-            "", "send", "send[]", "send[item 12]", "send [ item 12 ]",
+(B[m[31m-            "send[\u{e9} 12]", "send[item x]", "send[item 12", "send[item12]",
+(B[m[31m-            "send[x 1]send[y 2]", "send[bad x]send[good 2]",
+(B[m[32m+            "",
+(B[m[32m+            "send",
+(B[m[32m+            "send[]",
+(B[m[32m+            "send[item 12]",
+(B[m[32m+            "send [ item 12 ]",
+(B[m[32m+            "send[\u{e9} 12]",
+(B[m[32m+            "send[item x]",
+(B[m[32m+            "send[item 12",
+(B[m[32m+            "send[item12]",
+(B[m[32m+            "send[x 1]send[y 2]",
+(B[m[32m+            "send[bad x]send[good 2]",
+(B[m             "send[x 1]\nsend[y 2]",
+         ],
+     );
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity/tests/finite_successor_count_contracts.rs:104:
+         r"adreno[-_](\d+)",
+         Dialect::Rust,
+         &[
+[31m-            "", "adreno", "adreno-", "adreno-x", "adreno-12", "adreno_34",
+(B[m[31m-            "adreno-\u{660}\u{661}", "adreno-1adreno_2",
+(B[m[31m-            "adreno-xadreno_2", "\u{e9}adreno-12",
+(B[m[32m+            "",
+(B[m[32m+            "adreno",
+(B[m[32m+            "adreno-",
+(B[m[32m+            "adreno-x",
+(B[m[32m+            "adreno-12",
+(B[m[32m+            "adreno_34",
+(B[m[32m+            "adreno-\u{660}\u{661}",
+(B[m[32m+            "adreno-1adreno_2",
+(B[m[32m+            "adreno-xadreno_2",
+(B[m[32m+            "\u{e9}adreno-12",
+(B[m         ],
+     );
+ }
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/dfa/pike.rs:788:
+         let parsed = crate::parser::parse("(a|b|)+", RegexOptions::NONE)
+             .expect("nullable capture fixture parses")
+             .root;
+[31m-        let program = compile_tagged_in(
+(B[m[31m-            &parsed,
+(B[m[31m-            b'\n',
+(B[m[31m-            false,
+(B[m[31m-            crate::dialect::Dialect::Pcre,
+(B[m[31m-        )
+(B[m[31m-        .expect("PCRE nullable capture fixture compiles");
+(B[m[32m+        let program = compile_tagged_in(&parsed, b'\n', false, crate::dialect::Dialect::Pcre)
+(B[m[32m+            .expect("PCRE nullable capture fixture compiles");
+(B[m         for text in ["", "a", "ab", "abba"] {
+             let end = text.len();
+             assert_eq!(
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:922:
+             "{pattern}: {iterator}"
+         );
+         let analyzed = builder.analyze().unwrap();
+[31m-        let shortcut = crate::emit::regex::nfa_class_run_span_shortcut(&analyzed.root, &analyzed.ctx)
+(B[m[31m-            .expect("shared excluded marker")
+(B[m[31m-            .to_string();
+(B[m[31m-        assert!(shortcut.contains("IndexedSpanShortcut :: Prefix"), "{shortcut}");
+(B[m[32m+        let shortcut =
+(B[m[32m+            crate::emit::regex::nfa_class_run_span_shortcut(&analyzed.root, &analyzed.ctx)
+(B[m[32m+                .expect("shared excluded marker")
+(B[m[32m+                .to_string();
+(B[m[32m+        assert!(
+(B[m[32m+            shortcut.contains("IndexedSpanShortcut :: Prefix"),
+(B[m[32m+            "{shortcut}"
+(B[m[32m+        );
+(B[m         assert!(shortcut.contains("prev_char_boundary"), "{shortcut}");
+     }
+ }
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:1776:
+ ) {
+     let scope = suffix_count_scope(source, public_type);
+     let body = direct_item_body(&scope, "fn", entry);
+[31m-    assert!(body.contains(&format!("{reverse_module} :: is_match (bytes)")), "{body}");
+(B[m[32m+    assert!(
+(B[m[32m+        body.contains(&format!("{reverse_module} :: is_match (bytes)")),
+(B[m[32m+        "{body}"
+(B[m[32m+    );
+(B[m     let reverse = direct_item_body(&body, "mod", reverse_module);
+     let entry = direct_item_body(&reverse, "fn", "is_match");
+     assert!(entry.contains("let len = bytes . len ()"), "{entry}");
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:1816:
+     let call = format!("usize :: from ({entry} (bytes))");
+     assert_eq!(count.matches(&call).count(), 1, "{count}");
+     let validation = count.find(&call).unwrap();
+[31m-    for guard in ["bytes . last ()", "contains_byte (bytes", "REQUIRED_LITERAL", "required_found"] {
+(B[m[32m+    for guard in [
+(B[m[32m+        "bytes . last ()",
+(B[m[32m+        "contains_byte (bytes",
+(B[m[32m+        "REQUIRED_LITERAL",
+(B[m[32m+        "required_found",
+(B[m[32m+    ] {
+(B[m         if let Some(at) = count.rfind(guard) {
+             assert!(at < validation, "{count}");
+         }
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:1848:
+         let count = public_count_body(&source, "Segments");
+         let hybrid = count.contains("usize :: from (segmented_suffix_hybrid (bytes))");
+         if hybrid {
+[31m-            assert_fixed_end_reverse_module(&source, "Segments", "segmented_suffix_hybrid", "__segmented_suffix_reverse");
+(B[m[32m+            assert_fixed_end_reverse_module(
+(B[m[32m+                &source,
+(B[m[32m+                "Segments",
+(B[m[32m+                "segmented_suffix_hybrid",
+(B[m[32m+                "__segmented_suffix_reverse",
+(B[m[32m+            );
+(B[m             let entry = public_module_function_body(&source, "Segments", "segmented_suffix_hybrid");
+             assert!(entry.contains("bytes . len () < 1024"), "{entry}");
+[31m-            assert!(entry.contains("bytes [bytes . len () - 1] >= 0x80"), "{entry}");
+(B[m[32m+            assert!(
+(B[m[32m+                entry.contains("bytes [bytes . len () - 1] >= 0x80"),
+(B[m[32m+                "{entry}"
+(B[m[32m+            );
+(B[m             assert!(entry.contains("segmented_suffix_match (bytes)"), "{entry}");
+[31m-            assert!(entry.find("if bytes . len () < 1024").unwrap()
+(B[m[31m-                < entry.find("bytes [bytes . len () - 1]").unwrap(), "{entry}");
+(B[m[31m-            assert_suffix_boolean_count(&suffix_count_scope(&source, "Segments"), "segmented_suffix_hybrid");
+(B[m[32m+            assert!(
+(B[m[32m+                entry.find("if bytes . len () < 1024").unwrap()
+(B[m[32m+                    < entry.find("bytes [bytes . len () - 1]").unwrap(),
+(B[m[32m+                "{entry}"
+(B[m[32m+            );
+(B[m[32m+            assert_suffix_boolean_count(
+(B[m[32m+                &suffix_count_scope(&source, "Segments"),
+(B[m[32m+                "segmented_suffix_hybrid",
+(B[m[32m+            );
+(B[m         } else {
+[31m-            assert!(count.contains("usize :: from (segmented_suffix_match (bytes))"), "{count}");
+(B[m[31m-            assert_suffix_boolean_count(&suffix_count_scope(&source, "Segments"), "segmented_suffix_match");
+(B[m[32m+            assert!(
+(B[m[32m+                count.contains("usize :: from (segmented_suffix_match (bytes))"),
+(B[m[32m+                "{count}"
+(B[m[32m+            );
+(B[m[32m+            assert_suffix_boolean_count(
+(B[m[32m+                &suffix_count_scope(&source, "Segments"),
+(B[m[32m+                "segmented_suffix_match",
+(B[m[32m+            );
+(B[m         }
+         let fast = public_module_function_body(&source, "Segments", "segmented_suffix_match");
+[31m-        assert!(fast.contains("segmented_suffix_base (bytes , bytes . len ())"), "{fast}");
+(B[m[31m-        assert!(fast.contains("segmented_suffix_release (bytes , true)"), "{fast}");
+(B[m[31m-        assert!(fast.contains("segmented_suffix_release (bytes , false)"), "{fast}");
+(B[m[32m+        assert!(
+(B[m[32m+            fast.contains("segmented_suffix_base (bytes , bytes . len ())"),
+(B[m[32m+            "{fast}"
+(B[m[32m+        );
+(B[m[32m+        assert!(
+(B[m[32m+            fast.contains("segmented_suffix_release (bytes , true)"),
+(B[m[32m+            "{fast}"
+(B[m[32m+        );
+(B[m[32m+        assert!(
+(B[m[32m+            fast.contains("segmented_suffix_release (bytes , false)"),
+(B[m[32m+            "{fast}"
+(B[m[32m+        );
+(B[m         let base = public_module_function_body(&source, "Segments", "segmented_suffix_base");
+         let release = public_module_function_body(&source, "Segments", "segmented_suffix_release");
+         for body in [&base, &release] {
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:1873:
+             assert!(!body.contains("run_from"), "{body}");
+             assert!(!body.contains("count_spans"), "{body}");
+         }
+[31m-        assert!(release.contains("segmented_suffix_base (bytes , pos - 1)"), "{release}");
+(B[m[32m+        assert!(
+(B[m[32m+            release.contains("segmented_suffix_base (bytes , pos - 1)"),
+(B[m[32m+            "{release}"
+(B[m[32m+        );
+(B[m         assert!(!count.contains("count_spans"), "{count}");
+         // The portfolio's conservative family bound is separate from the
+         // fixed-end/constant-branch linear walk proved above.
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:1880:
+         assert_eq!(
+             chosen_complexity(&facts.operations.count().backends),
+[31m-            ComplexityBound::LinearWithRestart { max_validation_bytes: None, max_candidates: None }
+(B[m[32m+            ComplexityBound::LinearWithRestart {
+(B[m[32m+                max_validation_bytes: None,
+(B[m[32m+                max_candidates: None
+(B[m[32m+            }
+(B[m         );
+     }
+ 
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:1961:
+         let scope = suffix_count_scope(&source, "Pair");
+         let count = direct_item_body(&scope, "fn", "count");
+         if count.contains("optional_separator_pair_hybrid (bytes)") {
+[31m-            assert_fixed_end_reverse_module(&source, "Pair", "optional_separator_pair_hybrid", "__optional_separator_reverse");
+(B[m[32m+            assert_fixed_end_reverse_module(
+(B[m[32m+                &source,
+(B[m[32m+                "Pair",
+(B[m[32m+                "optional_separator_pair_hybrid",
+(B[m[32m+                "__optional_separator_reverse",
+(B[m[32m+            );
+(B[m             let entry = direct_item_body(&scope, "fn", "optional_separator_pair_hybrid");
+             assert!(entry.contains("bytes . len () < 1024"), "{entry}");
+[31m-            assert!(entry.contains("bytes [bytes . len () - 1] >= 0x80"), "{entry}");
+(B[m[31m-            assert!(entry.contains("optional_separator_pair_match (bytes)"), "{entry}");
+(B[m[31m-            assert!(entry.find("if bytes . len () < 1024").unwrap()
+(B[m[31m-                < entry.find("bytes [bytes . len () - 1]").unwrap(), "{entry}");
+(B[m[32m+            assert!(
+(B[m[32m+                entry.contains("bytes [bytes . len () - 1] >= 0x80"),
+(B[m[32m+                "{entry}"
+(B[m[32m+            );
+(B[m[32m+            assert!(
+(B[m[32m+                entry.contains("optional_separator_pair_match (bytes)"),
+(B[m[32m+                "{entry}"
+(B[m[32m+            );
+(B[m[32m+            assert!(
+(B[m[32m+                entry.find("if bytes . len () < 1024").unwrap()
+(B[m[32m+                    < entry.find("bytes [bytes . len () - 1]").unwrap(),
+(B[m[32m+                "{entry}"
+(B[m[32m+            );
+(B[m             assert_suffix_boolean_count(&scope, "optional_separator_pair_hybrid");
+         } else {
+[31m-            assert!(count.contains("usize :: from (optional_separator_pair_match (bytes))"), "{count}");
+(B[m[32m+            assert!(
+(B[m[32m+                count.contains("usize :: from (optional_separator_pair_match (bytes))"),
+(B[m[32m+                "{count}"
+(B[m[32m+            );
+(B[m             assert_suffix_boolean_count(&scope, "optional_separator_pair_match");
+         }
+         let fast = direct_item_body(&scope, "fn", "optional_separator_pair_match");
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:1978:
+         assert!(fast.contains("while pos > 0"), "{fast}");
+         assert!(fast.contains("pos -= 1"), "{fast}");
+         assert!(fast.contains("pos = previous"), "{fast}");
+[31m-        assert!(fast.contains("prev_char_boundary (bytes , bytes . len ())"), "{fast}");
+(B[m[32m+        assert!(
+(B[m[32m+            fast.contains("prev_char_boundary (bytes , bytes . len ())"),
+(B[m[32m+            "{fast}"
+(B[m[32m+        );
+(B[m         assert!(fast.contains("if first == pos"), "{fast}");
+         assert!(!fast.contains("run_from"), "{fast}");
+         assert!(!count.contains("count_spans"), "{count}");
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:1987:
+             if public_count_body(&source, "Pair").contains("spanonly :: count (bytes)") {
+                 ComplexityBound::LinearBytes
+             } else {
+[31m-                ComplexityBound::LinearWithRestart { max_validation_bytes: None, max_candidates: None }
+(B[m[32m+                ComplexityBound::LinearWithRestart {
+(B[m[32m+                    max_validation_bytes: None,
+(B[m[32m+                    max_candidates: None,
+(B[m[32m+                }
+(B[m             },
+             "{pattern}"
+         );
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:2048:
+         r"(?:![;:]\s*?tag=[^\s]+?\s*?|@[;:]\s*?label=[^\s]+?\s*?)$",
+     ];
+     for pattern in admitted {
+[31m-        let builder = crate::RegexBuilder::new("Chains", pattern).dialect(crate::dialect::Dialect::Rust);
+(B[m[32m+        let builder =
+(B[m[32m+            crate::RegexBuilder::new("Chains", pattern).dialect(crate::dialect::Dialect::Rust);
+(B[m         assert!(crate::reduce::min_length(&builder.analyze().unwrap().root) > 0);
+         let (tokens, facts) = builder.build_reporting().unwrap();
+         let source = tokens.to_string();
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:2055:
+         let count = public_count_body(&source, "Chains");
+[31m-        assert!(count.contains("usize :: from (reverse_field_chains_match (bytes))"), "{pattern}: {count}");
+(B[m[31m-        assert_suffix_boolean_count(&public_module_source(&source, "Chains"), "reverse_field_chains_match");
+(B[m[31m-        assert_fixed_end_reverse_module(&source, "Chains", "reverse_field_chains_match", "__field_chain_reverse");
+(B[m[32m+        assert!(
+(B[m[32m+            count.contains("usize :: from (reverse_field_chains_match (bytes))"),
+(B[m[32m+            "{pattern}: {count}"
+(B[m[32m+        );
+(B[m[32m+        assert_suffix_boolean_count(
+(B[m[32m+            &public_module_source(&source, "Chains"),
+(B[m[32m+            "reverse_field_chains_match",
+(B[m[32m+        );
+(B[m[32m+        assert_fixed_end_reverse_module(
+(B[m[32m+            &source,
+(B[m[32m+            "Chains",
+(B[m[32m+            "reverse_field_chains_match",
+(B[m[32m+            "__field_chain_reverse",
+(B[m[32m+        );
+(B[m         let entry = public_module_function_body(&source, "Chains", "reverse_field_chains_match");
+         assert!(entry.contains("bytes . len () < 1024"), "{entry}");
+[31m-        assert!(entry.find("if bytes . len () < 1024").unwrap()
+(B[m[31m-            < entry.find("let terminal = bytes [bytes . len () - 1]").unwrap(), "{entry}");
+(B[m[32m+        assert!(
+(B[m[32m+            entry.find("if bytes . len () < 1024").unwrap()
+(B[m[32m+                < entry
+(B[m[32m+                    .find("let terminal = bytes [bytes . len () - 1]")
+(B[m[32m+                    .unwrap(),
+(B[m[32m+            "{entry}"
+(B[m[32m+        );
+(B[m         for index in 0..2 {
+             let branch_name = format!("reverse_field_chain_{index}");
+             assert!(entry.contains(&format!("{branch_name} (bytes)")), "{entry}");
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:2066:
+             let branch = public_module_function_body(&source, "Chains", &branch_name);
+             assert!(branch.contains("let field_end = pos"), "{branch}");
+[31m-            assert!(branch.contains("let floor = pos . saturating_sub (1)"), "{branch}");
+(B[m[31m-            assert!(branch.contains("last_byte_from (& bytes [.. search_end] , floor"), "{branch}");
+(B[m[32m+            assert!(
+(B[m[32m+                branch.contains("let floor = pos . saturating_sub (1)"),
+(B[m[32m+                "{branch}"
+(B[m[32m+            );
+(B[m[32m+            assert!(
+(B[m[32m+                branch.contains("last_byte_from (& bytes [.. search_end] , floor"),
+(B[m[32m+                "{branch}"
+(B[m[32m+            );
+(B[m             assert!(branch.contains("search_end = at"), "{branch}");
+[31m-            assert!(branch.contains("let mut search_end = field_end - 1"), "{branch}");
+(B[m[31m-            assert!(branch.find("let field_end = pos").unwrap()
+(B[m[31m-                < branch.find("let floor = pos . saturating_sub (1)").unwrap(), "{branch}");
+(B[m[31m-            assert!(branch.find("let floor = pos . saturating_sub (1)").unwrap()
+(B[m[31m-                < branch.find("while let Some (at)").unwrap(), "{branch}");
+(B[m[31m-            assert!(branch.contains(&format!("{branch_name}_prefix (bytes , literal_end -")), "{branch}");
+(B[m[31m-            let prefix = public_module_function_body(&source, "Chains", &format!("{branch_name}_prefix"));
+(B[m[32m+            assert!(
+(B[m[32m+                branch.contains("let mut search_end = field_end - 1"),
+(B[m[32m+                "{branch}"
+(B[m[32m+            );
+(B[m[32m+            assert!(
+(B[m[32m+                branch.find("let field_end = pos").unwrap()
+(B[m[32m+                    < branch.find("let floor = pos . saturating_sub (1)").unwrap(),
+(B[m[32m+                "{branch}"
+(B[m[32m+            );
+(B[m[32m+            assert!(
+(B[m[32m+                branch.find("let floor = pos . saturating_sub (1)").unwrap()
+(B[m[32m+                    < branch.find("while let Some (at)").unwrap(),
+(B[m[32m+                "{branch}"
+(B[m[32m+            );
+(B[m[32m+            assert!(
+(B[m[32m+                branch.contains(&format!("{branch_name}_prefix (bytes , literal_end -")),
+(B[m[32m+                "{branch}"
+(B[m[32m+            );
+(B[m[32m+            let prefix =
+(B[m[32m+                public_module_function_body(&source, "Chains", &format!("{branch_name}_prefix"));
+(B[m             assert!(prefix.contains("pos -= 1"), "{prefix}");
+[31m-            assert!(prefix.contains("is_space (ch)") || prefix.contains("ch == ' '")
+(B[m[31m-                || prefix.contains("9 ..= 9"), "{prefix}");
+(B[m[32m+            assert!(
+(B[m[32m+                prefix.contains("is_space (ch)")
+(B[m[32m+                    || prefix.contains("ch == ' '")
+(B[m[32m+                    || prefix.contains("9 ..= 9"),
+(B[m[32m+                "{prefix}"
+(B[m[32m+            );
+(B[m             for body in [&branch, &prefix] {
+                 assert!(!body.contains("run_from"), "{body}");
+                 assert!(!body.contains("count_spans"), "{body}");
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:2085:
+         }
+         assert_eq!(
+             chosen_complexity(&facts.operations.count().backends),
+[31m-            ComplexityBound::LinearWithRestart { max_validation_bytes: None, max_candidates: None }
+(B[m[32m+            ComplexityBound::LinearWithRestart {
+(B[m[32m+                max_validation_bytes: None,
+(B[m[32m+                max_candidates: None
+(B[m[32m+            }
+(B[m         );
+     }
+     for pattern in [
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:2155:
+         let source = tokens.to_string();
+         let count = public_count_body(&source, "Suffix");
+         if count.contains("repeated_suffix_is_match (bytes)") {
+[31m-            assert_fixed_end_reverse_module(&source, "Suffix", "repeated_suffix_is_match", "__repeated_suffix_reverse");
+(B[m[32m+            assert_fixed_end_reverse_module(
+(B[m[32m+                &source,
+(B[m[32m+                "Suffix",
+(B[m[32m+                "repeated_suffix_is_match",
+(B[m[32m+                "__repeated_suffix_reverse",
+(B[m[32m+            );
+(B[m             let entry = public_module_function_body(&source, "Suffix", "repeated_suffix_is_match");
+             assert!(entry.contains("bytes . len () < 1024"), "{entry}");
+             assert!(entry.contains("repeated_suffix_matches (bytes)"), "{entry}");
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:2162:
+[31m-            assert!(entry.find("if bytes . len () < 1024").unwrap()
+(B[m[31m-                < entry.find("bytes [bytes . len () - 1]").unwrap(), "{entry}");
+(B[m[31m-            assert_suffix_boolean_count(&public_module_source(&source, "Suffix"), "repeated_suffix_is_match");
+(B[m[32m+            assert!(
+(B[m[32m+                entry.find("if bytes . len () < 1024").unwrap()
+(B[m[32m+                    < entry.find("bytes [bytes . len () - 1]").unwrap(),
+(B[m[32m+                "{entry}"
+(B[m[32m+            );
+(B[m[32m+            assert_suffix_boolean_count(
+(B[m[32m+                &public_module_source(&source, "Suffix"),
+(B[m[32m+                "repeated_suffix_is_match",
+(B[m[32m+            );
+(B[m         } else {
+[31m-            assert!(count.contains("usize :: from (repeated_suffix_matches (bytes))"), "{count}");
+(B[m[31m-            assert_suffix_boolean_count(&public_module_source(&source, "Suffix"), "repeated_suffix_matches");
+(B[m[32m+            assert!(
+(B[m[32m+                count.contains("usize :: from (repeated_suffix_matches (bytes))"),
+(B[m[32m+                "{count}"
+(B[m[32m+            );
+(B[m[32m+            assert_suffix_boolean_count(
+(B[m[32m+                &public_module_source(&source, "Suffix"),
+(B[m[32m+                "repeated_suffix_matches",
+(B[m[32m+            );
+(B[m         }
+         let fast = public_module_function_body(&source, "Suffix", "repeated_suffix_matches");
+         assert!(fast.contains("last_byte_from (bytes , 0"), "{fast}");
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:2177:
+         assert!(!count.contains("count_spans"), "{count}");
+         assert_eq!(
+             chosen_complexity(&facts.operations.count().backends),
+[31m-            ComplexityBound::LinearWithRestart { max_validation_bytes: None, max_candidates: None }
+(B[m[32m+            ComplexityBound::LinearWithRestart {
+(B[m[32m+                max_validation_bytes: None,
+(B[m[32m+                max_candidates: None
+(B[m[32m+            }
+(B[m         );
+     }
+     for pattern in [
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:2249:
+         let scope = suffix_count_scope(&source, "Suffix");
+         let count = direct_item_body(&scope, "fn", "count");
+         if count.contains("numeric_suffix_is_match (bytes)") {
+[31m-            assert_fixed_end_reverse_module(&source, "Suffix", "numeric_suffix_is_match", "__numeric_suffix_reverse");
+(B[m[32m+            assert_fixed_end_reverse_module(
+(B[m[32m+                &source,
+(B[m[32m+                "Suffix",
+(B[m[32m+                "numeric_suffix_is_match",
+(B[m[32m+                "__numeric_suffix_reverse",
+(B[m[32m+            );
+(B[m             let entry = direct_item_body(&scope, "fn", "numeric_suffix_is_match");
+             assert!(entry.contains("bytes . len () < 1024"), "{entry}");
+             assert!(entry.contains("numeric . last () . is_some_and"), "{entry}");
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:2256:
+[31m-            assert!(entry.contains("reverse_numeric_suffix_matches (bytes)"), "{entry}");
+(B[m[31m-            assert!(entry.find("if bytes . len () < 1024").unwrap()
+(B[m[31m-                < entry.find("let numeric =").unwrap(), "{entry}");
+(B[m[32m+            assert!(
+(B[m[32m+                entry.contains("reverse_numeric_suffix_matches (bytes)"),
+(B[m[32m+                "{entry}"
+(B[m[32m+            );
+(B[m[32m+            assert!(
+(B[m[32m+                entry.find("if bytes . len () < 1024").unwrap()
+(B[m[32m+                    < entry.find("let numeric =").unwrap(),
+(B[m[32m+                "{entry}"
+(B[m[32m+            );
+(B[m             assert_suffix_boolean_count(&scope, "numeric_suffix_is_match");
+         } else {
+[31m-            assert!(count.contains("usize :: from (reverse_numeric_suffix_matches (bytes))"), "{count}");
+(B[m[32m+            assert!(
+(B[m[32m+                count.contains("usize :: from (reverse_numeric_suffix_matches (bytes))"),
+(B[m[32m+                "{count}"
+(B[m[32m+            );
+(B[m             assert_suffix_boolean_count(&scope, "reverse_numeric_suffix_matches");
+         }
+         let fast = direct_item_body(&scope, "fn", "reverse_numeric_suffix_matches");
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:2274:
+             if public_count_body(&source, "Suffix").contains("spanonly :: count (bytes)") {
+                 ComplexityBound::LinearBytes
+             } else {
+[31m-                ComplexityBound::LinearWithRestart { max_validation_bytes: None, max_candidates: None }
+(B[m[32m+                ComplexityBound::LinearWithRestart {
+(B[m[32m+                    max_validation_bytes: None,
+(B[m[32m+                    max_candidates: None,
+(B[m[32m+                }
+(B[m             },
+             "{pattern}"
+         );
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:2860:
+             let specialized = forced.is_none() && record_marker.is_some();
+             assert_eq!(facts.operations.count().plan, facts.plans.count);
+             assert_eq!(facts.plans.count.captures, CapturePlan::Erased);
+[31m-            assert_eq!(facts.plans.count.advance, AdvancePlan::NonOverlappingForward);
+(B[m             assert_eq!(
+[32m+                facts.plans.count.advance,
+(B[m[32m+                AdvancePlan::NonOverlappingForward
+(B[m[32m+            );
+(B[m[32m+            assert_eq!(
+(B[m                 facts.plans.count.backend,
+                 if specialized {
+                     PlanBackend::CountKernel(CountKernel::Record)
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:2874:
+             let count = public_count_body(&source, "SharedNfaSpan");
+             if specialized {
+                 assert!(count.contains(record_marker.unwrap()), "{pattern}: {count}");
+[31m-                assert!(count.contains("is_boundary (bytes , from)"), "{pattern}: {count}");
+(B[m[32m+                assert!(
+(B[m[32m+                    count.contains("is_boundary (bytes , from)"),
+(B[m[32m+                    "{pattern}: {count}"
+(B[m[32m+                );
+(B[m                 assert!(count.contains("suppress_empty"), "{pattern}: {count}");
+                 assert!(count.contains("decode_char"), "{pattern}: {count}");
+                 for forbidden in ["count_spans", "run_from", "slots", "captures"] {
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:2886:
+                     "{pattern}: {count}"
+                 );
+                 let parent = public_module_source(&source, "SharedNfaSpan");
+[31m-                let companion = direct_item_body(&parent, "mod", "__regexity_sharednfaspanspanonly");
+(B[m[32m+                let companion =
+(B[m[32m+                    direct_item_body(&parent, "mod", "__regexity_sharednfaspanspanonly");
+(B[m                 let iterator = direct_item_body(&companion, "fn", "count");
+                 assert!(
+                     iterator.contains(":: count_spans (bytes , true , __regexity_sharednfaspanspanonly :: MIN_LEN , run_from"),
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:2894:
+                 );
+                 let callback = direct_item_body(&companion, "fn", "run_from");
+                 assert!(
+[31m-                    callback.contains("__regexity_sharednfaspanspanonly :: run_from (bytes , from)"),
+(B[m[32m+                    callback
+(B[m[32m+                        .contains("__regexity_sharednfaspanspanonly :: run_from (bytes , from)"),
+(B[m                     "{pattern}: {callback}"
+                 );
+[31m-                assert!(callback.contains(". map (| (start , end , _) | (start , end))"), "{callback}");
+(B[m[31m-                let erased = direct_item_body(&companion, "mod", "__regexity_sharednfaspanspanonly");
+(B[m[32m+                assert!(
+(B[m[32m+                    callback.contains(". map (| (start , end , _) | (start , end))"),
+(B[m[32m+                    "{callback}"
+(B[m[32m+                );
+(B[m[32m+                let erased =
+(B[m[32m+                    direct_item_body(&companion, "mod", "__regexity_sharednfaspanspanonly");
+(B[m                 assert!(erased.contains("NCAPS : usize = 1 as usize"), "{erased}");
+                 let erased_run = direct_item_body(&erased, "fn", "run_from");
+[31m-                let runner = if matches!(
+(B[m[31m-                    pattern,
+(B[m[31m-                    r"(\b[a-z]*Z|a?)" | r"(\bZ|a?)"
+(B[m[31m-                ) {
+(B[m[32m+                let runner = if matches!(pattern, r"(\b[a-z]*Z|a?)" | r"(\bZ|a?)") {
+(B[m                     "direct_find_span"
+                 } else {
+                     "compact_find_span"
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:2979:
+         assert_eq!(facts.backends.chosen, PlanBackend::Nfa);
+         let count = facts.operations.count();
+         assert_eq!(count.plan, facts.plans.count);
+[31m-        assert_eq!(count.plan.backend, PlanBackend::Span, "{global:?}/{operation:?}");
+(B[m[32m+        assert_eq!(
+(B[m[32m+            count.plan.backend,
+(B[m[32m+            PlanBackend::Span,
+(B[m[32m+            "{global:?}/{operation:?}"
+(B[m[32m+        );
+(B[m         assert_eq!(count.plan.captures, CapturePlan::Erased);
+         assert_eq!(count.plan.advance, AdvancePlan::NonOverlappingForward);
+         assert_eq!(
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:3014:
+             );
+         }
+         let body = public_count_body(&tokens.to_string(), "NfaForcePrecedence");
+[31m-        assert!(body.contains("compact_count_spans (bytes , MIN_LEN"), "{body}");
+(B[m[32m+        assert!(
+(B[m[32m+            body.contains("compact_count_spans (bytes , MIN_LEN"),
+(B[m[32m+            "{body}"
+(B[m[32m+        );
+(B[m         assert!(!body.contains("slots"), "{body}");
+     }
+ }
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:3052:
+             assert_eq!(facts.backends.chosen, PlanBackend::Nfa, "{pattern}");
+             assert_eq!(facts.operations.count().plan, facts.plans.count);
+             assert_eq!(facts.plans.count.captures, CapturePlan::Erased);
+[31m-            assert_eq!(facts.plans.count.advance, AdvancePlan::NonOverlappingForward);
+(B[m[32m+            assert_eq!(
+(B[m[32m+                facts.plans.count.advance,
+(B[m[32m+                AdvancePlan::NonOverlappingForward
+(B[m[32m+            );
+(B[m             let specialized =
+                 matches!(pattern, r"[^é]*Z|a" | r"\b.*Z|") && backend == PlanBackend::NotGenerated;
+             assert_eq!(
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:3098:
+                     "{pattern}: {iterator}"
+                 );
+                 assert!(iterator.contains("prepare (bytes , from) ?"), "{iterator}");
+[31m-                assert!(iterator.contains("compact_find_span (bytes , from)"), "{iterator}");
+(B[m[32m+                assert!(
+(B[m[32m+                    iterator.contains("compact_find_span (bytes , from)"),
+(B[m[32m+                    "{iterator}"
+(B[m[32m+                );
+(B[m                 let span =
+                     public_module_function_body(&source, "PortableNfaSpan", "compact_find_span");
+                 assert!(span.contains("pike_find_span"), "{pattern}: {span}");
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:3922:
+         assert!(count.contains("if length < 1usize"), "{count}");
+         assert!(count.contains("starts_with (b\"HP \")"), "{count}");
+         assert!(count.contains("starts_with (b\" Build\")"), "{count}");
+[31m-        assert!(count.contains("starts_with (b\") AppleWebKit\")"), "{count}");
+(B[m[32m+        assert!(
+(B[m[32m+            count.contains("starts_with (b\") AppleWebKit\")"),
+(B[m[32m+            "{count}"
+(B[m[32m+        );
+(B[m         assert!(count.contains("from = end"), "{count}");
+         assert!(count.contains("from = start + 1"), "{count}");
+         assert!(!count.contains("count_spans"), "{count}");
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:4077:
+         assert_eq!(selected.backends.chosen, PlanBackend::Dfa);
+         assert_eq!(
+             selected.operations.count().backends.chosen,
+[31m-            if bytes { PlanBackend::Dfa } else { PlanBackend::CountKernel(CountKernel::Record) }
+(B[m[32m+            if bytes {
+(B[m[32m+                PlanBackend::Dfa
+(B[m[32m+            } else {
+(B[m[32m+                PlanBackend::CountKernel(CountKernel::Record)
+(B[m[32m+            }
+(B[m         );
+         let (_, automatic) = emitted_count_proof(&builder, "HybridCountCps");
+         if bytes {
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:4084:
+[31m-            assert!(automatic.contains("count_f_find_end (bytes , from , COUNT_TERMINATOR)"), "{automatic}");
+(B[m[32m+            assert!(
+(B[m[32m+                automatic.contains("count_f_find_end (bytes , from , COUNT_TERMINATOR)"),
+(B[m[32m+                "{automatic}"
+(B[m[32m+            );
+(B[m             assert!(automatic.contains("from = end"), "{automatic}");
+         } else {
+             for required in [
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:4105:
+         assert_eq!(forced.backends.chosen, selected.backends.chosen);
+         assert_eq!(forced.strategy, selected.strategy);
+         assert_eq!(forced.operations.count().backends.chosen, PlanBackend::Cps);
+[31m-        assert!(forced.operations.count().backends.iter().any(|attempt| {
+(B[m[31m-            attempt.backend == PlanBackend::Cps && attempt.outcome.is_ok()
+(B[m[31m-        }));
+(B[m[32m+        assert!(
+(B[m[32m+            forced
+(B[m[32m+                .operations
+(B[m[32m+                .count()
+(B[m[32m+                .backends
+(B[m[32m+                .iter()
+(B[m[32m+                .any(|attempt| { attempt.backend == PlanBackend::Cps && attempt.outcome.is_ok() })
+(B[m[32m+        );
+(B[m         assert!(matches!(
+             forced
+                 .operations
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:4128:
+         assert!(!count.contains("run_from"));
+         assert!(!count.contains("find_end"));
+         assert!(count.contains(":: regexity :: run_forward"), "{count}");
+[31m-        assert!(count.contains(". map (| (start , end , _) | (start , end))"), "{count}");
+(B[m[32m+        assert!(
+(B[m[32m+            count.contains(". map (| (start , end , _) | (start , end))"),
+(B[m[32m+            "{count}"
+(B[m[32m+        );
+(B[m         assert!(out.contains("f_tables"));
+     }
+ }
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:4170:
+         assert_eq!(facts.operations.count().plan.backend, PlanBackend::Dfa);
+         let out = tokens.to_string();
+         let count = public_count_body(&out, "OwnedDfaCount");
+[31m-        assert!(count.contains("count_f_find_end (bytes , from , COUNT_TERMINATOR)"), "{count}");
+(B[m[32m+        assert!(
+(B[m[32m+            count.contains("count_f_find_end (bytes , from , COUNT_TERMINATOR)"),
+(B[m[32m+            "{count}"
+(B[m[32m+        );
+(B[m         assert!(count.contains("DfaOutcome :: Found (end)"), "{count}");
+         assert!(count.contains("from = end"), "{count}");
+         assert!(count.contains("nonquitting DFA returned Quit"), "{count}");
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:4182:
+             assert!(!out.contains("static COUNT_F_TRANS"));
+             assert!(out.contains("f_tables as count_f_tables"));
+             let module = public_module_source(&out, "OwnedDfaCount");
+[31m-            assert!(module.contains("f_find_end as count_f_find_end"), "{module}");
+(B[m[32m+            assert!(
+(B[m[32m+                module.contains("f_find_end as count_f_find_end"),
+(B[m[32m+                "{module}"
+(B[m[32m+            );
+(B[m             let finder = public_module_function_body(&out, "OwnedDfaCount", "f_find_end");
+             assert!(finder.contains("f_walk :: < false >"), "{finder}");
+             let walker = public_module_function_body(&out, "OwnedDfaCount", "f_walk");
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:4220:
+     let alias = direct_self_alias(&scope, "count_f_find_end");
+     let prefix = if let Some(alias) = alias {
+         assert_eq!(alias, "f_find_end");
+[31m-        assert_eq!(direct_self_alias(&scope, "count_f_tables").as_deref(), Some("f_tables"));
+(B[m[31m-        assert_eq!(direct_self_alias(&scope, "COUNT_TERMINATOR").as_deref(), Some("TERMINATOR"));
+(B[m[32m+        assert_eq!(
+(B[m[32m+            direct_self_alias(&scope, "count_f_tables").as_deref(),
+(B[m[32m+            Some("f_tables")
+(B[m[32m+        );
+(B[m[32m+        assert_eq!(
+(B[m[32m+            direct_self_alias(&scope, "COUNT_TERMINATOR").as_deref(),
+(B[m[32m+            Some("TERMINATOR")
+(B[m[32m+        );
+(B[m         "f"
+     } else {
+         "count_f"
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:4228:
+     };
+     let end = direct_item_body(&scope, "fn", &format!("{prefix}_find_end"));
+[31m-    assert!(end.contains(&format!("{prefix}_walk :: < false >")), "{end}");
+(B[m[32m+    assert!(
+(B[m[32m+        end.contains(&format!("{prefix}_walk :: < false >")),
+(B[m[32m+        "{end}"
+(B[m[32m+    );
+(B[m     let walk = direct_item_body(&scope, "fn", &format!("{prefix}_walk"));
+     assert!(walk.contains(&format!("{prefix}_tables")), "{walk}");
+     let tables = direct_item_body(&scope, "fn", &format!("{prefix}_tables"));
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:4239:
+     let tokens: Vec<_> = scope.parse::<TokenStream>().unwrap().into_iter().collect();
+     let mut matches = Vec::new();
+     for window in tokens.windows(5) {
+[31m-        let [TokenTree::Ident(keyword), TokenTree::Ident(root),
+(B[m[31m-            TokenTree::Punct(first), TokenTree::Punct(second), TokenTree::Group(group)] = window else {
+(B[m[32m+        let [
+(B[m[32m+            TokenTree::Ident(keyword),
+(B[m[32m+            TokenTree::Ident(root),
+(B[m[32m+            TokenTree::Punct(first),
+(B[m[32m+            TokenTree::Punct(second),
+(B[m[32m+            TokenTree::Group(group),
+(B[m[32m+        ] = window
+(B[m[32m+        else {
+(B[m             continue;
+         };
+[31m-        if keyword != "use" || root != "self" || first.as_char() != ':'
+(B[m[31m-            || second.as_char() != ':' || group.delimiter() != Delimiter::Brace {
+(B[m[32m+        if keyword != "use"
+(B[m[32m+            || root != "self"
+(B[m[32m+            || first.as_char() != ':'
+(B[m[32m+            || second.as_char() != ':'
+(B[m[32m+            || group.delimiter() != Delimiter::Brace
+(B[m[32m+        {
+(B[m             continue;
+         }
+         let items: Vec<_> = group.stream().into_iter().collect();
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:4251:
+[31m-        for item in items.split(|token| matches!(token, TokenTree::Punct(mark) if mark.as_char() == ',')) {
+(B[m[31m-            if let [TokenTree::Ident(original), TokenTree::Ident(keyword), TokenTree::Ident(name)] = item
+(B[m[31m-                && keyword == "as" && name == alias {
+(B[m[32m+        for item in
+(B[m[32m+            items.split(|token| matches!(token, TokenTree::Punct(mark) if mark.as_char() == ','))
+(B[m[32m+        {
+(B[m[32m+            if let [
+(B[m[32m+                TokenTree::Ident(original),
+(B[m[32m+                TokenTree::Ident(keyword),
+(B[m[32m+                TokenTree::Ident(name),
+(B[m[32m+            ] = item
+(B[m[32m+                && keyword == "as"
+(B[m[32m+                && name == alias
+(B[m[32m+            {
+(B[m                 matches.push(original.to_string());
+             }
+         }
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:4271:
+     assert_eq!(operation.backends.chosen, PlanBackend::Span);
+     assert_eq!(operation.plan.lowering, LoweringMode::SharedGenerated);
+     assert!(!operation.dispatch.banded);
+[31m-    assert_eq!(chosen_complexity(&operation.backends), ComplexityBound::PolynomialBytes { degree: 2 });
+(B[m[32m+    assert_eq!(
+(B[m[32m+        chosen_complexity(&operation.backends),
+(B[m[32m+        ComplexityBound::PolynomialBytes { degree: 2 }
+(B[m[32m+    );
+(B[m     assert_eq!(operation.work.worst_case_per_byte, None);
+     let dispatch = facts.operations.find().dispatch;
+     assert!(dispatch.banded);
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:4281:
+     assert!(count.ends_with("count_span_from (bytes)"), "{count}");
+     assert_literal_guard_before(&count, literal, "count_span_from (bytes)");
+     let iterator = public_module_function_body(source, public_type, "count_span_from");
+[31m-    assert_eq!(iterator, ":: regexity :: count_spans (bytes , true , MIN_LEN , run_span_from)");
+(B[m[32m+    assert_eq!(
+(B[m[32m+        iterator,
+(B[m[32m+        ":: regexity :: count_spans (bytes , true , MIN_LEN , run_span_from)"
+(B[m[32m+    );
+(B[m     let span = public_module_function_body(source, public_type, "run_span_from");
+     let short_name = format!("__regexity_{}short", public_type.to_lowercase());
+     let long_name = format!("__regexity_{}long", public_type.to_lowercase());
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:4288:
+[31m-    assert!(span.contains(&format!("if bytes . len () <= {threshold} || false")), "{span}");
+(B[m[31m-    assert!(span.contains(&format!("{short_name} :: run_from (bytes , from)")), "{span}");
+(B[m[31m-    assert!(span.contains(". map (| (start , end , _) | (start , end))"), "{span}");
+(B[m[31m-    assert!(span.contains(&format!("{long_name} :: run_span_from (bytes , from)")), "{span}");
+(B[m[32m+    assert!(
+(B[m[32m+        span.contains(&format!("if bytes . len () <= {threshold} || false")),
+(B[m[32m+        "{span}"
+(B[m[32m+    );
+(B[m[32m+    assert!(
+(B[m[32m+        span.contains(&format!("{short_name} :: run_from (bytes , from)")),
+(B[m[32m+        "{span}"
+(B[m[32m+    );
+(B[m[32m+    assert!(
+(B[m[32m+        span.contains(". map (| (start , end , _) | (start , end))"),
+(B[m[32m+        "{span}"
+(B[m[32m+    );
+(B[m[32m+    assert!(
+(B[m[32m+        span.contains(&format!("{long_name} :: run_span_from (bytes , from)")),
+(B[m[32m+        "{span}"
+(B[m[32m+    );
+(B[m     let scope = public_module_source(source, public_type);
+     let short = direct_item_body(&scope, "mod", &short_name);
+     let short_run = direct_item_body(&short, "fn", "run_from");
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:4295:
+[31m-    assert!(short_run.contains(":: regexity :: run_forward"), "{short_run}");
+(B[m[32m+    assert!(
+(B[m[32m+        short_run.contains(":: regexity :: run_forward"),
+(B[m[32m+        "{short_run}"
+(B[m[32m+    );
+(B[m     let long = direct_item_body(&scope, "mod", &long_name);
+     let long_run = direct_item_body(&long, "fn", "run_span_from");
+     let runner = if long_run.contains("compact_find_span (bytes , from)") {
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:4299:
+         "compact_find_span"
+     } else {
+[31m-        assert!(long_run.contains("direct_find_span (bytes , from)"), "{long_run}");
+(B[m[32m+        assert!(
+(B[m[32m+            long_run.contains("direct_find_span (bytes , from)"),
+(B[m[32m+            "{long_run}"
+(B[m[32m+        );
+(B[m         "direct_find_span"
+     };
+     let walk = direct_item_body(&long, "fn", runner);
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:4305:
+[31m-    assert_eq!(walk, ":: regexity :: helpers :: pike_find_span_indexed (& program () , bytes , from)");
+(B[m[32m+    assert_eq!(
+(B[m[32m+        walk,
+(B[m[32m+        ":: regexity :: helpers :: pike_find_span_indexed (& program () , bytes , from)"
+(B[m[32m+    );
+(B[m     let program = direct_item_body(&long, "fn", "program");
+     assert!(program.contains("utf8 : UTF8"), "{program}");
+     assert!(long.contains("const UTF8 : bool = true"), "{long}");
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:4331:
+ 
+ fn assert_literal_guard_before(count: &str, literal: &str, call: &str) {
+     let literal = proc_macro2::Literal::byte_string(literal.as_bytes());
+[31m-    assert!(count.find(&format!("Substring :: new ({literal})")).unwrap()
+(B[m[31m-        < count.find(call).unwrap(), "{count}");
+(B[m[32m+    assert!(
+(B[m[32m+        count
+(B[m[32m+            .find(&format!("Substring :: new ({literal})"))
+(B[m[32m+            .unwrap()
+(B[m[32m+            < count.find(call).unwrap(),
+(B[m[32m+        "{count}"
+(B[m[32m+    );
+(B[m }
+ 
+ fn assert_compact_span_count(source: &str, public_type: &str, literal: &str) {
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:4339:
+     let count = public_count_body(source, public_type);
+     assert_literal_guard_before(&count, literal, "compact_count_spans (bytes");
+[31m-    assert!(count.contains("compact_count_spans (bytes , MIN_LEN"), "{count}");
+(B[m[32m+    assert!(
+(B[m[32m+        count.contains("compact_count_spans (bytes , MIN_LEN"),
+(B[m[32m+        "{count}"
+(B[m[32m+    );
+(B[m     assert!(count.contains("let from = scan_from"), "{count}");
+     assert!(count.contains("Option :: Some (from)"), "{count}");
+     let iterator = public_module_function_body(source, public_type, "compact_count_spans");
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:4345:
+[31m-    assert!(iterator.contains(":: count_spans (bytes , UTF8 , min_len"), "{iterator}");
+(B[m[32m+    assert!(
+(B[m[32m+        iterator.contains(":: count_spans (bytes , UTF8 , min_len"),
+(B[m[32m+        "{iterator}"
+(B[m[32m+    );
+(B[m     assert!(iterator.contains("prepare (bytes , from) ?"), "{iterator}");
+[31m-    assert!(iterator.contains("compact_find_span (bytes , from)"), "{iterator}");
+(B[m[32m+    assert!(
+(B[m[32m+        iterator.contains("compact_find_span (bytes , from)"),
+(B[m[32m+        "{iterator}"
+(B[m[32m+    );
+(B[m     let span = public_module_function_body(source, public_type, "compact_find_span");
+[31m-    assert_eq!(span, ":: regexity :: pike_find_span (& program () , bytes , from)");
+(B[m[32m+    assert_eq!(
+(B[m[32m+        span,
+(B[m[32m+        ":: regexity :: pike_find_span (& program () , bytes , from)"
+(B[m[32m+    );
+(B[m     let program = public_module_function_body(source, public_type, "program");
+     assert!(program.contains("utf8 : UTF8"), "{program}");
+     for body in [&count, &iterator, &span] {
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:4365:
+     let facts = builder.codegen_facts().unwrap();
+     assert!(crate::reduce::min_length(&builder.analyze().unwrap().root) > 0);
+     assert_eq!(facts.operations.count().plan.backend, PlanBackend::Cps);
+[31m-    assert_eq!(facts.operations.count().plan.lowering, LoweringMode::Generated);
+(B[m     assert_eq!(
+[32m+        facts.operations.count().plan.lowering,
+(B[m[32m+        LoweringMode::Generated
+(B[m[32m+    );
+(B[m[32m+    assert_eq!(
+(B[m         chosen_complexity(&facts.operations.count().backends),
+         ComplexityBound::LinearWithRestart {
+             max_validation_bytes: Some(conservative_bound),
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:4383:
+     ] {
+         assert!(count.contains(&required), "{required}: {count}");
+     }
+[31m-    assert!(count.find("contains_byte (bytes").unwrap()
+(B[m[31m-        < count.find(":: regexity :: count_spans").unwrap(), "{count}");
+(B[m[31m-    assert_eq!(count.matches(":: regexity :: run_forward").count(), 1, "{count}");
+(B[m[32m+    assert!(
+(B[m[32m+        count.find("contains_byte (bytes").unwrap()
+(B[m[32m+            < count.find(":: regexity :: count_spans").unwrap(),
+(B[m[32m+        "{count}"
+(B[m[32m+    );
+(B[m[32m+    assert_eq!(
+(B[m[32m+        count.matches(":: regexity :: run_forward").count(),
+(B[m[32m+        1,
+(B[m[32m+        "{count}"
+(B[m[32m+    );
+(B[m     assert!(!count.contains("count_f_find_end"), "{count}");
+ }
+ 
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:4396:
+     literal: &str,
+     conservative_bound: u32,
+ ) {
+[31m-    assert_span_count_facts(builder, ComplexityBound::LinearWithRestart {
+(B[m[31m-        max_validation_bytes: Some(conservative_bound), max_candidates: None,
+(B[m[31m-    });
+(B[m[32m+    assert_span_count_facts(
+(B[m[32m+        builder,
+(B[m[32m+        ComplexityBound::LinearWithRestart {
+(B[m[32m+            max_validation_bytes: Some(conservative_bound),
+(B[m[32m+            max_candidates: None,
+(B[m[32m+        },
+(B[m[32m+    );
+(B[m     assert!(crate::reduce::min_length(&builder.analyze().unwrap().root) > 0);
+[31m-    assert_eq!(builder.codegen_facts().unwrap().backends.chosen, PlanBackend::OnePass);
+(B[m[32m+    assert_eq!(
+(B[m[32m+        builder.codegen_facts().unwrap().backends.chosen,
+(B[m[32m+        PlanBackend::OnePass
+(B[m[32m+    );
+(B[m     let count = public_count_body(source, public_type);
+     assert_literal_guard_before(&count, literal, ":: regexity :: count_spans");
+[31m-    assert!(count.contains("run_from (bytes , from) . map (| (start , end , _) | (start , end))"), "{count}");
+(B[m[32m+    assert!(
+(B[m[32m+        count.contains("run_from (bytes , from) . map (| (start , end , _) | (start , end))"),
+(B[m[32m+        "{count}"
+(B[m[32m+    );
+(B[m     assert_eq!(count.matches("run_from (bytes , from)").count(), 1);
+     let run = public_module_function_body(source, public_type, "run_from");
+     for required in [
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:4415:
+         assert!(run.contains(required), "{run}");
+     }
+     let candidate = public_module_function_body(source, public_type, "next_candidate");
+[31m-    assert!(candidate.contains(&format!("Substring :: new ({})",
+(B[m[31m-        proc_macro2::Literal::byte_string(literal.as_bytes()))), "{candidate}");
+(B[m[31m-    assert!(candidate.contains("f . find (bytes , start)"), "{candidate}");
+(B[m[32m+    assert!(
+(B[m[32m+        candidate.contains(&format!(
+(B[m[32m+            "Substring :: new ({})",
+(B[m[32m+            proc_macro2::Literal::byte_string(literal.as_bytes())
+(B[m[32m+        )),
+(B[m[32m+        "{candidate}"
+(B[m[32m+    );
+(B[m[32m+    assert!(
+(B[m[32m+        candidate.contains("f . find (bytes , start)"),
+(B[m[32m+        "{candidate}"
+(B[m[32m+    );
+(B[m     let walk = public_module_function_body(source, public_type, "walk");
+[31m-    assert!(walk.contains(":: regexity :: onepass_find (& tables () , bytes , at , TERMINATOR , & mut slots) ?"), "{walk}");
+(B[m[32m+    assert!(
+(B[m[32m+        walk.contains(
+(B[m[32m+            ":: regexity :: onepass_find (& tables () , bytes , at , TERMINATOR , & mut slots) ?"
+(B[m[32m+        ),
+(B[m[32m+        "{walk}"
+(B[m[32m+    );
+(B[m     let tables = public_module_function_body(source, public_type, "tables");
+     assert!(tables.contains("OnePassTables"), "{tables}");
+     assert!(tables.contains("utf8 : TABLE_UTF8"), "{tables}");
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:4441:
+     let count_facts = facts.operations.count();
+     assert_eq!(count_facts.plan.backend, PlanBackend::Dfa);
+     assert_eq!(count_facts.plan.lowering, LoweringMode::SharedGenerated);
+[31m-    assert_eq!(chosen_complexity(&count_facts.backends),
+(B[m[31m-        ComplexityBound::PolynomialBytes { degree: 2 });
+(B[m[32m+    assert_eq!(
+(B[m[32m+        chosen_complexity(&count_facts.backends),
+(B[m[32m+        ComplexityBound::PolynomialBytes { degree: 2 }
+(B[m[32m+    );
+(B[m     assert_eq!(count_facts.work.worst_case_per_byte, None);
+     assert!(crate::reduce::min_length(&builder.analyze().unwrap().root) > 0);
+     let count = public_count_body(source, public_type);
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:4465:
+     // The generated compatibility fallback is unreachable with these tables.
+     let fallback = public_module_function_body(source, public_type, "run_from");
+     assert_literal_guard_before(&fallback, literal, ":: regexity :: run_forward");
+[31m-    assert!(fallback.contains(":: regexity :: run_forward :: < NCAPS"), "{fallback}");
+(B[m[32m+    assert!(
+(B[m[32m+        fallback.contains(":: regexity :: run_forward :: < NCAPS"),
+(B[m[32m+        "{fallback}"
+(B[m[32m+    );
+(B[m }
+ 
+ #[test]
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:4480:
+         PlanBackend::CountKernel(CountKernel::Record)
+     );
+     let (_, automatic) = emitted_count_proof(&builder, "HybridSpanCount");
+[31m-    for required in ["BOUNDED_FIELD_OPENER", "while length < 4usize", "from = end", "from = start + 1"] {
+(B[m[32m+    for required in [
+(B[m[32m+        "BOUNDED_FIELD_OPENER",
+(B[m[32m+        "while length < 4usize",
+(B[m[32m+        "from = end",
+(B[m[32m+        "from = start + 1",
+(B[m[32m+    ] {
+(B[m         assert!(automatic.contains(required), "{required}: {automatic}");
+     }
+     let (tokens, facts) = builder
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:4492:
+     let out = tokens.to_string();
+     assert_nonquitting_forward_count(&out, "HybridSpanCount");
+     let count = public_count_body(&out, "HybridSpanCount");
+[31m-    assert!(count.contains("count_f_find_end (bytes , from , COUNT_TERMINATOR)"), "{count}");
+(B[m[32m+    assert!(
+(B[m[32m+        count.contains("count_f_find_end (bytes , from , COUNT_TERMINATOR)"),
+(B[m[32m+        "{count}"
+(B[m[32m+    );
+(B[m     assert!(count.contains("from = end"), "{count}");
+     assert!(count.contains("nonquitting DFA returned Quit"), "{count}");
+     assert!(!count.contains("count_run_span_from"), "{count}");
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:4508:
+         crate::regex_options::RegexOptions::NONE,
+         b'\n',
+         crate::dialect::Dialect::Rust.profile(),
+[31m-    ).unwrap();
+(B[m[32m+    )
+(B[m[32m+    .unwrap();
+(B[m     let dfa = crate::dfa::compile(&parsed.root, b'\n', false).unwrap();
+     assert!(dfa.quit_non_ascii);
+     let (tokens, facts) = quitting.build_reporting().unwrap();
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:4515:
+     assert_eq!(facts.operations.count().backends.chosen, PlanBackend::Cps);
+[31m-    assert!(facts.operations.count().backends.decline_reason(PlanBackend::Dfa).is_some());
+(B[m[32m+    assert!(
+(B[m[32m+        facts
+(B[m[32m+            .operations
+(B[m[32m+            .count()
+(B[m[32m+            .backends
+(B[m[32m+            .decline_reason(PlanBackend::Dfa)
+(B[m[32m+            .is_some()
+(B[m[32m+    );
+(B[m     let out = tokens.to_string();
+     let count = public_count_body(&out, "QuittingHybridSpanCount");
+     assert!(count.contains("count_spans"), "{count}");
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:4520:
+[31m-    assert!(count.contains(":: regexity :: run_forward :: < NCAPS"), "{count}");
+(B[m[31m-    assert!(count.contains(". map (| (start , end , _) | (start , end))"), "{count}");
+(B[m[31m-    assert!(count.find("Substring :: new (b\"HP \")").unwrap()
+(B[m[31m-        < count.find(":: regexity :: count_spans").unwrap(), "{count}");
+(B[m[32m+    assert!(
+(B[m[32m+        count.contains(":: regexity :: run_forward :: < NCAPS"),
+(B[m[32m+        "{count}"
+(B[m[32m+    );
+(B[m[32m+    assert!(
+(B[m[32m+        count.contains(". map (| (start , end , _) | (start , end))"),
+(B[m[32m+        "{count}"
+(B[m[32m+    );
+(B[m[32m+    assert!(
+(B[m[32m+        count.find("Substring :: new (b\"HP \")").unwrap()
+(B[m[32m+            < count.find(":: regexity :: count_spans").unwrap(),
+(B[m[32m+        "{count}"
+(B[m[32m+    );
+(B[m     assert!(count.contains("boundary_11"), "{count}");
+     let boundary = public_module_function_body(&out, "QuittingHybridSpanCount", "boundary_11");
+[31m-    assert!(boundary.contains(":: regexity :: is_boundary (bytes , pos)"), "{boundary}");
+(B[m[32m+    assert!(
+(B[m[32m+        boundary.contains(":: regexity :: is_boundary (bytes , pos)"),
+(B[m[32m+        "{boundary}"
+(B[m[32m+    );
+(B[m     let run = public_module_function_body(&out, "QuittingHybridSpanCount", "run_from");
+     assert!(run.contains(":: regexity :: run_forward"), "{run}");
+     assert!(run.contains("boundary_11"), "{run}");
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:4550:
+     let pattern = r"; {0,2}HP ([^/]{1,50})(?: Build|\) AppleWebKit)";
+     let builder = crate::RegexBuilder::new("BoundedGuardedCount", pattern);
+     let (_, automatic) = emitted_count_proof(&builder, "BoundedGuardedCount");
+[31m-    for required in ["BOUNDED_FIELD_OPENER", "while length < 50usize", "from = end", "from = start + 1"] {
+(B[m[32m+    for required in [
+(B[m[32m+        "BOUNDED_FIELD_OPENER",
+(B[m[32m+        "while length < 50usize",
+(B[m[32m+        "from = end",
+(B[m[32m+        "from = start + 1",
+(B[m[32m+    ] {
+(B[m         assert!(automatic.contains(required), "{required}: {automatic}");
+     }
+     let selected = builder.codegen_facts().unwrap();
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:4557:
+[31m-    assert_eq!(selected.operations.count().backends.chosen, PlanBackend::CountKernel(CountKernel::Record));
+(B[m[32m+    assert_eq!(
+(B[m[32m+        selected.operations.count().backends.chosen,
+(B[m[32m+        PlanBackend::CountKernel(CountKernel::Record)
+(B[m[32m+    );
+(B[m     let (tokens, facts) = builder
+         .force_operation_backend(RegexOperation::Count, PlanBackend::Cps)
+         .build_reporting()
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:4580:
+     assert!(count.contains("run_forward"));
+     assert!(!count.contains("run_from"));
+     assert!(count.contains(":: regexity :: run_forward"), "{count}");
+[31m-    assert!(count.contains(". map (| (start , end , _) | (start , end))"), "{count}");
+(B[m[32m+    assert!(
+(B[m[32m+        count.contains(". map (| (start , end , _) | (start , end))"),
+(B[m[32m+        "{count}"
+(B[m[32m+    );
+(B[m }
+ 
+ #[test]
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:4839:
+                 count.contains("compact_count_spans (bytes , MIN_LEN"),
+                 "{pattern}: {count}"
+             );
+[31m-            let iterator = public_module_function_body(&source, "ErasedCount", "compact_count_spans");
+(B[m[32m+            let iterator =
+(B[m[32m+                public_module_function_body(&source, "ErasedCount", "compact_count_spans");
+(B[m             assert!(
+                 iterator.contains(":: count_spans (bytes , UTF8 , min_len"),
+                 "{pattern}: {iterator}"
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:4846:
+             );
+             assert!(iterator.contains("prepare (bytes , from) ?"), "{iterator}");
+[31m-            assert!(iterator.contains("compact_find_span (bytes , from)"), "{iterator}");
+(B[m[32m+            assert!(
+(B[m[32m+                iterator.contains("compact_find_span (bytes , from)"),
+(B[m[32m+                "{iterator}"
+(B[m[32m+            );
+(B[m             assert!(count.contains("Option :: Some (from)"), "{count}");
+             let span = public_module_function_body(&source, "ErasedCount", runner);
+[31m-            assert!(span.contains(":: pike_find_span (& program () , bytes , from)"), "{span}");
+(B[m[32m+            assert!(
+(B[m[32m+                span.contains(":: pike_find_span (& program () , bytes , from)"),
+(B[m[32m+                "{span}"
+(B[m[32m+            );
+(B[m             let program = public_module_function_body(&source, "ErasedCount", "program");
+             assert!(program.contains("utf8 : UTF8"), "{program}");
+             assert!(source.contains("const UTF8 : bool = true"), "{source}");
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:4855:
+             reachable.push(iterator);
+             reachable.push(span);
+         } else {
+[31m-            assert!(count.contains(":: count_spans (bytes , true , MIN_LEN"), "{count}");
+(B[m[32m+            assert!(
+(B[m[32m+                count.contains(":: count_spans (bytes , true , MIN_LEN"),
+(B[m[32m+                "{count}"
+(B[m[32m+            );
+(B[m             assert!(count.contains(runner), "{pattern}: {count}");
+             reachable.push(public_module_function_body(&source, "ErasedCount", runner));
+         }
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:4908:
+             public_module_function_body(&source, "SpanAnchoredCount", "single_count_f_is_match");
+         assert!(boolean.contains("single_count_f_find_any_end"), "{boolean}");
+         assert!(boolean.contains("DfaOutcome :: Found"), "{boolean}");
+[31m-        let early =
+(B[m[31m-            public_module_function_body(&source, "SpanAnchoredCount", "single_count_f_find_any_end");
+(B[m[32m+        let early = public_module_function_body(
+(B[m[32m+            &source,
+(B[m[32m+            "SpanAnchoredCount",
+(B[m[32m+            "single_count_f_find_any_end",
+(B[m[32m+        );
+(B[m         assert!(early.contains("single_count_f_walk :: < true >"), "{early}");
+         let walk = public_module_function_body(&source, "SpanAnchoredCount", "single_count_f_walk");
+         assert!(walk.contains("single_count_f_tables"), "{walk}");
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:4919:
+             tables.contains("trans : & SINGLE_COUNT_F_TRANS"),
+             "{tables}"
+         );
+[31m-        assert!(tables.contains("eoi_match : & SINGLE_COUNT_F_EOI"), "{tables}");
+(B[m[32m+        assert!(
+(B[m[32m+            tables.contains("eoi_match : & SINGLE_COUNT_F_EOI"),
+(B[m[32m+            "{tables}"
+(B[m[32m+        );
+(B[m         assert!(tables.contains("quit_non_ascii : false"), "{tables}");
+         for forbidden in ["run_span_from", "run_from", "captures", "slots"] {
+             assert!(!count.contains(forbidden), "{pattern}: {count}");
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:6556:
+     assert!(!count.contains("find_byte_set"), "{count}");
+     assert!(count.contains("candidate_end - tail_start"), "{count}");
+     assert!(count.contains("is_boundary (bytes , start)"), "{count}");
+[31m-    assert!(count.contains("is_boundary (bytes , candidate_end)"), "{count}");
+(B[m[32m+    assert!(
+(B[m[32m+        count.contains("is_boundary (bytes , candidate_end)"),
+(B[m[32m+        "{count}"
+(B[m[32m+    );
+(B[m     assert!(count.contains("candidate_end - tail_start < 1"), "{count}");
+     assert!(count.contains("from = candidate_end"), "{count}");
+     assert!(count.contains("from = start + 1"), "{count}");
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:6786:
+         let (_, count) = emitted_count_proof(&builder, name);
+         if name == "AdjacentDelimitedFields" {
+             assert!(count.contains("DELIMITED_FIELD_FINDER"), "{name}: {count}");
+[31m-            assert!(count.contains("count_two_delimited_fields"), "{name}: {count}");
+(B[m[32m+            assert!(
+(B[m[32m+                count.contains("count_two_delimited_fields"),
+(B[m[32m+                "{name}: {count}"
+(B[m[32m+            );
+(B[m         } else if name == "CommentIdentifier" {
+             // A closing delimiter of two or more bytes with a class field in
+             // between is the suffix-class shape, counted in a single pass.
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:6793:
+[31m-            assert!(count.contains("count_suffix_class_fields"), "{name}: {count}");
+(B[m[32m+            assert!(
+(B[m[32m+                count.contains("count_suffix_class_fields"),
+(B[m[32m+                "{name}: {count}"
+(B[m[32m+            );
+(B[m         } else {
+             assert!(count.contains("DELIMITED_FIELD_FINDER"), "{name}: {count}");
+             assert!(count.contains("count_delimited_fields"), "{name}: {count}");
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:6947:
+         let (source, out) = emitted_count_proof(&builder, name);
+         if name == "ReversePrefixWhitespaceTail" {
+             assert!(out.contains("if bytes . len () < 1"), "{out}");
+[31m-            assert!(out.contains("usize :: from (reverse_count :: is_match (bytes))"), "{out}");
+(B[m[32m+            assert!(
+(B[m[32m+                out.contains("usize :: from (reverse_count :: is_match (bytes))"),
+(B[m[32m+                "{out}"
+(B[m[32m+            );
+(B[m             let module = public_module_source(&source, name);
+             let reverse = direct_item_body(&module, "mod", "reverse_count");
+             let entry = direct_item_body(&reverse, "fn", "is_match");
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:6954:
+             assert!(reverse.contains("const NCAPS : usize = 1"), "{reverse}");
+[31m-            assert!(entry.contains("anchor_3 (bytes , & mut scratch , bytes . len ()) . is_some ()"), "{entry}");
+(B[m[32m+            assert!(
+(B[m[32m+                entry.contains("anchor_3 (bytes , & mut scratch , bytes . len ()) . is_some ()"),
+(B[m[32m+                "{entry}"
+(B[m[32m+            );
+(B[m             let anchor = direct_item_body(&reverse, "fn", "anchor_3");
+             assert!(anchor.contains("pos == bytes . len ()"), "{anchor}");
+             assert!(anchor.contains("sloop_2 (bytes , caps , pos)"), "{anchor}");
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:6964:
+             assert!(punctuation.contains("accept_0"), "{punctuation}");
+             assert!(punctuation.contains("let start = pos - 1"), "{punctuation}");
+             let mask = (1u128 << b'.') | (1u128 << b'!') | (1u128 << b'?');
+[31m-            assert!(punctuation.contains(&format!("{mask}u128 >>")), "{punctuation}");
+(B[m[32m+            assert!(
+(B[m[32m+                punctuation.contains(&format!("{mask}u128 >>")),
+(B[m[32m+                "{punctuation}"
+(B[m[32m+            );
+(B[m             for body in [&out, &entry, &anchor, &whitespace, &punctuation] {
+                 assert!(!body.contains("count_spans"), "{body}");
+                 assert!(!body.contains("run_from"), "{body}");
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:7568:
+         if name == "ColonIdentifier" || name == "CssClass" {
+             assert_nonquitting_forward_count(&source, name);
+             if name == "CssClass" {
+[31m-                assert!(out.contains("find_byte_set (bytes , from , & [46u8])"), "{out}");
+(B[m[32m+                assert!(
+(B[m[32m+                    out.contains("find_byte_set (bytes , from , & [46u8])"),
+(B[m[32m+                    "{out}"
+(B[m[32m+                );
+(B[m                 continue;
+             }
+[31m-            assert!(out.find("contains_byte (bytes , 0 , 58)").unwrap()
+(B[m[31m-                < out.find("count_f_find_end").unwrap(), "{out}");
+(B[m[31m-            assert!(out.contains("find_byte_set (bytes , from , & [42u8 , 58u8])"), "{out}");
+(B[m[32m+            assert!(
+(B[m[32m+                out.find("contains_byte (bytes , 0 , 58)").unwrap()
+(B[m[32m+                    < out.find("count_f_find_end").unwrap(),
+(B[m[32m+                "{out}"
+(B[m[32m+            );
+(B[m[32m+            assert!(
+(B[m[32m+                out.contains("find_byte_set (bytes , from , & [42u8 , 58u8])"),
+(B[m[32m+                "{out}"
+(B[m[32m+            );
+(B[m             assert!(out.contains(
+                 "return SURVIVING_LITERALS . get_or_init (|| :: regexity :: LiteralSet :: new (& [\"*\"] , false)) . count (bytes)"
+             ), "{out}");
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:7585:
+             assert_span_count_facts(&builder, ComplexityBound::PolynomialBytes { degree: 2 });
+             let analyzed = builder.analyze().unwrap();
+             assert_eq!(analyzed.ctx.capture_count, 0);
+[31m-            let Node::Concatenate(parts) = &analyzed.root else { panic!("JWT sequence") };
+(B[m[31m-            assert!(matches!(parts.last(), Some(Node::SingleLoop {
+(B[m[31m-                min: 20, max: INFINITE, kind: LoopKind::Atomic, ..
+(B[m[31m-            })));
+(B[m[31m-            assert!(out.contains(":: count_spans (bytes , true , MIN_LEN"), "{out}");
+(B[m[31m-            assert!(out.contains("run_from (bytes , from) . map (| (start , end , _) | (start , end))"), "{out}");
+(B[m[31m-            assert!(out.find("Substring :: new (b\"eyJ\")").unwrap()
+(B[m[31m-                < out.find(":: count_spans").unwrap(), "{out}");
+(B[m[32m+            let Node::Concatenate(parts) = &analyzed.root else {
+(B[m[32m+                panic!("JWT sequence")
+(B[m[32m+            };
+(B[m[32m+            assert!(matches!(
+(B[m[32m+                parts.last(),
+(B[m[32m+                Some(Node::SingleLoop {
+(B[m[32m+                    min: 20,
+(B[m[32m+                    max: INFINITE,
+(B[m[32m+                    kind: LoopKind::Atomic,
+(B[m[32m+                    ..
+(B[m[32m+                })
+(B[m[32m+            ));
+(B[m[32m+            assert!(
+(B[m[32m+                out.contains(":: count_spans (bytes , true , MIN_LEN"),
+(B[m[32m+                "{out}"
+(B[m[32m+            );
+(B[m[32m+            assert!(
+(B[m[32m+                out.contains("run_from (bytes , from) . map (| (start , end , _) | (start , end))"),
+(B[m[32m+                "{out}"
+(B[m[32m+            );
+(B[m[32m+            assert!(
+(B[m[32m+                out.find("Substring :: new (b\"eyJ\")").unwrap()
+(B[m[32m+                    < out.find(":: count_spans").unwrap(),
+(B[m[32m+                "{out}"
+(B[m[32m+            );
+(B[m             assert!(facts.operations.find().dispatch.banded);
+             assert_eq!(facts.operations.find().dispatch.density_probe, None);
+[31m-            let threshold = facts.operations.find().dispatch.thresholds().next().unwrap();
+(B[m[31m-            assert_eq!(run, format!("if bytes . len () <= {threshold} || false {{ __regexity_jwtshort :: run_from (bytes , from) }} else {{ __regexity_jwtlong :: run_from (bytes , from) }}"));
+(B[m[32m+            let threshold = facts
+(B[m[32m+                .operations
+(B[m[32m+                .find()
+(B[m[32m+                .dispatch
+(B[m[32m+                .thresholds()
+(B[m[32m+                .next()
+(B[m[32m+                .unwrap();
+(B[m[32m+            assert_eq!(
+(B[m[32m+                run,
+(B[m[32m+                format!(
+(B[m[32m+                    "if bytes . len () <= {threshold} || false {{ __regexity_jwtshort :: run_from (bytes , from) }} else {{ __regexity_jwtlong :: run_from (bytes , from) }}"
+(B[m[32m+                )
+(B[m[32m+            );
+(B[m             let scope = public_module_source(&source, name);
+             let short = direct_item_body(&scope, "mod", "__regexity_jwtshort");
+             let short_run = direct_item_body(&short, "fn", "run_from");
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:7603:
+[31m-            assert!(short_run.contains(":: regexity :: run_forward"), "{short_run}");
+(B[m[32m+            assert!(
+(B[m[32m+                short_run.contains(":: regexity :: run_forward"),
+(B[m[32m+                "{short_run}"
+(B[m[32m+            );
+(B[m             let long = direct_item_body(&scope, "mod", "__regexity_jwtlong");
+             let long_run = direct_item_body(&long, "fn", "run_from");
+[31m-            assert!(long_run.contains("compact_find_span (bytes , from)"), "{long_run}");
+(B[m[32m+            assert!(
+(B[m[32m+                long_run.contains("compact_find_span (bytes , from)"),
+(B[m[32m+                "{long_run}"
+(B[m[32m+            );
+(B[m             let span = direct_item_body(&long, "fn", "compact_find_span");
+[31m-            assert_eq!(span, ":: regexity :: pike_find_span (& program () , bytes , from)");
+(B[m[32m+            assert_eq!(
+(B[m[32m+                span,
+(B[m[32m+                ":: regexity :: pike_find_span (& program () , bytes , from)"
+(B[m[32m+            );
+(B[m             continue;
+         }
+         let compact_literal = match name {
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:7633:
+             continue;
+         }
+         if name == "GitlabToken" || name == "PartUuid" {
+[31m-            let (literal, bound) = if name == "GitlabToken" { ("glcbt-", 128) } else { ("PARTUUID=", 180) };
+(B[m[32m+            let (literal, bound) = if name == "GitlabToken" {
+(B[m[32m+                ("glcbt-", 128)
+(B[m[32m+            } else {
+(B[m[32m+                ("PARTUUID=", 180)
+(B[m[32m+            };
+(B[m             assert_finite_onepass_span_count(&builder, &source, name, literal, bound);
+             continue;
+         }
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:7644:
+         }
+         if name == "SlackRelease" {
+             assert_span_count_facts(&builder, ComplexityBound::LinearBytes);
+[31m-            assert_literal_guard_before(&out, " about the latest release in ",
+(B[m[31m-                "__regexity_slackreleasespanonly :: count (bytes)");
+(B[m[32m+            assert_literal_guard_before(
+(B[m[32m+                &out,
+(B[m[32m+                " about the latest release in ",
+(B[m[32m+                "__regexity_slackreleasespanonly :: count (bytes)",
+(B[m[32m+            );
+(B[m             let erased = suffix_count_scope(&source, name);
+             let count = direct_item_body(&erased, "fn", "count");
+[31m-            assert_literal_guard_before(&count, " about the latest release in ",
+(B[m[31m-                ":: regexity :: count_spans");
+(B[m[32m+            assert_literal_guard_before(
+(B[m[32m+                &count,
+(B[m[32m+                " about the latest release in ",
+(B[m[32m+                ":: regexity :: count_spans",
+(B[m[32m+            );
+(B[m             assert!(count.contains(":: regexity :: run_forward :: < NCAPS , _ , _ > (bytes , true , from , next_start () , multi_11 ,) . map (| (start , end , _) | (start , end))"), "{count}");
+             assert_eq!(count.matches(":: regexity :: run_forward").count(), 1);
+             let candidate = direct_item_body(&erased, "fn", "next_start");
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:7656:
+[31m-            assert!(candidate.contains("Substring :: new (b\"notify slack channel \")"), "{candidate}");
+(B[m[31m-            assert!(candidate.contains("f . find (bytes , start)"), "{candidate}");
+(B[m[32m+            assert!(
+(B[m[32m+                candidate.contains("Substring :: new (b\"notify slack channel \")"),
+(B[m[32m+                "{candidate}"
+(B[m[32m+            );
+(B[m[32m+            assert!(
+(B[m[32m+                candidate.contains("f . find (bytes , start)"),
+(B[m[32m+                "{candidate}"
+(B[m[32m+            );
+(B[m             for (function, literal, next) in [
+                 ("multi_11", "notify slack channel ", "vloop_10"),
+                 ("multi_8", " about the latest release in ", "vloop_7"),
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:7663:
+                 let body = direct_item_body(&erased, "fn", function);
+                 let literal = proc_macro2::Literal::byte_string(literal.as_bytes());
+                 assert!(body.contains(&format!("== {literal}")), "{body}");
+[31m-                assert_eq!(body.matches(&format!("{next} (bytes , caps , pos +")).count(), 1);
+(B[m[32m+                assert_eq!(
+(B[m[32m+                    body.matches(&format!("{next} (bytes , caps , pos +"))
+(B[m[32m+                        .count(),
+(B[m[32m+                    1
+(B[m[32m+                );
+(B[m             }
+             for (function, scanner, next) in [
+                 ("vloop_10", "scanner_9", "multi_8"),
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:7671:
+                 ("vloop_4", "scanner_3", "multi_2"),
+             ] {
+                 let body = direct_item_body(&erased, "fn", function);
+[31m-                assert!(body.contains(&format!("{scanner} () . find_complement (bytes , pos)")), "{body}");
+(B[m[32m+                assert!(
+(B[m[32m+                    body.contains(&format!("{scanner} () . find_complement (bytes , pos)")),
+(B[m[32m+                    "{body}"
+(B[m[32m+                );
+(B[m                 assert!(body.contains("if end - pos < 1"), "{body}");
+[31m-                assert!(body.ends_with(&format!("{next} (bytes , caps , end)")), "{body}");
+(B[m[32m+                assert!(
+(B[m[32m+                    body.ends_with(&format!("{next} (bytes , caps , end)")),
+(B[m[32m+                    "{body}"
+(B[m[32m+                );
+(B[m                 assert!(!body.contains("loop"), "{body}");
+             }
+             for scanner in ["scanner_3", "scanner_6"] {
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:7681:
+                 assert!(body.contains("RangeScanner :: new (& [(45u8 , 46u8) , (48u8 , 57u8) , (65u8 , 90u8) , (95u8 , 95u8) , (97u8 , 122u8)] , false)"), "{body}");
+             }
+             let channel = direct_item_body(&erased, "fn", "scanner_9");
+[31m-            assert!(channel.contains("RangeScanner :: new (& [(48u8 , 57u8) , (65u8 , 90u8)] , false)"), "{channel}");
+(B[m[32m+            assert!(
+(B[m[32m+                channel.contains("RangeScanner :: new (& [(48u8 , 57u8) , (65u8 , 90u8)] , false)"),
+(B[m[32m+                "{channel}"
+(B[m[32m+            );
+(B[m             let slash = direct_item_body(&erased, "fn", "one_5");
+             assert!(slash.contains("if ch == '/'"), "{slash}");
+[31m-            assert!(slash.contains("vloop_4 (bytes , caps , pos + 1)"), "{slash}");
+(B[m[32m+            assert!(
+(B[m[32m+                slash.contains("vloop_4 (bytes , caps , pos + 1)"),
+(B[m[32m+                "{slash}"
+(B[m[32m+            );
+(B[m             let terminal = direct_item_body(&erased, "fn", "sloop_1");
+[31m-            for required in ["end += clen", "is_space_python (ch)", "if count < 1", "accept_0 (bytes , caps , end)"] {
+(B[m[32m+            for required in [
+(B[m[32m+                "end += clen",
+(B[m[32m+                "is_space_python (ch)",
+(B[m[32m+                "if count < 1",
+(B[m[32m+                "accept_0 (bytes , caps , end)",
+(B[m[32m+            ] {
+(B[m                 assert!(terminal.contains(required), "{terminal}");
+             }
+             assert_eq!(terminal.matches("loop {").count(), 1);
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:7795:
+         "{chinchilla}"
+     );
+ 
+[31m-    let builder = crate::RegexBuilder::new("VersionNumber", r"v\d+")
+(B[m[31m-        .dialect(crate::dialect::Dialect::Rust);
+(B[m[32m+    let builder =
+(B[m[32m+        crate::RegexBuilder::new("VersionNumber", r"v\d+").dialect(crate::dialect::Dialect::Rust);
+(B[m     let (_, version) = emitted_count_proof(&builder, "VersionNumber");
+[31m-    assert!(version.contains("count_numeric_token_sequences"), "{version}");
+(B[m[32m+    assert!(
+(B[m[32m+        version.contains("count_numeric_token_sequences"),
+(B[m[32m+        "{version}"
+(B[m[32m+    );
+(B[m     for required in [
+         "bytes , b\"v\" , b\"\"",
+         "min : 1",
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:7820:
+         predicate: ::regexity::is_digit,
+     }];
+     for (input, expected) in [
+[31m-        ("", 0), ("v", 0), ("vA", 0), ("v1", 1),
+(B[m[31m-        ("v123", 1), ("v\u{660}", 1), ("v1v2", 2), ("xv1!", 1),
+(B[m[32m+        ("", 0),
+(B[m[32m+        ("v", 0),
+(B[m[32m+        ("vA", 0),
+(B[m[32m+        ("v1", 1),
+(B[m[32m+        ("v123", 1),
+(B[m[32m+        ("v\u{660}", 1),
+(B[m[32m+        ("v1v2", 2),
+(B[m[32m+        ("xv1!", 1),
+(B[m     ] {
+[31m-        assert_eq!(::regexity::count_numeric_token_sequences(
+(B[m[31m-            input.as_bytes(), b"v", b"", &fields, None, b"", 0, 10,
+(B[m[31m-        ), expected, "{input:?}");
+(B[m[32m+        assert_eq!(
+(B[m[32m+            ::regexity::count_numeric_token_sequences(
+(B[m[32m+                input.as_bytes(),
+(B[m[32m+                b"v",
+(B[m[32m+                b"",
+(B[m[32m+                &fields,
+(B[m[32m+                None,
+(B[m[32m+                b"",
+(B[m[32m+                0,
+(B[m[32m+                10,
+(B[m[32m+            ),
+(B[m[32m+            expected,
+(B[m[32m+            "{input:?}"
+(B[m[32m+        );
+(B[m     }
+     assert!(!version.contains("count_spans"), "{version}");
+ 
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:8861:
+             assert!(out.contains("count_runs"), "{out}");
+         }
+         if name == "SingleMinimum" {
+[31m-            assert!(out.contains("RangeScanner :: new (& [(97 , 98)] , false)"), "{out}");
+(B[m[32m+            assert!(
+(B[m[32m+                out.contains("RangeScanner :: new (& [(97 , 98)] , false)"),
+(B[m[32m+                "{out}"
+(B[m[32m+            );
+(B[m             assert!(out.contains("count_runs (bytes , 1)"), "{out}");
+         } else {
+             assert!(out.contains("count_runs (bytes , 2)"), "{out}");
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:9369:
+         out.contains("CAPTURED_COMPACT_LITERAL_SET"),
+         "{reduced}\n{out}"
+     );
+[31m-    assert!(count.contains("set () . find_pattern (bytes , from)"), "{count}");
+(B[m[31m-    assert!(count.contains("CAPTURED_COMPACT_LITERAL_PREFIXES"), "{count}");
+(B[m[32m+    assert!(
+(B[m[32m+        count.contains("set () . find_pattern (bytes , from)"),
+(B[m[32m+        "{count}"
+(B[m[32m+    );
+(B[m[32m+    assert!(
+(B[m[32m+        count.contains("CAPTURED_COMPACT_LITERAL_PREFIXES"),
+(B[m[32m+        "{count}"
+(B[m[32m+    );
+(B[m     assert!(count.contains("LiteralSet :: new_filtered"), "{count}");
+[31m-    assert!(count.contains("validate (bytes , start , literal_end , pattern)"), "{count}");
+(B[m[32m+    assert!(
+(B[m[32m+        count.contains("validate (bytes , start , literal_end , pattern)"),
+(B[m[32m+        "{count}"
+(B[m[32m+    );
+(B[m     assert!(count.contains("from = end"), "{count}");
+     assert!(count.contains("from = start + 1"), "{count}");
+     assert!(!count.contains("count_spans"), "{count}");
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:9379:
+     let set = public_module_function_body(&out, "LargeCommands", "set");
+     assert!(set.contains("CAPTURED_COMPACT_LITERAL_SET"), "{set}");
+     assert!(set.contains("LiteralSet :: new_filtered"), "{set}");
+[31m-    for literal in ["\"go test\"", "\"go build\"", "\"npm\"", "\"git \"", "\"clang++\""] {
+(B[m[32m+    for literal in [
+(B[m[32m+        "\"go test\"",
+(B[m[32m+        "\"go build\"",
+(B[m[32m+        "\"npm\"",
+(B[m[32m+        "\"git \"",
+(B[m[32m+        "\"clang++\"",
+(B[m[32m+    ] {
+(B[m         assert!(set.contains(literal), "{literal}: {set}");
+     }
+     let validate = public_module_function_body(&out, "LargeCommands", "validate");
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:9664:
+     let boolean = public_module_function_body(&out, "AnchoredDfaCount", "single_count_f_is_match");
+     assert!(boolean.contains("single_count_f_find_any_end"), "{boolean}");
+     assert!(boolean.contains("DfaOutcome :: Found"), "{boolean}");
+[31m-    let early = public_module_function_body(&out, "AnchoredDfaCount", "single_count_f_find_any_end");
+(B[m[32m+    let early =
+(B[m[32m+        public_module_function_body(&out, "AnchoredDfaCount", "single_count_f_find_any_end");
+(B[m     assert!(early.contains("single_count_f_walk :: < true >"), "{early}");
+     let walk = public_module_function_body(&out, "AnchoredDfaCount", "single_count_f_walk");
+     assert!(walk.contains("single_count_f_tables"), "{walk}");
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:9671:
+     let tables = public_module_function_body(&out, "AnchoredDfaCount", "single_count_f_tables");
+[31m-    assert!(tables.contains("trans : & SINGLE_COUNT_F_TRANS"), "{tables}");
+(B[m[31m-    assert!(tables.contains("eoi_match : & SINGLE_COUNT_F_EOI"), "{tables}");
+(B[m[32m+    assert!(
+(B[m[32m+        tables.contains("trans : & SINGLE_COUNT_F_TRANS"),
+(B[m[32m+        "{tables}"
+(B[m[32m+    );
+(B[m[32m+    assert!(
+(B[m[32m+        tables.contains("eoi_match : & SINGLE_COUNT_F_EOI"),
+(B[m[32m+        "{tables}"
+(B[m[32m+    );
+(B[m     assert!(tables.contains("quit_non_ascii : false"), "{tables}");
+[31m-    for forbidden in ["run_from", "run_span_from", "captures", "slots", "count_spans"] {
+(B[m[32m+    for forbidden in [
+(B[m[32m+        "run_from",
+(B[m[32m+        "run_span_from",
+(B[m[32m+        "captures",
+(B[m[32m+        "slots",
+(B[m[32m+        "count_spans",
+(B[m[32m+    ] {
+(B[m         assert!(!count.contains(forbidden), "{count}");
+     }
+ }
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:12036:
+ #[test]
+ fn unicode_only_class_runs_scan_non_ascii_candidates() {
+     for (pattern, min) in [(r"\p{Greek}+", 1), (r"\p{Greek}{2,}", 2)] {
+[31m-        let builder = crate::RegexBuilder::new("GreekRuns", pattern)
+(B[m[31m-            .dialect(crate::dialect::Dialect::Rust);
+(B[m[32m+        let builder =
+(B[m[32m+            crate::RegexBuilder::new("GreekRuns", pattern).dialect(crate::dialect::Dialect::Rust);
+(B[m         let (_, count) = emitted_count_proof(&builder, "GreekRuns");
+         assert!(!count.contains("count_spans"), "{pattern}: {count}");
+         assert!(!count.contains("run_from"), "{pattern}: {count}");
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:12085:
+         assert_eq!(facts.backends.chosen, PlanBackend::Cps);
+         let scalar_loop = terminal_proof_body(tokens.clone(), "sloop_1");
+         let tokens = tokens.to_string();
+[31m-        assert!(scalar_loop.contains("decode_char (bytes , end)"), "{tokens}");
+(B[m[32m+        assert!(
+(B[m[32m+            scalar_loop.contains("decode_char (bytes , end)"),
+(B[m[32m+            "{tokens}"
+(B[m[32m+        );
+(B[m         assert!(scalar_loop.contains(&format!("count < {min}")), "{tokens}");
+         assert!(scalar_loop.contains("end += clen"), "{tokens}");
+     }
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:12109:
+         } else {
+             "unicode-properties"
+         };
+[31m-        assert!(
+(B[m[31m-            error.to_string().contains(feature),
+(B[m[31m-            "{pattern}: {error}"
+(B[m[31m-        );
+(B[m[32m+        assert!(error.to_string().contains(feature), "{pattern}: {error}");
+(B[m     }
+ }
+ 
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:12790:
+                                                              # not allowed
+                 (?P<INVALID>\w+|.)                           # invalid token
+             "#;
+[31m-    let builder = crate::RegexBuilder::new("GettextProbe", pattern)
+(B[m[31m-        .dialect(crate::dialect::Dialect::Rust);
+(B[m[32m+    let builder =
+(B[m[32m+        crate::RegexBuilder::new("GettextProbe", pattern).dialect(crate::dialect::Dialect::Rust);
+(B[m     let analyzed = builder.analyze().unwrap();
+     let states = u32::try_from(analyzed.ctx.nfa().expect("Pike program").insts.len()).unwrap();
+[31m-    assert!(states > 100, "the tokenizer must exercise a nontrivial Pike program");
+(B[m[32m+    assert!(
+(B[m[32m+        states > 100,
+(B[m[32m+        "the tokenizer must exercise a nontrivial Pike program"
+(B[m[32m+    );
+(B[m     let (tokens, facts) = builder.build_reporting().unwrap();
+     assert_eq!(facts.backends.chosen, PlanBackend::Nfa);
+     let search = facts
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:12823:
+     assert_eq!(count_op.work.worst_case_per_byte, None);
+     let source = tokens.to_string();
+     let count = public_count_body(&source, "GettextProbe");
+[31m-    assert!(count.contains("! :: regexity :: contains_byte (bytes , 0 , 10)"), "{count}");
+(B[m[32m+    assert!(
+(B[m[32m+        count.contains("! :: regexity :: contains_byte (bytes , 0 , 10)"),
+(B[m[32m+        "{count}"
+(B[m[32m+    );
+(B[m     assert!(count.contains("byte & 0xc0 != 0x80"), "{count}");
+     assert!(count.contains(". count () + 1"), "{count}");
+[31m-    assert!(count.contains("__regexity_gettextprobespanonly :: count (bytes)"), "{count}");
+(B[m[32m+    assert!(
+(B[m[32m+        count.contains("__regexity_gettextprobespanonly :: count (bytes)"),
+(B[m[32m+        "{count}"
+(B[m[32m+    );
+(B[m     let module = public_module_source(&source, "GettextProbe");
+     let companion = direct_item_body(&module, "mod", "__regexity_gettextprobespanonly");
+     let delegated = direct_item_body(&companion, "fn", "count");
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:12833:
+     assert!(
+[31m-        delegated.contains(":: count_spans (bytes , true , __regexity_gettextprobespanonly :: MIN_LEN , run_from"),
+(B[m[32m+        delegated.contains(
+(B[m[32m+            ":: count_spans (bytes , true , __regexity_gettextprobespanonly :: MIN_LEN , run_from"
+(B[m[32m+        ),
+(B[m         "{delegated}"
+     );
+     let wrapper = direct_item_body(&companion, "fn", "run_from");
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:12839:
+         wrapper.contains("__regexity_gettextprobespanonly :: run_from (bytes , from)"),
+         "{wrapper}"
+     );
+[31m-    assert!(wrapper.contains(". map (| (start , end , _) | (start , end))"), "{wrapper}");
+(B[m[32m+    assert!(
+(B[m[32m+        wrapper.contains(". map (| (start , end , _) | (start , end))"),
+(B[m[32m+        "{wrapper}"
+(B[m[32m+    );
+(B[m     let erased = direct_item_body(&companion, "mod", "__regexity_gettextprobespanonly");
+     assert!(erased.contains("NCAPS : usize = 1 as usize"), "{erased}");
+     let erased_run = direct_item_body(&erased, "fn", "run_from");
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/src/emit/tests/regex.rs:12846:
+[31m-    assert!(erased_run.contains("compact_find_span (bytes , from)"), "{erased_run}");
+(B[m[32m+    assert!(
+(B[m[32m+        erased_run.contains("compact_find_span (bytes , from)"),
+(B[m[32m+        "{erased_run}"
+(B[m[32m+    );
+(B[m     let span = direct_item_body(&erased, "fn", "compact_find_span");
+     assert!(span.contains("pike_find_span"), "{span}");
+     assert!(span.contains("& program ()"), "{span}");
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/tests/deterministic_count_admission_heldout.rs:21:
+         .build_reporting()
+         .expect("selected deterministic fixture");
+     assert_eq!(facts.backends.chosen, PlanBackend::Cps);
+[31m-    assert_eq!(
+(B[m[31m-        facts.operations.count().backends.chosen,
+(B[m[31m-        PlanBackend::Dfa
+(B[m[31m-    );
+(B[m[32m+    assert_eq!(facts.operations.count().backends.chosen, PlanBackend::Dfa);
+(B[m     assert_eq!(facts.plans.count.lowering, LoweringMode::SharedGenerated);
+     assert_eq!(
+         facts
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/tests/deterministic_count_admission_heldout.rs:109:
+         )
+         .build_reporting()
+         .expect("Unicode-boundary deterministic candidate is eligible");
+[31m-    assert_eq!(
+(B[m[31m-        facts.operations.count().backends.chosen,
+(B[m[31m-        PlanBackend::Span
+(B[m[31m-    );
+(B[m[32m+    assert_eq!(facts.operations.count().backends.chosen, PlanBackend::Span);
+(B[m     assert_eq!(facts.backends.chosen, PlanBackend::Cps);
+     assert_eq!(facts.plans.count.backend, PlanBackend::Span);
+     assert_eq!(facts.plans.count.lowering, LoweringMode::SharedGenerated);
+Diff in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl/tests/root_search_admission.rs:152:
+         .build_reporting()
+         .expect("ordinary boundary fixture compiles");
+     assert_eq!(facts.backends.chosen, PlanBackend::Cps);
+[31m-    assert_eq!(
+(B[m[31m-        facts.plans.count.backend,
+(B[m[31m-        PlanBackend::Span
+(B[m[31m-    );
+(B[m[32m+    assert_eq!(facts.plans.count.backend, PlanBackend::Span);
+(B[m     assert_eq!(facts.operations.count().backends.chosen, PlanBackend::Span);
+     assert_eq!(facts.plans.count.lowering, LoweringMode::SharedGenerated);
+     assert_eq!(
