@@ -415,7 +415,7 @@ impl Emitter {
                     complement: true,
                 } = &scan
                     && !ranges.is_empty()
-                    && (ranges.len() == 1
+                    && (((max != INFINITE || min > 0) && ranges.len() == 1)
                         || ranges
                             .iter()
                             .map(|&(lo, hi)| usize::from(hi) + 1 - usize::from(lo))
