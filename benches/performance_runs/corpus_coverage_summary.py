@@ -50,12 +50,19 @@ def verify_report(report, manifest_path, resources):
             or report["tools"]["valgrind"] != "valgrind-3.26.0"
             or not re.search(r"\b0\.19\.4\b", report["tools"]["gungraun_runner"])):
         raise ValueError("manifest or pinned measurement tool version differs")
-    for name in ("valgrind", "gungraun-runner", "cargo", "rustc"):
-        if report["tool_sha256"][name]["sha256"] != resources["tools"][name]["sha256"]:
+    for name in ("valgrind", "gungraun-runner", "cargo", "rustc", "rustc_driver"):
+        if (name not in report["tool_sha256"]
+                or report["tool_sha256"][name]["sha256"] != resources["tools"][name]["sha256"]):
             raise ValueError(f"{name} executable hash differs from pinned tools")
-    if (sorted(report["tool_sha256"]["callgrind"].values())
-            != sorted(resources["tools"]["callgrind"].values())):
+    engines = report["tool_sha256"]["callgrind"]
+    pinned_engines = resources["tools"]["callgrind"]
+    if (len({Path(path).name for path in engines}) != len(engines)
+            or {Path(path).name: value for path, value in engines.items()}
+            != {Path(path).name: value for path, value in pinned_engines.items()}):
         raise ValueError("Callgrind engine/preload hashes differ from pinned tools")
+    override = report["tool_sha256"].get("runner_override")
+    if override is not None and override["sha256"] != resources["tools"]["gungraun-runner"]["sha256"]:
+        raise ValueError("runner override differs from pinned Gungraun executable")
     if production_fingerprint(report["source_sha256"]) != report["production_fingerprint"]:
         raise ValueError("production fingerprint does not match source map")
     for relative, digest in report["source_sha256"].items():

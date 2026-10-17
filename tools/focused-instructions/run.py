@@ -59,11 +59,33 @@ def tool_fingerprint():
             raise RuntimeError(f"required tool not found: {name}")
         path = Path(located).resolve()
         tools[name] = {"path": str(path), "sha256": digest(path.read_bytes())}
+    sysroot = Path(command(["rustc", "--print", "sysroot"])).resolve()
+    for name in ("rustc", "cargo"):
+        actual = (sysroot / "bin" / name).resolve()
+        if not actual.is_file():
+            raise RuntimeError(f"selected Rust toolchain lacks actual {name}: {actual}")
+        if command([str(actual), "-vV"]) != command([name, "-vV"]):
+            raise RuntimeError(f"selected {name} does not match the rustc sysroot toolchain")
+        if str(actual) != tools[name]["path"]:
+            tools[name + "_launcher"] = tools[name]
+        tools[name] = {"path": str(actual), "sha256": digest(actual.read_bytes())}
+    drivers = sorted({path.resolve() for pattern in ("librustc_driver-*.so", "librustc_driver-*.dylib")
+                      for path in (sysroot / "lib").glob(pattern) if path.is_file()})
+    if len(drivers) != 1:
+        raise RuntimeError("selected Rust sysroot must contain one compiler-driver library")
+    driver = drivers[0]
+    # Resolve loader overrides as well as the normal sysroot installation.
+    if sys.platform.startswith("linux"):
+        linked = command(["ldd", tools["rustc"]["path"]])
+        loaded = re.findall(r"^\s*librustc_driver[^\s]* => (/\S+) \(", linked, re.MULTILINE)
+        if len(loaded) != 1 or Path(loaded[0]).resolve() != driver:
+            raise RuntimeError("loaded rustc driver differs from the selected sysroot library")
+    tools["rustc_driver"] = {"path": str(driver), "sha256": digest(driver.read_bytes())}
     valgrind = Path(tools["valgrind"]["path"])
     directories = {valgrind.parent.parent / "libexec/valgrind",
                    valgrind.parent.parent / "lib/valgrind"}
     if os.environ.get("VALGRIND_LIB"):
-        directories.add(Path(os.environ["VALGRIND_LIB"]).resolve())
+        directories = {Path(os.environ["VALGRIND_LIB"]).resolve()}
     engines = sorted({path.resolve() for directory in directories
                       for pattern in ("callgrind-*", "vgpreload_core-*", "vgpreload_callgrind-*")
                       for path in directory.glob(pattern) if path.is_file()})
