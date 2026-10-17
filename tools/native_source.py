@@ -47,7 +47,7 @@ def instruction_count(data, label):
         raise ValueError(f"malformed named-region raw instruction profile: {label}")
     instructions = int(summaries[0][events[0].index("Ir")])
     if instructions <= 0:
-        raise ValueError(f"raw instruction profile requires positive Ir: {label}")
+        raise ValueError(f"raw instruction profile requires positive Ir (strictly positive): {label}")
     return instructions
 
 
