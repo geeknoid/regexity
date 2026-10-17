@@ -88,14 +88,16 @@ class MeasuredCountEvidenceTests(PortableFixture):
         self.archive(self.cell, self.payload)
 
     def reject_both_boundaries(self):
-        try:
-            admitted = comparison.measured_count_evidence(self.cell, self.report)
-        except ValueError:
-            pass
-        else:
-            self.assertFalse(admitted)
-        with self.assertRaises(ValueError):
-            summary.verify_cell(self.cell, self.report, self.report)
+        with self.subTest(boundary="metadata admission"):
+            try:
+                admitted = comparison.measured_count_evidence(self.cell, self.report)
+            except ValueError:
+                pass
+            else:
+                self.assertFalse(admitted)
+        with self.subTest(boundary="portable archive"):
+            with self.assertRaises(ValueError):
+                summary.verify_cell(self.cell, self.report, self.report)
 
     def rebind_raw_command(self, engine, arguments):
         raw = self.cell[PREFIX + "raw_profiles"][engine]

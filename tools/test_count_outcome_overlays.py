@@ -90,7 +90,7 @@ class OutcomeOverlayTests(unittest.TestCase):
                 raise
         return counts, save.call_args.args[1], reconcile
 
-    def ledger_inventory(self, paths=None, error=None):
+    def ledger_inventory(self, paths=None, error=None, census=None):
         with (
             patch.object(ledger, "load",
                          side_effect=[self.contract, self.expressions, {"cells": [], "sources": {}}]),
@@ -108,7 +108,7 @@ class OutcomeOverlayTests(unittest.TestCase):
             try:
                 ledger.inventory(
                     HERE / "unused-ledger.json", self.paths if paths is None else paths,
-                    self.resources,
+                    self.resources, census,
                 )
             except ValueError:
                 save.assert_not_called()
@@ -192,6 +192,12 @@ class OutcomeOverlayTests(unittest.TestCase):
         self.assertEqual(result["summary"]["measured"], 0)
         self.assertEqual(result["summary"]["regexity_correctness_pending_cells"], 78)
         reconcile.assert_not_called()
+
+    def test_explicit_missing_census_cannot_publish_a_pending_success_ledger(self):
+        path = HERE / ".missing-count-test-census.json"
+        self.assertFalse(path.exists())
+        with self.assertRaisesRegex(ValueError, "census.*existing|existing.*census"):
+            self.ledger_inventory(paths=[], census=path)
 
     def test_ledger_loss_and_tie_remain_measured_but_never_strict_wins(self):
         for ours, reference in ((12, 11), (11, 11), (2 ** 128, 2 ** 128)):
