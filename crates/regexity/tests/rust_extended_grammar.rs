@@ -48,7 +48,12 @@ regex!(PosixNotAlpha, r"[[:^alpha:]]");
 
 fn check<R: Regex>(re: &R, haystacks: &[&str]) {
     let reference = regex::Regex::new(re.as_str()).expect("reference pattern must compile");
-    assert_eq!(re.captures_len(), reference.captures_len());
+    assert_eq!(
+        re.captures_len(),
+        reference.captures_len(),
+        "capture metadata for {:?}",
+        re.as_str()
+    );
     assert_eq!(
         re.capture_names().collect::<Vec<_>>(),
         reference.capture_names().collect::<Vec<_>>()
@@ -281,15 +286,23 @@ fn extended_comments_join_decimal_digits_and_parse_boundaries() {
 }
 
 #[test]
-fn lazy_zero_and_escaped_brace_cases_match_reference() {
+fn lazy_and_escaped_brace_cases_match_reference() {
     let haystacks = ["", "a", "aa", "aaa", "aaaa", "a{2}", "\u{e9}aaa aa"];
     check(&SpacedLazy, &haystacks);
-    check(&ZeroRepeat, &haystacks);
-    check(&ZeroRange, &haystacks);
     check(&LiteralBraces, &haystacks);
     assert_eq!(SpacedLazy.find("aaaa").map(|m| m.range()), Some(0..2));
     assert!(LiteralBraces.is_match("a{2}"));
     assert!(!LiteralBraces.is_match("aa"));
+}
+
+#[test]
+fn zero_exact_repeat_preserves_reference_capture_metadata() {
+    check(&ZeroRepeat, &["", "a", "aa", "\u{e9}"]);
+}
+
+#[test]
+fn zero_bounded_repeat_preserves_reference_capture_metadata() {
+    check(&ZeroRange, &["", "a", "aa", "\u{e9}"]);
 }
 
 #[test]
