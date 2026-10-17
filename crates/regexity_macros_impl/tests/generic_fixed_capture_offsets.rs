@@ -145,6 +145,6 @@ fn repeated_alternate_optional_and_folded_captures_keep_tagged_fallback() {
 #[test]
 fn nullable_fixed_captures_preserve_zero_minimum_width() {
     let tokens = build(r"(?P<outer>(()()))", true);
-    assert_fixed_route(&tokens, 4, false);
+    assert_fixed_route(&tokens, 4, true);
     assert!(tokens.to_string().contains("pub const MIN_LEN : usize = 0usize"));
 }
