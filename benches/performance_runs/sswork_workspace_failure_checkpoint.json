@@ -16,6 +16,16 @@
   },
   "additional_observed_failures": [
     {
+      "test": "only_the_suffixes_that_read_capture_state_lose_the_pre_check",
+      "location": "crates/regexity/tests/regress_reverse_inner_precheck_captures.rs:184",
+      "pattern": "(a+)xyz\\1",
+      "actual": "ReverseInner { precheck: false }",
+      "expected": "Disabled",
+      "suite_passed": 5,
+      "suite_failed": 1,
+      "observed_at": "2026-10-17T20:39:40Z"
+    },
+    {
       "test": "helpers::count_kernel::tests::count_helper_inventory_is_exhaustive_and_classified",
       "location": "crates/regexity/src/helpers/count_kernel.rs:421",
       "detail": "missing=[], unclassified=[search.rs::count_spans_indexed_prefix_shortcut#1]"
