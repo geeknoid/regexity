@@ -204,6 +204,41 @@ class MeasuredCountEvidenceTests(unittest.TestCase):
         self.cell["build_indexes"] = [0]
         self.reject()
 
+    def test_changed_environment_and_exact_cargo_command_are_rejected(self):
+        for field, value in (("environment", {}),
+                             ("build", ["cargo", "bench", "--no-run"])):
+            with self.subTest(field=field):
+                old = self.build["identity"][field]
+                self.build["identity"][field] = value
+                self.reject()
+                self.build["identity"][field] = old
+        self.report["environment"]["RUSTFLAGS"] = "-C opt-level=0"
+        self.reject()
+
+    def test_wrong_raw_engine_path_is_not_a_valid_paired_profile(self):
+        for engine in ("regexity", "reference"):
+            raw = self.cell[PREFIX + "raw_profiles"][engine]
+            old = raw["profile"]
+            raw["profile"] = "target/wrong/callgrind.out"
+            self.reject()
+            raw["profile"] = old
+
+    def test_confirmation_scope_is_historical_not_current_checkout_or_all_operations(self):
+        comparison.annotate_cells([self.cell], self.census, self.report)
+        scope = self.cell["comparison_measurement_scope"]
+        self.assertEqual(scope["production_ref"], self.report["production_ref"])
+        self.assertEqual(scope["production_fingerprint"], self.report["production_fingerprint"])
+        self.assertEqual(scope["stage"], "candidate")
+        self.assertEqual(scope["build_id"], self.cell["build_id"])
+        self.assertEqual(scope["input_sha256"], self.cell["input_sha256"])
+        self.assertIn("not current-checkout certification", scope["qualification"])
+        self.assertEqual(self.cell["regexity_correctness_obligation"],
+                         "satisfied_for_measured_count_input")
+        self.cell["status"] = "unmeasured"
+        comparison.annotate_cells([self.cell], self.census, self.report)
+        self.assertNotIn("comparison_measurement_scope", self.cell)
+        self.assertEqual(self.cell["regexity_correctness_obligation"], "pending")
+
     def test_elf_and_generated_source_hashes_cannot_be_changed(self):
         for field in ("elf_sha256", "generated_source_sha256"):
             with self.subTest(field=field):
