@@ -41,10 +41,25 @@
     },
     "dotnet": {
       "sdk": "8.0.415",
-      "command": "dotnet build crates/regexity_fuzz_tests/dotnet_oracle --verbosity quiet --nologo --getProperty:TargetPath",
+      "command": "dotnet build crates/regexity_fuzz_tests/dotnet_oracle --verbosity quiet --nologo",
       "exit_code": 0,
       "assembly": "crates/regexity_fuzz_tests/dotnet_oracle/bin/Debug/net8.0/regexity_dotnet_oracle.dll",
-      "warning": "An issue was encountered verifying workloads; assembly build succeeded."
+      "assembly_exists_verified": true,
+      "assembly_sha256": "835091e891930f8e137e364cc86fd2031d05d803e43549729424be97e4afec9a",
+      "warnings": 0,
+      "errors": 0,
+      "ci_property_query_command": "dotnet build crates/regexity_fuzz_tests/dotnet_oracle --verbosity quiet --nologo --getProperty:TargetPath",
+      "ci_property_query_exit_code": 0,
+      "ci_property_query_observation": "Printed TargetPath but did not create the assembly. An explicit build without --getProperty was required; its output file was then checked.",
+      "ci_property_query_warning": "An issue was encountered verifying workloads."
+    },
+    "node": {
+      "version": "24.21.0",
+      "ci_requested_major": 22,
+      "version_difference": true
+    },
+    "python": {
+      "version": "3.12.15"
     },
     "valgrind": {
       "required_version": "3.26.0",
