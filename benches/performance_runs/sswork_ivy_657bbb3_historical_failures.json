@@ -1,0 +1,47 @@
+{
+  "production_commit": "657bbb308329feb985fe7806116f47c881593a59",
+  "evidence_kind": "parent-observed unchanged historical regression results",
+  "observer": "Parent Judge Ivy",
+  "archive": "sswork_ivy_657bbb3_historical_failures.log.gz",
+  "archive_sha256": "1c6e93027c064167871d52c19bab8e5d36f4fdde5f6f15593a580c4ce6fab0b7",
+  "provenance": {
+    "raw_log_captured_by_parent": true,
+    "rerun_by_archiving_worker": false,
+    "test_sources_unchanged": true,
+    "production_libraries": "Real Cargo-built target/debug regexity and macros_impl libraries at the production commit; regex f219 rlib",
+    "test_compilation": "rustc --edition=2024 --test against the real production libraries",
+    "test_execution": "Binaries ran with --exact and root test names",
+    "scope": "Only the three named test cases; not an all-repository pass"
+  },
+  "results": [
+    {
+      "test_case": "dfa_strategy::optional_chain_uses_a_linear_strategy",
+      "exact_root_name": "optional_chain_uses_a_linear_strategy",
+      "status": "FAIL",
+      "exit_code": 101,
+      "assertion_line": 546,
+      "expected_strategy": "ReverseSuffix",
+      "actual_strategy": "Literal",
+      "description": "Actual unchanged-test failure from a stale strategy expectation; not waived"
+    },
+    {
+      "test_case": "dotnet_semantics::empty_capable_plus_final_capture",
+      "exact_root_name": "empty_capable_plus_final_capture",
+      "status": "PASS"
+    },
+    {
+      "test_case": "end_anchored_count_terminal_guard::end_anchored_count_preserves_terminal_and_nullable_semantics",
+      "exact_root_name": "end_anchored_count_preserves_terminal_and_nullable_semantics",
+      "status": "PASS"
+    }
+  ],
+  "summary": {
+    "total": 3,
+    "passed": 2,
+    "failed": 1
+  },
+  "full_ordinary_fuzz": {
+    "status_at_parent_capture": "RUNNING",
+    "completion_claimed": false
+  }
+}
