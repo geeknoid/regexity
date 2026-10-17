@@ -76,6 +76,7 @@ macro_rules! expression_matcher {
     ($pattern:literal) => {
         const EXPRESSION_ONE: &str = $pattern;
         regex!(ExpressionOne, $pattern, dialect = Rust);
+        regex!(ConcurrentExpressionOne, $pattern, dialect = Rust);
     };
 }
 with_prefix_guard_expression!(expression_matcher);
@@ -283,6 +284,12 @@ fn concurrent_first_use_keeps_count_and_span_results_independent() {
                     "\u{e9}".repeat(ordinal)
                 );
                 compare(&ConcurrentGuarded, &reference, &text);
+                let exact = regex::Regex::new(EXPRESSION_ONE).expect("exact oracle");
+                let text = format!(
+                    "{} # Match numbers\n                    \n                        42  # Floats or scientific notation\n                    \n                ",
+                    "!".repeat(ordinal)
+                );
+                compare(&ConcurrentExpressionOne, &exact, &text);
             });
         }
     });
