@@ -32,6 +32,13 @@ matcher!(Boundary, r"!([^/]{1,4})\bX");
 matcher!(Nullable, r"([^/]{0,4})");
 matcher!(SuffixRange, r"!([^/]{0,4})[A-Z]");
 matcher!(SuffixSet, r"!([^/]{0,4})[XY]");
+matcher!(AsciiUnbounded, r"([a-z]+)X");
+regex!(
+    OptionalAtomic,
+    r"!([a-z]{0,4}+)X",
+    dialect = Pcre,
+    force_backend = Cps
+);
 regex!(
     Look,
     r"!([^/]{0,4})X(?=Q)",
@@ -230,6 +237,7 @@ fn every_bound_and_utf8_width_matches_the_reference_across_all_operations() {
             parity(&Lazy, $text);
             parity(&SuffixRange, $text);
             parity(&SuffixSet, $text);
+            parity(&AsciiUnbounded, $text);
         };
     }
     for unit in ["a", "\u{e9}", "\u{20ac}", "\u{1f603}"] {
@@ -358,6 +366,27 @@ fn search_start_anchor_preserves_requested_offset_and_reused_locations() {
         if let Some(expected) = expected {
             assert_eq!((0..2).map(|i| locs.get(i)).collect::<Vec<_>>(), expected);
         }
+    }
+}
+
+#[test]
+fn atomic_optional_and_unbounded_ascii_controls_preserve_zero_and_required_units() {
+    for (text, expected) in [
+        ("!X", Some(vec![Some((0, 2)), Some((1, 1))])),
+        ("!abcdX", Some(vec![Some((0, 6)), Some((1, 5))])),
+        ("!abcdeX", None),
+        ("!/X", None),
+        ("", None),
+    ] {
+        assert_eq!(OptionalAtomic.captures(text).map(spans), expected);
+        assert_eq!(OptionalAtomic.count(text), usize::from(expected.is_some()));
+        for at in 1..=text.len() + 1 {
+            assert!(OptionalAtomic.find_at(text, at).is_none());
+        }
+    }
+    hard(&AsciiUnbounded, "~~abcX", &[Some((2, 6)), Some((2, 5))]);
+    for text in ["", "X", "~~~X", "aX", "abcXabcX", "\u{e9}abcX", "abc/X"] {
+        parity(&AsciiUnbounded, text);
     }
 }
 
