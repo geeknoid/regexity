@@ -98,7 +98,7 @@ def inventory(output):
             "native_records_are_not_unique_paired_cells": True,
             "native_operations": dict(Counter(row["operation"] for row in native_rows)),
             "native_families": dict(Counter(row["family"] for row in native_rows)),
-            "native_operation_regimes": len({(row["family"], row["operation"], row["regime"])
+            "native_operation_regimes": len({(row["family"], row["operation"], row.get("regime"))
                                              for row in native_rows}),
             "measured": 0, "unmeasured_records": len(rows),
             "cold_measured": 0,
