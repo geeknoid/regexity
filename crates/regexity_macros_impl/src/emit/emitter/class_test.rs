@@ -35,11 +35,17 @@ impl Emitter {
     }
 
     pub(in crate::emit) fn class_test(&self, cc: &CharClass, cexpr: &TokenStream) -> TokenStream {
-        // Fast path: a range-only ASCII class uses a branchless 128-bit bitmap test.
+        // A contiguous ASCII bitmap is cheaper as a range than a 128-bit shift.
         if let Some(mask) = ascii_bitmap(cc) {
-            let m = Literal::u128_suffixed(mask);
-            let base = quote! {
-                ((#cexpr as u32) < 128 && ((#m >> (#cexpr as u32)) & 1) != 0)
+            let lo = mask.trailing_zeros();
+            let hi = 127 - mask.leading_zeros();
+            let base = if mask.count_ones() == hi - lo + 1 {
+                quote! { ::core::matches!(#cexpr as u32, #lo..=#hi) }
+            } else {
+                let m = Literal::u128_suffixed(mask);
+                quote! {
+                    ((#cexpr as u32) < 128 && ((#m >> (#cexpr as u32)) & 1) != 0)
+                }
             };
             return if cc.negated {
                 quote! { !(#base) }
