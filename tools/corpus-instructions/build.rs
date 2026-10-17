@@ -34,8 +34,8 @@ fn applicability(
     reference: Option<&regex::Error>,
 ) -> (&'static str, &'static str) {
     match (native.map(CompileError::kind), reference) {
-        (_, Some(regex::Error::CompiledTooBig(_))) => ("unresolved", "reference_resource_limit"),
         (Some(NativeCompileErrorKind::Options), _) => ("unresolved", "invalid_native_options"),
+        (_, Some(regex::Error::CompiledTooBig(_))) => ("unresolved", "reference_resource_limit"),
         (None, None) => ("applicable", "both_accepted"),
         (Some(NativeCompileErrorKind::Parse), Some(regex::Error::Syntax(_))) => {
             ("outside_intersection", "both_syntax_rejected")
@@ -62,8 +62,9 @@ fn main() {
         serde_json::from_slice(&fs::read(root.join("expressions.json")).expect("read corpus"))
             .expect("parse corpus");
     let indexes = env::var("CORPUS_INDEXES").expect("set finite CORPUS_INDEXES batch");
-    let mut definitions = String::from("use regexity::Regex;\n");
+    let mut definitions = String::new();
     let mut entries = String::from("pub static CASES: &[Case] = &[\n");
+    let mut has_cases = false;
     let mut metadata = Vec::new();
     for index in indexes.split(',').map(|index| {
         index
@@ -120,6 +121,8 @@ fn main() {
                     "swap_greed": false, "crlf": false, "unicode": true,
                     "octal": false, "line_terminator_byte": 10,
                     "right_to_left": false, "bytes": false,
+                    "explicit_capture": false, "ecma_script": false,
+                    "culture_invariant": false,
                 },
                 "inline_flags": "interpreted from the exact unmodified pattern by each engine",
                 "corpus_external_flags": "not applied",
@@ -151,6 +154,7 @@ fn main() {
                 definitions.push_str(&tokens.to_string());
                 definitions.push('\n');
                 if reference.is_ok() {
+                    has_cases = true;
                     entries.push_str(&format!(
                         "Case {{ index: {index}, pattern: {pattern:?}, \
                          count: |text| {name}.count(text), \
@@ -185,6 +189,9 @@ fn main() {
         metadata.push(record);
     }
     entries.push_str("];\n");
+    if has_cases {
+        definitions.push_str("use regexity::Regex;\n");
+    }
     definitions.push_str(&entries);
     let output = PathBuf::from(env::var_os("OUT_DIR").expect("Cargo supplies OUT_DIR"));
     fs::write(output.join("generated.rs"), definitions).expect("write finite matcher batch");
