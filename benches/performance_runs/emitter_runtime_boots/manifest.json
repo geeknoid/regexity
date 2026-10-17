@@ -1,0 +1,78 @@
+{
+  "kind": "actual_generated_runtime_correctness",
+  "production_source": "83ceec6ffc11eb8a4cf2bc600bd8aa1d19e759b7",
+  "production_candidates": [
+    "109da507a76cc602885aa1faaa5a8cc7f0b49c59",
+    "34d23054029083e1cd12d8a04d7639807c07db47",
+    "abcc1d7c994e2179a78f73e67e2b1420f99f6853",
+    "2643e12b0faacfba96123c298302bf4c17a8f5a1"
+  ],
+  "test_source": "crates/regexity/tests/emitter_candidate_runtime.rs",
+  "test_source_commit": "d730da3038c290b9bfde6cf69085175877411c1b",
+  "test_commit_chain": [
+    "2aeffcc",
+    "27eea22",
+    "3acc255",
+    "7acb28d",
+    "d730da3"
+  ],
+  "toolchain": "rustc 1.97.1 (f4154c5f17 2026-09-01) (1.97.1-ms-20260901.3+f4154c5f17)",
+  "environment": {
+    "CARGO_BUILD_JOBS": "1",
+    "RUSTC_WRAPPER": "",
+    "target_cpu": "x86-64-v3",
+    "native_test_threads": 1
+  },
+  "commands": {
+    "facade_build": "CARGO_BUILD_JOBS=1 RUSTC_WRAPPER= cargo build --locked -j1 -p regexity --lib",
+    "oracle_build": "CARGO_BUILD_JOBS=1 RUSTC_WRAPPER= cargo build --locked -j1 -p regex --lib",
+    "native_compile": "rustc --edition=2024 --test crates/regexity/tests/emitter_candidate_runtime.rs -L dependency=target/debug/deps --extern regexity=target/debug/deps/libregexity-a5d73cbb07af7d99.rlib --extern regexity_macros_impl=target/debug/deps/libregexity_macros_impl-20342fa9d487df12.rlib --extern regex=\"$(find target/debug/deps -maxdepth 1 -name 'libregex-*.rlib' | head -1)\" -C target-cpu=x86-64-v3 -o target/emitter_candidate_runtime",
+    "native_run": "target/emitter_candidate_runtime --test-threads=1",
+    "scoped_library_clippy": "CARGO_BUILD_JOBS=1 RUSTC_WRAPPER= cargo clippy --locked -j1 -p regexity --lib -- -D warnings",
+    "focused_test_clippy": "clippy-driver --edition=2024 --test crates/regexity/tests/emitter_candidate_runtime.rs -L dependency=target/debug/deps --extern regexity=target/debug/deps/libregexity-a5d73cbb07af7d99.rlib --extern regexity_macros_impl=target/debug/deps/libregexity_macros_impl-20342fa9d487df12.rlib --extern regex=\"$(find target/debug/deps -maxdepth 1 -name 'libregex-*.rlib' | head -1)\" -C target-cpu=x86-64-v3 --emit=metadata -o target/emitter_candidate_runtime.rmeta -D warnings"
+  },
+  "results": {
+    "facade_build": "PASS; real Cargo-built facade and proc macro libraries; 4m55s",
+    "oracle_build": "PASS; real regex 1.13.1 library; 22.05s",
+    "native_compile": "PASS; unchanged committed integration source",
+    "native_run": {
+      "total": 39,
+      "passed": 39,
+      "failed": 0,
+      "ignored": 0,
+      "seconds": 2.06
+    },
+    "focused_test_clippy": "PASS; unchanged integration source; -D warnings; empty diagnostics",
+    "scoped_library_clippy": "FAIL; 204 existing macros_impl diagnostics, starting src/lib.rs:73 clippy::allow_attributes; no production edits"
+  },
+  "coverage": [
+    "Actual regex! proc-macro matchers forced to CPS, with matching build_reporting backend and actual emitted-function route assertions",
+    "Leaf Empty, Literal, Dot, Class, Multi, Anchor, Boundary, Unicode, backward lookbehind and transactional capture publication",
+    "Failed children, failed continuations, bounded iterations, repeated capture restoration, alternatives, preceding completed captures, backreferences, lookaround and single-answer atomic controls",
+    "Bounded and unbounded greedy and lazy scalar Unicode loops; exact-byte, ASCII-range and conservative high-byte suffix candidates; nullable and unknown suffix controls",
+    "Absolute input positions and context at every UTF-8 start offset including end of input; out-of-range starts use Regexity's documented no-match contract",
+    "Exact capture slots, reusable buffers, static capture counts and names, find and captures, iterators, predicates, count and span bytes, template replacement and split operations",
+    "Valid contiguous bitmap intervals at 0..1, 126..127, 0..127 and a..z; negation, discontiguous holes and all ASCII inputs plus all UTF-8 scalar widths"
+  ],
+  "oracle_notes": [
+    "Rust regex supplies independent exact runtime spans, capture slots and operation outputs",
+    "PCRE capture-reading, empty-lookahead and single-answer atomic controls have documented exact Rust-pattern equivalences",
+    "PCRE backward-leaf and repeated-leaf/backreference rollback tests use explicit exact byte-span and capture-slot oracles",
+    "replacen limit zero deliberately differs: Regexity returns unchanged input while regex uses unlimited replacement",
+    "One proposed unbounded general-loop witness selected DFA despite force_backend=Cps; the final bounded witness asserts and executes CPS"
+  ],
+  "limitations": [
+    "Not a cargo test invocation or full workspace test/lint result: direct rustc --test avoids unrelated large benchmark-corpus dev dependencies",
+    "No stubs, rewritten matcher logic, hand-built automata or token-only correctness proxy",
+    "No before-candidate runtime build; parent explicitly waived this after candidate-native pass and prohibited detached checkout",
+    "No performance or instruction-count clearance is claimed"
+  ],
+  "logs": [
+    "emitter-candidate-build.log.gz",
+    "emitter-oracle-build.log.gz",
+    "emitter-candidate-compile.log.gz",
+    "emitter-candidate-runtime.log.gz",
+    "emitter-candidate-clippy.log.gz",
+    "emitter-candidate-test-clippy.log.gz"
+  ]
+}
