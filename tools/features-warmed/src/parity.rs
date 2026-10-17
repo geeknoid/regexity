@@ -28,7 +28,12 @@ fn starts(h: &str) -> Vec<usize> {
 
 fn text_probes(mut probe: impl FnMut(&str, usize) -> Value, h: &str) -> Value {
     // Fixed original-context probes expose final-LF, empty advancement and UTF-8 boundaries.
-    let inputs = [h, "", "a\n", "a\r\n", "ab a\n", "a\u{e9} a\n", "\nA\n"];
+    let first_line = h.lines().next().unwrap_or("");
+    let final_lf = format!("{first_line}\n");
+    let inputs = [
+        h, "", "a\n", "a\r\n", "ab a\n", "a\u{e9} a\n", "\nA\n",
+        first_line, final_lf.as_str(),
+    ];
     json!(inputs.iter().map(|input| json!({
         "input_sha256": digest(input.as_bytes()),
         "starts": starts(input).into_iter().map(|at| json!({
