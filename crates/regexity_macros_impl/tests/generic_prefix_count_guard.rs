@@ -20,7 +20,7 @@ with_prefix_guard_expression!(expression_constant);
 fn count_body(pattern: &str, forced: bool) -> String {
     let builder = RegexBuilder::new("PrefixGuardContract", pattern).dialect(Dialect::Rust);
     let builder = if forced {
-        builder.force_backend(PlanBackend::Dfa).force_operation_backend(
+        builder.force_operation_backend(
             RegexOperation::Count,
             PlanBackend::CountKernel(CountKernel::Deterministic),
         )
@@ -33,25 +33,26 @@ fn count_body(pattern: &str, forced: bool) -> String {
     selected_count::body(tokens, "PrefixGuardContract")
 }
 
-fn assert_rejection_before_dfa(body: &str) {
+fn assert_rejection_before_dfa(body: &str, guard_name: &str) {
     let guard = body
-        .find("REQUIRED_LITERAL_ALTERNATION")
+        .find(guard_name)
         .unwrap_or_else(|| panic!("the bound Count body must consult the retained literal cover: {body}"));
     let scan = body
         .find("find_end (")
         .unwrap_or_else(|| panic!("the original whole-input DFA scan remains: {body}"));
     assert!(guard < scan, "{body}");
-    assert!(body.contains(". find (bytes , 0) . is_none () { return 0 ; }"), "{body}");
+    assert!(body.contains("return 0 ;"), "{body}");
     assert!(body.contains("let mut from = 0usize"), "{body}");
 }
 
 #[test]
 fn forced_generic_dfa_count_checks_the_actual_prefix_cover_before_scanning() {
-    let body = count_body(r"(?:prefix-one[0-9]+|prefix-two[a-z]+)", true);
-    assert_rejection_before_dfa(&body);
+    let body = count_body(r"(prefix-one.*[ab].*c|prefix-two.*[xy].*z|prong-three.*[uv].*w)", true);
+    assert_rejection_before_dfa(&body, "REQUIRED_LITERAL_ALTERNATION");
     assert!(body.contains("\"prefix-one\""), "{body}");
     assert!(body.contains("\"prefix-two\""), "{body}");
-    assert!(body.contains("false"), "{body}");
+    assert!(body.contains("\"prong-three\""), "{body}");
+    assert!(body.contains("false)) . find (bytes , 0) . is_none () { return 0 ; }"), "{body}");
 }
 
 #[test]
@@ -61,16 +62,21 @@ fn exact_expression_one_naturally_selects_the_guarded_dfa_count() {
         canonical.contains(&format!("\"expression\":{EXPRESSION_ONE:?}")),
         "fixture must retain the canonical expression's whitespace and flags"
     );
-    assert_rejection_before_dfa(&count_body(EXPRESSION_ONE, false));
+    let body = count_body(EXPRESSION_ONE, false);
+    assert_rejection_before_dfa(&body, "REQUIRED_LITERAL_FIRST_BYTES");
+    assert!(body.contains("if ! required_found { return 0 ; }"), "{body}");
+    assert!(body.contains(r#"b"\n                    # Match colors\n                    ""#), "{body}");
+    assert!(body.contains(r#"b" # Match numbers\n                    \n                        ""#), "{body}");
 }
 
 #[test]
 fn folded_dfa_prefixes_do_not_get_a_case_sensitive_rejection_guard() {
     for pattern in [
-        r"(?i:prefix-one[0-9]+|prefix-two[a-z]+)",
-        r"(?i:prefix-one)[0-9]+|prefix-two[a-z]+",
+        r"(?i:(xy.*[ab].*c))",
+        r"(?i:((?:prefix-one|prefix-two).*[ab].*c))",
     ] {
         let body = count_body(pattern, true);
         assert!(!body.contains("REQUIRED_LITERAL_ALTERNATION"), "{body}");
+        assert!(!body.contains("REQUIRED_LITERAL_FIRST_BYTES"), "{body}");
     }
 }

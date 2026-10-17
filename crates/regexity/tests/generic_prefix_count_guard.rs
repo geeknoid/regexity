@@ -15,6 +15,8 @@ regex!(Folded, r"(?i:prefix-one[0-9]+|prefix-two[a-z]+)", dialect = Rust, force_
 regex!(ScopedFold, r"(?i:prefix-one)[0-9]+|prefix-two[a-z]+", dialect = Rust, force_operation = CountDfa);
 regex!(Nullable, r"(?:prefix-one[0-9]+|prefix-two[a-z]+)?", dialect = Rust, force_operation = CountDfa);
 regex!(Overlap, r"(?:prefix-one[0-9]+|prefix-one[0-9]+[a-z]+|prefix-two[a-z]+)", dialect = Rust, force_operation = CountDfa);
+regex!(Guarded, r"(prefix-one.*[ab].*c|prefix-two.*[xy].*z|prong-three.*[uv].*w)", dialect = Rust, force_operation = CountDfa);
+regex!(ConcurrentGuarded, r"(prefix-one.*[ab].*c|prefix-two.*[xy].*z|prong-three.*[uv].*w)", dialect = Rust, force_operation = CountDfa);
 
 macro_rules! expression_matcher {
     ($pattern:literal) => {
@@ -65,6 +67,7 @@ fn samples() -> Vec<String> {
         samples.push(format!("{}prefix-oneX!prefix-two9", "prefix-on!".repeat(size)));
         samples.push(format!("{}\u{e9}prefix-one123!prefix-twoabc", "~".repeat(size)));
         samples.push("prefix-one12!prefix-twoabc!".repeat(size));
+        samples.push(format!("{}prefix-oneac!prefix-twoxyz!prong-threeuvww", "prefix-one!".repeat(size)));
     }
     samples
 }
@@ -111,6 +114,25 @@ fn overlapping_branches_keep_leftmost_first_and_greedy_end_preference() {
 }
 
 #[test]
+fn actual_guarded_dfa_route_preserves_restarts_greedy_ends_and_captures() {
+    let pattern = r"(prefix-one.*[ab].*c|prefix-two.*[xy].*z|prong-three.*[uv].*w)";
+    check(&Guarded, pattern);
+    let reference = regex::Regex::new(pattern).expect("oracle");
+    for text in [
+        "prefix-one!prefix-two!prong-three!",
+        "prefix-one!prefix-oneac",
+        "prefix-two!prefix-twoxyz",
+        "prong-three!prong-threeuvww",
+        "prefix-oneac\nprefix-twoxyz\nprong-threeuvww",
+        "\u{e9}prefix-oneac\u{1f642}prefix-onebc",
+        "prefix-onea\u{e9}c\nprefix-twox\u{1f642}z",
+    ] {
+        compare(&Guarded, &reference, text);
+    }
+    assert_eq!(Guarded.count("prefix-oneac\nprefix-twoxyz\nprong-threeuvww"), 3);
+}
+
+#[test]
 fn exact_expression_one_retains_literal_whitespace_semantics() {
     let reference = regex::Regex::new(EXPRESSION_ONE).expect("exact Rust oracle");
     assert!(!reference.is_match("#123 rgb(1,2,3) 123"));
@@ -137,9 +159,9 @@ fn concurrent_first_use_keeps_count_and_span_results_independent() {
     std::thread::scope(|scope| {
         for ordinal in 0..8 {
             scope.spawn(move || {
-                let reference = regex::Regex::new(r"(?:prefix-one[0-9]+|prefix-two[a-z]+)").expect("oracle");
-                let text = format!("{}prefix-oneX!prefix-one42!prefix-twoabc", "\u{e9}".repeat(ordinal));
-                compare(&Forced, &reference, &text);
+                let reference = regex::Regex::new(r"(prefix-one.*[ab].*c|prefix-two.*[xy].*z|prong-three.*[uv].*w)").expect("oracle");
+                let text = format!("{}prefix-one!\nprefix-oneac\nprefix-twoxyz", "\u{e9}".repeat(ordinal));
+                compare(&ConcurrentGuarded, &reference, &text);
             });
         }
     });
