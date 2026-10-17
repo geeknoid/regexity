@@ -112,6 +112,11 @@ fn write_bounded(
             reference.find_iter(std::hint::black_box(text)).count()
         }
 
+        #[allow(
+            clippy::let_and_return,
+            clippy::needless_borrow,
+            reason = "Preserve the original benchmark local and boundary invocation AST"
+        )]
         #[inline(never)]
         pub fn run(input: Input) -> usize {
             let Input { case, text, args, reference } = input;

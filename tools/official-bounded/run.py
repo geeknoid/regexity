@@ -106,6 +106,10 @@ def inventory():
             "collector_case_count": len(selectors) if supported else None,
             "collector_engine_arms": list(TARGETS[name][2]) if supported else None,
             "collector_arm_count": len(selectors) * len(TARGETS[name][2]) if supported else None,
+            "independent_companion_arms": ["regex"] if name == "bounded_cps_attribution" else [],
+            "original_native_arm_count": (len(selectors) if name == "bounded_cps_attribution"
+                                          else len(selectors) * len(TARGETS[name][2])
+                                          if supported else None),
             "declared_denominator_grain": contract["grain"],
             "declared_source_matches": sha(source(name).read_bytes()) == contract["source_sha256"],
             "declared_native_contract": contract,
@@ -175,6 +179,7 @@ def measure(args):
             "Owned reference and any owned input move into reduction boundary and are destroyed inside"),
         "reference": ("Independent regex find_iter Count at the same borrowed named boundary"
                       if feature == "bounded-cps" else "Original native independent engine arm"),
+        "independent_companion_arms": ["regex"] if feature == "bounded-cps" else [],
         "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
         "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
     }
@@ -224,6 +229,9 @@ def measure(args):
             {
                 "target": target, "case_index": index, "selector": selector,
                 "engine": engine,
+                "arm_contract": ("independent_reference_companion"
+                                 if target == "bounded_cps_attribution" and engine == "regex"
+                                 else "original_official_arm"),
                 "status": ("measured" if (target, index) == (args.target, args.case_index)
                            else "unmeasured"),
                 "Ir": profiles[engine]["Ir"] if (target, index) == (
