@@ -62,9 +62,7 @@ fn assert_route(pattern: &str, dialect: Dialect, route: Route) {
                 && body.contains("whilecount<")
                 && body.contains("p+=clen;")
         }
-        Route::BitmapRange => {
-            body.contains("asu32") && body.contains("97u32..=122u32")
-        }
+        Route::BitmapRange => body.contains("asu32") && body.contains("97u32..=122u32"),
         Route::BitmapSparse => body.contains("u128>>"),
         route => {
             body.contains("decode_char(bytes,end)")
@@ -90,7 +88,10 @@ fn assert_route(pattern: &str, dialect: Dialect, route: Route) {
                 }
         }
     });
-    assert!(found, "fixture no longer reaches its emitter route: {pattern}");
+    assert!(
+        found,
+        "fixture no longer reaches its emitter route: {pattern}"
+    );
 }
 
 fn actual_slots(captures: regexity::Captures<'_, str>) -> Slots {
@@ -130,12 +131,16 @@ fn compare(ours: &impl Regex<str>, reference: &regex::Regex, text: &str) {
     assert_eq!(ours.count(text), expected.len(), "{context}");
     assert_eq!(
         ours.count_span_bytes(text),
-        expected.iter().map(|(start, end)| end - start).sum::<usize>(),
+        expected
+            .iter()
+            .map(|(start, end)| end - start)
+            .sum::<usize>(),
         "{context}"
     );
     assert_eq!(ours.is_match(text), reference.is_match(text), "{context}");
     assert_eq!(
-        ours.find(text).map(|matched| (matched.start(), matched.end())),
+        ours.find(text)
+            .map(|matched| (matched.start(), matched.end())),
         expected.first().copied(),
         "{context}"
     );
@@ -145,7 +150,9 @@ fn compare(ours: &impl Regex<str>, reference: &regex::Regex, text: &str) {
         "{context}"
     );
     assert_eq!(
-        ours.captures_iter(text).map(actual_slots).collect::<Vec<_>>(),
+        ours.captures_iter(text)
+            .map(actual_slots)
+            .collect::<Vec<_>>(),
         reference
             .captures_iter(text)
             .map(reference_slots)
@@ -246,21 +253,57 @@ fn compare(ours: &impl Regex<str>, reference: &regex::Regex, text: &str) {
 
 fn corpus() -> Vec<String> {
     let mut texts = [
-        "", "a", "ab", "abc", "aa", "aaa", "aaaa", "aabc", "zac", "zabc",
-        "zabac", "zababc", "x", "yz", "abxZ", "abyzZ", "abxyzz", "abxy",
-        "abx", "abcdefx", "abcdefgx", "ab1c", "ab\nx", "ab\u{0}Z",
-        "\u{e9}", "\u{1f980}", "a\u{e9}\u{1f980}xZ",
-        "\u{e9}\u{20ac}yzZ", "\u{1f980}\u{1f980}x",
-        "\u{e9}a\u{1f980}b\u{20ac}cx", "\u{e9}abx \u{1f980}abyz",
-        "ab\u{e9}Z", "ab\u{100}Z", "ab\u{7f}Z", "ab\u{80}Z",
-        "!a a! abc\nabc", "a\nb", "abcabc", "abxyzabxyz",
+        "",
+        "a",
+        "ab",
+        "abc",
+        "aa",
+        "aaa",
+        "aaaa",
+        "aabc",
+        "zac",
+        "zabc",
+        "zabac",
+        "zababc",
+        "x",
+        "yz",
+        "abxZ",
+        "abyzZ",
+        "abxyzz",
+        "abxy",
+        "abx",
+        "abcdefx",
+        "abcdefgx",
+        "ab1c",
+        "ab\nx",
+        "ab\u{0}Z",
+        "\u{e9}",
+        "\u{1f980}",
+        "a\u{e9}\u{1f980}xZ",
+        "\u{e9}\u{20ac}yzZ",
+        "\u{1f980}\u{1f980}x",
+        "\u{e9}a\u{1f980}b\u{20ac}cx",
+        "\u{e9}abx \u{1f980}abyz",
+        "ab\u{e9}Z",
+        "ab\u{100}Z",
+        "ab\u{7f}Z",
+        "ab\u{80}Z",
+        "!a a! abc\nabc",
+        "a\nb",
+        "abcabc",
+        "abxyzabxyz",
     ]
     .into_iter()
     .map(str::to_owned)
     .collect::<Vec<_>>();
     // Include both ASCII bitmap endpoints and holes, and every UTF-8 width.
     for ch in (0..=127).filter_map(char::from_u32).chain([
-        '\u{80}', '\u{e9}', '\u{100}', '\u{20ac}', '\u{1f980}', '\u{10ffff}',
+        '\u{80}',
+        '\u{e9}',
+        '\u{100}',
+        '\u{20ac}',
+        '\u{1f980}',
+        '\u{10ffff}',
     ]) {
         texts.push(format!("z{ch}abc{ch}x"));
         texts.push(format!("ab{ch}Z"));
@@ -296,28 +339,123 @@ runtime_fixture!(leaf_empty, Empty, r"()a", Leaf);
 runtime_fixture!(leaf_anchor, Anchor, r"(^)a", Leaf);
 runtime_fixture!(leaf_boundary, Boundary, r"(\b)a", Leaf);
 runtime_fixture!(leaf_unicode, Unicode, r"(\x{1f980})x|a", Leaf);
-runtime_fixture!(completed_capture_survives_branch_failure, Completed, r"(z)(?:(a)b|a)c", Leaf);
-runtime_fixture!(repeated_literal_capture_restored, RepeatedLiteral, r"(a)+a", Leaf);
+runtime_fixture!(
+    completed_capture_survives_branch_failure,
+    Completed,
+    r"(z)(?:(a)b|a)c",
+    Leaf
+);
+runtime_fixture!(
+    repeated_literal_capture_restored,
+    RepeatedLiteral,
+    r"(a)+a",
+    Leaf
+);
 runtime_fixture!(repeated_dot_capture_restored, RepeatedDot, r"(.)+.", Leaf);
-runtime_fixture!(repeated_class_capture_restored, RepeatedClass, r"([a-z])+[a-z]", Leaf);
-runtime_fixture!(failed_iteration_preserves_completed_capture, Iteration, r"(?:(a)b|c)+a", Leaf);
+runtime_fixture!(
+    repeated_class_capture_restored,
+    RepeatedClass,
+    r"([a-z])+[a-z]",
+    Leaf
+);
+runtime_fixture!(
+    failed_iteration_preserves_completed_capture,
+    Iteration,
+    r"(?:(a)b|c)+a",
+    Leaf
+);
 runtime_fixture!(nested_capture_general_control, Nested, r"((a))a", General);
-runtime_fixture!(multianswer_capture_general_control, General, r"(a+)a", General);
+runtime_fixture!(
+    multianswer_capture_general_control,
+    General,
+    r"(a+)a",
+    General
+);
 
-runtime_fixture!(scalar_exact_candidates, Exact, r"\A([\s\S]{2,6})(?:x|yz)", ScalarBytes);
-runtime_fixture!(scalar_class_candidates, SmallClass, r"\A([\s\S]{2,6})[a-z]", ScalarBytes);
-runtime_fixture!(scalar_ascii_ranges, AsciiRanges, r"\A([\s\S]{2,6})[\x00-\x7f]", ScalarRanges);
-runtime_fixture!(scalar_high_byte_superset, HighRanges, r"\A([\s\S]{2,6})[^\x00-\x60\x7b-\x7f]", ScalarHigh);
-runtime_fixture!(scalar_nullable_suffix_initial_endpoint, Nullable, r"\A([\s\S]{2,6})(x?)", ScalarUnfiltered);
-runtime_fixture!(scalar_boundary_uses_original_input, WordBoundary, r"\A([\s\S]{2,6})\b", ScalarUnfiltered);
-runtime_fixture!(scalar_unknown_unicode_suffix, Unknown, r"\A([\s\S]{2,6})(?:\x{e9}|x)", ScalarUnfiltered);
-runtime_fixture!(scalar_partial_unicode_class, PartialClass, r"\A([\s\S]{2,6})[a-z\x{100}-\x{17f}]", ScalarUnfiltered);
-runtime_fixture!(scalar_unbounded_giveback, Unbounded, r"\A([\s\S]{2,})(?:x|yz)", ScalarBytes);
-runtime_fixture!(scalar_lazy_bounded, Lazy, r"\A([\s\S]{2,6}?)(?:x|yz)", ScalarLazy);
-runtime_fixture!(scalar_lazy_unbounded, LazyUnbounded, r"\A([\s\S]{2,}?)(?:x|yz)", ScalarLazy);
-runtime_fixture!(bitmap_contiguous_endpoints, Contiguous, r"([a-z])x|Z", BitmapRange);
-runtime_fixture!(bitmap_negated_endpoints, Negated, r"([^a-z])x|Z", BitmapRange);
-runtime_fixture!(bitmap_discontiguous_holes, Sparse, r"([a-cx-z])x|Z", BitmapSparse);
+runtime_fixture!(
+    scalar_exact_candidates,
+    Exact,
+    r"\A([\s\S]{2,6})(?:x|yz)",
+    ScalarBytes
+);
+runtime_fixture!(
+    scalar_class_candidates,
+    SmallClass,
+    r"\A([\s\S]{2,6})[a-z]",
+    ScalarBytes
+);
+runtime_fixture!(
+    scalar_ascii_ranges,
+    AsciiRanges,
+    r"\A([\s\S]{2,6})[\x00-\x7f]",
+    ScalarRanges
+);
+runtime_fixture!(
+    scalar_high_byte_superset,
+    HighRanges,
+    r"\A([\s\S]{2,6})[^\x00-\x60\x7b-\x7f]",
+    ScalarHigh
+);
+runtime_fixture!(
+    scalar_nullable_suffix_initial_endpoint,
+    Nullable,
+    r"\A([\s\S]{2,6})(x?)",
+    ScalarUnfiltered
+);
+runtime_fixture!(
+    scalar_boundary_uses_original_input,
+    WordBoundary,
+    r"\A([\s\S]{2,6})\b",
+    ScalarUnfiltered
+);
+runtime_fixture!(
+    scalar_unknown_unicode_suffix,
+    Unknown,
+    r"\A([\s\S]{2,6})(?:\x{e9}|x)",
+    ScalarUnfiltered
+);
+runtime_fixture!(
+    scalar_partial_unicode_class,
+    PartialClass,
+    r"\A([\s\S]{2,6})[a-z\x{100}-\x{17f}]",
+    ScalarUnfiltered
+);
+runtime_fixture!(
+    scalar_unbounded_giveback,
+    Unbounded,
+    r"\A([\s\S]{2,})(?:x|yz)",
+    ScalarBytes
+);
+runtime_fixture!(
+    scalar_lazy_bounded,
+    Lazy,
+    r"\A([\s\S]{2,6}?)(?:x|yz)",
+    ScalarLazy
+);
+runtime_fixture!(
+    scalar_lazy_unbounded,
+    LazyUnbounded,
+    r"\A([\s\S]{2,}?)(?:x|yz)",
+    ScalarLazy
+);
+runtime_fixture!(
+    bitmap_contiguous_endpoints,
+    Contiguous,
+    r"([a-z])x|Z",
+    BitmapRange
+);
+runtime_fixture!(
+    bitmap_negated_endpoints,
+    Negated,
+    r"([^a-z])x|Z",
+    BitmapRange
+);
+runtime_fixture!(
+    bitmap_discontiguous_holes,
+    Sparse,
+    r"([a-cx-z])x|Z",
+    BitmapSparse
+);
 
 regex!(
     BackwardLeaf,
@@ -344,7 +482,10 @@ fn backward_leaf_capture_preserves_absolute_multibyte_positions() {
         } else {
             None
         };
-        assert_eq!(BackwardLeaf.captures_at(text, at).map(actual_slots), expected);
+        assert_eq!(
+            BackwardLeaf.captures_at(text, at).map(actual_slots),
+            expected
+        );
         assert_eq!(
             BackwardLeaf.find_at(text, at).map(|m| (m.start(), m.end())),
             expected.as_ref().and_then(|slots| slots[0])
@@ -352,7 +493,10 @@ fn backward_leaf_capture_preserves_absolute_multibyte_positions() {
     }
     assert_eq!(BackwardLeaf.count(text), 2);
     assert_eq!(
-        BackwardLeaf.captures_iter(text).map(actual_slots).collect::<Vec<_>>(),
+        BackwardLeaf
+            .captures_iter(text)
+            .map(actual_slots)
+            .collect::<Vec<_>>(),
         vec![
             vec![Some((3, 4)), Some((1, 3))],
             vec![Some((7, 8)), Some((5, 7))],
