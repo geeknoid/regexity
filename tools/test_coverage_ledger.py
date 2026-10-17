@@ -641,7 +641,6 @@ class FocusedArtifactTests(LedgerFixture):
         executable.chmod(0o755)
         with self.assertRaisesRegex(ValueError, "0555 ELF"):
             self.prepare()
-        executable.chmod(0o555)
         executable.chmod(0o755)
         executable.write_bytes(b"\x7fELF changed")
         executable.chmod(0o555)

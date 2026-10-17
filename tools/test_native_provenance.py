@@ -356,6 +356,10 @@ class CorpusCollectorTests(CheckoutFixture):
             self.stack.enter_context(patch.object(corpus, target, value))
         self.git_diff = self.stack.enter_context(patch.object(corpus.subprocess, "run"))
         self.stack.enter_context(patch.object(corpus.subprocess, "check_output", return_value=self.production))
+        self.stack.enter_context(patch.object(
+            corpus.focused, "tool_fingerprint",
+            return_value={"synthetic-tool": {"sha256": "b" * 64}},
+        ))
 
     def command(self, arguments):
         if arguments[0] == "git":
