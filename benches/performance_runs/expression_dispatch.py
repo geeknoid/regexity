@@ -15,10 +15,10 @@ from expression_comparability import (
 DISPATCH = ROOT / "benches/performance_runs/sswork_bounded_count_dispatch.json.gz"
 
 
-def update(path, measurement_paths=(), resources_path=None):
+def update(path, measurement_paths=(), resources_path=None, census_path=None):
     report = load(path)
     expressions, _ = syntax_inventory()
-    comparisons = inventory()
+    comparisons = inventory(census_path) if census_path else inventory()
     shards = report["shard_count"]
     partitions = report["partition_count"]
     if type(shards) is not int or type(partitions) is not int or shards <= 0 or partitions <= 0:
@@ -56,7 +56,7 @@ def update(path, measurement_paths=(), resources_path=None):
         partition["measured_pairs"] = 0
     if owners:
         raise ValueError("bounded dispatch omitted expression owners")
-    report["comparison_census_sources"] = [identity(SYNTAX), identity(ACTUAL)]
+    report["comparison_census_sources"] = [identity(SYNTAX), identity(census_path or ACTUAL)]
     report["comparison_authorization"] = AUTHORIZATION
     report["comparison_generator"] = identity(Path(__file__))
     report["expression_comparison_statuses"] = dict(Counter(row["status"] for row in comparisons))
@@ -121,9 +121,10 @@ def main():
     parser.add_argument("--dispatch", type=Path, default=DISPATCH)
     parser.add_argument("--measurement-report", type=Path, action="append", default=[])
     parser.add_argument("--resources", type=Path, help="independently pinned measurement tool identities")
+    parser.add_argument("--compile-census", type=Path, help="source-bound census for this production pin")
     args = parser.parse_args()
     identity(args.dispatch)
-    print(update(args.dispatch, args.measurement_report, args.resources))
+    print(update(args.dispatch, args.measurement_report, args.resources, args.compile_census))
 
 
 if __name__ == "__main__":

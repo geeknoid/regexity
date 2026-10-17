@@ -53,14 +53,14 @@ POLICY = {
 }
 
 
-def inventory(output, measurement_paths=(), resources_path=None):
+def inventory(output, measurement_paths=(), resources_path=None, census_path=None):
     corpus = load(CORPUS)
     expressions = load(ROOT / "expressions.json")
     if (corpus["corpus"] != identity(ROOT / "expressions.json")
             or corpus["regimes"] != list(REGIMES)
             or len(corpus["cells"]) != len(expressions) * len(REGIMES)):
         raise ValueError("complete Count contract source differs")
-    expressions_status = expression_inventory()
+    expressions_status = expression_inventory(census_path) if census_path else expression_inventory()
     rows = []
     for row in corpus["cells"]:
         comparison = expressions_status[row["expression_index"]]
@@ -156,7 +156,7 @@ def inventory(output, measurement_paths=(), resources_path=None):
         "production_fingerprint": production_fingerprint(), "generator": identity(Path(__file__)),
         "sources": [identity(CORPUS), identity(NATIVE), identity(ROOT / "expressions.json"),
                     identity(SYNTAX), identity(HERE / "expression_comparability.py"),
-                    *([identity(ACTUAL)] if ACTUAL.exists() else []),
+                    *([identity(census_path or ACTUAL)] if (census_path or ACTUAL).exists() else []),
                     identity(HERE / "p12_replay.py"), identity(HERE / "canonical_inventory.py")],
         "expression_count": len(expressions), "count_regimes": REGIMES,
         "native_targets": targets, "cells": rows,
@@ -450,6 +450,7 @@ def main():
     make.add_argument("--measurement-report", type=Path, action="append", default=[],
                       help="overlay verified source-scoped batch outcomes, not current-checkout claims")
     make.add_argument("--resources", type=Path, help="independently pinned measurement tool identities")
+    make.add_argument("--compile-census", type=Path, help="source-bound census for this production pin")
     run = subs.add_parser("collect")
     run.add_argument("--ledger", required=True, type=Path)
     run.add_argument("--output", required=True, type=Path)
@@ -463,7 +464,7 @@ def main():
     summary.add_argument("--output", required=True, type=Path)
     args = parser.parse_args()
     if args.action == "inventory":
-        inventory(args.output, args.measurement_report, args.resources)
+        inventory(args.output, args.measurement_report, args.resources, args.compile_census)
     elif args.action == "collect":
         collect(args)
     else:

@@ -261,8 +261,15 @@ def collect(args):
                HERE / "native_region_artifact.py", Path(focused.__file__),
                Path(focused.__file__).parents[1] / "native_source.py", HERE / "pike_native.py")
     drivers += (Path(expression_comparability.__file__), expression_comparability.SYNTAX)
-    if expression_comparability.ACTUAL.exists():
-        drivers += (expression_comparability.ACTUAL,)
+    census_path = getattr(args, "compile_census", None) or expression_comparability.ACTUAL
+    if getattr(args, "compile_census", None):
+        census_path = census_path.resolve()
+        if not census_path.is_relative_to(ROOT) or not census_path.is_file():
+            raise ValueError("explicit compile census must be an existing file inside checkout")
+    if census_path.exists():
+        drivers += (census_path,)
+    if len({path.name for path in drivers}) != len(drivers):
+        raise ValueError("collector driver and census basenames must be distinct")
     driver_sha256 = {path.name: sha(path.read_bytes()) for path in drivers}
     tool_sha256 = focused.tool_fingerprint()
     if args.stage != "baseline":
@@ -319,6 +326,8 @@ def collect(args):
         "expression_range": [getattr(args, "expression_start", None),
                              getattr(args, "expression_end", None)],
         "driver_sha256": driver_sha256,
+        "comparison_census_source": (
+            expression_comparability.identity(census_path) if census_path.exists() else None),
         "matcher_commit": production_ref,
         "controller_commit": command(["git", "rev-parse", "HEAD"]),
         "manifest_sha256": sha(args.manifest.read_bytes()),
@@ -409,7 +418,8 @@ def collect(args):
             "path": str(resume), "sha256": sha(resume.read_bytes()),
             "matcher_commit": previous["matcher_commit"],
         }
-    comparisons = expression_comparability.inventory()
+    comparisons = (expression_comparability.inventory(census_path)
+                   if getattr(args, "compile_census", None) else expression_comparability.inventory())
     expression_comparability.annotate_cells(selected, comparisons, report)
     report["comparison_authorization"] = expression_comparability.AUTHORIZATION
     report["comparison_eligibility_counts"] = dict(Counter(
@@ -698,6 +708,8 @@ def main():
     parser.add_argument("--partition-count", type=int, default=1)
     parser.add_argument("--resume-from", type=Path,
                         help="reuse exact source/tool-matched cells from a larger frozen report")
+    parser.add_argument("--compile-census", type=Path,
+                        help="separately committed source-bound census; never rewrites historical evidence")
     parser.add_argument("--adopt-attested-resume", action="store_true",
                         help="explicitly migrate retained 5685a1d measurements after full artifact validation")
     parser.add_argument("--attested-work-root", type=Path,

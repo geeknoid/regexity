@@ -127,14 +127,27 @@ def verify_report(report, manifest_path, resources):
                      else report["controller_commit"])
         if sha(committed(reference, relative)) != digest:
             raise ValueError(f"source bytes differ from committed identity: {relative}")
+    comparison_drivers = dict(COMPARISON_DRIVERS)
+    census = report.get("comparison_census_source")
+    if census is not None:
+        path = inside(ROOT / census["path"])
+        if sha(committed(report["controller_commit"], path.relative_to(ROOT))) != census["sha256"]:
+            raise ValueError("recorded compile census differs from committed controller source")
+        if path.name in DRIVERS or path.name in {
+                "expression_comparability.py", "sswork_rust_syntax_rejection_census.json.gz"}:
+            raise ValueError("compile census basename conflicts with a collector driver")
+        comparison_drivers.pop("sswork_expression_compile_census.json.gz")
+        comparison_drivers[path.name] = path
+        if report["driver_sha256"].get(path.name) != census["sha256"]:
+            raise ValueError("compile census driver identity differs")
     required = set(DRIVERS)
     recorded = set(report["driver_sha256"])
     comparison_required = set(COMPARISON_DRIVERS) - {"sswork_expression_compile_census.json.gz"}
-    if (not required <= recorded or recorded - required - set(COMPARISON_DRIVERS)
+    if (not required <= recorded or recorded - required - set(comparison_drivers)
             or (recorded != required and not comparison_required <= recorded)):
         raise ValueError("unknown or incomplete batch collector identity")
     for name, digest in report["driver_sha256"].items():
-        path = (DRIVERS | COMPARISON_DRIVERS)[name]
+        path = (DRIVERS | comparison_drivers)[name]
         if sha(committed(report["controller_commit"], path.relative_to(ROOT))) != digest:
             raise ValueError(f"collector bytes differ from committed identity: {name}")
     if report.get("environment_schema") != "regexity-frozen-environment-v2":

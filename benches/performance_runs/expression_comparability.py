@@ -149,6 +149,11 @@ def measured_count_evidence(cell, report):
     if stage not in {"baseline", "candidate", "final"}:
         return False
     prefix = {"baseline": "", "candidate": "family_candidate_", "final": "final_"}[stage]
+    if (stage != "baseline" and report.get("expected_source_fingerprint")
+            != report.get("production_fingerprint")):
+        return False
+    if stage == "final" and report.get("approved_combined_source_ref") != report.get("production_ref"):
+        return False
     outcome = cell.get("compile_outcome", {})
     if (outcome.get("status") != "compiled"
             or outcome.get("index") != cell["expression_index"]
@@ -286,6 +291,8 @@ def reconciled_measurements(paths, manifest_path, comparisons=None, resources_pa
     comparisons = inventory() if comparisons is None else comparisons
     manifest = load(manifest_path)
     contracts = {cell["id"]: cell for cell in manifest["cells"]}
+    if len(contracts) != len(manifest["cells"]):
+        raise ValueError("duplicate declared Count contract identity")
     resources = load(resources_path or ROOT / "benches/performance_runs/sswork_pinned_tools.json")
     cells, sources, scope = {}, [], None
     keys = ("expression_index", "pattern", "pattern_sha256", "operation", "dialect",
