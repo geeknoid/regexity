@@ -23,7 +23,11 @@ fn nullable_adjacent_required_union_both_directions() {
     let node = Node::Concatenate(vec![nullable_adjacent_optional('b'), Node::One('a')]);
     for node in [
         node.clone(),
-        Node::Capture { number: 1, name: None, child: Box::new(node.clone()) },
+        Node::Capture {
+            number: 1,
+            name: None,
+            child: Box::new(node.clone()),
+        },
         Node::Atomic(Box::new(node)),
     ] {
         for (node, dir) in [
@@ -125,7 +129,9 @@ fn nullable_adjacent_unknown_blocks_atomicity() {
     let mut except_b = CharClass::single('b');
     except_b.negated = true;
     let mut difference = set_ranges(&[('a', 'z')]);
-    difference.ops.push((SetOp::Difference, CharClass::single('b')));
+    difference
+        .ops
+        .push((SetOp::Difference, CharClass::single('b')));
     for unknown in [
         Node::Backreference {
             index: 1,
@@ -170,7 +176,10 @@ fn nullable_adjacent_zero_width_and_required_stop() {
         nullable_adjacent_optional('d'),
         Node::One('a'),
         Node::One('z'),
-        Node::Backreference { index: 1, ignore_case: false },
+        Node::Backreference {
+            index: 1,
+            ignore_case: false,
+        },
     ]);
     for (node, dir) in [
         (node.clone(), Dir::Forward),
