@@ -3592,6 +3592,125 @@
         "only_the_suffixes_that_read_capture_state_lose_the_pre_check"
       ],
       "raw_log": "benches/performance_runs/sswork_validation_workspace.log.gz"
+    },
+    {
+      "id": "fuzz",
+      "command": "cargo test -p regexity_fuzz_tests --no-fail-fast",
+      "exit_code": 101,
+      "packages": {
+        "regexity_fuzz_tests": {
+          "passed": 110,
+          "failed": 1,
+          "ignored": 1,
+          "suites": 10
+        }
+      },
+      "suites": [
+        {
+          "package": "regexity_fuzz_tests",
+          "target": "unittests src/lib.rs",
+          "status": "ok",
+          "passed": 37,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_fuzz_tests",
+          "target": "tests/backend_forcing.rs",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_fuzz_tests",
+          "target": "tests/complexity_bound.rs",
+          "status": "ok",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_fuzz_tests",
+          "target": "tests/fuzz.rs",
+          "status": "FAILED",
+          "passed": 24,
+          "failed": 1,
+          "ignored": 1,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_fuzz_tests",
+          "target": "tests/growth.rs",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_fuzz_tests",
+          "target": "tests/mirror.rs",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_fuzz_tests",
+          "target": "tests/operation_backend_matrix.rs",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_fuzz_tests",
+          "target": "tests/oracle_bridge.rs",
+          "status": "ok",
+          "passed": 10,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_fuzz_tests",
+          "target": "tests/oracle_provenance.rs",
+          "status": "ok",
+          "passed": 9,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "package": "regexity_fuzz_tests",
+          "target": "tests/pool.rs",
+          "status": "ok",
+          "passed": 15,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        }
+      ],
+      "failed_test_names": [
+        "corpus_sweep_python"
+      ],
+      "raw_log": "benches/performance_runs/sswork_validation_fuzz.log.gz"
     }
   ]
 }
