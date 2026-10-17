@@ -232,3 +232,47 @@ fn empty_exhausted_and_past_end_searches_do_not_call_the_scanner() {
         assert_eq!(calls, 0);
     }
 }
+
+#[test]
+fn repeated_counts_preserve_restart_offsets_and_unicode_quit_fallback() {
+    for (pattern, context, quit) in [
+        ("ab+", Context::Any, false),
+        (r"\bab+", Context::WordBoundary, true),
+        (r"(?m:^ab+)", Context::LineStart, false),
+    ] {
+        let fixture = Fixture::new(context, false);
+        let tables = fixture.tables(quit);
+        let reference = regex::bytes::Regex::new(pattern).expect("count oracle compiles");
+        for bytes in [
+            b"".as_slice(),
+            b"ab abbb\naab ab",
+            b"xxabbb\nab\nabbbbb",
+            b"ab\0ab ab",
+            "\u{e9}ab ab\u{e9} abbb".as_bytes(),
+            b"\xffab ab",
+        ] {
+            let mut count = 0;
+            let mut from = 0;
+            while from < bytes.len() {
+                let end = match find_end_prefiltered(&tables, bytes, from, b'\n', next_a) {
+                    DfaOutcome::Found(end) => end,
+                    DfaOutcome::NoMatch => break,
+                    DfaOutcome::Quit => {
+                        let Some(found) = reference.find_at(bytes, from) else {
+                            break;
+                        };
+                        found.end()
+                    }
+                };
+                assert!(end > from);
+                count += 1;
+                from = end;
+            }
+            assert_eq!(
+                count,
+                reference.find_iter(bytes).count(),
+                "{pattern} {bytes:?}"
+            );
+        }
+    }
+}

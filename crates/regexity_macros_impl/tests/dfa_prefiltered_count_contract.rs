@@ -66,6 +66,7 @@ fn admitted_prefixes_wire_the_scanner_inside_the_repeated_end_search() {
         assert!(body.contains("find_end_prefiltered ("), "{pattern}: {body}");
         assert!(body.contains("next_end (bytes , from)"), "{body}");
         assert!(body.contains("DfaOutcome :: Quit"), "{body}");
+        assert!(body.contains("run_from (bytes , from)"), "{body}");
         assert!(body.contains("from = end"), "{body}");
     }
 }
