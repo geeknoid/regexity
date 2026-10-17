@@ -5353,6 +5353,19 @@
       "suites": [],
       "python_summary": null,
       "raw_log": "benches/performance_runs/sswork_validation_clippy.log.gz"
+    },
+    {
+      "id": "clippy-ci",
+      "command": "cargo clippy --workspace --all-targets --all-features -- -D warnings",
+      "environment": {},
+      "status": "fail",
+      "started_at": "2026-10-17T22:40:21.651Z",
+      "exit_code": 101,
+      "signal": null,
+      "finished_at": "2026-10-17T22:41:04.726Z",
+      "suites": [],
+      "python_summary": null,
+      "raw_log": "benches/performance_runs/sswork_validation_clippy-ci.log.gz"
     }
   ]
 }
