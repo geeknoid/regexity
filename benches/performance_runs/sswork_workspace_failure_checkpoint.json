@@ -6,6 +6,43 @@
   "all_repository_tests_pass": false,
   "giant_regexity_tests_library_and_libtest_compiled": true,
   "cgroup_oom_kill_count": 0,
+  "live_totals_at_2026_10_17_20_08_12_utc": {
+    "completed_suites": 107,
+    "passed": 917,
+    "failed": 6,
+    "ignored": 1,
+    "currently_running": "greedy_prefix_counts_one_eligible_suffix_per_class_segment",
+    "terminal": false
+  },
+  "additional_observed_failures": [
+    {
+      "test": "helpers::count_kernel::tests::count_helper_inventory_is_exhaustive_and_classified",
+      "location": "crates/regexity/src/helpers/count_kernel.rs:421",
+      "detail": "missing=[], unclassified=[search.rs::count_spans_indexed_prefix_shortcut#1]"
+    },
+    {
+      "test": "counting_keeps_bounded_repeats_flat",
+      "location": "crates/regexity/tests/codegen_size.rs:155",
+      "detail": "counted repeat no longer smaller than unrolled one eighth bound: 10208 -> 11863 bytes"
+    },
+    {
+      "test": "generated_code_has_not_grown",
+      "location": "crates/regexity/tests/codegen_size.rs:68",
+      "detail": "18 patterns moved by more than 2%; complete sizes retained in raw snapshot"
+    },
+    {
+      "test": "empty_capable_plus_final_capture",
+      "location": "crates/regexity/tests/dotnet_semantics.rs:88",
+      "actual": "Some((1, 2))",
+      "expected": "Some((2, 2))"
+    },
+    {
+      "test": "end_anchored_count_preserves_terminal_and_nullable_semantics",
+      "location": "crates/regexity/tests/end_anchored_count_terminal_guard.rs:285",
+      "actual": 18568,
+      "expected": 13428
+    }
+  ],
   "observed_failure": {
     "target": "crates/regexity/tests/dfa_strategy.rs",
     "test": "optional_chain_uses_a_linear_strategy",
