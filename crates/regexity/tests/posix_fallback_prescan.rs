@@ -9,6 +9,11 @@ regex!(TwoNamed, r"[[:bogus]](?<first>a)(?<second>b):]");
 regex!(NegatedCandidate, r"[[:^bogus]](a)[:]");
 regex!(EscapedCandidate, r"[[:\x62ogus]](a)[:]");
 regex!(SpacedCandidate, r"(?x)[[: bogus ]](a)[:]");
+regex!(UnknownTerminated, r"[[:bogus:]](a)[:]");
+regex!(UnknownNegatedTerminated, r"[[:^bogus:]](a)[:]");
+regex!(NearBuiltin, r"[[:digitx:]](a)[:]");
+regex!(UppercaseBuiltin, r"[[:DIGIT:]](a)[:]");
+regex!(EmptyCandidate, r"[[:]](a)[:]");
 regex!(KnownBuiltin, r"[[:digit:]](?<first>a)[:]");
 regex!(KnownNegatedBuiltin, r"[[:^digit:]](?<first>a)[:]");
 regex!(PcreBuiltin, r"[[:digit:]](?<first>a)[:]", dialect = Pcre);
@@ -33,6 +38,7 @@ fn reference_groups(captures: Option<regex::Captures<'_>>) -> Option<Groups> {
     })
 }
 
+#[allow(clippy::too_many_lines, reason = "compare all seventeen operations together")]
 fn parity(native: &impl Regex) {
     let reference = regex::Regex::new(native.as_str()).expect("reference admits fixture");
     assert_eq!(native.captures_len(), reference.captures_len());
@@ -41,12 +47,13 @@ fn parity(native: &impl Regex) {
     assert_eq!(native.capture_names().collect::<Vec<_>>(), names);
     let mut native_locs = native.capture_locations();
     let mut reference_locs = reference.capture_locations();
-    for input in [
+    let inputs: [&str; 20] = [
         "", "a", ":", "]", "ba:", "ba:]", "bab:", "bab:]", "1a:", "^a:",
         " ba: ba: ba: ", " ba:] ba:] ba:] ", "bab: ba: bab: ba:",
         "\u{e9}ba:", "ba:\u{e9}ba:", "\nxxba:\n", "no match",
-        "0a: 9a: ba:", "[ba:]",
-    ] {
+        "0a: 9a: ba:", "[ba:]", ":a:",
+    ];
+    for input in inputs {
         let context = (native.as_str(), input);
         assert_eq!(native.is_match(input), reference.is_match(input), "{context:?}");
         assert_eq!(
@@ -180,6 +187,19 @@ fn escaped_tentative_name_falls_back() {
 #[test]
 fn extended_mode_tentative_name_falls_back() {
     parity(&SpacedCandidate);
+}
+
+#[test]
+fn reference_admitted_unknown_terminated_names_fall_back() {
+    parity(&UnknownTerminated);
+    parity(&UnknownNegatedTerminated);
+    parity(&NearBuiltin);
+    parity(&UppercaseBuiltin);
+}
+
+#[test]
+fn empty_tentative_name_falls_back() {
+    parity(&EmptyCandidate);
 }
 
 #[test]
