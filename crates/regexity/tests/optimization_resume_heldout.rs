@@ -511,6 +511,7 @@ fn alternating_haystacks_do_not_reuse_cached_fold_or_frontier_state() {
         macro_rules! corpus_nullable_matcher {
             ($pattern:literal) => {
                 regex!(CorpusNullable, $pattern, dialect = Rust);
+                regex!(CorpusNullableBytes, $pattern, bytes, dialect = Rust);
             };
         }
 
@@ -669,9 +670,12 @@ fn alternating_haystacks_do_not_reuse_cached_fold_or_frontier_state() {
             ] {
                 check_bytes(&ByteEmpty, text);
                 check_bytes(&ByteLines, text);
+                check_bytes(&CorpusNullableBytes, text);
             }
             assert_eq!(ByteEmpty.count(b"\xc3\xa9"), 3);
             assert_eq!(ByteEmpty.count_span_bytes(b"\xc3\xa9"), 0);
+            assert_eq!(CorpusNullableBytes.count(b"\xc3\xa9"), 3);
+            assert_eq!(CorpusNullableBytes.count_span_bytes(b"\xc3\xa9"), 0);
             assert_eq!(
                 ByteEmpty
                     .find_iter(b"\xc3\xa9")
@@ -679,6 +683,22 @@ fn alternating_haystacks_do_not_reuse_cached_fold_or_frontier_state() {
                     .collect::<Vec<_>>(),
                 vec![0..0, 1..1, 2..2]
             );
+            let reference = regex::bytes::RegexBuilder::new(CorpusNullableBytes.as_str())
+                .unicode(false)
+                .build()
+                .expect("default byte corpus syntax");
+            for size in [4095, 4096, 4097] {
+                for suffix in [b"\xff".as_slice(), b"\xff\nab\x80cdz\n"] {
+                    let mut text = vec![b'x'; size];
+                    text.extend_from_slice(suffix);
+                    byte_operations(
+                        &CorpusNullableBytes,
+                        &reference,
+                        &text,
+                        &[0, size / 2, size, text.len()],
+                    );
+                }
+            }
         }
 
         #[test]
