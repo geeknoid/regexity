@@ -510,7 +510,7 @@ fn alternating_haystacks_do_not_reuse_cached_fold_or_frontier_state() {
 
         macro_rules! corpus_nullable_matcher {
             ($pattern:literal) => {
-                regex!(CorpusNullable, $pattern);
+                regex!(CorpusNullable, $pattern, dialect = Rust);
             };
         }
 
