@@ -29,17 +29,24 @@ fn assert_oracle(matcher: &impl Regex, pattern: &str, haystacks: &[&str]) {
                 "{pattern:?}, {haystack:?}, from={from}"
             );
             if let (Some(actual), Some(expected)) = (actual, expected) {
-                assert_eq!(actual.overall().range(), expected.get(0).expect("group 0").range());
+                assert_eq!(
+                    actual.overall().range(),
+                    expected.get(0).expect("group 0").range()
+                );
                 for (group, name) in names.iter().enumerate() {
                     assert_eq!(
                         actual.get(group).map(snapshot),
-                        expected.get(group).map(|m| (m.start(), m.end(), m.as_str())),
+                        expected
+                            .get(group)
+                            .map(|m| (m.start(), m.end(), m.as_str())),
                         "{pattern:?}, {haystack:?}, from={from}, group={group}"
                     );
                     if let Some(name) = name {
                         assert_eq!(
                             actual.name(name).map(snapshot),
-                            expected.name(name).map(|m| (m.start(), m.end(), m.as_str())),
+                            expected
+                                .name(name)
+                                .map(|m| (m.start(), m.end(), m.as_str())),
                             "{pattern:?}, {haystack:?}, name={name}"
                         );
                     }
@@ -97,21 +104,42 @@ witness!(
     direct_ascii,
     DirectAscii,
     r"\A(a)(b)(c)(d)(e)(f)(g)(h)",
-    &["", "abcdefgh", "abcdefg", "abcdefghx", "xabcdefgh", "abcxefgh", "abcdefgh\n"]
+    &[
+        "",
+        "abcdefgh",
+        "abcdefg",
+        "abcdefghx",
+        "xabcdefgh",
+        "abcxefgh",
+        "abcdefgh\n"
+    ]
 );
 
 witness!(
     packed_twelve_groups,
     PackedTwelve,
     r"\A(a)(b)(c)(d)(e)(f)(g)(h)(i)(j)(k)(l)",
-    &["", "abcdefghijkl", "abcdefghijk", "abcdefghijklm", "xabcdefghijkl", "abcdefghijxl"]
+    &[
+        "",
+        "abcdefghijkl",
+        "abcdefghijk",
+        "abcdefghijklm",
+        "xabcdefghijkl",
+        "abcdefghijxl"
+    ]
 );
 
 witness!(
     packed_twenty_eight_groups,
     PackedTwentyEight,
     r"\A(a)(b)(c)(d)(e)(f)(g)(h)(i)(j)(k)(l)(m)(n)(o)(p)(q)(r)(s)(t)(u)(v)(w)(x)(y)(z)(a)(b)",
-    &["", "abcdefghijklmnopqrstuvwxyzab", "abcdefghijklmnopqrstuvwxyza", "abcdefghijklmnopqrstuvwxyzabc", "abcdefghijklmnopqrstuvwxYzab"]
+    &[
+        "",
+        "abcdefghijklmnopqrstuvwxyzab",
+        "abcdefghijklmnopqrstuvwxyza",
+        "abcdefghijklmnopqrstuvwxyzabc",
+        "abcdefghijklmnopqrstuvwxYzab"
+    ]
 );
 
 // These are the two distinct raw literals in the original attribution benchmark.
@@ -150,42 +178,80 @@ witness!(
     named_nested_empty_and_fixed_unicode,
     NamedNested,
     r"(?P<zero>())(?P<outer>(a)(?P<inner>\x{e9})(\x{1f980}))(?P<tail>())",
-    &["", "a\u{e9}\u{1f980}", "\u{3b2}a\u{e9}\u{1f980}!", "a\u{e9}x a\u{e9}\u{1f980}", "a\u{e9}\u{1f980}a\u{e9}\u{1f980}"]
+    &[
+        "",
+        "a\u{e9}\u{1f980}",
+        "\u{3b2}a\u{e9}\u{1f980}!",
+        "a\u{e9}x a\u{e9}\u{1f980}",
+        "a\u{e9}\u{1f980}a\u{e9}\u{1f980}"
+    ]
 );
 
 witness!(
     fixed_unicode_class_width,
     UnicodeClass,
     r"([\x{3b1}-\x{3b3}])(\x{e9})(a)(b)(c)(d)(e)(f)",
-    &["", "\u{3b1}\u{e9}abcdef", "\u{3b3}\u{e9}abcdef", "\u{3b4}\u{e9}abcdef", "\u{1f980}\u{3b2}\u{e9}abcdef!", "\u{3b1}\u{e9}abcde"]
+    &[
+        "",
+        "\u{3b1}\u{e9}abcdef",
+        "\u{3b3}\u{e9}abcdef",
+        "\u{3b4}\u{e9}abcdef",
+        "\u{1f980}\u{3b2}\u{e9}abcdef!",
+        "\u{3b1}\u{e9}abcde"
+    ]
 );
 
 witness!(
     complete_machine_checks_anchors_and_suffix,
     AnchoredClass,
     r"\A()(a)([b-d])(e)(f)(g)(h)()\z",
-    &["", "acefgh", "abefgh", "adefgh", "acefgh!", "xacefgh", "acefgh\n", "acefg", "axefgh"]
+    &[
+        "", "acefgh", "abefgh", "adefgh", "acefgh!", "xacefgh", "acefgh\n", "acefg", "axefgh"
+    ]
 );
 
 witness!(
     restart_checks_entire_pattern,
     Restart,
     r"(a)(b)(c)(d)(e)(f)(g)(h)",
-    &["", "abXdefgh abcdefgh", "\u{1f980}abXdefgh\u{e9}abcdefgh!", "abcdefghabcdefgh", "abcdefghXabcdefgh", "abc"]
+    &[
+        "",
+        "abXdefgh abcdefgh",
+        "\u{1f980}abXdefgh\u{e9}abcdefgh!",
+        "abcdefghabcdefgh",
+        "abcdefghXabcdefgh",
+        "abc"
+    ]
 );
 
 witness!(
     ascii_word_boundaries_use_original_context,
     WordContext,
     r"(?-u:\b)(a)(b)(c)(d)(e)(f)(g)(h)(?-u:\b)",
-    &["abcdefgh", "xabcdefgh", "abcdefghx", "!abcdefgh!", "abcdefgh abcdefgh", "\u{e9}abcdefgh\u{e9}", "abXdefgh abcdefgh"]
+    &[
+        "abcdefgh",
+        "xabcdefgh",
+        "abcdefghx",
+        "!abcdefgh!",
+        "abcdefgh abcdefgh",
+        "\u{e9}abcdefgh\u{e9}",
+        "abXdefgh abcdefgh"
+    ]
 );
 
 witness!(
     multiline_anchors_use_original_context,
     LineContext,
     r"(?m)^(a)(b)(c)(d)(e)(f)(g)(h)$",
-    &["", "abcdefgh", "x\nabcdefgh\ny", "xabcdefgh\nabcdefghx", "\u{e9}\nabcdefgh\nabcdefgh", "abcdefgh\r\n", "abcdefgh\n"]
+    &[
+        "",
+        "abcdefgh",
+        "x\nabcdefgh\ny",
+        "xabcdefgh\nabcdefghx",
+        "\u{e9}\nabcdefgh\nabcdefgh",
+        "abcdefgh\r\n",
+        "abcdefgh\n"
+    ]
 );
 
 witness!(
@@ -206,31 +272,64 @@ witness!(
     repeated_capture_retains_last_iteration,
     Repeated,
     r"\A(a){2}(b)(c)(d)(e)(f)(g)(h)",
-    &["", "aabcdefgh", "aabcdefgh!", "abcdefgh", "aaaabcdefgh", "aabcdefg"]
+    &[
+        "",
+        "aabcdefgh",
+        "aabcdefgh!",
+        "abcdefgh",
+        "aaaabcdefgh",
+        "aabcdefg"
+    ]
 );
 
 witness!(
     variable_utf8_fold_orbit_fallback,
     Folded,
     r"(?i:(k)(s))(a)(b)(c)(d)(e)(f)",
-    &["ksabcdef", "KSabcdef", "\u{212a}\u{17f}abcdef", "\u{e9}\u{212a}sabcdef", "ksabcde", "kxabcdef"]
+    &[
+        "ksabcdef",
+        "KSabcdef",
+        "\u{212a}\u{17f}abcdef",
+        "\u{e9}\u{212a}sabcdef",
+        "ksabcde",
+        "kxabcdef"
+    ]
 );
 
 witness!(
     exact_ascii_folded_literal_capture_offsets,
     ExactFolded,
     r"(?i:(a)(b)(c)(d)(e)(f)(g)(h))",
-    &["", "abcdefgh", "ABCDEFGH", "aBcDeFgH", "\u{e9}AbCdEfGh!", "abcdXfgh abcdefgh", "abcdefg", "abcdefghABCDEFGH"]
+    &[
+        "",
+        "abcdefgh",
+        "ABCDEFGH",
+        "aBcDeFgH",
+        "\u{e9}AbCdEfGh!",
+        "abcdXfgh abcdefgh",
+        "abcdefg",
+        "abcdefghABCDEFGH"
+    ]
 );
 
-regex!(NaturalTwelve, r"\A(a)(b)(c)(d)(e)(f)(g)(h)(i)(j)(k)(l)", dialect = Rust);
+regex!(
+    NaturalTwelve,
+    r"\A(a)(b)(c)(d)(e)(f)(g)(h)(i)(j)(k)(l)",
+    dialect = Rust
+);
 
 #[test]
 fn naturally_selected_public_capture_operation() {
     assert_oracle(
         &NaturalTwelve,
         r"\A(a)(b)(c)(d)(e)(f)(g)(h)(i)(j)(k)(l)",
-        &["", "abcdefghijkl", "abcdefghijk", "abcdefghijklm", "abcdefghijxl"],
+        &[
+            "",
+            "abcdefghijkl",
+            "abcdefghijk",
+            "abcdefghijklm",
+            "abcdefghijxl",
+        ],
     );
 }
 
@@ -251,12 +350,28 @@ fn original_raw_forty_groups_are_not_the_contiguous_forty_byte_input() {
     ] {
         let oracle = regex::Regex::new(matcher_pattern).expect("original raw pattern");
         assert!(oracle.captures(negative).is_none());
-        assert_eq!(oracle.captures(positive).expect("literal whitespace match").len(), 41);
+        assert_eq!(
+            oracle
+                .captures(positive)
+                .expect("literal whitespace match")
+                .len(),
+            41
+        );
     }
-    let captures = OriginalFortyMacro.captures(macro_positive).expect("macro literal positive");
-    assert_eq!(captures.get(27).expect("capture after whitespace").range(), 32..33);
-    let captures = OriginalFortyCases.captures(cases_positive).expect("CASES literal positive");
-    assert_eq!(captures.get(27).expect("capture after whitespace").range(), 45..46);
+    let captures = OriginalFortyMacro
+        .captures(macro_positive)
+        .expect("macro literal positive");
+    assert_eq!(
+        captures.get(27).expect("capture after whitespace").range(),
+        32..33
+    );
+    let captures = OriginalFortyCases
+        .captures(cases_positive)
+        .expect("CASES literal positive");
+    assert_eq!(
+        captures.get(27).expect("capture after whitespace").range(),
+        45..46
+    );
 }
 
 #[test]

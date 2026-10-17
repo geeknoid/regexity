@@ -36,14 +36,21 @@ fn build(pattern: &str, force: bool) -> TokenStream {
     };
     let (tokens, facts) = builder.build_reporting().expect("capture witness compiles");
     assert_eq!(facts.backends.chosen, PlanBackend::OnePass, "{pattern}");
-    assert_eq!(facts.plans.captures.backend, PlanBackend::OnePass, "{pattern}");
+    assert_eq!(
+        facts.plans.captures.backend,
+        PlanBackend::OnePass,
+        "{pattern}"
+    );
     tokens
 }
 
 fn assert_fixed_route(tokens: &TokenStream, groups: usize, packed: bool) {
     let source = tokens.to_string();
     assert_eq!(source.contains("OnePassTables"), packed);
-    assert!(source.contains("impl_regex ! (@ ltr_operations_count"), "{source}");
+    assert!(
+        source.contains("impl_regex ! (@ ltr_operations_count"),
+        "{source}"
+    );
     let captures = function_body(tokens.clone(), "run_captures_from").expect("capture entry");
     assert_eq!(captures, "run_from (bytes , from)");
     let run = function_body(tokens.clone(), "run_from").expect("capture publisher");
@@ -58,9 +65,15 @@ fn assert_fixed_route(tokens: &TokenStream, groups: usize, packed: bool) {
     let walk = function_body(tokens.clone(), "walk_span").expect("complete capture-free walk");
     assert!(!walk.contains("slots"), "{walk}");
     if packed {
-        assert!(walk.contains("onepass_find_span (& tables () , bytes , at , TERMINATOR)"), "{walk}");
+        assert!(
+            walk.contains("onepass_find_span (& tables () , bytes , at , TERMINATOR)"),
+            "{walk}"
+        );
     } else {
-        assert!(walk.contains("one-pass program has no such state"), "{walk}");
+        assert!(
+            walk.contains("one-pass program has no such state"),
+            "{walk}"
+        );
     }
 }
 
@@ -69,12 +82,18 @@ fn forced_direct_and_packed_publish_from_complete_capture_free_machine() {
     for (pattern, groups, packed) in [
         (r"\A(a)(b)(c)(d)(e)(f)(g)(h)", 8, false),
         (r"\A(a)(b)(c)(d)(e)(f)(g)(h)(i)(j)(k)(l)", 12, true),
-        (r"\A(a)(b)(c)(d)(e)(f)(g)(h)(i)(j)(k)(l)(m)(n)(o)(p)(q)(r)(s)(t)(u)(v)(w)(x)(y)(z)(a)(b)", 28, true),
+        (
+            r"\A(a)(b)(c)(d)(e)(f)(g)(h)(i)(j)(k)(l)(m)(n)(o)(p)(q)(r)(s)(t)(u)(v)(w)(x)(y)(z)(a)(b)",
+            28,
+            true,
+        ),
     ] {
         let tokens = build(pattern, true);
         assert_fixed_route(&tokens, groups, packed);
         assert!(
-            tokens.to_string().contains(&format!("pub const MIN_LEN : usize = {groups}usize")),
+            tokens
+                .to_string()
+                .contains(&format!("pub const MIN_LEN : usize = {groups}usize")),
             "{pattern}"
         );
     }
@@ -92,24 +111,48 @@ fn raw_forty_group_pattern_retains_literal_newline_and_spaces_in_width() {
      (a)(b)(c)(d)(e)(f)(g)(h)(i)(j)(k)(l)(m)(n)";
     let tokens = build(pattern, true);
     assert_fixed_route(&tokens, 40, true);
-    assert!(tokens.to_string().contains("pub const MIN_LEN : usize = 46usize"));
+    assert!(
+        tokens
+            .to_string()
+            .contains("pub const MIN_LEN : usize = 46usize")
+    );
     let pattern = r"\A(a)(b)(c)(d)(e)(f)(g)(h)(i)(j)(k)(l)(m)(n)(o)(p)(q)(r)(s)(t)(u)(v)(w)(x)(y)(z)\
                   (a)(b)(c)(d)(e)(f)(g)(h)(i)(j)(k)(l)(m)(n)";
     let tokens = build(pattern, true);
     assert_fixed_route(&tokens, 40, true);
-    assert!(tokens.to_string().contains("pub const MIN_LEN : usize = 59usize"));
+    assert!(
+        tokens
+            .to_string()
+            .contains("pub const MIN_LEN : usize = 59usize")
+    );
 }
 
 #[test]
 fn named_nested_empty_and_multibyte_captures_have_explicit_offsets() {
-    let tokens = build(r"(?P<zero>())(?P<outer>(a)(?P<inner>\x{e9})(\x{1f980}))(?P<tail>())", true);
+    let tokens = build(
+        r"(?P<zero>())(?P<outer>(a)(?P<inner>\x{e9})(\x{1f980}))(?P<tail>())",
+        true,
+    );
     let run = function_body(tokens.clone(), "run_from").expect("fixed publisher");
     assert!(run.contains("run_span_from (bytes , from) ?"), "{run}");
     assert_eq!(run.matches("caps [").count(), 9, "{run}");
-    assert!(run.contains("start + 0 as usize , start + 0 as usize"), "{run}");
-    assert!(run.contains("start + 1 as usize , start + 3 as usize"), "{run}");
-    assert!(run.contains("start + 3 as usize , start + 7 as usize"), "{run}");
-    assert!(tokens.to_string().contains("pub const MIN_LEN : usize = 7usize"));
+    assert!(
+        run.contains("start + 0 as usize , start + 0 as usize"),
+        "{run}"
+    );
+    assert!(
+        run.contains("start + 1 as usize , start + 3 as usize"),
+        "{run}"
+    );
+    assert!(
+        run.contains("start + 3 as usize , start + 7 as usize"),
+        "{run}"
+    );
+    assert!(
+        tokens
+            .to_string()
+            .contains("pub const MIN_LEN : usize = 7usize")
+    );
 }
 
 #[test]
@@ -120,7 +163,10 @@ fn fixed_contexts_still_validate_the_complete_original_machine() {
     ] {
         let tokens = build(pattern, true);
         let run = function_body(tokens.clone(), "run_from").expect("fixed publisher");
-        assert!(run.contains("run_span_from (bytes , from) ?"), "{pattern}: {run}");
+        assert!(
+            run.contains("run_span_from (bytes , from) ?"),
+            "{pattern}: {run}"
+        );
         let span = function_body(tokens, "run_span_from").expect("complete validator");
         assert!(span.contains("walk_span"), "{pattern}: {span}");
     }
@@ -146,7 +192,11 @@ fn repeated_alternate_optional_and_folded_captures_keep_tagged_fallback() {
 fn nullable_fixed_captures_preserve_zero_minimum_width() {
     let tokens = build(r"(?P<outer>(()()))", true);
     assert_fixed_route(&tokens, 4, true);
-    assert!(tokens.to_string().contains("pub const MIN_LEN : usize = 0usize"));
+    assert!(
+        tokens
+            .to_string()
+            .contains("pub const MIN_LEN : usize = 0usize")
+    );
 }
 
 #[test]
@@ -158,6 +208,10 @@ fn exact_ascii_folded_literal_keeps_its_distinct_complete_literal_route() {
     assert_eq!(run.matches("caps [").count(), 9, "{run}");
     assert!(!run.contains("slots"), "{run}");
     assert!(!run.contains("run_span_from"), "{run}");
-    let candidate = function_body(tokens, "next_candidate").expect("complete folded literal scanner");
-    assert!(candidate.contains(r#"CiSubstring :: new ("abcdefgh")"#), "{candidate}");
+    let candidate =
+        function_body(tokens, "next_candidate").expect("complete folded literal scanner");
+    assert!(
+        candidate.contains(r#"CiSubstring :: new ("abcdefgh")"#),
+        "{candidate}"
+    );
 }
