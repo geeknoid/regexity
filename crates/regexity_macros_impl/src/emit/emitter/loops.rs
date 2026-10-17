@@ -409,13 +409,13 @@ impl Emitter {
         };
         let single_byte_scan = max == 1 && scan_ascii_only && !matches!(&scan, ScanKind::All);
         let initial_unit_guard =
-            if ((min == 0 && kind == LoopKind::Atomic) || max != INFINITE) && !single_byte_scan {
+            if (min > 0 || kind == LoopKind::Atomic || max != INFINITE) && !single_byte_scan {
                 if let ScanKind::Ranges {
                     ranges,
                     complement: true,
                 } = &scan
                     && !ranges.is_empty()
-                    && ((max != INFINITE && ranges.len() == 1)
+                    && (ranges.len() == 1
                         || ranges
                             .iter()
                             .map(|&(lo, hi)| usize::from(hi) + 1 - usize::from(lo))
