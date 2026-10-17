@@ -2109,6 +2109,7 @@ pub fn scan_to(bytes: &[u8], from: usize, stops: &[u8]) -> usize {
     }
     let hay = &bytes[from..];
     let found = match stops {
+        [] => None,
         [a] => memchr::memchr(*a, hay),
         [a, b] => memchr::memchr2(*a, *b, hay),
         [a, b, c] => memchr::memchr3(*a, *b, *c, hay),
