@@ -862,7 +862,7 @@ fn regex_set_impl(input: TokenStream2) -> TokenStream2 {
         }
         Ok(builder)
     };
-    let builder = match configure(pats.clone()) {
+    let builder = match configure(pats) {
         Ok(builder) => builder,
         Err(ts) => return ts,
     };
@@ -877,8 +877,8 @@ fn regex_set_impl(input: TokenStream2) -> TokenStream2 {
             // pinning it on the first one would name an innocent literal.
             let culprit = (e.kind() == CompileErrorKind::Parse)
                 .then(|| {
-                    patterns.iter().zip(&pats).find_map(|(lit, pat)| {
-                        let alone = configure(vec![pat.clone()]).ok()?;
+                    patterns.iter().find_map(|lit| {
+                        let alone = configure(vec![lit.value()]).ok()?;
                         alone.build().is_err().then(|| lit.span())
                     })
                 })
