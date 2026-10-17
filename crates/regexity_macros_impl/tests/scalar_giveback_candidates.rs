@@ -82,7 +82,7 @@ fn small_ascii_class_uses_exact_candidates_in_the_scalar_body() {
 #[test]
 fn unicode_suffix_ranges_keep_the_conservative_high_byte_superset() {
     // Uniform membership above ASCII permits a byte-range candidate superset.
-    for body in scalar(r"\A([\s\S]{2,6})[a-z\x{80}-\x{10ffff}]") {
+    for body in scalar(r"\A([\s\S]{2,6})[^\x00-\x60\x7b-\x7f]") {
         assert!(body.contains("p==end||bytes.get(p).is_some_and"), "{body}");
         assert!(body.contains("true&&byte>=0x80"), "{body}");
         assert!(body.contains("(97u8..=122u8).contains(&byte)"), "{body}");
