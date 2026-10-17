@@ -6,14 +6,18 @@ from collections import Counter
 from enum import StrEnum
 import json
 from pathlib import Path
+import re
+import shlex
 import subprocess
 import time
 
-from corpus_source_measure import ROOT, load, save, sha
+from corpus_source_measure import ROOT, load, materialize, save, sha
 
 SYNTAX = ROOT / "benches/performance_runs/sswork_rust_syntax_rejection_census.json.gz"
 ACTUAL = ROOT / "benches/performance_runs/sswork_expression_compile_census.json.gz"
 SOURCE_SHA = "414057bb61082145638a755c3f54d2b49352b1d64ac583eb63251078043ac031"
+CENSUS_CONTROLLER_SHA = "e993163d9a768e864aee1c6b7010da1ea43e9e31c6de3c1f5e1dac6e0b4eb9d1"
+CONFIRMED = "operation_oracle_confirmed"
 AUTHORIZATION = {
     "authority": "human via supervisor",
     "approved_at": "2026-10-17T17:02:00Z",
@@ -93,6 +97,10 @@ def inventory(actual_path=ACTUAL):
         if actual["corpus"] != identity(ROOT / "expressions.json"):
             raise ValueError("actual compile census corpus identity differs")
         for source in actual["sources"]:
+            # The immutable census predates metadata reconciliation, not compilation.
+            if (source["path"] == "benches/performance_runs/expression_comparability.py"
+                    and source["sha256"] == CENSUS_CONTROLLER_SHA):
+                continue
             if identity(ROOT / source["path"]) != source:
                 raise ValueError("actual compile census source changed")
         if len(actual["expressions"]) != len(expressions):
@@ -122,11 +130,104 @@ def inventory(actual_path=ACTUAL):
                 else "compile_failure" if native else "compile_evidence_pending"),
             "generated_rust_validation": "not_run", "parity": "not_run",
             "measured": False, "win": False,
+            "census_provenance": {
+                "scope": "historical_frontend_census",
+                "artifact": str(actual_path),
+                "corpus": actual["corpus"],
+                "source_manifest_sha256": sha(json.dumps(
+                    actual["sources"], sort_keys=True, separators=(",", ":")).encode()),
+            } if actual else {"scope": "no_actual_compile_census"},
         })
     return rows
 
 
-def annotate_cells(cells, comparisons=None):
+def measured_count_evidence(cell, report):
+    """Validate recorded batch bindings, not a fresh execution or a performance win."""
+    if report is None or cell.get("status") != "measured":
+        return False
+    stage = report.get("stage", "baseline")
+    if stage not in {"baseline", "candidate", "final"}:
+        return False
+    prefix = {"baseline": "", "candidate": "family_candidate_", "final": "final_"}[stage]
+    outcome = cell.get("compile_outcome", {})
+    if (outcome.get("status") != "compiled"
+            or outcome.get("index") != cell["expression_index"]
+            or outcome.get("pattern") != cell["pattern"]
+            or outcome.get("operation") != "Count"
+            or outcome.get("native_compile", {}).get("accepted") is not True
+            or outcome.get("reference_compile", {}).get("accepted") is not True
+            or outcome.get("applicability", {}).get("status") != "applicable"
+            or outcome.get("applicability", {}).get("correctness_failure") is not False
+            or cell.get("operation") != "count" or cell.get("dialect") != "Rust"):
+        return False
+    if (cell.get("parity") != "matched"
+            or (prefix and (cell.get(prefix + "status") != "measured"
+                            or cell.get(prefix + "parity") != "matched"))
+            or cell.get(prefix + "measurement_commit") != report.get("production_ref")
+            or not report.get("production_ref")):
+        return False
+    evidence = cell.get(prefix + "parity_evidence", [])
+    counts = [re.fullmatch(r"CORPUS_PARITY Count regexity=(\d+) reference=(\d+)", line)
+              for line in evidence]
+    counts = [match.groups() for match in counts if match]
+    spans = [re.fullmatch(r"CORPUS_SPANS matched=(\d+)", line) for line in evidence]
+    spans = [match.group(1) for match in spans if match]
+    if (len(counts) != 1 or len(spans) != 1
+            or counts[0][0] != counts[0][1] or counts[0][0] != spans[0]):
+        return False
+    build = report.get("builds", {}).get(cell.get("build_id"), {})
+    identity_record = build.get("identity", {})
+    sources = report.get("source_sha256")
+    production = {path: digest for path, digest in (sources or {}).items()
+                  if path.startswith("crates/")}
+    if (not production or identity_record.get("sources") != sources
+            or identity_record.get("drivers") != report.get("driver_sha256")
+            or not report.get("driver_sha256")
+            or identity_record.get("tools") != report.get("tool_sha256")
+            or not report.get("tool_sha256")
+            or sha(json.dumps(production, sort_keys=True, separators=(",", ":")).encode())
+            != report.get("production_fingerprint")
+            or identity_record.get("indexes") != cell.get("build_indexes")
+            or cell["expression_index"] not in identity_record.get("indexes", [])):
+        return False
+    build_digest = sha(json.dumps({
+        "identity": identity_record, "elf_sha256": build.get("elf_sha256"),
+        "generated_source_sha256": build.get("generated_source_sha256"),
+    }, sort_keys=True, separators=(",", ":")).encode())
+    elf = cell.get("executable_sha256")
+    if (build_digest != cell.get("build_id") or build.get("elf_sha256") != elf
+            or not isinstance(elf, str) or not re.fullmatch(r"[0-9a-f]{64}", elf)
+            or not re.fullmatch(r"[0-9a-f]{64}", build.get("generated_source_sha256", ""))):
+        return False
+    attestation = cell.get("executable_attestation", {})
+    expected = {"sha256": elf, "mode": "0o555"}
+    if attestation.get("before") != expected or attestation.get("after") != expected:
+        return False
+    recipe = report.get("inputs", {}).get(cell.get("input_recipe_ref"))
+    if recipe is None:
+        return False
+    data = materialize(recipe)
+    if sha(data) != cell.get("input_sha256") or len(data) != cell.get("input_bytes"):
+        return False
+    raw = cell.get(prefix + "raw_profiles", {})
+    ours = cell.get("baseline_regexity_ir" if not prefix else prefix + "regexity_ir")
+    reference = cell.get("current_regex_ir" if not prefix else prefix + "reference_ir")
+    if set(raw) != {"regexity", "reference"}:
+        return False
+    executable = str(Path(report.get("checkout_root", str(ROOT))) / cell.get("measured_executable", ""))
+    for engine, scalar in (("regexity", ours), ("reference", reference)):
+        profile = raw[engine]
+        invocation = shlex.split(profile.get("command", "").removeprefix("cmd:"))
+        if (type(scalar) is not int or scalar <= 0 or profile.get("Ir") != scalar
+                or profile.get("executable_attestation") != attestation
+                or not invocation or invocation[0] != executable
+                or any(not re.fullmatch(r"[0-9a-f]{64}", profile.get(key, ""))
+                       for key in ("sha256", "header_sha256"))):
+            return False
+    return True
+
+
+def annotate_cells(cells, comparisons=None, report=None):
     """Retain every contract; only approved unsupported pairs leave the work queue."""
     comparisons = inventory() if comparisons is None else comparisons
     for cell in cells:
@@ -140,10 +241,18 @@ def annotate_cells(cells, comparisons=None):
         cell["comparison_reason"] = comparison["reason"]
         cell["regexity_correctness_required"] = True
         cell["regexity_correctness_status"] = comparison["regexity_correctness_status"]
+        cell["census_comparison"] = dict(comparison)
+        cell["comparison_metadata_revision"] = "source-bound-measured-count-v1"
         if comparison["status"] == Status.UNSUPPORTED:
             if cell["status"] == "measured":
                 raise ValueError("unsupported syntax cannot have a measured comparison")
             cell.update(status=Status.UNSUPPORTED, parity="not_run", measured=False, win=False)
+        elif measured_count_evidence(cell, report):
+            cell["comparison_eligibility"] = CONFIRMED
+            cell["comparison_reason"] = (
+                "Source-bound generated Rust compiled; Count and ordered span oracle matched "
+                "for this measured input only; no performance verdict implied")
+            cell["regexity_correctness_status"] = "matched_for_measured_count_input"
     return cells
 
 

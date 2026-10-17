@@ -409,7 +409,8 @@ def collect(args):
             "path": str(resume), "sha256": sha(resume.read_bytes()),
             "matcher_commit": previous["matcher_commit"],
         }
-    expression_comparability.annotate_cells(selected)
+    comparisons = expression_comparability.inventory()
+    expression_comparability.annotate_cells(selected, comparisons, report)
     report["comparison_authorization"] = expression_comparability.AUTHORIZATION
     report["comparison_eligibility_counts"] = dict(Counter(
         cell["comparison_eligibility"] for cell in selected))
@@ -474,6 +475,11 @@ def collect(args):
             for cell in selected:
                 cell[f"{prefix}_status"] = cell["status"]
                 cell[f"{prefix}_parity"] = cell["parity"]
+        expression_comparability.annotate_cells(selected, comparisons, report)
+        report["comparison_eligibility_counts"] = dict(Counter(
+            cell["comparison_eligibility"] for cell in selected))
+        report["regexity_correctness_status_counts"] = dict(Counter(
+            cell["regexity_correctness_status"] for cell in selected))
         report["summary"] = dict(Counter(cell["status"] for cell in selected))
         save(args.output, report)
         print(json.dumps(report["summary"], sort_keys=True), flush=True)
