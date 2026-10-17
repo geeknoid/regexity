@@ -28,14 +28,14 @@ pub(super) fn is_zero_width(node: &Node) -> bool {
     matches!(node, Node::Anchor(_) | Node::Boundary(_))
 }
 
-/// Minimum number of characters this node can match.
+/// Conservative minimum number of characters this node can match, saturating at `u32::MAX`.
 pub(crate) fn min_length(node: &Node) -> u32 {
     match node {
         Node::One(_) | Node::Notone(_) | Node::Set(_) => 1,
-        Node::Multi(s) => s.chars().count() as u32,
+        Node::Multi(s) => u32::try_from(s.chars().count()).unwrap_or(u32::MAX),
         Node::SingleLoop { min, .. } => *min,
         Node::Loop { child, min, .. } => min.saturating_mul(min_length(child)),
-        Node::Concatenate(v) => v.iter().map(min_length).sum(),
+        Node::Concatenate(v) => v.iter().map(min_length).fold(0, u32::saturating_add),
         Node::Alternate(v) => v.iter().map(min_length).min().unwrap_or(0),
         Node::Capture { child, .. } | Node::Atomic(child) => min_length(child),
         Node::BackreferenceConditional { yes, no, .. } => min_length(yes).min(min_length(no)),
