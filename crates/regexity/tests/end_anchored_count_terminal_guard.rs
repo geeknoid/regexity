@@ -286,7 +286,10 @@ fn end_anchored_count_preserves_terminal_and_nullable_semantics() {
     let short_samples = 1 + 8 + 64 + 512;
     let suffix_samples = 7 * 37;
     // The 22 string and three byte patterns share these samples; bytes add five.
-    assert_eq!(bounded_string_screens(), 22 * (short_samples + suffix_samples));
+    assert_eq!(
+        bounded_string_screens(),
+        22 * (short_samples + suffix_samples)
+    );
     assert_eq!(
         bounded_byte_screens(),
         3 * (short_samples + suffix_samples + 5)
