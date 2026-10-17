@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "source_commit": "2acb19677c3fed4ea92433b32c59fc4793f3506e",
+  "command": "cargo test --workspace --exclude regexity_fuzz_tests --all-features --no-fail-fast",
+  "status": "running_with_observed_failure_not_terminal",
+  "all_repository_tests_pass": false,
+  "giant_regexity_tests_library_and_libtest_compiled": true,
+  "cgroup_oom_kill_count": 0,
+  "observed_failure": {
+    "target": "crates/regexity/tests/dfa_strategy.rs",
+    "test": "optional_chain_uses_a_linear_strategy",
+    "line": 546,
+    "pattern": "a?a?a?a?a?a?a?a?a?a?a?a?a?a?a?a{16}b",
+    "actual": "Literal",
+    "expected": "ReverseSuffix",
+    "suite_passed": 34,
+    "suite_failed": 1,
+    "assertion_unchanged": true
+  },
+  "fixtures": [
+    {
+      "path": "crates/regexity_bench_corpus/fixtures/haystacks/rust-src-tools-3b0d4813.txt",
+      "git_blob": "29b584bb5addb18a7c0eeb252c394dd9e59ea755",
+      "sha256": "7d43cc8dfd053b083b809bd7ce7d4a074f2fd24a6b7ec38908b3966f3324fa36"
+    },
+    {
+      "path": "crates/regexity_bench_corpus/fixtures/haystacks/wild/cpython-226484e4.py",
+      "git_blob": "2b04dea8aedb4bf39a0079f75cc90cb9301984eb",
+      "sha256": "1aaf33e0e5d90f0b350c5e04c3817c6c12b9e1ee0cecf2433c8ee6a7bae176d2"
+    }
+  ],
+  "mandatory_re2": {
+    "environment": "REGEXITY_REQUIRE_RE2=1",
+    "build_script_output": "cargo:rustc-cfg=have_re2"
+  },
+  "qualification": "Partial snapshot only. Full workspace command remains alive; no test was omitted or modified. Terminal report will supersede this checkpoint."
+}
