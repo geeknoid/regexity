@@ -51325,8 +51325,7 @@ fn emit_regex_selected(
         })
     };
     let required_count_guard = wrap_required_count_guard(base_required_count_guard);
-    let branch_candidate_count_guard =
-        branch_candidate_count_guard.map(wrap_required_count_guard);
+    let branch_candidate_count_guard = branch_candidate_count_guard.map(wrap_required_count_guard);
 
     // Forward iteration helper for forward patterns; for RTL, `run_from(bytes, end)`
     // returns the rightmost match whose end is `<= end`.
