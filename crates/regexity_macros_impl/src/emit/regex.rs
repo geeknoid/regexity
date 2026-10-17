@@ -10406,9 +10406,26 @@ fn lower_guarded_deterministic(cx: &mut RegexCountContext<'_>) -> TokenStream {
     let required_count_guard = cx.required_count_guard;
     if cx.has_count_dfa && crate::reduce::min_length(cx.reverse_count_root) > 0 {
         cx.uses_dfa_count_tables = true;
+        let prefix_guard = match cx.opts.required_facts.forward.stream() {
+            CandidateStream::Forward(StartOpt::Literals {
+                literals,
+                ci: false,
+            }) if !literals.is_empty() && literals.iter().all(|literal| !literal.is_empty()) => {
+                // Reuse the proven, capacity-fit prefix cover. Rejecting its
+                // absence leaves the DFA's preferred ends and restart policy intact.
+                emit_required_literal_guard_with(
+                    literals,
+                    rt,
+                    &quote! { 0 },
+                    &quote! { return 0; },
+                )
+            }
+            _ => TokenStream::new(),
+        };
         return quote! {
             #[inline]
             pub fn count(bytes: &[u8]) -> usize {
+                #prefix_guard
                 #required_count_guard
                 if bytes.len() < MIN_LEN {
                     return 0;
