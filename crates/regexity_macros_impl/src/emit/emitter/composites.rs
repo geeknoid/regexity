@@ -534,6 +534,36 @@ impl Emitter {
         let n = self
             .capture_slot(number)
             .expect("parsed capture groups have an allocated operation slot");
+        if !self.trampoline
+            && matches!(
+                child,
+                Node::Empty
+                    | Node::One(_)
+                    | Node::Notone(_)
+                    | Node::Set(_)
+                    | Node::Multi(_)
+                    | Node::Anchor(_)
+                    | Node::Boundary(_)
+            )
+        {
+            // These leaves neither observe captures nor offer another endpoint.
+            // Match first so a failed leaf never publishes an opening capture.
+            let accept = self.accept_ident();
+            let child_fn = self.emit(child, &accept);
+            return self.push_fn(
+                "capopen",
+                quote! {
+                    let end = #child_fn(bytes, caps, pos)?;
+                    let prev = caps[#n];
+                    caps[#n] = ::core::option::Option::Some((pos, end));
+                    let r = #cont(bytes, caps, end);
+                    if r.is_none() {
+                        caps[#n] = prev;
+                    }
+                    r
+                },
+            );
+        }
         let close = self.push_fn(
             "capclose",
             quote! {
