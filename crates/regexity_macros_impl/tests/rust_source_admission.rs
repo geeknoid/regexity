@@ -259,3 +259,20 @@ fn rust_octal_is_opt_in_and_foreign_control_escapes_remain_dialect_local() {
         .build();
     assert!(result.is_ok(), "{result:?}");
 }
+
+#[test]
+fn rust_class_ranges_require_literal_right_endpoints() {
+    for pattern in [r"[a-\d]", r"[a-\D]", r"[a-\w]", r"[a-\s]", r"[a-\pL]"] {
+        assert_rust_admission(pattern, false);
+    }
+    for pattern in [r"[a\d-]", r"[a\-\d]", r"[\d-]", "[a-z]", r"[\x41-\u005a]"] {
+        assert_rust_admission(pattern, true);
+    }
+    let result = RegexBuilder::new("JavascriptClassUnion", r"[a-\d]")
+        .dialect(Dialect::JavaScript)
+        .build();
+    assert!(
+        result.is_ok(),
+        "the non-Unicode JavaScript union reading is distinct: {result:?}"
+    );
+}
