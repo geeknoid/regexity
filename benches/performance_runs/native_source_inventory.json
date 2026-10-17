@@ -1,6 +1,6 @@
 {
   "schema": "regexity-native-source-inventory-v1",
-  "source_commit": "c0df07fae408d5d907d7a9e64ae84b4b10ce2079",
+  "source_commit": "d88227f955680a13076b43e48a9b9c8c008b6ff5",
   "authority": {
     "path": "crates/regexity/Cargo.toml",
     "sha256": "a7abbdfcad1258e8894ffd8f11f150ac23811698e55f8dfc3631405e29d1ecd9",
@@ -30,7 +30,7 @@
     "tools/expression-bench/pike_idle_scan.sh": "be443346b4db7081503ff279a9b94f57ddb082fc69c5edc222d82799ec16467a",
     "tools/features-warmed/generate.py": "77464e607712de39a744abbfff55708005b481aface0f98e8f5be8511fb8af44",
     "tools/features-warmed/src/lib.rs": "74aa8c9df616b75d9830a753991f24aa284366c7b850f5bc9be0a729ac9adb05",
-    "tools/sherlock-warmed/src/lib.rs": "f3b9a3299a820fa94b0bb3e13248ad4196fb3f921287f367bec4fa8ecf86b8ce",
+    "tools/sherlock-warmed/src/lib.rs": "ccfe843dd9ea38c1ad79cf077ac2f1c751a3a48f908ad6a15da61292c544970c",
     "tools/stress-warmed/src/lib.rs": "8bb7ee2250927c97e8781d4968c344f95b23ff2a57319bc04bf34cc3853bca3d",
     "tools/p12-instructions/src/lib.rs": "3e844e5feb76c420fc1ce82e207b43a520de7aac4375532dcf8500b58e1708a5",
     "tools/pike-instructions/src/lib.rs": "74373bad5b8869bfe092fd77309adc76717a7cc4bceda500cf7f22c816d6a70b",
@@ -61,6 +61,7 @@
       "grain": "Count job", "jobs": 39, "engine_wrappers": 78,
       "input_bytes": 581881,
       "temperature": {"original": "Regexity Count asserted before region; reference constructor outside but find_iter not warmed", "adapter": "tools/sherlock-warmed normalizes warm both"},
+      "borrowed_companion": {"selection": "--comparison borrowed", "boundary": "Both matcher inputs borrowed; destruction excluded", "qualification": "Search-only companion, not a substitute for the original official job"},
       "recipes": ["crates/regexity/benches/sherlock.rs", "tools/sherlock-warmed"]
     },
     {
