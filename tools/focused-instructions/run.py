@@ -28,7 +28,9 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[2]
 PACKAGE = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "tools"))
-from native_source import environment as frozen_environment, require_committed_source, tool_fingerprint
+from native_source import (
+    environment as frozen_environment, instruction_count, require_committed_source, tool_fingerprint,
+)
 from pike_native import production_fingerprint
 
 
@@ -74,16 +76,7 @@ def raw_instructions(home):
             continue
         data = path.read_bytes()
         lines = data.decode().splitlines()
-        events = [line.split()[1:] for line in lines if line.startswith("events:")]
-        summaries = [line.split()[1:] for line in lines if line.startswith("summary:")]
-        if (len(events) != 1 or len(summaries) != 1 or "Ir" not in events[0]
-                or len(set(events[0])) != len(events[0])
-                or not events[0].index("Ir") < len(summaries[0]) <= len(events[0])
-                or any(not re.fullmatch(r"[0-9]+", value) for value in summaries[0])):
-            raise ValueError(f"malformed named-region raw instruction profile: {path}")
-        instructions = int(summaries[0][events[0].index("Ir")])
-        if instructions <= 0:
-            raise ValueError(f"raw instruction profile requires positive Ir: {path}")
+        instructions = instruction_count(data, path)
         commands = [line.removeprefix("cmd:").strip()
                     for line in lines if line.startswith("cmd:")]
         header = []

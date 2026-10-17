@@ -14,7 +14,7 @@ PACKAGE = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "tools"))
 from native_source import (
     BASELINE, FrozenSource, add_stage_arguments, configure_stage, digest, locked,
-    save, sha, stage_fields, writable_output,
+    instruction_count, save, sha, stage_fields, writable_output,
 )
 
 COHORTS = ("duplicates", "structural", "components", "heterogeneous")
@@ -30,10 +30,7 @@ def profiles(home):
             continue
         data = path.read_bytes()
         lines = data.decode().splitlines()
-        events = next((line.split()[1:] for line in lines if line.startswith("events:")), [])
-        values = next((line.split()[1:] for line in lines if line.startswith("summary:")), [])
-        if "Ir" not in events or len(values) <= events.index("Ir"):
-            raise RuntimeError(f"missing native Ir: {path}")
+        instructions = instruction_count(data, path)
         key = (match[1], int(match[2]))
         if key in result:
             raise RuntimeError(f"duplicate native profile: {key}")
@@ -43,7 +40,7 @@ def profiles(home):
                 break
             header.append(line)
         result[key] = {
-            "Ir": int(values[events.index("Ir")]), "profile": str(path.relative_to(ROOT)),
+            "Ir": instructions, "profile": str(path.relative_to(ROOT)),
             "profile_sha256": sha(data), "header_sha256": sha(b"".join(header)),
             "command": next((line for line in lines if line.startswith("cmd:")), ""),
         }

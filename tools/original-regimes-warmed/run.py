@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[2]
 PACKAGE = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "benches/performance_runs"))
-from native_source import FrozenSource, add_stage_arguments, configure_stage, save, sha
+from native_source import FrozenSource, add_stage_arguments, configure_stage, instruction_count, save, sha
 from native_region_artifact import profile_header_sha256
 
 
@@ -113,10 +113,8 @@ def measure(args, directory, repetitions):
             raise ValueError("expected exactly one original named-region profile per engine")
         data = paths[0].read_bytes()
         lines = data.decode().splitlines()
-        events = next(line.split()[1:] for line in lines if line.startswith("events:"))
-        counts = next(line.split()[1:] for line in lines if line.startswith("summary:"))
         profiles[engine] = {
-            "Ir": int(counts[events.index("Ir")]),
+            "Ir": instruction_count(data, paths[0]),
             "profile": str(paths[0].relative_to(ROOT)), "profile_sha256": sha(data),
             "header_sha256": profile_header_sha256(data),
             "command": next(line for line in lines if line.startswith("cmd:")),

@@ -35,6 +35,22 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def instruction_count(data, label):
+    """Read one unambiguous, positive named-region instruction summary."""
+    lines = data.decode().splitlines()
+    events = [line.split()[1:] for line in lines if line.startswith("events:")]
+    summaries = [line.split()[1:] for line in lines if line.startswith("summary:")]
+    if (len(events) != 1 or len(summaries) != 1 or "Ir" not in events[0]
+            or len(set(events[0])) != len(events[0])
+            or not events[0].index("Ir") < len(summaries[0]) <= len(events[0])
+            or any(not re.fullmatch(r"[0-9]+", value) for value in summaries[0])):
+        raise ValueError(f"malformed named-region raw instruction profile: {label}")
+    instructions = int(summaries[0][events[0].index("Ir")])
+    if instructions <= 0:
+        raise ValueError(f"raw instruction profile requires positive Ir: {label}")
+    return instructions
+
+
 def tool_fingerprint(env=None):
     env = os.environ if env is None else env
 
@@ -314,11 +330,8 @@ class FrozenSource:
             if sha(data) != record["profile_sha256"]:
                 raise ValueError("missing or changed native profile during collection/resume")
             lines = data.decode().splitlines()
-            events = next((line.split()[1:] for line in lines if line.startswith("events:")), [])
-            summary = next((line.split()[1:] for line in lines if line.startswith("summary:")), [])
-            if "Ir" not in events or len(summary) <= events.index("Ir"):
-                raise ValueError("retained native profile lacks its instruction summary")
-            if record.get("Ir", int(summary[events.index("Ir")])) != int(summary[events.index("Ir")]):
+            instructions = instruction_count(data, profile)
+            if record.get("Ir", instructions) != instructions:
                 raise ValueError("retained native profile instruction summary differs")
             header = []
             for line in data.splitlines(keepends=True):

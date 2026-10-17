@@ -22,6 +22,7 @@ import tarfile
 
 from corpus_source_measure import HERE, PIN, ROOT, SHARD_OWNERS, invoke, load, materialize, save, sha
 from native_region_artifact import focused
+from native_source import instruction_count
 
 
 PACKAGE = ROOT / "tools/corpus-instructions"
@@ -63,7 +64,6 @@ def profiles(home, binary=None):
                        if engine in path.parts), None)
         if engine is None:
             continue
-        events = summary = None
         data = path.read_bytes()
         lines = data.decode().splitlines()
         command_line = next((line for line in lines if line.startswith("cmd:")), None)
@@ -71,31 +71,21 @@ def profiles(home, binary=None):
             invocation = shlex.split(command_line.removeprefix("cmd:")) if command_line else []
             if not invocation or invocation[0] != str(binary):
                 raise ValueError("profile command does not identify the private paired executable")
-        for line in lines:
-            if line.startswith("events:"):
-                events = line.split()[1:]
-            elif line.startswith("summary:"):
-                summary = line.split()[1:]
-        if events and summary and "Ir" in events:
-            if (len(set(events)) != len(events)
-                    or not events.index("Ir") < len(summary) <= len(events)
-                    or any(not re.fullmatch(r"[0-9]+", value) for value in summary)
-                    or int(summary[events.index("Ir")]) <= 0):
-                raise ValueError("invalid or nonpositive named-region instruction counters")
-            if engine in found:
-                raise ValueError(f"duplicate {engine} profile")
-            header = []
-            for line in data.splitlines(keepends=True):
-                if line.startswith((b"ob=", b"fl=", b"fn=")):
-                    break
-                header.append(line)
-            found[engine] = {
-                "Ir": int(summary[events.index("Ir")]),
-                "sha256": sha(data),
-                "header_sha256": sha(b"".join(header)),
-                "command": command_line,
-                "profile": str(path.relative_to(ROOT)),
-            }
+        instructions = instruction_count(data, path)
+        if engine in found:
+            raise ValueError(f"duplicate {engine} profile")
+        header = []
+        for line in data.splitlines(keepends=True):
+            if line.startswith((b"ob=", b"fl=", b"fn=")):
+                break
+            header.append(line)
+        found[engine] = {
+            "Ir": instructions,
+            "sha256": sha(data),
+            "header_sha256": sha(b"".join(header)),
+            "command": command_line,
+            "profile": str(path.relative_to(ROOT)),
+        }
     if set(found) != {"regexity", "reference"}:
         raise ValueError(f"missing named-region profiles: {set(found)}")
     return found

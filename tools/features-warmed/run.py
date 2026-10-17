@@ -19,7 +19,7 @@ TOOL_RESOURCES = ROOT / "benches/performance_runs/sswork_pinned_tools.json"
 sys.path.insert(0, str(ROOT / "benches/performance_runs"))
 from native_region_artifact import build_lock, collect, focused, profile_header_sha256, snapshot, verify
 sys.path.insert(0, str(ROOT / "tools"))
-from native_source import FrozenSource, add_stage_arguments, configure_stage, environment, stage_fields, writable_output
+from native_source import FrozenSource, add_stage_arguments, configure_stage, environment, instruction_count, stage_fields, writable_output
 
 
 def digest(path):
@@ -105,13 +105,7 @@ def verify_region(row, artifact, restore=False):
         command_parts = shlex.split(command_line.removeprefix("cmd:").strip())
         if not command_parts or command_parts[0] != artifact["path"]:
             raise ValueError("native profile command does not identify the immutable ELF")
-        events = re.search(r"^events: (.+)$", text, re.M)
-        summary = re.search(r"^summary: (.+)$", text, re.M)
-        if not events or not summary or "Ir" not in events[1].split():
-            raise ValueError("native profile lacks an Ir summary")
-        instructions = int(summary[1].split()[events[1].split().index("Ir")])
-        if instructions <= 0:
-            raise ValueError("native profile Ir must be strictly positive")
+        instructions = instruction_count(data, path)
         records.append(instructions)
     if row["exit_code"] == 0 and len(records) != 1:
         raise ValueError("successful region requires exactly one raw Ir profile")
@@ -505,13 +499,11 @@ def main():
         path = ROOT / profile["path"]
         data = path.read_bytes()
         text = data.decode()
-        events = re.search(r"^events: (.+)$", text, re.M)
-        summary = re.search(r"^summary: (.+)$", text, re.M)
         relative = str(path.relative_to(profile_root))
         key = (row["engine"], row["index"])
         assert key not in records, (key, relative)
         records[key] = {
-            "Ir": int(summary[1].split()[events[1].split().index("Ir")]),
+            "Ir": instruction_count(data, path),
             "profile": relative, "profile_sha256": digest(path),
             "header_sha256": profile_header_sha256(data),
             "command": next(line for line in text.splitlines() if line.startswith("cmd:")),

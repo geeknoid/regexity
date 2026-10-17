@@ -13,7 +13,7 @@ HISTORY = ROOT / "benches/performance_runs/inventory_gap"
 sys.path.insert(0, str(ROOT / "tools"))
 from native_source import (
     BASELINE, FrozenSource, add_stage_arguments, configure_stage, digest, locked,
-    save, sha, stage_fields, writable_output,
+    instruction_count, save, sha, stage_fields, writable_output,
 )
 from recipes import materialize
 
@@ -26,9 +26,8 @@ def profiles(home):
             continue
         data = path.read_bytes()
         lines = data.decode().splitlines()
-        events = next((line.split()[1:] for line in lines if line.startswith("events:")), [])
-        summary = next((line.split()[1:] for line in lines if line.startswith("summary:")), [])
-        if "Ir" not in events or len(summary) <= events.index("Ir") or engine in result:
+        instructions = instruction_count(data, path)
+        if engine in result:
             raise RuntimeError(f"missing or duplicate native profile: {path}")
         header = []
         for line in data.splitlines(keepends=True):
@@ -36,7 +35,7 @@ def profiles(home):
                 break
             header.append(line)
         result[engine] = {
-            "Ir": int(summary[events.index("Ir")]), "profile_sha256": sha(data),
+            "Ir": instructions, "profile_sha256": sha(data),
             "header_sha256": sha(b"".join(header)), "named_region": engine,
             "profile_path": str(path.relative_to(ROOT)),
             "command": next((line for line in lines if line.startswith("cmd:")), ""),
