@@ -257,11 +257,9 @@ impl Prescan<'_> {
         // its complement, so that `]` *is* the end. Reading it as a member here
         // would swallow the rest of the pattern -- `[^]*?-->|<script(` would end
         // inside the class and the `(` would never be counted.
-        if self.chars.get(self.i) == Some(&']') {
-            if self.profile.empty_classes {
-                self.i += 1;
-                return;
-            }
+        if self.profile.empty_classes && self.chars.get(self.i) == Some(&']') {
+            self.i += 1;
+            return;
         }
         let nesting = matches!(
             self.profile.class_set_ops,
