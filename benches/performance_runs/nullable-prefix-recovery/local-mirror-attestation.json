@@ -1,0 +1,126 @@
+{
+  "utc": "2026-10-17T07:04:13.263557+00:00",
+  "archives": {
+    "tools": {
+      "archive": "target/tools/pinned-tools-valgrind3.26.0-gungraun0.19.4.tar.gz",
+      "sha256": "3466d1e23e1d31cead1da487d13d6aa7c60a5eb91520eb4f84173cb10db52087",
+      "raw_git_blob_oid": "6f76e05dccb67a7cf031c17c33a258ff6023862a",
+      "original_or_durable_expected_sha256": "3466d1e23e1d31cead1da487d13d6aa7c60a5eb91520eb4f84173cb10db52087",
+      "durable_mirror_sha256": "3466d1e23e1d31cead1da487d13d6aa7c60a5eb91520eb4f84173cb10db52087",
+      "all_equal": true
+    },
+    "f8": {
+      "archive": "target/nullable-count-paired-compiled.tar.gz",
+      "sha256": "a1aa2af6650e291c74bfd58d3f2d5022c5424bd6785fe2ccf02e72c9ea3daac3",
+      "raw_git_blob_oid": "422672ad6324138e978d92a1661ef3ce4988e31b",
+      "original_or_durable_expected_sha256": "a1aa2af6650e291c74bfd58d3f2d5022c5424bd6785fe2ccf02e72c9ea3daac3",
+      "durable_mirror_sha256": "a1aa2af6650e291c74bfd58d3f2d5022c5424bd6785fe2ccf02e72c9ea3daac3",
+      "all_equal": true
+    },
+    "922": {
+      "archive": "target/nullable922-recovery-compiled.tar.gz",
+      "sha256": "aa6ac01a893e3ab5efa47777d37def13665f31f5aeab99e0d9ba38813a2e8e37",
+      "raw_git_blob_oid": "4d887f2ff87247a655091ccf1ad85fb3e9e90acb",
+      "original_or_durable_expected_sha256": "aa6ac01a893e3ab5efa47777d37def13665f31f5aeab99e0d9ba38813a2e8e37",
+      "durable_mirror_sha256": "aa6ac01a893e3ab5efa47777d37def13665f31f5aeab99e0d9ba38813a2e8e37",
+      "all_equal": true
+    }
+  },
+  "elf_and_libraries": {
+    "target/structural-count-focused/.focused-artifacts/549519182a866d52ae6ebe1a3abaf5d01eb4ed9105b5e4aac7a33f3bc2e4ec98-9div4vvz/focused-f6d8b9bb0affc82d": {
+      "source": "f8",
+      "sha256": "62f3ab62791205e2806c34f95ec41fa196768368ed084170db959d5e106ea2d8",
+      "local_mode": "0555",
+      "archived_mode": "0555",
+      "local_parent_mode": "0700",
+      "archived_parent_mode": "0700",
+      "archive_raw_verified_against_durable_mirror": true
+    },
+    "f8:libregexity-56113c7b5d53feb9.rlib": {
+      "sha256": "b6be33718cdbf0aae423625ec0515af2a86be3d8c92ec1a3c59f8ee05bcbe7ac",
+      "local_mode": "0o644",
+      "archived_mode": "0o644",
+      "archive_raw_verified_against_durable_mirror": true
+    },
+    "f8:libregexity_macros_impl-a3c52730c6582131.rlib": {
+      "sha256": "756b92eaf739db681f0cecce98de61bd689167f972bbe0d27ebfd3448a6f3c07",
+      "local_mode": "0o644",
+      "archived_mode": "0o644",
+      "archive_raw_verified_against_durable_mirror": true
+    },
+    "f8:libregexity_macros-3422157a4a55f93d.so": {
+      "sha256": "0d9cba04edcdc7e809b12b556ea06398ac4af1a9df42a447916e10cc31370ccb",
+      "local_mode": "0o755",
+      "archived_mode": "0o755",
+      "archive_raw_verified_against_durable_mirror": true
+    },
+    "f8:libregex-241c1033b15659e3.rlib": {
+      "sha256": "4b19817a9fc909ec3f6c9a858cc975ff1bf8509c2b2baa6cad013c840a60775c",
+      "local_mode": "0o644",
+      "archived_mode": "0o644",
+      "archive_raw_verified_against_durable_mirror": true
+    },
+    "target/structural-count-focused/.focused-artifacts/ba17ffbc25a886269600e627fa8d62cd8de00d284f332c32f9c1a8b9223d09a1-vqlmr_2y/focused-f6d8b9bb0affc82d": {
+      "source": "922",
+      "sha256": "63c468c6229f5082a00d909396a357eca9a3f9ec249c85857955913372091b51",
+      "local_mode": "0555",
+      "archived_mode": "0555",
+      "local_parent_mode": "0700",
+      "archived_parent_mode": "0700",
+      "archive_raw_verified_against_durable_mirror": true
+    },
+    "922:libregexity-56113c7b5d53feb9.rlib": {
+      "sha256": "2c45c0c8243adb7b7daf788c9bf09192e7b4704d2a01f8770bf7055d2a87ef4a",
+      "local_mode": "0o644",
+      "archived_mode": "0o644",
+      "archive_raw_verified_against_durable_mirror": true
+    },
+    "922:libregexity_macros_impl-a3c52730c6582131.rlib": {
+      "sha256": "cda4978c3b224d956951508f049cb1dd263a2d5205b83f5c522049f556c1c001",
+      "local_mode": "0o644",
+      "archived_mode": "0o644",
+      "archive_raw_verified_against_durable_mirror": true
+    },
+    "922:libregexity_macros-3422157a4a55f93d.so": {
+      "sha256": "2f4f1bca059983d0da3bdb3a5e1ea80a8503f9c0ea14df6e9390affe24595a3e",
+      "local_mode": "0o755",
+      "archived_mode": "0o755",
+      "archive_raw_verified_against_durable_mirror": true
+    },
+    "922:libregex-241c1033b15659e3.rlib": {
+      "sha256": "4b19817a9fc909ec3f6c9a858cc975ff1bf8509c2b2baa6cad013c840a60775c",
+      "local_mode": "0o644",
+      "archived_mode": "0o644",
+      "archive_raw_verified_against_durable_mirror": true
+    }
+  },
+  "tools": {
+    "cargo": {
+      "path": "/opt/rust-toolchain/bin/cargo",
+      "sha256": "8444c029f79f048b26ef56afdad4deb4df852d467cd7f940c8eaea61d6237c57"
+    },
+    "rustc": {
+      "path": "/opt/rust-toolchain/bin/rustc",
+      "sha256": "f4792cc1f456580c6c4fe71016f0184fe932941b47ef5233bf2e826d1a878c76"
+    },
+    "valgrind": {
+      "path": "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/tools/installed/bin/valgrind",
+      "sha256": "4f9844aa79930f1fad974cf650091b3969ec18c16e00896345f1b555bb356462"
+    },
+    "gungraun-runner": {
+      "path": "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/tools/installed/bin/gungraun-runner",
+      "sha256": "52a7a9326e427616513ab032695c28ea8ce034c702aa75b23f5e10c3a5c423a0"
+    },
+    "rustc_driver": {
+      "path": "/opt/rust-toolchain/lib/librustc_driver-3b01fa07aa6028da.so",
+      "sha256": "ef6956aec5624e44c32d29d4e77b1ed96a06a1eedf7d903034866d34a174622b"
+    },
+    "callgrind": {
+      "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/tools/installed/libexec/valgrind/callgrind-amd64-linux": "a8bff8f9d558586970cd689eaa953ad5f63fc5439470108025c9eb6e3e713278",
+      "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/tools/installed/libexec/valgrind/vgpreload_core-amd64-linux.so": "79442c01e5d5e64ddf9e9003f801eeb29e1af1b34e462b3748abcd16251251d3"
+    }
+  },
+  "environment_note": "Recovery PATH explicitly prepends /opt/rust-toolchain/bin unlike historic launcher PATH. Actual selected compiler/cargo/version/loaded driver, Valgrind runner engine preload hashes agree. No literal whole-environment equality claim; each fresh measurement records effective environment and guards.",
+  "mode_note": "New PREFIX_COUNT_ROUTE is shortcut for922/delegated forf8. Existing NULLABLE_COUNT_ROUTE remains delegated forBOTH f8/922; that older3route suite accepts only generic/delegated and proves wrapper delegation.",
+  "full_scope_complete": false
+}
