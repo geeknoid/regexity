@@ -65,14 +65,18 @@ def inventory(output):
              "contract": {"artifact": str(CORPUS.relative_to(ROOT)), "id": row["id"]}})
     native = load(NATIVE)
     native_rows = [row for row in native["cells"] if row["family"] != "corpus_losses"]
+    from canonical_inventory import register_current_p12
+    register_current_p12(native_rows)
     for row in native_rows:
         rows.append({
             key: row.get(key) for key in (
                 "id", "family", "grain", "operation", "regime", "dialect", "macro_flags",
                 "compile_options", "native_key", "native_recipe_sha256", "input_sha256",
-                "input_bytes", "iterations", "pattern_sha256")
+                "input_bytes", "iterations", "pattern_sha256", "source_recipe_sha256")
         } | {"scope": "native", "status": "unmeasured", "applicability": "pending",
-             "contract": {"artifact": str(NATIVE.relative_to(ROOT)), "id": row["id"]}})
+             "contract": {"artifact": (
+                 "benches/performance_runs/p12_replay.py" if row.get("source_recipe_sha256")
+                 else str(NATIVE.relative_to(ROOT))), "id": row["id"]}})
     if len({row["id"] for row in rows}) != len(rows):
         raise ValueError("duplicate ledger cell identity")
     manifest = tomllib.loads((ROOT / "crates/regexity/Cargo.toml").read_text())
@@ -103,7 +107,8 @@ def inventory(output):
         "schema": "regexity-coverage-ledger-v1", "policy": POLICY,
         "production_ref": command("git", "rev-parse", "HEAD"),
         "production_fingerprint": production_fingerprint(), "generator": identity(Path(__file__)),
-        "sources": [identity(CORPUS), identity(NATIVE), identity(ROOT / "expressions.json")],
+        "sources": [identity(CORPUS), identity(NATIVE), identity(ROOT / "expressions.json"),
+                    identity(HERE / "p12_replay.py"), identity(HERE / "canonical_inventory.py")],
         "expression_count": len(expressions), "count_regimes": REGIMES,
         "native_targets": targets, "cells": rows,
         "summary": {

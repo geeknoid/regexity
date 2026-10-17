@@ -65,9 +65,7 @@ def p12(owner, output, args):
                       or cell["native_contract"]["name"] == args.native_family)}
     if not originals:
         raise ValueError("requested native family has no assigned canonical cases")
-    native = [cell for shard in range(3) for cell in p12_replay.inventory(shard)
-              if cell["id"] in originals]
-    assert {cell["id"] for cell in native} == originals.keys()
+    native = p12_replay.historical_memberships(originals)
     report = metadata("p12", args)
     report["explicit_native_family_filter"] = args.native_family
     for family in sorted({cell["native_family"] for cell in native}):

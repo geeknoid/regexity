@@ -283,6 +283,60 @@ def inventory(shard):
     return [cell for cell in cells if cell["shard_index"] == shard]
 
 
+def historical_memberships(originals):
+    """Bind explicit historical memberships only when their full contract is unchanged."""
+    current = {cell["id"]: cell for shard in range(3) for cell in inventory(shard)}
+    result = []
+    for identifier, original in originals.items():
+        prefix = "baseline/p12_family_attribution/"
+        if identifier != original["id"] or not identifier.startswith(prefix):
+            raise ValueError(f"not a historical P12 membership: {identifier}")
+        parts = identifier.removeprefix(prefix).split("/")
+        if len(parts) != 4:
+            raise ValueError(f"not a historical P12 runtime key: {identifier}")
+        family, length, density, variant = parts
+        key = f"p12-current/{family}/{int(length)}/{density}/{variant}"
+        if key not in current:
+            raise ValueError(f"historical P12 contract has no current source job: {identifier}")
+        cell = dict(current[key])
+        for field in ("native_contract", "operation", "pattern", "input_sha256", "variant"):
+            if original.get(field) != cell[field]:
+                raise ValueError(f"historical P12 contract changed: {identifier}: {field}")
+        cell.update(
+            id=identifier, native_key=identifier.removeprefix("baseline/"),
+            baseline_keys=[identifier.removeprefix("baseline/")],
+            current_native_key=key,
+            historical_membership={
+                "id": identifier, "current_native_key": key,
+                "contract_sha256": cell["native_contract_sha256"],
+                "input_sha256": cell["input_sha256"],
+                "status": "explicit_membership_with_verified_unchanged_contract",
+            },
+        )
+        result.append(cell)
+    return result
+
+
+def validate_current_report(report):
+    """Require v2 evidence to name exact current source-derived contracts."""
+    for field, path in (("source_sha256", SOURCE), ("recipe_sha256", MISS_RECIPE),
+                        ("core_recipe_sha256", CORE_RECIPE)):
+        if report.get(field) != sha(path.read_bytes()):
+            raise ValueError(f"current P12 report source differs: {field}")
+    expected = {cell["id"]: cell for shard in range(3) for cell in inventory(shard)}
+    seen = set()
+    for row in report["cells"]:
+        identifier = row["id"]
+        if identifier not in expected or identifier in seen:
+            raise ValueError(f"unknown or duplicate current P12 key: {identifier}")
+        seen.add(identifier)
+        for field in ("native_key", "baseline_keys", "native_family", "operation", "variant",
+                      "native_contract", "native_descriptor", "pattern", "kind", "input_sha256",
+                      "input_bytes", "input_recipe", "input_recipe_sha256", "native_contract_sha256"):
+            if row.get(field) != expected[identifier][field]:
+                raise ValueError(f"current P12 report contract differs: {identifier}: {field}")
+
+
 def execute(args, report):
     env = os.environ.copy()
     env.update(RUSTC_WRAPPER="", CARGO_BUILD_JOBS="1", REGEXITY_MUTANTS="1",

@@ -205,6 +205,34 @@ def native_records(baseline, sources):
     return cells
 
 
+def current_p12_records():
+    """Register current source jobs separately from the historical baseline registry."""
+    import p12_replay
+    bindings = {str(path.relative_to(ROOT)): sha(path.read_bytes()) for path in
+                (p12_replay.SOURCE, p12_replay.CORE_RECIPE, p12_replay.MISS_RECIPE)}
+    return [
+        dict(cell, family="p12_family_attribution",
+             coverage="canonical_existing_source_contract", grain="native_engine_record",
+             source=str(p12_replay.SOURCE.relative_to(ROOT)),
+             source_recipe_sha256=bindings, iterations=1,
+             measurement_owner=None, ownership_status="needs_explicit_claim")
+        for shard in range(3) for cell in p12_replay.inventory(shard)
+    ]
+
+
+def register_current_p12(cells):
+    by_id = {cell["id"]: cell for cell in cells}
+    for current in current_p12_records():
+        previous = by_id.get(current["id"])
+        if previous is None:
+            cells.append(current)
+            continue
+        for field in ("native_key", "native_contract", "native_descriptor", "operation",
+                      "variant", "input_sha256", "input_bytes", "source_recipe_sha256"):
+            if previous.get(field) != current[field]:
+                raise ValueError(f"registered current P12 contract differs: {current['id']}: {field}")
+
+
 def heldout_records(report, patterns, membership):
     cells = []
     for original in report["cells"]:
@@ -276,7 +304,7 @@ def normalize_staged_report(report, approved_combined_source_ref=None):
         raise ValueError("staged native report and frozen collection stage differ")
     if report.get("schema") not in (
             "regexity-cell-results-v1", "regexity-native-pike-count-v1",
-            "regexity-native-existing-pike-v1", "regexity-p12-native-v1",
+            "regexity-native-existing-pike-v1", "regexity-p12-native-v1", "regexity-p12-native-v2",
             "regexity-native-batch-stages-v2", "regexity-native-inventory-gap-stages-v2"):
         raise ValueError("unknown staged native evidence protocol")
     measurement = report.get("measurement", report.get("provenance", {}).get("measurement"))
@@ -526,11 +554,15 @@ def normalize_family_report(report, approved_combined_source_ref=None):
 
 def normalize_report(report, approved_combined_source_ref=None):
     """Adapt only known native evidence schemas, retaining their exact contracts."""
+    if report.get("schema") == "regexity-p12-native-v2":
+        from p12_replay import validate_current_report
+        validate_current_report(report)
     staged = normalize_staged_report(report, approved_combined_source_ref)
     if staged is not None:
         return staged
     schema = report.get("schema")
-    if schema not in ("regexity-p12-native-v1", "regexity-native-pike-count-v1",
+    p12 = schema in ("regexity-p12-native-v1", "regexity-p12-native-v2")
+    if not p12 and schema not in ("regexity-native-pike-count-v1",
                       "regexity-native-existing-pike-v1", "regexity-native-residual-v1"):
         return normalize_family_report(report, approved_combined_source_ref)
     pin = (report.get("baseline_matcher_commit") or report.get("required_baseline_matcher")
@@ -539,9 +571,9 @@ def normalize_report(report, approved_combined_source_ref=None):
         raise ValueError(f"native report baseline differs: {schema}")
     shared = dict(report.get("provenance", {}))
     shared["measurement"] = report["measurement"]
-    if schema in ("regexity-p12-native-v1", "regexity-native-residual-v1"):
+    if p12 or schema == "regexity-native-residual-v1":
         unchanged = (report.get("production_source_unchanged")
-                     if schema == "regexity-p12-native-v1"
+                     if p12
                      else shared.get("production_baseline_unchanged"))
         if unchanged is not True:
             raise ValueError("native production fingerprint changed during collection")
@@ -555,7 +587,7 @@ def normalize_report(report, approved_combined_source_ref=None):
             if pinned_source_hash(path) != production[path]:
                 raise ValueError(f"native production differs from baseline: {path}")
         shared["production_source_sha256"] = sha(json.dumps(production, sort_keys=True).encode())
-        if schema == "regexity-p12-native-v1":
+        if p12:
             shared.update(tool=report["tool"], engine_versions=report["engine_versions"],
                           harness_source_sha256=report["harness_source_sha256"])
     elif shared.get("production_diff_sha256") != sha(b""):
@@ -567,7 +599,7 @@ def normalize_report(report, approved_combined_source_ref=None):
         if row.get("status") == "transferred_to_specialist":
             continue
         provenance = dict(shared)
-        if schema == "regexity-p12-native-v1":
+        if p12:
             profiles = {"regexity": row.get("profile_sha256"),
                         "reference": row.get("reference_profile_sha256")}
             binary = row.get("executable_sha256")
@@ -798,6 +830,7 @@ def main():
                 digest = sha(cell["pattern"].encode())
                 patterns.setdefault(digest, cell["pattern"])
                 membership[digest].append({"kind": "seed_source_contract", "id": cell["id"]})
+    register_current_p12(cells)
     manifests = load_reports(args.manifest, args.git_manifest)
     native_by_key = {cell["native_key"]: cell for cell in cells if "native_key" in cell}
     existing_by_id = {cell["id"]: cell for cell in cells}

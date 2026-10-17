@@ -135,8 +135,7 @@ def main():
         import p12_replay
         originals = {cell["id"]: cell for cell in cells
                      if cell["id"].startswith("baseline/p12_family_attribution/")}
-        native_cells = [cell for shard in range(3) for cell in p12_replay.inventory(shard)
-                        if cell["id"] in originals]
+        native_cells = p12_replay.historical_memberships(originals)
         if len(native_cells) != 20:
             raise ValueError("original native P12 source membership differs")
         for cell in native_cells:
@@ -145,6 +144,7 @@ def main():
                     raise ValueError(f"native P12 extension contract differs: {cell['id']}: {key}")
         native_output = work / "p12.json"
         native = {"schema": "regexity-p12-native-v1", "stage": args.stage,
+                  "selection": "explicit historical memberships with verified unchanged current contracts",
                   "cells": native_cells}
         p12_replay.execute(SimpleNamespace(
             stage=args.stage, output=native_output, work=work / "p12-work",
@@ -158,7 +158,8 @@ def main():
             for key, value in current.items():
                 if key.startswith(prefix + "_") or key in (
                         "status", "parity", "executable_sha256", "executable_record",
-                        "engine_profiles", "generated_source_sha256"):
+                        "engine_profiles", "generated_source_sha256",
+                        "current_native_key", "historical_membership"):
                     destination[key] = value
             destination["native_iterations"] = 1
         checkpoint()
