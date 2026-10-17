@@ -1,4 +1,4 @@
-#![allow(missing_docs, reason = "focused runtime candidate integration tests")]
+//! Independent contract tests for bounded runtime helper candidates.
 
 // The public helper directly calls the private try_at_is_match kernel.
 use regexity::helpers::{
