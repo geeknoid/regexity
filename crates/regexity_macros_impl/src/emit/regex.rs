@@ -10407,40 +10407,73 @@ fn lower_guarded_deterministic(cx: &mut RegexCountContext<'_>) -> TokenStream {
     let required_count_guard = cx.required_count_guard;
     if cx.has_count_dfa && crate::reduce::min_length(cx.reverse_count_root) > 0 {
         cx.uses_dfa_count_tables = true;
-        let prefix_guard = match cx.opts.required_facts.forward.stream() {
-            CandidateStream::Forward(StartOpt::Literals {
-                literals,
-                ci: false,
-            }) if !literals.is_empty() && literals.iter().all(|literal| !literal.is_empty()) => {
-                // Reuse the proven, capacity-fit prefix cover. Rejecting its
-                // absence leaves the DFA's preferred ends and restart policy intact.
-                emit_required_literal_guard_with(
-                    literals,
-                    rt,
-                    &quote! { 0 },
-                    &quote! { return 0; },
-                )
+        let prefix = match cx.opts.required_facts.forward.stream() {
+            CandidateStream::Forward(start @ StartOpt::Literal(literal))
+                if !literal.is_empty() =>
+            {
+                Some(start)
             }
-            _ => TokenStream::new(),
+            CandidateStream::Forward(
+                start @ StartOpt::Literals {
+                    literals,
+                    ci: false,
+                },
+            ) if !literals.is_empty()
+                && literals.iter().all(|literal| {
+                    !literal.is_empty() && (!cx.opts.bytes || literal.is_ascii())
+                }) =>
+            {
+                Some(start)
+            }
+            _ => None,
+        };
+        let next_end = if let Some(start) = prefix {
+            let mut emitter = Emitter::new(rt.clone(), Dir::Forward, 0);
+            emitter.bytes = cx.opts.bytes;
+            let NextStart {
+                defs, prep, body, ..
+            } = super::next_start::build_next_start_selected(
+                &emitter,
+                cx.reverse_count_root,
+                rt,
+                start.clone(),
+                cx.opts.required_facts.forward.fact(),
+            );
+            quote! {
+                {
+                    #defs
+                    #prep
+                    move |bytes: &[u8], from: usize| {
+                        #rt::helpers::find_end_prefiltered(
+                            &count_f_tables(), bytes, from, COUNT_TERMINATOR,
+                            |bytes, start| { #body },
+                        )
+                    }
+                }
+            }
+        } else {
+            quote! {
+                |bytes: &[u8], from: usize| {
+                    #rt::helpers::find_end(
+                        &count_f_tables(), bytes, from, COUNT_TERMINATOR,
+                    )
+                }
+            }
         };
         return quote! {
             #[inline]
             pub fn count(bytes: &[u8]) -> usize {
-                {
-                    #prefix_guard
-                }
                 #required_count_guard
                 if bytes.len() < MIN_LEN {
                     return 0;
                 }
+                let next_end = #next_end;
                 let mut count = 0usize;
                 let mut from = 0usize;
                 while from < bytes.len() {
                     // Nonempty counting needs only the forward match end, not
                     // a reverse search or capture reconstruction.
-                    let end = match #rt::helpers::find_end(
-                        &count_f_tables(), bytes, from, COUNT_TERMINATOR,
-                    ) {
+                    let end = match next_end(bytes, from) {
                         #rt::DfaOutcome::Found(end) => end,
                         #rt::DfaOutcome::NoMatch => break,
                         #rt::DfaOutcome::Quit => {
