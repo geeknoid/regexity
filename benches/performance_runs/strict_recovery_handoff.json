@@ -24,7 +24,7 @@
   "parent_integration_prerequisites": {
     "mirror_root": "/output/tasks/01a146a9-9f14-739e-8b1b-1feaf1db2777/workers",
     "repository_key": "github-com-geeknoid-regexity-bff16d3b0da0.git",
-    "source_object_policy": "Copying evidence files does not place original controller commits in delivery ancestry. Fetch the original source-only terminal branches as named refs before offline verification; keep them reachable but do not merge their duplicate tooling.",
+    "source_object_policy": "Standalone strict report verification requires the original controller Git objects named by each unchanged controller_commit. Copying evidence files or extracting a source archive does not make those Git objects reachable. Fetch the original source-only terminal branches as named refs before offline verification; keep them reachable but do not merge their duplicate tooling or rewrite historical controller identities.",
     "normal_fetch_template": "git fetch --update-shallow MIRROR_ROOT/WORKER/REPOSITORY_KEY BRANCH:refs/remotes/recovery/NAME",
     "source_refs_to_retain": [
       {"worker": "01a14770-5c0c-73ff-bcf3-0e7264c7bec8", "branch": "measure-strict-024", "name": "strict024", "controller_commit": "5aa132dcda8fc3dd93e4c6dac0f2275fbda2f7c4"},
