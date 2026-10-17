@@ -1,0 +1,11 @@
+error[E0433]: cannot find module or crate `regex` in this scope
+   --> crates/regexity_macros_impl/tests/nullable_count_workspace_binding.rs:102:21
+    |
+102 |     let reference = regex::Regex::new(CORPUS_PATTERN).expect("default non-verbose Rust syntax");
+    |                     ^^^^^ use of unresolved module or unlinked crate `regex`
+    |
+    = help: you might be missing a crate named `regex`
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0433`.
