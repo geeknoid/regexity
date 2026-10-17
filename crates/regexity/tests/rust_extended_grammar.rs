@@ -136,20 +136,22 @@ fn check<R: Regex>(re: &R, haystacks: &[&str]) {
                     .map(|c| c.iter().map(|m| m.map(|m| m.range())).collect::<Vec<_>>()),
                 "{context:?}, start {start}"
             );
-            assert_eq!(
-                re.captures_read_at(&mut ours, haystack, start)
-                    .map(|m| m.range()),
-                reference
-                    .captures_read_at(&mut theirs, haystack, start)
-                    .map(|m| m.range()),
-                "{context:?}, start {start}"
-            );
-            for group in 0..reference.captures_len() {
-                assert_eq!(
-                    ours.get(group),
-                    theirs.get(group),
-                    "{context:?}, start {start}, group {group}"
-                );
+            let actual_read = re
+                .captures_read_at(&mut ours, haystack, start)
+                .map(|m| m.range());
+            let expected_read = reference
+                .captures_read_at(&mut theirs, haystack, start)
+                .map(|m| m.range());
+            assert_eq!(actual_read, expected_read, "{context:?}, start {start}");
+            // CaptureLocations documents the last successful read, not failed-read cleanup.
+            if expected_read.is_some() {
+                for group in 0..reference.captures_len() {
+                    assert_eq!(
+                        ours.get(group),
+                        theirs.get(group),
+                        "{context:?}, start {start}, group {group}"
+                    );
+                }
             }
         }
         assert_eq!(
