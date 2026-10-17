@@ -90,7 +90,8 @@ class PortableFixture(unittest.TestCase):
         return summary.verify_report(report or self.report, self.manifest_path, self.resources)
 
     def cell(self, index=0, ours=7, reference=11, log=None, executable=None):
-        name = f"cell-{index}"
+        cell_id = f"corpus/{index}/tiny/count"
+        name = f"measurements/{summary.sha(cell_id.encode())}"
         executable = executable or f"target/batch-{index}/corpus"
         elf = summary.sha(executable.encode())
         attestation = {
@@ -98,13 +99,14 @@ class PortableFixture(unittest.TestCase):
             "after": {"sha256": elf, "mode": "0o555"},
         }
         cell = {
-            "id": f"corpus/{index}/tiny/count", "expression_index": index,
+            "id": cell_id, "expression_index": index,
             "pattern": f"{chr(97 + index)}+", "pattern_sha256": summary.sha(f"{chr(97 + index)}+".encode()),
             "operation": "count", "dialect": "Rust", "regime": "tiny", "iterations": 1,
             "input_recipe_ref": "tiny", "input_sha256": summary.sha(b"aaa"), "input_bytes": 3,
             "status": "measured", "parity": "matched", "compile_outcome": {"status": "compiled"},
             "build_indexes": [index], "executable_sha256": elf, "measured_executable": executable,
             "executable_attestation": attestation,
+            "measured_profile_directory": f"{name}/gungraun",
             "baseline_regexity_ir": ours, "current_regex_ir": reference, "raw_profiles": {},
         }
         payload = {
@@ -134,7 +136,7 @@ class PortableFixture(unittest.TestCase):
         self.bind_build(cell, build)
         for engine, count in (("regexity", ours), ("reference", reference)):
             path = f"{name}/gungraun/{engine}/callgrind.out"
-            command = f"cmd: /checkout/{executable}"
+            command = f"cmd: {self.root}/{executable}"
             header = f"version: 1\n{command}\nevents: Dr Ir\nsummary: 9 {count}\n".encode()
             data = header + b"fn=fixture\n1 9 7\n"
             payload[path] = data
@@ -143,6 +145,7 @@ class PortableFixture(unittest.TestCase):
                 "sha256": summary.sha(data), "header_sha256": summary.sha(header),
                 "executable_attestation": copy.deepcopy(attestation),
             }
+        self.attest_invocation(cell, payload)
         self.archive(cell, payload)
         self.manifest["cells"].append(copy.deepcopy(cell))
         self.write_manifest()
@@ -168,10 +171,47 @@ class PortableFixture(unittest.TestCase):
             "elf_sha256": cell["executable_sha256"], "members": list(payload),
             "stage": self.report["stage"],
             "build_id": cell["build_id"],
+            "runtime_invocation_sha256": cell["runtime_invocation"]["sha256"],
             "profile_sha256": {
                 engine: profile["sha256"] for engine, profile in cell["raw_profiles"].items()
             },
         }
+
+    def attest_invocation(self, cell, payload):
+        home = Path(cell["measured_profile_directory"])
+        path = str(home.parent / "invocation.json")
+        contract_keys = (
+            "id", "expression_index", "pattern", "pattern_sha256", "operation", "dialect",
+            "regime", "iterations", "input_recipe_ref", "input_sha256", "input_bytes",
+        )
+        invocation = {
+            "schema": "regexity-corpus-invocation-v1",
+            "contract": {key: cell[key] for key in contract_keys},
+            "stage": self.report["stage"],
+            "production_ref": self.report["production_ref"],
+            "production_fingerprint": self.report["production_fingerprint"],
+            "build_id": cell["build_id"], "elf_sha256": cell["executable_sha256"],
+            "command": [
+                str(self.root / cell["measured_executable"]),
+                "--save-summary=json", "--nocapture", "--home", str(self.root / home),
+            ],
+            "cwd": str(self.root),
+            "environment": dict(
+                self.report["environment"],
+                CORPUS_INDEXES=",".join(map(str, cell["build_indexes"])),
+                CORPUS_CASE=str(cell["expression_index"]),
+                CORPUS_HAYSTACK=str(self.root / home.parent / "haystack.txt"),
+            ),
+            "profiles": {
+                engine: {key: profile[key] for key in (
+                    "profile", "sha256", "header_sha256", "Ir", "command",
+                )}
+                for engine, profile in cell["raw_profiles"].items()
+            },
+            "oracle_log_sha256": summary.sha(payload[str(home.parent / "driver.log")]),
+        }
+        payload[path] = json.dumps(invocation, sort_keys=True).encode()
+        cell["runtime_invocation"] = {"path": path, "sha256": summary.sha(payload[path])}
 
     def verify(self, cell):
         return summary.verify_cell(cell, self.report, self.manifest)
@@ -300,6 +340,7 @@ class PortablePairTests(PortableFixture):
         profile["sha256"] = summary.sha(data)
         profile["header_sha256"] = summary.sha(header)
         payload[profile["profile"]] = data
+        self.attest_invocation(cell, payload)
         self.archive(cell, payload)
 
     def test_explicit_ir_column_allows_omitted_non_ir_trailing_counters(self):
@@ -355,7 +396,7 @@ class PortablePairTests(PortableFixture):
 
     def test_input_bytes_and_declared_identity_are_independently_rechecked(self):
         cell, payload = self.cell()
-        payload["cell-0/haystack.txt"] = b"bbb"
+        payload[str(Path(cell["measured_profile_directory"]).parent / "haystack.txt")] = b"bbb"
         self.archive(cell, payload)
         with self.assertRaises(ValueError):
             self.verify(cell)
@@ -468,6 +509,7 @@ class PortablePairTests(PortableFixture):
         for cell, payload in ((first, first_payload), (second, second_payload)):
             cell["build_indexes"] = [0, 1]
             self.bind_build(cell, build)
+            self.attest_invocation(cell, payload)
             self.archive(cell, payload)
         report = dict(self.report, cells=[first, second])
         result = self.summarize([report])

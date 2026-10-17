@@ -39,6 +39,7 @@ class ReconciledReportTests(PortableFixture):
             self.payload[raw["profile"]] = data
             raw["sha256"] = summary.sha(data)
             raw["header_sha256"] = summary.sha(data.split(b"fn=")[0])
+        self.attest_invocation(self.row, self.payload)
         self.archive(self.row, self.payload)
         self.report["cells"] = [self.row]
         self.comparisons = [{
@@ -151,6 +152,7 @@ class ReconciledReportTests(PortableFixture):
         self.payload[log] = (
             b"CORPUS_PARITY Count regexity=1 reference=1\nCORPUS_SPANS matched=0\n"
         )
+        self.attest_invocation(self.row, self.payload)
         self.archive(self.row, self.payload)
         with self.assertRaisesRegex(ValueError, "Count and ordered-span totals disagree"):
             self.reconcile()
