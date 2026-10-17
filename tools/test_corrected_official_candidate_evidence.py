@@ -3,6 +3,7 @@
 import hashlib
 import json
 from pathlib import Path, PurePosixPath
+import re
 import shlex
 import sys
 import tarfile
@@ -168,6 +169,58 @@ class CorrectedOfficialEvidenceTests(unittest.TestCase):
                 companion = row["target"] == "bounded_cps_attribution" and row["engine"] == "regex"
                 self.assertEqual(row["arm_contract"], "independent_reference_companion"
                                  if companion else "original_official_arm")
+
+    def test_complete_bounded_matrix_reconciles_all_84_cases_without_omitting_losses(self):
+        summary = json.loads((RUNS / f"{PREFIX}_bounded_results.json").read_bytes())
+        self.assertEqual(summary["production_ref"], REFERENCE)
+        self.assertEqual(summary["production_fingerprint"], FINGERPRINT)
+        self.assertFalse(summary["global_coverage_complete"])
+        self.assertFalse(summary["final_integrated_source"])
+        self.assertEqual({key: summary[key] for key in
+                          ("measured_cases", "measured_arms", "strict_wins", "losses", "ties")},
+                         {"measured_cases": 84, "measured_arms": 168,
+                          "strict_wins": 58, "losses": 26, "ties": 0})
+        cases = {record["recipe"]["case_index"]: (path, record)
+                 for path, _, _, record in self.cases
+                 if record["recipe"]["suite"] == "bounded_cps_attribution"}
+        self.assertEqual(sorted(cases), list(range(84)))
+        self.assertEqual([row["case_index"] for row in summary["rows"]], list(range(84)))
+        outcomes = {"strict_win": 0, "loss": 0, "tie": 0}
+        for row in summary["rows"]:
+            path, record = cases[row["case_index"]]
+            self.assertEqual(ROOT / row["raw_archive"], path)
+            self.assertEqual(row["recipe"], record["recipe"])
+            self.assertEqual(row["selector"], record["recipe"]["selector"])
+            self.assertEqual(row["operation"], "Count")
+            self.assertEqual(row["input_parity"], record["parity"])
+            ours = record["profiles"]["ours"]["Ir"]
+            reference = record["profiles"]["regex"]["Ir"]
+            self.assertEqual(row["ours_ir"], ours)
+            self.assertEqual(row["reference_companion_ir"], reference)
+            outcome = "strict_win" if ours < reference else "loss" if ours > reference else "tie"
+            self.assertEqual(row["result"], outcome)
+            outcomes[outcome] += 1
+        self.assertEqual(outcomes, {"strict_win": summary["strict_wins"],
+                                    "loss": summary["losses"], "tie": summary["ties"]})
+
+    def test_every_bounded_loss_retains_full_actual_exclusive_native_attribution(self):
+        losses = [record for _, _, _, record in self.cases
+                  if record["recipe"]["suite"] == "bounded_cps_attribution"
+                  and record["profiles"]["ours"]["Ir"] >= record["profiles"]["regex"]["Ir"]]
+        self.assertEqual(len(losses), 26)
+        for record in losses:
+            index = record["recipe"]["case_index"]
+            for engine, profile in record["profiles"].items():
+                with self.subTest(index=index, engine=engine):
+                    report = (RUNS / f"{PREFIX}_bounded_{index:02}_{engine}_attribution.txt").read_text()
+                    self.assertIn(profile["profile"], report)
+                    totals = re.findall(r"(?m)^([\d,]+)\s+\(100\.0%\)\s+PROGRAM TOTALS$", report)
+                    self.assertEqual([int(value.replace(",", "")) for value in totals],
+                                     [profile["Ir"]])
+                    body = report.split("file:function\n", 1)[1]
+                    costs = re.findall(r"(?m)^\s*([\d,]+)\s+\([^)]*%\)\s+", body)
+                    self.assertEqual(sum(int(value.replace(",", "")) for value in costs),
+                                     profile["Ir"])
 
 
 if __name__ == "__main__":
