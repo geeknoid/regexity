@@ -1,0 +1,46 @@
+{
+  "candidate": "e37067e",
+  "candidate_pin_note": "The full candidate SHA is recorded by git rev-parse in candidate-pin.txt.gz; the short pin is e37067e.",
+  "authorized_root": "c42fcfe50fa87a77a5e1c40c496c2db1b4266bd5",
+  "production_commit": "732cfa0",
+  "lint_fix_commit": "c5ef793",
+  "test_source": "crates/regexity/tests/python_open_conditional_runtime.rs",
+  "unchanged_test_blob": "908a4276bb07c2ea8ce0eb46774be224c2c0c925",
+  "method": "Single-job regular Cargo facade build, then rustc --test on unchanged tester-authored source against actual Cargo-produced facade and macro implementation libraries. No benchmark-corpus dev-dependencies, rewritten matchers, disabled tests, new test code, or full-workspace claims.",
+  "build": {
+    "command": "CARGO_BUILD_JOBS=1 RUSTC_WRAPPER= cargo build --locked -j1 -p regexity --lib",
+    "result": "PASS"
+  },
+  "native_results": {
+    "conditional_command": "target/guava_conditional_runtime --include-ignored --test-threads=1",
+    "conditional_passed": 26,
+    "conditional_failed": 0,
+    "conditional_ignored": 0,
+    "live_reference_audits": "Actual Python 3.12 and PCRE2 reference audits both executed and passed.",
+    "emitter_passed": 39,
+    "emitter_failed": 0,
+    "conditional_rollback_passed": 1,
+    "conditional_features_octal_passed": 5
+  },
+  "inherited_comparison": {
+    "source": "Admiral Boots immutable 17f64286e76fb60be6f08244e8d441c5168a3a9a archived candidate-a80d3dd.json, inspected from the authorized durable mirror; not rerun by this worker.",
+    "baseline": "7 PASS / 19 FAIL",
+    "python_only_a80d3dd": "20 PASS / 6 FAIL",
+    "candidate_e37067e": "26 PASS / 0 FAIL"
+  },
+  "lint": {
+    "command": "CARGO_BUILD_JOBS=1 RUSTC_WRAPPER= cargo clippy --locked -j1 -p regexity --lib -- -D warnings",
+    "result": "FAIL: 204 inherited macro implementation diagnostics, equal to the previously archived baseline.",
+    "diagnostic_count": 204,
+    "count_note": "205 lines begin with error:; the final could-not-compile summary is not a separate diagnostic.",
+    "new_conditional_useless_let_if_seq": false,
+    "scoped_rustfmt": "PASS"
+  },
+  "notes": [
+    "Opening positions use operation-local checked scratch slots for Python, PCRE and .NET general captures, with scoped save/restore supporting recursion and right-to-left execution.",
+    "Completed user capture slots remain unchanged until close, preserving previous iterations and ordinary conditional reads.",
+    "Root leaf capture fast path is preserved and does not allocate this scratch.",
+    "An initial pre-root build was stopped before the authorized root merge; no successful result is claimed for that interrupted attempt.",
+    "Independent source review and candidate reproduction are coordinated by the parent."
+  ]
+}
