@@ -209,6 +209,19 @@ fn selected_source_batch_keeps_exact_indices_patterns_and_rejection_offsets() {
         !records.is_empty(),
         "finite selection must not silently disappear"
     );
+    let selected = env::var("CORPUS_INDEXES")
+        .expect("exact finite batch selection")
+        .split(',')
+        .map(|index| index.parse::<u64>().expect("selected source index"))
+        .collect::<Vec<_>>();
+    assert_eq!(
+        records
+            .iter()
+            .map(|record| record["index"].as_u64().expect("record source index"))
+            .collect::<Vec<_>>(),
+        selected,
+        "every selected source index must retain its metadata row in order"
+    );
     for record in records {
         let index = record["index"].as_u64().expect("source index") as usize;
         assert_eq!(record["pattern"], corpus[index]["expression"]);
