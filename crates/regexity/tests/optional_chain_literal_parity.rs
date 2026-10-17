@@ -42,7 +42,11 @@ fn compare_operations(ours: &impl Regex, reference: &regex::Regex, haystack: &st
         expected,
         "iteration on {haystack:?}"
     );
-    assert_eq!(ours.count(haystack), expected.len(), "count on {haystack:?}");
+    assert_eq!(
+        ours.count(haystack),
+        expected.len(),
+        "count on {haystack:?}"
+    );
     assert_eq!(
         ours.count_span_bytes(haystack),
         expected.iter().map(|(start, end)| end - start).sum(),
@@ -112,8 +116,7 @@ fn compare_offsets(ours: &impl Regex, reference: &regex::Regex, haystack: &str) 
             .find_at(haystack, start)
             .map(|m| (m.start(), m.end()));
         assert_eq!(
-            ours.find_at(haystack, start)
-                .map(|m| (m.start(), m.end())),
+            ours.find_at(haystack, start).map(|m| (m.start(), m.end())),
             expected,
             "find_at {start} on {haystack:?}"
         );
@@ -175,8 +178,14 @@ fn optional_chains_select_the_linear_suffix_scanner() {
         .codegen_facts()
         .unwrap();
     assert_eq!(control.plans.find.backend, PlanBackend::Nfa);
-    assert_ne!(control.plans.find.backend, facts(PATTERN, Dialect::Rust).plans.find.backend);
-    assert_ne!(facts(CAPTURED, Dialect::Rust).plans.find.backend, PlanBackend::Span);
+    assert_ne!(
+        control.plans.find.backend,
+        facts(PATTERN, Dialect::Rust).plans.find.backend
+    );
+    assert_ne!(
+        facts(CAPTURED, Dialect::Rust).plans.find.backend,
+        PlanBackend::Span
+    );
 }
 
 #[test]
@@ -297,7 +306,6 @@ fn capture_storage_survives_success_failure_and_reuse() {
             );
         }
     }
-
 }
 
 #[test]
