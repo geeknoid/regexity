@@ -4,6 +4,31 @@ use regexity::{Push, Pushable, Regex, RegexSet};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
+/// Why an independent operation snapshot could not be produced.
+pub enum OracleFailure {
+    /// The original recipe has no semantically equivalent reference operation.
+    Unsupported,
+    /// A proposed shared recipe failed to compile in the oracle.
+    CompileFailure,
+}
+
+/// Classify actual values before hashing; a scalar or ordered-content mismatch is a failure.
+pub fn classify_operation(
+    expected: usize,
+    baseline: usize,
+    reference: Result<(usize, &Value, &Value), OracleFailure>,
+) -> &'static str {
+    if baseline != expected {
+        return "semantic-mismatch";
+    }
+    match reference {
+        Ok((answer, native, oracle)) if answer == baseline && native == oracle => "parity",
+        Ok(_) => "semantic-mismatch",
+        Err(OracleFailure::CompileFailure) => "compile-failure",
+        Err(OracleFailure::Unsupported) => "unsupported-semantic",
+    }
+}
+
 pub(crate) fn digest(bytes: &[u8]) -> String {
     format!("{:x}", Sha256::digest(bytes))
 }
@@ -54,7 +79,8 @@ fn text_probes(mut probe: impl FnMut(&str, usize) -> Value, h: &str) -> Value {
     )
 }
 
-pub(crate) fn native_text<R: Regex>(re: &R, work: &str, h: &str) -> Value {
+/// Observe the selected native text operation and original-context boundary probes.
+pub fn native_text<R: Regex>(re: &R, work: &str, h: &str) -> Value {
     let observable = match work {
         "count" => json!({
             "count": re.count(h),
@@ -112,7 +138,8 @@ pub(crate) fn native_text<R: Regex>(re: &R, work: &str, h: &str) -> Value {
     json!({"observable": observable, "search_probes": probes})
 }
 
-pub(crate) fn reference_text(re: &regex::Regex, work: &str, h: &str) -> Value {
+/// Independently observe the same operation through the linked `regex` crate.
+pub fn reference_text(re: &regex::Regex, work: &str, h: &str) -> Value {
     let observable = match work {
         "count" => json!({
             "count": re.find_iter(h).count(),
@@ -186,7 +213,8 @@ fn byte_probes(mut probe: impl FnMut(&[u8], usize) -> Value, h: &[u8]) -> Value 
         .collect()
 }
 
-pub(crate) fn native_bytes<R: Regex<[u8]>>(re: &R, h: &[u8]) -> Value {
+/// Observe Count, spans and raw-byte probes without requiring UTF-8.
+pub fn native_bytes<R: Regex<[u8]>>(re: &R, h: &[u8]) -> Value {
     json!({
         "observable": {
             "count": re.count(h), "span_bytes": re.count_span_bytes(h),
@@ -201,7 +229,8 @@ pub(crate) fn native_bytes<R: Regex<[u8]>>(re: &R, h: &[u8]) -> Value {
     })
 }
 
-pub(crate) fn reference_bytes(re: &regex::bytes::Regex, h: &[u8]) -> Value {
+/// Independently observe byte operations through `regex::bytes`.
+pub fn reference_bytes(re: &regex::bytes::Regex, h: &[u8]) -> Value {
     json!({
         "observable": {
             "count": re.find_iter(h).count(),
@@ -217,11 +246,13 @@ pub(crate) fn reference_bytes(re: &regex::bytes::Regex, h: &[u8]) -> Value {
     })
 }
 
-pub(crate) fn native_set<R: RegexSet>(re: &R, h: &str) -> Value {
+/// Observe pattern identities, not only the number of matching set members.
+pub fn native_set<R: RegexSet>(re: &R, h: &str) -> Value {
     json!({"is_match": re.is_match(h), "pattern_ids": re.matches(h).iter().collect::<Vec<_>>()})
 }
 
-pub(crate) fn reference_set(re: &regex::RegexSet, h: &str) -> Value {
+/// Independently observe the reference set's pattern identities.
+pub fn reference_set(re: &regex::RegexSet, h: &str) -> Value {
     json!({"is_match": re.is_match(h), "pattern_ids": re.matches(h).iter().collect::<Vec<_>>()})
 }
 

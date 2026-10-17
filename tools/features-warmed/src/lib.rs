@@ -6,7 +6,7 @@ mod original {
     include!("native_snapshots.rs");
 }
 
-mod parity;
+pub mod parity;
 
 use original::{FEATURES, SET_FEATURES};
 use std::hint::black_box;
@@ -101,18 +101,28 @@ impl Input {
                 self.reference()
             }
         });
-        let status = match &self.reference {
-            _ if baseline != expected => "semantic-mismatch",
-            Ok(_)
-                if reference_answer != Some(baseline)
-                    || baseline_observable != reference_observable =>
-            {
-                "semantic-mismatch"
-            }
-            Ok(_) => "parity",
-            Err(_) if reason.is_empty() || stream => "compile-failure",
-            Err(_) => "unsupported-semantic",
-        };
+        let observations = self
+            .reference
+            .as_ref()
+            .map(|_| {
+                (
+                    reference_answer.expect("compiled oracle answer"),
+                    baseline_observable
+                        .as_ref()
+                        .expect("native operation snapshot"),
+                    reference_observable
+                        .as_ref()
+                        .expect("reference operation snapshot"),
+                )
+            })
+            .map_err(|_| {
+                if reason.is_empty() || stream {
+                    parity::OracleFailure::CompileFailure
+                } else {
+                    parity::OracleFailure::Unsupported
+                }
+            });
+        let status = parity::classify_operation(expected, baseline, observations);
         serde_json::json!({
             "schema": "regexity-native-parity-v1",
             "scope": "warm-search",
