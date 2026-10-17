@@ -49271,7 +49271,8 @@ fn banded_primary_dispatch(
 /// `threshold` [`banded_primary_dispatch`] computed and otherwise defers
 /// completely. Generic captured Count can use a separate `run_span_from`:
 /// its short arm retains the same CPS search, while its long arm avoids
-/// capture histories through the guarded NFA span entry.
+/// capture histories through the guarded NFA span entry. Count dispatches
+/// once and uses the long arm's whole-call counter to retain its workspace.
 ///
 /// Every other public function this matcher needs (`is_match`, `find`,
 /// `captures`, ...) still comes from the ordinary [`RegexImplShape::Forward`]
@@ -49383,10 +49384,7 @@ fn emit_banded_primary(
                             .map(|(start, end, _)| (start, end))
                     })
                 } else {
-                    #rt::count_spans(bytes, #utf8, MIN_LEN, |bytes, from| {
-                        #required_pair_guard
-                        #long_module::run_span_from(bytes, from)
-                    })
+                    #long_module::count_span_from(bytes)
                 }
             }
         }
