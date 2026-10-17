@@ -1405,15 +1405,17 @@ impl DecimalRange {
         loop {
             let start = self.prefix.find(bytes.get(at..)?)? + at;
             let end = start.checked_add(width)?;
-            if end <= bytes.len() {
-                let middle = &bytes[start + self.prefix_len..start + self.prefix_len + self.digits];
-                if let Some(value) = parse_decimal(middle)
-                    && (self.min..=self.max).contains(&value)
-                    && bytes[start + self.prefix_len + self.digits..end] == self.suffix
-                {
-                    let pattern = self.pattern_ids[(value - self.min) as usize];
-                    return Some((start, end, pattern));
-                }
+            if end > bytes.len() {
+                // Later prefix candidates cannot fit the fixed literal width either.
+                return None;
+            }
+            let middle = &bytes[start + self.prefix_len..start + self.prefix_len + self.digits];
+            if let Some(value) = parse_decimal(middle)
+                && (self.min..=self.max).contains(&value)
+                && bytes[start + self.prefix_len + self.digits..end] == self.suffix
+            {
+                let pattern = self.pattern_ids[(value - self.min) as usize];
+                return Some((start, end, pattern));
             }
             at = start + 1;
         }
