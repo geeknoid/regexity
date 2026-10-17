@@ -5,7 +5,8 @@
 )]
 
 use regexity::{Captures, Match, Regex, regex};
-use regexity_macros_impl::{Dialect, PlanBackend, RegexBuilder};
+use regexity_macros_impl::dialect::Dialect;
+use regexity_macros_impl::{PlanBackend, RegexBuilder};
 use std::process::Command;
 
 regex!(FuzzUnicode, r"\B(?<!0)(?<!c)((?<!b))", dialect = Python);
