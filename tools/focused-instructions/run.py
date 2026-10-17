@@ -124,7 +124,6 @@ def prepare_artifact(args, metadata, env, target, output):
              "--bench", "focused", "--no-run", "--message-format=json"]
     runtime_keys = {"FOCUSED_HAYSTACK", "FOCUSED_ITERATIONS", "GUNGRAUN_HOME"}
     identity = {
-        "production_ref": metadata["production_ref"],
         "production_fingerprint": metadata["production_fingerprint"],
         "source_sha256": metadata["source_sha256"],
         "tools": tool_fingerprint(),
@@ -142,8 +141,15 @@ def prepare_artifact(args, metadata, env, target, output):
         fcntl.flock(lock, fcntl.LOCK_EX)
         if source_fingerprint() != identity["source_sha256"]:
             raise RuntimeError("source changed before build; results invalid")
-        if args.compiled_artifact:
-            artifact = json.loads(args.compiled_artifact.read_text())
+        cached = args.compiled_artifact
+        if cached is None:
+            for candidate in sorted((target / ".focused-artifacts").glob("*/artifact.json")):
+                record = json.loads(candidate.read_text())
+                if record.get("build_identity") == identity:
+                    cached = candidate
+                    break
+        if cached:
+            artifact = json.loads(cached.read_text())
             if (artifact.get("schema") != "focused-private-elf-v2"
                     or artifact.get("build_identity") != identity
                     or artifact.get("build_identity_sha256") != identity_digest(identity)):
@@ -309,6 +315,9 @@ def main():
                                          f"crates/{crate}"])
                            for crate in ("regexity", "regexity_macros", "regexity_macros_impl")},
     }
+    if (metadata["valgrind"] != "valgrind-3.26.0"
+            or metadata["gungraun_runner"].split()[-1] != "0.19.4"):
+        raise RuntimeError("require pinned Valgrind 3.26.0 and Gungraun 0.19.4")
     baseline = subprocess.run(
         ["git", "rev-parse", "--verify", "--end-of-options", args.baseline_ref + "^{commit}"],
         cwd=ROOT, text=True, capture_output=True, check=False,

@@ -1,0 +1,276 @@
+#!/usr/bin/env python3
+"""Inventory all declared contracts; collect small durable, resumable Ir shards.
+
+Inventory:
+  python3 benches/performance_runs/coverage_ledger.py inventory --output PATH.gz
+Collection (at most 32 cells per invocation, commits after every completed cell):
+  python3 benches/performance_runs/coverage_ledger.py collect --ledger PATH.gz \
+    --output benches/performance_runs/coverage/run0 --expression-index 100 \
+    --regime empty --production-ref FULL_SHA --target-dir target/coverage-focused
+
+Native rows retain their original wrapper and source membership. They are not
+silently substituted with generic matcher calls or certified from old counters.
+"""
+
+import argparse
+from collections import Counter
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tomllib
+
+from all_expression_instructions import REGIMES, command, identity, inside
+from corpus_source_measure import ROOT, load, materialize, save, sha
+
+sys.path.insert(0, str(ROOT / "tools"))
+from native_source import locked, require_committed_source
+from pike_native import production_fingerprint
+
+HERE = Path(__file__).resolve().parent
+CORPUS = HERE / "sswork_all_expression_contracts.json.gz"
+NATIVE = HERE / "canonical_registry.json.gz"
+DRIVER = ROOT / "tools/focused-instructions/run.py"
+POLICY = {
+    "syntax": "Exact unmodified pattern must compile in both engines; no pattern rewriting.",
+    "dialect": "Corpus comparison is explicitly Rust, not the expression's origin dialect.",
+    "flags": "Inline flags only for corpus; native flags/bytes/RTL/set/options stay in native contract.",
+    "semantics": "Same operation, ordered matches, captures, empty-match advancement and input bytes.",
+    "applicability": "pending until syntax, flags, dialect and operation-specific oracle are checked",
+    "failure": "Oracle disagreements and invalid generated code are correctness failures, never exclusions/wins.",
+    "rejection": "Syntax rejection needs both compiler diagnostics; infrastructure/build failure is not rejection.",
+    "anchors": "No blanket dollar-plus-LF exclusion; every affected operation must pass its own oracle.",
+    "bytes": "Byte Count requires actual Count parity; a BSnap without Count is not evidence.",
+    "strict_win": "Only positive paired pinned Ir with parity and regexity Ir < regex Ir; ties are losses.",
+    "scope": "Warm search regions only; build, compilation, lazy initialization and setup excluded; cold unmeasured.",
+    "identity": "Committed source bytes + tools + build environment + immutable ELF, not evidence-only HEAD.",
+}
+
+
+def inventory(output):
+    corpus = load(CORPUS)
+    expressions = load(ROOT / "expressions.json")
+    if (corpus["corpus"] != identity(ROOT / "expressions.json")
+            or corpus["regimes"] != list(REGIMES)
+            or len(corpus["cells"]) != len(expressions) * len(REGIMES)):
+        raise ValueError("complete Count contract source differs")
+    rows = []
+    for row in corpus["cells"]:
+        rows.append({
+            key: row[key] for key in (
+                "id", "expression_index", "pattern_sha256", "operation", "regime",
+                "dialect", "input_sha256", "input_bytes", "input_recipe_ref", "iterations")
+        } | {"scope": "corpus_count", "status": "unmeasured", "applicability": "pending",
+             "contract": {"artifact": str(CORPUS.relative_to(ROOT)), "id": row["id"]}})
+    native = load(NATIVE)
+    native_rows = [row for row in native["cells"] if row["family"] != "corpus_losses"]
+    for row in native_rows:
+        rows.append({
+            key: row.get(key) for key in (
+                "id", "family", "grain", "operation", "regime", "dialect", "macro_flags",
+                "compile_options", "native_key", "native_recipe_sha256", "input_sha256",
+                "input_bytes", "iterations", "pattern_sha256")
+        } | {"scope": "native", "status": "unmeasured", "applicability": "pending",
+             "contract": {"artifact": str(NATIVE.relative_to(ROOT)), "id": row["id"]}})
+    if len({row["id"] for row in rows}) != len(rows):
+        raise ValueError("duplicate ledger cell identity")
+    manifest = tomllib.loads((ROOT / "crates/regexity/Cargo.toml").read_text())
+    targets = []
+    for target in manifest["bench"]:
+        path = ROOT / "crates/regexity/benches" / (target["name"] + ".rs")
+        members = [row["id"] for row in native_rows if row["family"] == target["name"]]
+        targets.append({
+            "name": target["name"], "source": identity(path), "member_ids": members,
+            "status": "retained_native_contracts_require_current_source_audit" if members
+            else "adapter_only" if target["name"] == "command_gungraun"
+            else "unresolved_native_enumeration",
+        })
+    report = {
+        "schema": "regexity-coverage-ledger-v1", "policy": POLICY,
+        "production_ref": command("git", "rev-parse", "HEAD"),
+        "production_fingerprint": production_fingerprint(), "generator": identity(Path(__file__)),
+        "sources": [identity(CORPUS), identity(NATIVE), identity(ROOT / "expressions.json")],
+        "expression_count": len(expressions), "count_regimes": REGIMES,
+        "native_targets": targets, "cells": rows,
+        "summary": {
+            "corpus_count_declared": len(corpus["cells"]), "native_contract_records": len(native_rows),
+            "native_records_are_not_unique_paired_cells": True,
+            "native_operations": dict(Counter(row["operation"] for row in native_rows)),
+            "native_families": dict(Counter(row["family"] for row in native_rows)),
+            "native_operation_regimes": len({(row["family"], row["operation"], row["regime"])
+                                             for row in native_rows}),
+            "measured": 0, "unmeasured_records": len(rows),
+            "cold_measured": 0,
+        },
+        "qualification": "Complete declared corpus Count inventory; retained native registry records "
+                         "include engine aliases and non-Ir axes. Target audit gaps remain explicit. "
+                         "Historical evidence (including prior56/50W6L) is not fresh ledger coverage.",
+    }
+    save(inside(output), report)
+    print(json.dumps(report["summary"], sort_keys=True))
+
+
+def commit(message):
+    subprocess.run(["git", "add", "-A"], cwd=ROOT, check=True)
+    changed = subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=ROOT, check=False)
+    if changed.returncode == 1:
+        subprocess.run(["git", "commit", "-m", message, "-m",
+                        "Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>"],
+                       cwd=ROOT, check=True)
+    elif changed.returncode:
+        raise RuntimeError("cannot inspect evidence checkpoint staging")
+
+
+def verify_result(directory, row, fingerprint):
+    provenance = load(directory / "provenance.json")
+    artifact = provenance["artifact"]
+    if (provenance["production_fingerprint"] != fingerprint
+            or provenance["input_sha256"] != row["input_sha256"]
+            or provenance["pattern"] != row["pattern"]
+            or provenance["iterations"] != row["iterations"]
+            or provenance["compile_options"] != {
+                "dialect": "Rust", "force_backend": None, "force_operation": None,
+                "source_contract": ""}
+            or provenance["operation_exit_codes"] != {"count": 0}
+            or not all(provenance[key] is True for key in (
+                "source_unchanged", "executable_unchanged", "profile_executable_verified"))):
+        raise ValueError("cell source/input/operation/oracle provenance differs")
+    sys.path.insert(0, str(DRIVER.parent))
+    from run import raw_instructions, source_fingerprint, tool_fingerprint
+    if (provenance["source_sha256"] != source_fingerprint()
+            or artifact["build_identity"]["tools"] != tool_fingerprint()):
+        raise ValueError("retained source/tool identity differs")
+    executable = inside(ROOT / artifact["path"])
+    if (executable.is_symlink() or executable.stat().st_mode & 0o777 != 0o555
+            or executable.parent.stat().st_mode & 0o777 != 0o700
+            or sha(executable.read_bytes()) != artifact["sha256"]
+            or load(executable.parent / "artifact.json") != artifact):
+        raise ValueError("retained immutable ELF differs")
+    if sha((directory / "haystack.txt").read_bytes()) != row["input_sha256"]:
+        raise ValueError("retained input differs")
+    profiles = raw_instructions(directory / "gungraun")
+    if profiles != load(directory / "instructions.json"):
+        raise ValueError("retained raw profile/header/Ir differs")
+    paired = {}
+    for profile in profiles:
+        engine = next((engine for engine in ("regexity", "reference")
+                       if engine + ".count" in Path(profile["profile"]).parts), None)
+        if (engine is None or engine in paired or profile["Ir"] <= 0
+                or not profile["commands"] or any(
+                    not (cmd == str(executable) or cmd.startswith(str(executable) + " "))
+                    for cmd in profile["commands"])):
+            raise ValueError("invalid/duplicate named-region paired profile")
+        paired[engine] = dict(profile, profile=str(
+            (directory / "gungraun" / profile["profile"]).relative_to(ROOT)))
+    if set(paired) != {"regexity", "reference"}:
+        raise ValueError("missing paired Count profile")
+    return paired
+
+
+def collect(args):
+    ledger = load(inside(args.ledger))
+    for source in ledger["sources"]:
+        if identity(ROOT / source["path"]) != source:
+            raise ValueError("ledger contract source changed")
+    require_committed_source(args.production_ref)
+    fingerprint = production_fingerprint()
+    source = load(CORPUS)
+    selected = [row for row in source["cells"]
+                if row["expression_index"] in args.expression_index
+                and row["regime"] in args.regime]
+    if not selected or len(selected) > 32:
+        raise ValueError("shard must contain 1..32 exact corpus cells")
+    output, target = inside(args.output), inside(args.target_dir)
+    output.mkdir(parents=True, exist_ok=True)
+    env = os.environ.copy()
+    env.update(RUSTC_WRAPPER="", CARGO_BUILD_JOBS="1", REGEXITY_MUTANTS="1")
+    with locked(output / "collection.lock"):
+        summary = {"declared_corpus_count": len(source["cells"]), "selected": len(selected),
+                   "measured": 0, "wins": 0, "losses_including_ties": 0, "cold_measured": 0}
+        for row in selected:
+            directory = output / sha(row["id"].encode())
+            receipt = output / (directory.name + ".json")
+            if receipt.exists():
+                previous = load(receipt)
+                if (previous["contract"] != row
+                        or previous["production_fingerprint"] != fingerprint):
+                    raise ValueError("resume contract/source identity differs")
+                if previous["status"] != "measured":
+                    continue
+            else:
+                data = materialize(source["inputs"][row["input_recipe_ref"]])
+                if sha(data) != row["input_sha256"]:
+                    raise ValueError("generated input differs from declared recipe")
+                haystack = output / (directory.name + ".txt")
+                haystack.write_bytes(data)
+                invocation = [
+                    sys.executable, str(DRIVER), "--pattern", row["pattern"],
+                    "--haystack", str(haystack), "--regime", row["regime"],
+                    "--operations", "count", "--output", str(directory),
+                    "--target-dir", str(target), "--production-ref", args.production_ref,
+                    "--expected-source-fingerprint", fingerprint,
+                ]
+                with (output / (directory.name + ".log")).open("w") as log:
+                    result = subprocess.run(invocation, cwd=ROOT, env=env, stdout=log,
+                                            stderr=subprocess.STDOUT, check=False)
+                if result.returncode:
+                    diagnostic = (output / (directory.name + ".log")).read_text()
+                    native_log = directory / "run.log"
+                    if native_log.exists():
+                        diagnostic += native_log.read_text()
+                    failed = {
+                        "contract": row, "production_fingerprint": fingerprint,
+                        "status": "correctness_failure" if any(marker in diagnostic for marker in (
+                            "assertion", "panicked at", "error[E")) else "collection_failure",
+                        "exit_code": result.returncode, "command": invocation,
+                        "diagnostic_sha256": sha(diagnostic.encode()),
+                    }
+                    save(receipt, failed)
+                    commit("Checkpoint failed coverage cell without admitting speed evidence")
+                    continue
+            profiles = verify_result(directory, row, fingerprint)
+            ours, reference = profiles["regexity"]["Ir"], profiles["reference"]["Ir"]
+            record = {
+                "contract": row, "production_ref": args.production_ref,
+                "production_fingerprint": fingerprint, "controller_head": command("git", "rev-parse", "HEAD"),
+                "status": "measured", "parity": "matched", "scope": "warm", "profiles": profiles,
+                "regexity_ir": ours, "regex_ir": reference,
+                "comparison": "win" if ours < reference else "loss",
+                "provenance": identity(directory / "provenance.json"),
+                "cold_measured": False,
+            }
+            save(receipt, record)
+            summary["measured"] += 1
+            summary["wins" if ours < reference else "losses_including_ties"] += 1
+            summary["unmeasured_corpus_count"] = len(source["cells"]) - summary["measured"]
+            save(output / "summary.json", summary)
+            # Raw profiles and attestations are durable, ELF caches remain in ignored target/.
+            commit("Checkpoint paired pinned Ir coverage cell and raw profiles")
+        summary["unmeasured_corpus_count"] = len(source["cells"]) - summary["measured"]
+        save(output / "summary.json", summary)
+        commit("Record exact bounded coverage shard denominator")
+        print(json.dumps(summary, sort_keys=True))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    subs = parser.add_subparsers(dest="action", required=True)
+    make = subs.add_parser("inventory")
+    make.add_argument("--output", required=True, type=Path)
+    run = subs.add_parser("collect")
+    run.add_argument("--ledger", required=True, type=Path)
+    run.add_argument("--output", required=True, type=Path)
+    run.add_argument("--target-dir", required=True, type=Path)
+    run.add_argument("--production-ref", required=True)
+    run.add_argument("--expression-index", required=True, type=int, action="append")
+    run.add_argument("--regime", required=True, choices=REGIMES, action="append")
+    args = parser.parse_args()
+    if args.action == "inventory":
+        inventory(args.output)
+    else:
+        collect(args)
+
+
+if __name__ == "__main__":
+    main()
