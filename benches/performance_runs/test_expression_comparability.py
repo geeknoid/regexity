@@ -165,6 +165,33 @@ class InventoryTests(unittest.TestCase):
         self.assert_obligations_retained(rows)
         self.assertEqual([row["status"] for row in rows[1:]], [comparability.Status.PENDING] * 2)
 
+    def test_explicit_pending_inventory_retains_indices_without_frontend_claims(self):
+        self.report.update(schema=comparability.PENDING_SCHEMA,
+                           compile_contract=comparability.PENDING_CONTRACT.copy())
+        rows = self.inventory()
+        self.assert_obligations_retained(rows)
+        for row in rows:
+            self.assertEqual(row["census_provenance"]["scope"], "source_bound_pending_inventory")
+            self.assertEqual(row["reference_compile"], {"status": "not_run"})
+            self.assertEqual(row["regexity_compile"], {"status": "not_run"})
+        self.assertEqual([row["status"] for row in rows[1:]], [comparability.Status.PENDING] * 2)
+
+    def test_pending_inventory_rejects_compiler_claims_and_changed_contract(self):
+        self.report.update(schema=comparability.PENDING_SCHEMA,
+                           compile_contract=comparability.PENDING_CONTRACT.copy())
+        for mutation in (
+            lambda report: report["expressions"][1].update(reference=accepted()),
+            lambda report: report["expressions"][1].update(regexity=accepted()),
+            lambda report: report["compile_contract"].update(measurements=1),
+            lambda report: report["compile_contract"].update(frontend_compilation="accepted"),
+            lambda report: report.update(sources=[]),
+        ):
+            with self.subTest(mutation=mutation):
+                report = copy.deepcopy(self.report)
+                mutation(report)
+                with self.assertRaisesRegex(ValueError, "must not claim"):
+                    self.inventory(report)
+
     def test_missing_duplicate_reordered_and_wrong_hash_records_fail_closed(self):
         mutations = [
             lambda rows: rows.pop(),

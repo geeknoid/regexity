@@ -19,6 +19,13 @@ ACTUAL = ROOT / "benches/performance_runs/sswork_expression_compile_census.json.
 SOURCE_SHA = "414057bb61082145638a755c3f54d2b49352b1d64ac583eb63251078043ac031"
 CENSUS_CONTROLLER_SHA = "e993163d9a768e864aee1c6b7010da1ea43e9e31c6de3c1f5e1dac6e0b4eb9d1"
 CONFIRMED = "operation_oracle_confirmed"
+PENDING_SCHEMA = "regexity-expression-pending-inventory-v1"
+PENDING_CONTRACT = {
+    "frontend_compilation": "not_run",
+    "generated_rust_validation": "not_run",
+    "parity": "not_run",
+    "measurements": 0,
+}
 AUTHORIZATION = {
     "authority": "human via supervisor",
     "approved_at": "2026-10-17T17:02:00Z",
@@ -94,7 +101,15 @@ def classify(reference, native, syntax_failure):
 def inventory(actual_path=ACTUAL):
     expressions, failures = syntax_inventory()
     actual = load(actual_path) if actual_path.exists() else None
+    pending_inventory = bool(actual and actual.get("schema") == PENDING_SCHEMA)
     if actual:
+        if pending_inventory and (
+            actual.get("compile_contract") != PENDING_CONTRACT
+            or not actual.get("sources")
+            or any(set(row) != {"index", "pattern_sha256"}
+                   for row in actual["expressions"])
+        ):
+            raise ValueError("pending inventory must not claim compiler or measurement evidence")
         if actual["corpus"] != identity(ROOT / "expressions.json"):
             raise ValueError("actual compile census corpus identity differs")
         for source in actual["sources"]:
@@ -132,7 +147,8 @@ def inventory(actual_path=ACTUAL):
             "generated_rust_validation": "not_run", "parity": "not_run",
             "measured": False, "win": False,
             "census_provenance": {
-                "scope": "historical_frontend_census",
+                "scope": ("source_bound_pending_inventory" if pending_inventory
+                          else "historical_frontend_census"),
                 "artifact": str(actual_path),
                 "corpus": deepcopy(actual["corpus"]),
                 "source_manifest_sha256": sha(json.dumps(
@@ -140,6 +156,32 @@ def inventory(actual_path=ACTUAL):
             } if actual else {"scope": "no_actual_compile_census"},
         })
     return rows
+
+
+def write_pending_inventory(output):
+    """Bind every source index without fabricating a frontend census result."""
+    from corpus_batch_measure import fingerprints
+
+    output = output.resolve()
+    if not output.is_relative_to(ROOT) or output.exists():
+        raise ValueError("pending inventory requires a new output inside checkout")
+    expressions, _ = syntax_inventory()
+    sources = fingerprints()
+    sources[str(Path(__file__).relative_to(ROOT))] = sha(Path(__file__).read_bytes())
+    report = {
+        "schema": PENDING_SCHEMA,
+        "corpus": identity(ROOT / "expressions.json"),
+        "sources": [{"path": path, "sha256": digest}
+                    for path, digest in sorted(sources.items())],
+        "compile_contract": PENDING_CONTRACT.copy(),
+        "expressions": [
+            {"index": index, "pattern_sha256": sha(row["expression"].encode())}
+            for index, row in enumerate(expressions)
+        ],
+        "scope": "All source indices retained; no frontend compilation attempted. "
+                 "Native generated-code and per-input operation proofs must be collected separately.",
+    }
+    save(output, report)
 
 
 CONTRACT_KEYS = (
@@ -542,14 +584,20 @@ def collect(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--runner", type=Path, required=True)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--runner", type=Path)
+    mode.add_argument("--pending-inventory", action="store_true",
+                      help="write a source-bound full-index inventory with no compiler claims")
     parser.add_argument("--output", type=Path, default=ACTUAL)
     parser.add_argument("--timeout-seconds", type=float, default=120)
     parser.add_argument("--native-budget-seconds", type=float, default=120)
     args = parser.parse_args()
     if args.timeout_seconds <= 0 or args.native_budget_seconds < 0:
         parser.error("timeout must be positive and native budget nonnegative")
-    collect(args)
+    if args.pending_inventory:
+        write_pending_inventory(args.output)
+    else:
+        collect(args)
 
 
 if __name__ == "__main__":
