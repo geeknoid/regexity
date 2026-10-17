@@ -1,6 +1,176 @@
 //! Integrated optimization contracts, checked against the Rust regex engine.
 
 use regexity::helpers::{MergedLiteralSet, Substring};
+use regexity::{Regex, regex};
+
+fn parity<R: Regex>(matcher: &R, text: &str, offsets: &[usize]) {
+    let reference = regex::Regex::new(matcher.as_str()).expect("shared Rust regex syntax");
+    let expected = reference
+        .find_iter(text)
+        .map(|m| m.range())
+        .collect::<Vec<_>>();
+    assert_eq!(matcher.count(text), expected.len(), "{}", matcher.as_str());
+    assert_eq!(
+        matcher.count_span_bytes(text),
+        expected.iter().map(std::ops::Range::len).sum::<usize>()
+    );
+    assert_eq!(
+        matcher.find_iter(text).map(|m| m.range()).collect::<Vec<_>>(),
+        expected,
+        "{}",
+        matcher.as_str()
+    );
+    for &at in offsets.iter().chain(offsets.iter().rev()) {
+        let expected = reference.find_at(text, at).map(|m| m.range());
+        assert_eq!(matcher.find_at(text, at).map(|m| m.range()), expected);
+        assert_eq!(matcher.is_match_at(text, at), expected.is_some());
+        assert_eq!(
+            matcher.captures_at(text, at).map(|caps| {
+                (0..caps.len())
+                    .map(|id| caps.get(id).map(|m| m.range()))
+                    .collect::<Vec<_>>()
+            }),
+            reference.captures_at(text, at).map(|caps| {
+                caps.iter().map(|m| m.map(|m| m.range())).collect::<Vec<_>>()
+            })
+        );
+    }
+    assert_eq!(matcher.count(text), expected.len(), "repeated Count");
+}
+
+regex!(
+    QuotedZero,
+    r#"(?:[a-f]="[^"]*"|[a-f])+"#,
+    dialect = Rust,
+    force_backend = Nfa
+);
+regex!(
+    QuotedOne,
+    r#"(?:[a-f]="[^"]+"|[a-f])+"#,
+    dialect = Rust,
+    force_backend = Nfa
+);
+regex!(
+    OrderedQuoted,
+    r#"(?:[a-f]="[^"]*"!|[a-f]="[^"]*"|[a-f])+"#,
+    dialect = Rust,
+    force_backend = Nfa
+);
+regex!(
+    ContextTail,
+    r"(?:[a-f]~\B[a-f]+|[a-f]~\b[a-f]+|[a-f]~\A[a-f]|[a-f])+",
+    dialect = Rust,
+    force_backend = Nfa
+);
+regex!(
+    NullableContext,
+    r"(\A)|(\b[a-f]+\b)|(\z)|()",
+    dialect = Rust,
+    force_backend = Nfa
+);
+
+#[test]
+fn deterministic_stop_tails_keep_minima_unicode_and_failed_fallback_priority() {
+    for text in [
+        "",
+        "!",
+        "abc",
+        "a=\"\"b",
+        "a=\"x\"b=\"y\"",
+        "a=\"x\"!b=\"y\"",
+        "a=\"unterminated",
+        "a=\"x\"b=\"unterminated",
+        "a=\"\u{e9}\u{4e2d}\u{1f980}\"b",
+        "a=\"x\"\"b=\"\"c=\"q\"!",
+        "!abc~ab!def~cd",
+        "\u{e9}a~b\u{1f980}c=\"d\"",
+    ] {
+        let offsets = text.char_indices().map(|(at, _)| at).chain([text.len()]).collect::<Vec<_>>();
+        parity(&QuotedZero, text, &offsets);
+        parity(&QuotedOne, text, &offsets);
+        parity(&OrderedQuoted, text, &offsets);
+        parity(&ContextTail, text, &offsets);
+        parity(&NullableContext, text, &offsets);
+    }
+    for length in [31, 32, 33, 4095, 4096, 4097, 65_535, 65_536] {
+        for end in ["\"", "", "\"!b=\"\"c"] {
+            let text = format!("!a=\"{}\u{e9}\u{1f980}{end}", "x".repeat(length));
+            let offsets = [0, 1, 4, text.len()];
+            parity(&QuotedZero, &text, &offsets);
+            parity(&QuotedOne, &text, &offsets);
+            parity(&OrderedQuoted, &text, &offsets);
+        }
+    }
+}
+
+regex!(Banded, r#"(\w+)=(?:"([^"]+)"|(\S+))END"#, dialect = Rust);
+regex!(BandedNullable, r"((a?)*)|\n(b+)", dialect = Rust);
+regex!(
+    AsciiWitness,
+    r"\A(?:[a-z]+[0-9]{2}|[A-Z]+[!-/]{2})\z",
+    dialect = Rust
+);
+regex!(
+    Width32Witness,
+    r"\A(?:[ -?]+[a-f]{2}|[@-_]+[g-l]{2})\z",
+    dialect = Rust
+);
+regex!(
+    UnicodeWitness,
+    r"\A(?:[\u{100}-\u{102}]+[0-9]{2}|[A-Z]+[!-/]{2})\z",
+    dialect = Rust
+);
+
+#[test]
+fn banded_count_boundaries_dense_matches_and_long_workspace_reuse() {
+    for length in [4095, 4096, 4097, 65_534, 65_535, 65_536, 65_537] {
+        for text in [
+            format!("{}a=\"\u{e9}\"END b=xEND", "!".repeat(length)),
+            format!("{}a=xEND", "a=xEND ".repeat(length / 7)),
+            format!("{}a=\"unterminated", "!".repeat(length)),
+            format!("{}\u{e9}\n\u{1f980}", "!".repeat(length)),
+        ] {
+            let offsets = [0, text.len() / 2, text.len()]
+                .into_iter()
+                .filter(|&at| text.is_char_boundary(at))
+                .collect::<Vec<_>>();
+            parity(&Banded, &text, &offsets);
+            parity(&BandedNullable, &text, &offsets);
+        }
+    }
+}
+
+#[test]
+fn anchored_ascii_class_witnesses_do_not_accept_unicode_bytes_or_missing_branches() {
+    for text in [
+        "",
+        "abc12",
+        "ABC!?",
+        "ABC!!",
+        "abc1",
+        "abc12!",
+        "!!af",
+        "@@gl",
+        "\u{100}12",
+        "\u{101}12",
+        "\u{102}12",
+        "\u{103}12",
+        "\u{e9}12",
+        "\u{1f980}12",
+        "abc\u{661}\u{662}",
+    ] {
+        let offsets = [0, text.len()];
+        parity(&AsciiWitness, text, &offsets);
+        parity(&Width32Witness, text, &offsets);
+        parity(&UnicodeWitness, text, &offsets);
+    }
+    for length in [31, 32, 33, 4095, 4096, 4097] {
+        for suffix in ["12", "1", "\u{e9}12", "\u{1f980}"] {
+            let text = format!("{}{suffix}", "a".repeat(length));
+            parity(&AsciiWitness, &text, &[0, text.len()]);
+        }
+    }
+}
 
 #[test]
 fn dense_literal_fallback_keeps_verified_prefix_and_unverified_candidate() {
