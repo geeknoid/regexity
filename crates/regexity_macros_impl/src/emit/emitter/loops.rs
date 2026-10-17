@@ -743,7 +743,10 @@ impl Emitter {
                 }
             }
         };
-        self.push_fn("vloop", quote! { #initial_unit_guard #candidate_guard #body })
+        self.push_fn(
+            "vloop",
+            quote! { #initial_unit_guard #candidate_guard #body },
+        )
     }
 
     pub(in crate::emit) fn emit_general_loop(
