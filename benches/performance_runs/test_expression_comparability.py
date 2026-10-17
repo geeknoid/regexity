@@ -206,8 +206,10 @@ class InventoryTests(unittest.TestCase):
             "regimes": list(REGIMES), "cells": cells,
         }
         native = {"cells": [], "sources": {}}
+        comparisons = self.inventory()
         with (
             patch.object(coverage_ledger, "load", side_effect=[corpus, self.expressions, native]),
+            patch.object(coverage_ledger, "expression_inventory", return_value=comparisons),
             patch.object(coverage_ledger, "identity", side_effect=bound_identity),
             patch.object(coverage_ledger, "production_fingerprint", return_value="fixture"),
             patch.object(coverage_ledger, "command", return_value="fixture"),
@@ -225,9 +227,124 @@ class InventoryTests(unittest.TestCase):
             {(index, regime) for index in range(len(self.expressions)) for regime in REGIMES},
         )
         self.assertEqual(ledger["summary"]["measured"], 0)
+        self.assertEqual(ledger["summary"]["unsupported_comparison_cells"], 13)
+        self.assertEqual(ledger["summary"]["regexity_correctness_required_cells"], 39)
+        self.assertEqual(ledger["summary"]["confirmed_comparable_by_operation_oracle"], 0)
         for row in ledger["cells"]:
-            self.assertEqual(row["status"], "unmeasured")
-            self.assertEqual(row["applicability"], "pending")
+            comparison = comparisons[row["expression_index"]]
+            self.assertEqual(
+                row["status"],
+                comparability.Status.UNSUPPORTED if row["expression_index"] == 0 else "unmeasured",
+            )
+            self.assertEqual(row["applicability"], comparison["status"])
+            self.assertEqual(row["comparison_reason"], comparison["reason"])
+            self.assertTrue(row["regexity_correctness_required"])
+            self.assertIs(row["measured"], False)
+            self.assertIs(row["win"], False)
+
+
+class AnnotationTests(unittest.TestCase):
+    def setUp(self):
+        self.comparisons = [
+            {
+                "index": index, "pattern_sha256": comparability.sha(pattern.encode()),
+                "status": status, "reason": f"fixture {status}",
+                "regexity_correctness_status": (
+                    "generated_rust_and_oracle_pending"
+                    if status == comparability.Status.SOURCE_ACCEPTED else "compile_evidence_pending"
+                ),
+            }
+            for index, (pattern, status) in enumerate(zip(
+                ("(?=a)", "", "a", "b", "c", "d"), comparability.Status,
+            ))
+        ]
+        self.cells = [
+            {
+                "id": f"fixture/{index}/{regime}", "expression_index": index,
+                "pattern": pattern, "regime": regime, "status": "unmeasured",
+                "parity": "not_run", "native_contract": {"operation": "count"},
+            }
+            for index, pattern in enumerate(("(?=a)", "", "a", "b", "c", "d"))
+            for regime in REGIMES
+        ]
+
+    def test_all_statuses_retain_every_regime_and_native_contract(self):
+        original = copy.deepcopy(self.cells)
+        result = comparability.annotate_cells(self.cells, self.comparisons)
+        self.assertIs(result, self.cells)
+        self.assertEqual(len(result), 6 * 13)
+        self.assertEqual([row["id"] for row in result], [row["id"] for row in original])
+        for row, before in zip(result, original, strict=True):
+            comparison = self.comparisons[row["expression_index"]]
+            self.assertEqual(row["native_contract"], before["native_contract"])
+            self.assertEqual(row["pattern"], before["pattern"])
+            self.assertEqual(row["comparison_eligibility"], comparison["status"])
+            self.assertEqual(row["comparison_reason"], comparison["reason"])
+            self.assertTrue(row["regexity_correctness_required"])
+            self.assertEqual(row["regexity_correctness_status"],
+                             comparison["regexity_correctness_status"])
+            self.assertEqual(
+                row["status"], comparability.Status.UNSUPPORTED
+                if comparison["status"] == comparability.Status.UNSUPPORTED else "unmeasured",
+            )
+
+    def test_unsupported_is_terminal_only_for_comparison_and_never_a_win(self):
+        row = dict(self.cells[0], parity="matched", measured=True, win=True)
+        comparability.annotate_cells([row], self.comparisons)
+        self.assertEqual(row["status"], comparability.Status.UNSUPPORTED)
+        self.assertEqual(row["parity"], "not_run")
+        self.assertIs(row["measured"], False)
+        self.assertIs(row["win"], False)
+        self.assertTrue(row["regexity_correctness_required"])
+
+    def test_measured_unsupported_comparison_is_a_hard_error(self):
+        row = dict(self.cells[0], status="measured", parity="matched")
+        with self.assertRaisesRegex(ValueError, "unsupported syntax.*measured"):
+            comparability.annotate_cells([row], self.comparisons)
+
+    def test_nonunsupported_existing_failures_are_not_reclassified_or_removed(self):
+        for status in ("resource_timeout", "compile_failure", "semantic_failure", "tool_failure"):
+            with self.subTest(status=status):
+                row = dict(self.cells[13], status=status, reason="retained native failure")
+                comparability.annotate_cells([row], self.comparisons)
+                self.assertEqual(row["status"], status)
+                self.assertEqual(row["reason"], "retained native failure")
+                self.assertTrue(row["regexity_correctness_required"])
+
+    def test_syntax_and_source_acceptance_do_not_claim_compiled_rust_or_parity(self):
+        for index in (1, 5):
+            with self.subTest(index=index):
+                row = copy.deepcopy(self.cells[index * 13])
+                comparability.annotate_cells([row], self.comparisons)
+                self.assertEqual(row["status"], "unmeasured")
+                self.assertEqual(row["parity"], "not_run")
+                self.assertNotIn("compile_outcome", row)
+                self.assertFalse(row.get("measured", False))
+                self.assertFalse(row.get("win", False))
+
+    def test_invalid_indexes_fail_closed_including_boolean_and_negative_indexes(self):
+        for index in (-1, len(self.comparisons), True, False, None, "0", 0.0):
+            with self.subTest(index=index):
+                row = dict(self.cells[0], expression_index=index)
+                with self.assertRaisesRegex(ValueError, "invalid expression index"):
+                    comparability.annotate_cells([row], self.comparisons)
+
+    def test_changed_pattern_at_valid_index_fails_closed(self):
+        row = dict(self.cells[0], pattern="different source")
+        with self.assertRaisesRegex(ValueError, "comparison pattern differs"):
+            comparability.annotate_cells([row], self.comparisons)
+
+    def test_empty_collection_is_preserved(self):
+        cells = []
+        self.assertIs(comparability.annotate_cells(cells, []), cells)
+
+    def test_default_inventory_is_loaded_and_annotation_is_idempotent(self):
+        with patch.object(comparability, "inventory", return_value=self.comparisons) as inventory:
+            comparability.annotate_cells(self.cells)
+            first = copy.deepcopy(self.cells)
+            comparability.annotate_cells(self.cells)
+        self.assertEqual(inventory.call_count, 2)
+        self.assertEqual(self.cells, first)
 
 
 class SyntaxBindingTests(unittest.TestCase):
