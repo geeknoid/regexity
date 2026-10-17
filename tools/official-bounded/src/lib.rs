@@ -9,7 +9,7 @@ mod original {
     }
 
     #[cfg(any(feature = "backend", feature = "alternation"))]
-    pub fn warm() -> Input {
+    fn prepare_native(check_parity: bool) -> Input {
         let index: usize = std::env::var("REGEXITY_OFFICIAL_CASE_INDEX")
             .expect("explicit original case index")
             .parse()
@@ -24,13 +24,17 @@ mod original {
         let (selector, bytes) = (entry.groups, entry.haystack.as_bytes());
         #[cfg(feature = "alternation")]
         let (selector, bytes) = (entry.branches, haystack());
-        let ours = run(prepare(arguments(selector, "ours")));
-        let reference = run(prepare(arguments(selector, "regex")));
-        assert_eq!(ours, reference, "original native reduction parity");
-        #[cfg(feature = "alternation")]
-        let forced = run(prepare(arguments(selector, "forced-cps")));
-        #[cfg(feature = "alternation")]
-        assert_eq!(forced, reference, "original forced CPS reduction parity");
+        let counts = check_parity.then(|| {
+            let ours = run(prepare(arguments(selector, "ours")));
+            let reference = run(prepare(arguments(selector, "regex")));
+            assert_eq!(ours, reference, "original native reduction parity");
+            #[cfg(feature = "alternation")]
+            {
+                let forced = run(prepare(arguments(selector, "forced-cps")));
+                assert_eq!(forced, reference, "original forced CPS reduction parity");
+            }
+            (ours, reference)
+        });
         let mut parity = serde_json::json!({
             "target": env!("REGEXITY_OFFICIAL_TARGET"),
             "index": index, "selector": selector,
@@ -38,18 +42,12 @@ mod original {
             "input_bytes": bytes.len(),
             "input_sha256": super::input_sha256(bytes),
             "iterations": ITERATIONS,
-            "regexity": ours, "reference": reference,
         });
         #[cfg(feature = "alternation")]
-        {
-            parity["forced-cps"] = serde_json::json!(forced);
+        if let Some((_, reference)) = counts {
+            parity["forced-cps"] = serde_json::json!(reference);
         }
-        // Retain one stable attestation schema across the two target features.
-        #[cfg(feature = "backend")]
-        {
-            parity["forced-cps"] = serde_json::Value::Null;
-        }
-        eprintln!("ORIGINAL_OFFICIAL {parity}");
+        attest(&mut parity, counts);
         let engine = std::env::var("REGEXITY_OFFICIAL_ENGINE").expect("explicit native engine");
         assert!(
             matches!(engine.as_str(), "ours" | "regex")
@@ -150,25 +148,24 @@ mod original {
         input
     }
 
-    #[cfg(any(feature = "reduced", feature = "bounded-cps"))]
     fn attest(parity: &mut serde_json::Value, counts: Option<(usize, usize)>) {
         if let Some((ours, reference)) = counts {
             parity["regexity"] = serde_json::json!(ours);
             parity["reference"] = serde_json::json!(reference);
-            parity["forced-cps"] = serde_json::Value::Null;
+            if parity.get("forced-cps").is_none() {
+                parity["forced-cps"] = serde_json::Value::Null;
+            }
             eprintln!("ORIGINAL_OFFICIAL {parity}");
         } else {
             eprintln!("ORIGINAL_OFFICIAL_INPUT {parity}");
         }
     }
 
-    #[cfg(any(feature = "reduced", feature = "bounded-cps"))]
     pub fn warm() -> Input {
-        // Original native commands start cold; parity belongs in another process.
-        prepare_native(false)
+        // Alternation's original setup asserts all three arms; other targets start cold.
+        prepare_native(cfg!(feature = "alternation"))
     }
 
-    #[cfg(any(feature = "reduced", feature = "bounded-cps"))]
     pub fn check_parity() -> Input {
         prepare_native(true)
     }
@@ -178,6 +175,5 @@ fn input_sha256(bytes: &[u8]) -> String {
     format!("{:x}", Sha256::digest(bytes))
 }
 
-#[cfg(any(feature = "reduced", feature = "bounded-cps"))]
 pub use original::check_parity;
 pub use original::{Input, run, warm};

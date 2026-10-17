@@ -151,7 +151,7 @@ def read_parity(log, target, index, selector):
 
 def measure(args):
     feature, _, engines = TARGETS[args.target]
-    cold = feature in ("reduced", "bounded-cps")
+    cold = feature != "alternation"
     selectors = registry(args.target)
     env = os.environ.copy()
     env.update(CARGO_TARGET_DIR=str(args.target_dir), CARGO_BUILD_JOBS="1",

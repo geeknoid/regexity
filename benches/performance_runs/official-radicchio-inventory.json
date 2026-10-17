@@ -24,7 +24,7 @@
     {"target": "codegen", "classification": "notIr-suited", "grain": "23 compiler cases", "reason": "Compiler Ir is not matching Ir; target retained"},
     {"target": "command_gungraun", "classification": "notIr-suited", "grain": "external-command adapter", "reason": "No independent matching jobs; inherits adapted command identity without double counting"},
     {"target": "regime_matrix", "classification": "missing", "grain": "154 Count jobs", "reason": "Fresh original cold named-region pairs required"},
-    {"target": "backend_attribution", "classification": "blocked", "grain": "7 paired capture-presence jobs", "reason": "Collector warm() executes both arms before region although original setup is cold; fix before measurement"},
+    {"target": "backend_attribution", "classification": "blocked", "grain": "7 paired capture-presence jobs", "reason": "Cold selected-only setup and separate parity process implemented; scoped compilation and profiler authorization pending"},
     {"target": "alternation_candidate_attribution", "classification": "blocked", "grain": "4 jobs x selected/forced-cps/regex", "reason": "Collector preserves original setup assertions/warmup; final integrated pin and profiler authorization pending"},
     {"target": "operation_attribution_gungraun", "classification": "missing", "grain": "63 registered operation functions", "reason": "Original unpaired; independent operation-specific references required"},
     {"target": "count_family_attribution", "classification": "missing", "grain": "288 runtime memberships plus 12 compiler jobs", "reason": "Threshold facts and aliases are not fresh same-boundary independent pairs"},
