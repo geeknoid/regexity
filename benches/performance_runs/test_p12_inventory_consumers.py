@@ -1,6 +1,9 @@
 """P12 protocol/consumer regressions; mocked dispatch is not measurement evidence."""
 
 import copy
+from collections import defaultdict
+from contextlib import redirect_stdout
+import io
 import json
 from pathlib import Path
 import shutil
@@ -81,6 +84,7 @@ class CurrentP12ConsumerTests(unittest.TestCase):
             self.assertEqual(cell["family"], "p12_family_attribution")
             self.assertEqual(cell["ownership_status"], "needs_explicit_claim")
             self.assertIsNone(cell["measurement_owner"])
+            self.assertEqual(cell["status"], "unmeasured")
 
     def test_registration_rejects_conflicting_or_missing_current_contract_fields(self):
         for field in ("native_key", "native_contract", "native_descriptor", "operation",
@@ -135,6 +139,64 @@ class CurrentP12ConsumerTests(unittest.TestCase):
                 report[field] = "0" * 64
                 with self.assertRaises(ValueError):
                     canonical.normalize_report(report)
+
+    def test_direct_staged_normalizer_cannot_bypass_current_key_or_recipe_validation(self):
+        for mutation in ("unknown-key", "legacy-alias", "recipe"):
+            with self.subTest(mutation=mutation):
+                report = self.report()
+                if mutation == "unknown-key":
+                    report["cells"][0]["id"] = "p12-current/unknown/256/sparse/selected"
+                elif mutation == "legacy-alias":
+                    report["cells"][0]["baseline_keys"] = self.historical()["baseline_keys"]
+                else:
+                    report["core_recipe_sha256"] = "0" * 64
+                with self.assertRaises(ValueError):
+                    canonical.normalize_staged_report(report)
+
+    def test_manifest_ingestion_keeps_current_ids_and_historical_shards_distinct(self):
+        manifest = self.directory / "current.json"
+        report = self.report()
+        report["cells"][0].update(
+            family="p12_family_attribution", grain="native_engine_record",
+            coverage="canonical_existing_source_contract",
+        )
+        manifest.write_text(json.dumps(report))
+        output = self.directory / "registry.json"
+        arguments = [
+            "canonical_inventory.py", "--output", str(output),
+            "--expressions-output", str(self.directory / "expressions.json"),
+            "--manifest", str(manifest),
+        ]
+        documents = {
+            canonical.BENCHES / "instruction_baseline.json": {"counts": {}},
+            canonical.HERE / "heldouts.json": {"cells": [], "inputs": {}},
+            canonical.ROOT / "expressions.json": [],
+        }
+        read_text = Path.read_text
+
+        def fixture_text(path, *args, **kwargs):
+            if path in documents:
+                return json.dumps(documents[path])
+            return read_text(path, *args, **kwargs)
+
+        with patch.object(sys, "argv", arguments), \
+                patch.object(Path, "read_text", fixture_text), \
+                patch.object(canonical, "source_catalog", return_value=({}, defaultdict(list))), \
+                patch.object(canonical, "native_records", return_value=[]), \
+                patch.object(canonical, "heldout_records", return_value=[]), \
+                patch.object(canonical, "target_catalog", return_value=[]), \
+                redirect_stdout(io.StringIO()):
+            canonical.main()
+        registry = json.loads(output.read_text())
+        self.assertEqual(len(registry["cells"]), 1344)
+        self.assertEqual({cell["id"] for cell in registry["cells"]}, {cell["id"] for cell in self.cells})
+        current = next(cell for cell in registry["cells"] if cell["id"] == self.current["id"])
+        self.assertEqual(current["resolved_by"], self.current["id"])
+        self.assertEqual(current["baseline_keys"], [self.current["native_key"]])
+        for shard in range(3):
+            historical = json.loads((self.directory / f"p12_shard{shard}.json").read_text())
+            self.assertIn("historical_baseline_only", historical["scope"])
+            self.assertEqual(historical["cells"], [])
 
     def test_v2_contract_mutations_are_not_accepted_under_a_known_id(self):
         for field in ("native_key", "native_family", "operation", "variant", "native_contract",

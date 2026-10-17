@@ -630,6 +630,12 @@ class InventoryContractTests(LedgerFixture):
         target = next(row for row in report["native_targets"]
                       if row["name"] == "cps_bound_attribution")
         self.assertEqual(set(target["member_ids"]), {row["id"] for row in native_rows[:2]})
+        self.assertEqual(set(target["historical_member_ids"]), {row["id"] for row in native_rows[:2]})
+        self.assertEqual(target["current_source_member_ids"], [])
+        p12 = next(row for row in report["native_targets"] if row["name"] == "p12_family_attribution")
+        self.assertEqual(len(p12["current_source_member_ids"]), 1344)
+        self.assertEqual(set(p12["member_ids"]), set(p12["current_source_member_ids"]))
+        self.assertEqual(p12["historical_member_ids"], [])
         self.assertEqual(target["source_audit"], "no_retained_source_hash")
 
     def test_native_target_membership_uses_exact_components_not_prefix_substrings(self):
