@@ -270,9 +270,11 @@ def collect(args):
             for key in ("status", "compile_outcome", "executable_sha256", "raw_profiles",
                         "measurement_commit", "parity", "parity_evidence", "reason", "watchdog",
                         "diagnostic_tail", "executable_attestation", "measured_executable",
-                        "measured_profile_directory"):
+                        "measured_profile_directory", "durable_raw_archive", "build_indexes",
+                        "measurement_collection_options"):
                 if key in cell:
                     cell.setdefault(f"baseline_{key}", cell[key])
+                    cell.pop(key)
             for key in ("reason", "watchdog", "diagnostic_tail"):
                 cell.pop(key, None)
             cell["status"] = "unmeasured"
@@ -417,16 +419,26 @@ def collect(args):
     def retain_profiles(cell):
         prefix = "" if args.stage == "baseline" else "family_candidate_" if args.stage == "candidate" else "final_"
         raw = cell[prefix + "raw_profiles"]
-        archive = durable / (sha(cell["id"].encode()) + ".tar.gz")
-        if cell.get("durable_raw_archive"):
-            if sha(archive.read_bytes()) != cell["durable_raw_archive"]["sha256"]:
-                raise ValueError("retained durable raw archive changed")
-            return
-        verify_retained_measurement(cell, args.stage)
-        temporary = archive.with_suffix(".tmp")
+        archive = durable / (args.stage + "-" + sha(cell["id"].encode()) + ".tar.gz")
         measurement = ROOT / cell["measured_profile_directory"]
         paths = [ROOT / profile["profile"] for profile in raw.values()]
         paths.extend((measurement.parent / "haystack.txt", measurement.parent / "driver.log"))
+        binding = {
+            "path": str(archive.relative_to(ROOT)),
+            "stage": args.stage,
+            "members": [str(path.relative_to(ROOT)) for path in paths],
+            "elf_sha256": cell["executable_sha256"],
+            "profile_sha256": {engine: profile["sha256"] for engine, profile in raw.items()},
+        }
+        if cell.get("durable_raw_archive"):
+            record = cell["durable_raw_archive"]
+            if (any(record.get(key) != value for key, value in binding.items())
+                    or sha(archive.read_bytes()) != record["sha256"]):
+                raise ValueError("retained durable raw archive stage/profile/ELF identity changed")
+            verify_retained_measurement(cell, args.stage)
+            return
+        verify_retained_measurement(cell, args.stage)
+        temporary = archive.with_suffix(".tmp")
         with tarfile.open(temporary, "w:gz") as bundle:
             for path in paths:
                 if not path.resolve().is_relative_to(ROOT):
@@ -434,9 +446,7 @@ def collect(args):
                 bundle.add(path, arcname=str(path.relative_to(ROOT)), recursive=False)
         temporary.replace(archive)
         cell["durable_raw_archive"] = {
-            "path": str(archive.relative_to(ROOT)), "sha256": sha(archive.read_bytes()),
-            "members": [str(path.relative_to(ROOT)) for path in paths],
-            "elf_sha256": cell["executable_sha256"],
+            **binding, "sha256": sha(archive.read_bytes()),
         }
 
     def checkpoint():
