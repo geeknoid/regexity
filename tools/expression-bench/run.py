@@ -40,6 +40,12 @@ def provenance(args, end):
     return {
         "source": source,
         "corpus_sha256": hashlib.sha256(CORPUS.read_bytes()).hexdigest(),
+        "compile_census": (
+            {
+                "path": str(args.compile_census.resolve()),
+                "sha256": hashlib.sha256(args.compile_census.read_bytes()).hexdigest(),
+            } if getattr(args, "compile_census", None) is not None else None
+        ),
         "regex_version": tomllib.loads(
             (HERE / "Cargo.toml").read_text(encoding="utf-8")
         )["dependencies"]["regex"],
@@ -66,6 +72,10 @@ def arguments():
     parser.add_argument("--batch-size", type=int, default=64)
     parser.add_argument("--compile-timeout", type=int, default=180)
     parser.add_argument("--case-timeout-ms", type=int, default=2_000)
+    parser.add_argument(
+        "--compile-census", type=Path,
+        help="source-bound compile census; retain explicit unsupported comparisons and correctness gaps",
+    )
     parser.add_argument(
         "--results-dir", type=Path, default=RESULTS, help="isolated sweep output"
     )
@@ -225,7 +235,7 @@ def resume_index(start, end):
     return checkpoint
 
 
-def summarize(corpus, start, end):
+def summarize(corpus, start, end, comparisons=None):
     compile_records = [
         json.loads(line)
         for line in (RESULTS / "compile.ndjson").read_text().splitlines()
@@ -338,6 +348,14 @@ def summarize(corpus, start, end):
         "rust_answer_mismatches": len(mismatches),
         "rust_performance_regressions_over_5_percent": len(regressions),
     }
+    if comparisons is not None:
+        summary["comparison_eligibility"] = dict(collections.Counter(
+            row["status"] for row in comparisons[start:end]))
+        summary["regexity_correctness_required"] = end - start
+        summary["comparison_qualification"] = (
+            "Compiler evidence only; unsupported comparisons are not measurements or wins. "
+            "All resource, native, tool and missing-evidence gaps remain explicit."
+        )
     (RESULTS / "summary.json").write_text(
         json.dumps(summary, ensure_ascii=False, indent=2) + "\n"
     )
@@ -367,6 +385,17 @@ def main():
         os.environ["EXPRESSION_BENCH_RUST_ONLY"] = "1"
     corpus = json.loads(CORPUS.read_text())
     end = min(len(corpus), args.start + (args.limit or len(corpus)))
+    comparisons = None
+    if getattr(args, "compile_census", None) is not None:
+        sys.path.insert(0, str(ROOT / "benches/performance_runs"))
+        import expression_comparability
+        if not args.compile_census.is_file():
+            raise SystemExit("--compile-census must identify an existing complete-index census")
+        comparisons = expression_comparability.inventory(args.compile_census)
+        if len(comparisons) != len(corpus) or any(
+                row["pattern_sha256"] != hashlib.sha256(source["expression"].encode()).hexdigest()
+                for row, source in zip(comparisons, corpus, strict=True)):
+            raise SystemExit("compile census differs from benchmark corpus")
     RESULTS.mkdir(parents=True, exist_ok=True)
     manifest_path = RESULTS / "provenance.json"
     current = provenance(args, end)
@@ -390,12 +419,21 @@ def main():
             "runner.err",
             "summary.json",
             "outliers.json",
+            "comparison_coverage.json",
         ]:
             path = RESULTS / name
             if path.exists():
                 path.unlink()
     for name in ["compile.ndjson", "runtime.ndjson", "build.log", "runner.err"]:
         (RESULTS / name).touch()
+    if comparisons is not None:
+        (RESULTS / "comparison_coverage.json").write_text(
+            json.dumps({
+                "authorization": expression_comparability.AUTHORIZATION,
+                "expressions": comparisons[args.start:end],
+                "qualification": "No expression is removed from compilation or correctness coverage.",
+            }, sort_keys=True) + "\n", encoding="utf-8",
+        )
 
     next_index = resume_index(args.start, end) if args.resume else args.start
     if args.resume:
@@ -461,7 +499,7 @@ def main():
 
     if provenance(args, end) != current:
         raise SystemExit("sweep source, corpus, toolchain or flags changed before summary")
-    summarize(corpus, args.start, end)
+    summarize(corpus, args.start, end, comparisons)
 
 
 if __name__ == "__main__":

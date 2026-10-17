@@ -63,6 +63,33 @@ Use the same options with `--resume` after interruption. A short timing budget
 is useful for screening, but small wall-clock differences require deterministic
 Callgrind confirmation before being called current instruction losses.
 
+Use `--compile-census benches/performance_runs/sswork_expression_compile_census.json.gz`
+with `run.py` or `inventory.py` to retain source-bound unsupported-comparison
+reasons and compiler gaps. The runner writes every selected expression to
+`comparison_coverage.json`; no expression is removed from correctness coverage.
+The human-approved 1,417 Rust syntax rejections are not measurements or wins.
+Actual Rust compilation additionally found four default size-limit failures;
+these remain unresolved, not exclusions. Regexity source generation is only
+partially inventoried, and its acceptance is not generated-Rust validation or
+operation parity.
+
+Build the bounded compiler inventory without generating corpus matchers:
+
+```bash
+CARGO_BUILD_JOBS=1 EXPRESSION_BENCH_LEN=0 cargo build \
+  --manifest-path tools/expression-bench/Cargo.toml --bin inventory-compile
+tools/expression-bench/target/debug/inventory-compile expressions.json reference 0 16728
+tools/expression-bench/target/debug/inventory-compile expressions.json regexity 100 1
+```
+
+The binary flushes one JSON record per expression. `reference` performs actual
+default Rust-regex compilation; `regexity` performs Rust-dialect source generation.
+Use an external timeout for bounded native ranges. The resumable Python census
+controller is `benches/performance_runs/expression_comparability.py`; its
+`--native-budget-seconds` and `--timeout-seconds` bound the native prefix sweep.
+`benches/performance_runs/expression_dispatch.py` reconciles all 192 Count
+partitions without removing any of the 217,464 declared cells.
+
 Useful controls:
 
 - `--resume` continues at the first expression whose compile and runtime records
