@@ -194,6 +194,25 @@ impl Emitter {
             (Dir::Forward, LoopKind::Greedy) => {
                 let read = read_fwd(quote!(end));
                 let prologue = forward_prologue(quote!(end), fused);
+                let suffix_candidate = if let Some(candidates) = candidates {
+                    let candidates = candidates.iter().map(|b| Literal::u8_suffixed(*b));
+                    quote! {
+                        bytes.get(p).is_some_and(|byte| [ #( #candidates ),* ].contains(byte))
+                    }
+                } else if let Some((ranges, include_high)) = candidate_ranges {
+                    let tests = ranges.iter().map(|&(lo, hi)| {
+                        let lo = Literal::u8_suffixed(lo);
+                        let hi = Literal::u8_suffixed(hi);
+                        quote! { (#lo..=#hi).contains(&byte) }
+                    });
+                    quote! {
+                        bytes.get(p).is_some_and(|&byte|
+                            (#include_high && byte >= 0x80) #( || #tests )*
+                        )
+                    }
+                } else {
+                    quote! { true }
+                };
                 quote! {
                     #prologue
                     loop {
@@ -208,7 +227,10 @@ impl Emitter {
                     let mut p = end;
                     let mut c = count;
                     loop {
-                        if let ::core::option::Option::Some(e) = #cont(bytes, caps, p) {
+                        // Keep the initial end attempt; filter only impossible suffix starts.
+                        if (p == end || #suffix_candidate)
+                            && let ::core::option::Option::Some(e) = #cont(bytes, caps, p)
+                        {
                             return ::core::option::Option::Some(e);
                         }
                         if c == #min_lit { return ::core::option::Option::None; }
