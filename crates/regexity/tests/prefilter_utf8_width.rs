@@ -2,7 +2,7 @@
 //! Candidate recovery subtracts byte widths, not Unicode scalar counts.
 
 use regexity::{Regex, regex};
-use regexity_macros_impl::{Dialect, PlanBackend, RegexBuilder};
+use regexity_macros_impl::{PlanBackend, RegexBuilder, dialect::Dialect};
 
 macro_rules! fixed_fixture {
     ($matcher:ident, $pattern:literal) => {
