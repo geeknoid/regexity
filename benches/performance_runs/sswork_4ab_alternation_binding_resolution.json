@@ -1,0 +1,47 @@
+{
+  "schema": "regexity-native-binding-resolution-v1",
+  "production_ref": "4ab5950ae2e2e4a160f5864d8b113dd77e714796",
+  "case_index": 1,
+  "actual_original_selectors": [16, 32, 64, 96],
+  "manual_summary_erratum": {
+    "original_summary_commit": "9a0692a",
+    "corrected_summary_commit": "86ab8ce",
+    "incorrect_transcribed_selectors": [16, 32, 48, 64],
+    "original_raw_parity_and_measurement_selectors_always_correct": true,
+    "raw_artifacts_unchanged": true
+  },
+  "source_binding": {
+    "description": "Each digest agrees between current checkout, git show at the production pin, and original measurement.json source_identity",
+    "crates/regexity/src/helpers/simd/alternation_candidates.rs": "8c222844eb713ad4905f3dad98a163d576154d8952857834410fc40c5ac63c48",
+    "crates/regexity/src/helpers/literal/literal_set.rs": "60fe4b1592d30791e77e1024c79be4a057d7fbd65ca89e8c50865119e3ed9bdf",
+    "crates/regexity/benches/alternation_candidate_attribution.rs": "49e0ba6b138cdf517397b2090a4763b5710f023fec35c41a14019d22122b0a26"
+  },
+  "actual_ours_executable": {
+    "path": "target/production-4ab-alternation/1/artifact/official_bounded-d973aeb807e8bad63f62d783fae5bed4fbcb1a6351110bb0c9d4c17b404e8bb9-ed89ec9f8f5d51fc4ae89ed6273ad6e9064e9db608f3a4b81869469013341961",
+    "sha256": "ed89ec9f8f5d51fc4ae89ed6273ad6e9064e9db608f3a4b81869469013341961",
+    "profile_sha256": "93328daf7800e39a2d73130010f188eb5d9a6e6ed87e0d0ac7feb417f93e22f9",
+    "bound_engine_environment": "ours",
+    "native_child": "--gungraun-run 00000 00000 00000",
+    "retained_archive": "benches/performance_runs/sswork_4ab_alternation_1_raw.tar.gz",
+    "retained_archive_sha256": "6b9df197b3e285d1d24390965a171ead8c18595baefe89557e0a8237dd017b72"
+  },
+  "measured_callgraph": {
+    "raw_profile": "target/production-4ab-alternation/1/ours/official_bounded/official/native/callgrind.native.out",
+    "raw_lines_54_to_62": "Original CASES closure calls packed SlimAVX2<2>::find directly 20 times, then search::run_forward 80 times",
+    "packed_exclusive_Ir": 16004624,
+    "custom_alternation_candidates_exclusive_Ir": 1432872,
+    "total_Ir": 17541568,
+    "custom_find_does_not_call_packed_searcher": true
+  },
+  "elf_symbol_proof": {
+    "command": "nm -C <actual_ours_executable>",
+    "static_address": "000000000026e5c0",
+    "static_symbol": "regexity_official_bounded::original::__regexity_heterogeneous32::count::REQUIRED_LITERAL_ALTERNATION",
+    "initializer": "OnceLock<regexity::helpers::literal::literal_set::LiteralSet>::get_or_init<regexity_official_bounded::original::__regexity_heterogeneous32::count::{closure#0}>",
+    "emitter": "crates/regexity_macros_impl/src/emit/regex.rs:4758-4766",
+    "route": "Required literal Count rejection guard -> LiteralSet::find -> aho_corasick::packed::Searcher; independent subsequent custom AlternationCandidates traversal",
+    "disassembly": "benches/performance_runs/sswork_4ab_alternation_1_guard_disassembly.txt"
+  },
+  "resolution": "Packed and custom SIMD symbols coexist legitimately in the same generated Count operation; narrow inspection of custom AlternationCandidates alone omitted the separate literal-set guard. No source or ELF mismatch established. Candidate losses remain unchanged; the manual selector transcription is corrected explicitly.",
+  "global_coverage_complete": false
+}
