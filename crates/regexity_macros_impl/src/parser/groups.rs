@@ -69,9 +69,9 @@ impl Parser {
             Some(c) if c.is_ascii_digit() => self.parse_subroutine_call(),
             Some('#') => {
                 if self.profile.dialect == Dialect::Rust {
-                    return Err(
-                        self.err("the inline comment group `(?#...)` is not part of the Rust dialect")
-                    );
+                    return Err(self.err(
+                        "the inline comment group `(?#...)` is not part of the Rust dialect",
+                    ));
                 }
                 // (?# comment )
                 while let Some(c) = self.bump() {
