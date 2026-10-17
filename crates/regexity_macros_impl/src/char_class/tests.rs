@@ -15,7 +15,9 @@ fn xor_width_bounds_cover_both_operands_without_widening_shrink_only_ops() {
         ('\u{10000}', '\u{10001}', 4),
     ] {
         let mut class = CharClass::single(left);
-        class.ops.push((SetOp::SymmetricDifference, CharClass::single(right)));
+        class
+            .ops
+            .push((SetOp::SymmetricDifference, CharClass::single(right)));
         assert!(class.contains(left));
         assert!(class.contains(right));
         assert_eq!(class.max_char_bytes(), width);
@@ -27,8 +29,12 @@ fn xor_width_bounds_cover_both_operands_without_widening_shrink_only_ops() {
         assert!(!class.contains('\u{10000}'));
     }
     let mut nested = CharClass::single('a');
-    nested.ops.push((SetOp::Intersection, CharClass::single('b')));
-    nested.ops.push((SetOp::SymmetricDifference, CharClass::single('\u{10000}')));
+    nested
+        .ops
+        .push((SetOp::Intersection, CharClass::single('b')));
+    nested
+        .ops
+        .push((SetOp::SymmetricDifference, CharClass::single('\u{10000}')));
     assert!(nested.contains('\u{10000}'));
     assert_eq!(nested.max_char_bytes(), 4);
 }

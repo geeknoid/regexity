@@ -19,10 +19,19 @@ fn check<R: Regex + Pushable>(matcher: &R) {
     ] {
         let expected = reference
             .find_iter(text)
-            .map(|m| (u64::try_from(m.start()).expect("small offset"), u64::try_from(m.end()).expect("small offset")))
+            .map(|m| {
+                (
+                    u64::try_from(m.start()).expect("small offset"),
+                    u64::try_from(m.end()).expect("small offset"),
+                )
+            })
             .collect::<Vec<_>>();
         assert_eq!(matcher.count(text), expected.len());
-        let boundaries = text.char_indices().map(|(at, _)| at).chain([text.len()]).collect::<Vec<_>>();
+        let boundaries = text
+            .char_indices()
+            .map(|(at, _)| at)
+            .chain([text.len()])
+            .collect::<Vec<_>>();
         for &first in &boundaries {
             for &second in boundaries.iter().filter(|&&at| at >= first) {
                 let mut pusher = R::Pusher::default();

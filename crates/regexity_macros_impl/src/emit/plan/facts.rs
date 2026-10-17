@@ -428,4 +428,28 @@ mod tests {
         assert_eq!(facts.reduced.max_char_bytes, 2);
         assert_eq!(facts.reduced.max_bytes, 3);
     }
+
+    #[test]
+    fn xor_class_facts_bound_supplementary_repetition_bytes() {
+        use crate::char_class::{CharClass, SetOp};
+
+        for (left, right) in [('a', '\u{10000}'), ('\u{10000}', 'a')] {
+            let mut class = CharClass::single(left);
+            class.ops.push((SetOp::SymmetricDifference, CharClass::single(right)));
+            let root = Node::SingleLoop {
+                unit: SingleUnit::Set(class),
+                min: 4,
+                max: 4,
+                kind: LoopKind::Greedy,
+            };
+            let required = super::super::RequiredFacts::analyze(&root, false, true);
+            let facts = PatternFacts::single(&root, &required);
+            for tree in [facts.parsed, facts.reduced] {
+                assert_eq!(tree.min_chars, 4);
+                assert_eq!(tree.max_chars, 4);
+                assert_eq!(tree.max_char_bytes, 4);
+                assert_eq!(tree.max_bytes, 16);
+            }
+        }
+    }
 }
