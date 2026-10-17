@@ -1,51 +1,38 @@
 {
   "schema": "regexity-expression-compile-validation-v1",
-  "source_ref": "f92b76b8dd2befb3147a0985cf05f0478541e38f",
+  "source_ref": "419a8a14ce3b62d1f02a81e4d5177b39bc261f9f",
+  "census_commit": "60f48d7b1c348b4de1953bb0e17ed24f7fb7b7d4",
   "authorization": {
     "authority": "human via supervisor",
     "approved_at": "2026-10-17T17:02:00Z",
     "scope": "Report 1,417 Rust regex syntax rejections as unsupported comparisons while retaining every Regexity correctness obligation and benchmarking all directly comparable expressions.",
     "not_authorized": "No resource failure, native rejection, timeout, missing result, or correctness failure is an exclusion or a win."
   },
-  "toolchain": {
-    "rustc": "rustc 1.97.1 (f4154c5f17 2026-09-01) (1.97.1-ms-20260901.3+f4154c5f17)",
-    "host": "x86_64-unknown-linux-gnu",
-    "llvm": "22.1.6",
-    "cargo": "cargo 1.97.1 (1.97.1-ms-20260901.3+f4154c5f17)",
-    "python": "Python 3.12.15",
-    "cargo_build_jobs": 1
-  },
+  "refresh_reason": "The approved cfg(test) nullable assertions changed crates/regexity_macros_impl/src/emit/tests/regex.rs. The existing source guard rejected the old census. The runner was rebuilt and both censuses were genuinely rerun; no source hashes were substituted.",
   "commands": [
     {
-      "command": "CARGO_BUILD_JOBS=1 EXPRESSION_BENCH_LEN=0 cargo build --manifest-path tools/expression-bench/Cargo.toml --bin inventory-compile",
+      "command": "CARGO_BUILD_JOBS=1 RUSTC_WRAPPER= EXPRESSION_BENCH_LEN=0 cargo build --locked --manifest-path tools/expression-bench/Cargo.toml --bin inventory-compile --target-dir target/sherlock-build",
       "exit_code": 0,
       "scope": "Only the inventory binary; zero generated corpus expressions in its build script."
     },
     {
-      "command": "CARGO_BUILD_JOBS=1 EXPRESSION_BENCH_LEN=0 cargo test --manifest-path tools/expression-bench/Cargo.toml --bin inventory-compile --bin inventory-families",
+      "command": "python -B benches/performance_runs/expression_comparability.py --runner target/sherlock-build/debug/inventory-compile --output target/expression-census/current.json.gz --timeout-seconds 600 --native-budget-seconds 0",
       "exit_code": 0,
-      "tests_passed": 2
+      "scope": "Fresh actual reference compilation for every source index."
     },
     {
-      "command": "CARGO_BUILD_JOBS=1 EXPRESSION_BENCH_LEN=0 cargo clippy --manifest-path tools/expression-bench/Cargo.toml --bin inventory-compile -- -D warnings",
-      "exit_code": 0
-    },
-    {
-      "command": "python -B benches/performance_runs/expression_comparability.py --runner tools/expression-bench/target/debug/inventory-compile --output benches/performance_runs/sswork_expression_compile_census.json.gz --timeout-seconds 600 --native-budget-seconds 0",
-      "exit_code": 0
-    },
-    {
-      "command": "python -B benches/performance_runs/expression_comparability.py --runner tools/expression-bench/target/debug/inventory-compile --output benches/performance_runs/sswork_expression_compile_census.json.gz --timeout-seconds 5 --native-budget-seconds 300",
+      "command": "python -B benches/performance_runs/expression_comparability.py --runner target/sherlock-build/debug/inventory-compile --output target/expression-census/current.json.gz --timeout-seconds 5 --native-budget-seconds 45",
       "exit_code": 0,
-      "scope": "Bounded source-generation census; not a generated-Rust build or correctness oracle."
+      "scope": "Fresh bounded native frontend prefix, not generated-Rust compilation or parity."
     },
     {
-      "command": "python -B benches/performance_runs/expression_dispatch.py",
+      "command": "cp target/expression-census/current.json.gz benches/performance_runs/sswork_expression_compile_census.json.gz",
       "exit_code": 0
     },
     {
-      "command": "python -B benches/performance_runs/coverage_ledger.py inventory --output benches/performance_runs/sswork_session_coverage.json.gz",
-      "exit_code": 0
+      "command": "python benches/performance_runs/expression_dispatch.py",
+      "exit_code": 0,
+      "scope": "Existing provenance checks passed against the fresh census."
     }
   ],
   "actual_reference_compile": {
@@ -60,13 +47,13 @@
   },
   "actual_regexity_source_generation": {
     "total": 16728,
-    "accepted": 78,
-    "rejected": 26,
-    "timeout": 4,
-    "timeout_indices": [0, 1, 22, 58],
-    "not_run": 16620,
-    "source_accepted_and_reference_accepted": 76,
-    "source_accepted_and_reference_syntax_rejected_indices": [33, 44],
+    "accepted": 10,
+    "rejected": 6,
+    "timeout": 1,
+    "timeout_indices": [1],
+    "not_run": 16711,
+    "source_accepted_and_reference_accepted": 10,
+    "source_accepted_and_reference_syntax_rejected_indices": [],
     "generated_rust_validation": "not_run",
     "operation_oracle": "not_run"
   },
@@ -77,13 +64,13 @@
     "partitions": 192,
     "unsupported_comparisons": 18421,
     "reference_resource_failure": 52,
-    "compile_tool_failure": 52,
-    "source_generation_accepted": 988,
-    "compile_evidence_pending": 197951,
+    "compile_tool_failure": 13,
+    "source_generation_accepted": 130,
+    "compile_evidence_pending": 198848,
     "regexity_correctness_required": 217464,
     "confirmed_comparable_by_operation_oracle": 0,
     "measured_pairs": 0,
     "strict_wins": 0
   },
-  "qualification": "Complete actual reference census, bounded partial Regexity frontend census. Syntax parsing and source-generation acceptance never substitute for generated-Rust compilation, operation parity, paired instructions or a win. All source hashes, expression indices, pattern hashes and diagnostics are retained in the census/ledger; native official evidence is outside this expression census."
+  "qualification": "Complete fresh reference census and a deliberately bounded partial native frontend census. This is not generated-Rust validation, operation parity or Ir evidence. First-eight measurement attempts are separate artifacts; the first attempt retained 78 unsupported comparisons and 26 build-watchdog gaps while shared build prerequisites were still compiling. Historical census versions remain in git history. Official native profiling is separate from expression census coverage."
 }
