@@ -10,6 +10,7 @@ publish = false
 default = ["backend"]
 backend = []
 alternation = []
+reduced = []
 
 [dependencies]
 regex = { version = "=1.13.1", features = ["perf", "perf-dfa-full"] }

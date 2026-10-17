@@ -23,6 +23,7 @@ TARGETS = {
     "backend_attribution": ("backend", "groups", ("ours", "regex")),
     "alternation_candidate_attribution": (
         "alternation", "branches", ("ours", "forced-cps", "regex")),
+    "reduced_regressions": ("reduced", "name", ("ours", "regex")),
 }
 
 
@@ -33,6 +34,19 @@ def source(target):
 def registry(target):
     _, field, engines = TARGETS[target]
     text = source(target).read_text()
+    if target == "reduced_regressions":
+        table = text.split("const FIXTURES: &[Fixture] = &[", 1)[1].split("\n];", 1)[0]
+        fixtures = re.findall(r'\bname: "([^"]+)",', table)
+        operations = ("is-match", "find", "captures", "count")
+        if len(fixtures) != 3 or len(set(fixtures)) != 3:
+            raise ValueError("original reduced-regression fixture registry changed")
+        declared = json.loads(
+            (ROOT / "benches/performance_runs/native_source_inventory.json").read_text())
+        contract = next(row for row in declared["targets"] if row["name"] == target)
+        if (fixtures != contract["fixtures"] or contract["jobs"] != len(fixtures) * len(operations)
+                or contract["operations"] != ["IsMatch", "Find", "Captures", "Count"]):
+            raise ValueError("complete original operation contract differs")
+        return [f"{fixture}/{operation}" for fixture in fixtures for operation in operations]
     table = text.split("const CASES: &[Case] = &[", 1)[1].split("\n];", 1)[0]
     selectors = [int(value) for value in re.findall(r"\b" + field + r": (\d+),", table)]
     if not selectors or len(selectors) != len(set(selectors)):
@@ -118,13 +132,15 @@ def measure(args):
     recipe = {
         "suite": args.target, "case_index": args.case_index,
         "selector": selectors[args.case_index], "engines": engines,
-        "operation": "CapturesPresence" if feature == "backend" else "Count",
-        "source_bodies": "Original declarations, setup and let-got match/sum AST; no rewritten closures",
+        "operation": ("CapturesPresence" if feature == "backend" else
+                      selectors[args.case_index].rsplit("/", 1)[1] if feature == "reduced"
+                      else "Count"),
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
         "build_shard": "Only the selected original CASES entry and its original matcher declarations",
         "setup_excluded": "Original CLI setup, reference compilation, input hashing and all native warmups",
         "destruction": "Owned reference moves into original reduction boundary and is destroyed inside it",
         "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
-        "iterations": "Original ITERATIONS constant; no overrides",
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
     }
     args.output.mkdir(parents=True, exist_ok=False)
     invocation = [

@@ -3,10 +3,12 @@ use sha2::{Digest, Sha256};
 mod original {
     include!(concat!(env!("OUT_DIR"), "/original.rs"));
 
+    #[cfg(not(feature = "reduced"))]
     fn arguments(selector: usize, engine: &str) -> &'static [String] {
         Box::leak(vec![selector.to_string(), engine.to_owned()].into_boxed_slice())
     }
 
+    #[cfg(not(feature = "reduced"))]
     pub fn warm() -> Input {
         let index: usize = std::env::var("REGEXITY_OFFICIAL_CASE_INDEX")
             .expect("explicit original case index")
@@ -55,6 +57,40 @@ mod original {
             "unknown original engine"
         );
         prepare(arguments(selector, &engine))
+    }
+
+    #[cfg(feature = "reduced")]
+    pub fn warm() -> Input {
+        let index: usize = std::env::var("REGEXITY_OFFICIAL_CASE_INDEX")
+            .expect("explicit original case index")
+            .parse()
+            .expect("numeric original case index");
+        assert_eq!(index.to_string(), env!("REGEXITY_OFFICIAL_COMPILED_INDEX"));
+        let fixture = FIXTURES.first().expect("original selected fixture");
+        let operation = ["is-match", "find", "captures", "count"][index % 4];
+        let args = |engine: &str| -> &'static [String] {
+            Box::leak(
+                vec![fixture.name.to_owned(), engine.to_owned(), operation.to_owned()]
+                    .into_boxed_slice(),
+            )
+        };
+        let ours = run(prepare(args("ours")));
+        let reference = run(prepare(args("regex")));
+        assert_eq!(ours, reference, "original native operation reduction parity");
+        let engine = std::env::var("REGEXITY_OFFICIAL_ENGINE").expect("explicit native engine");
+        assert!(matches!(engine.as_str(), "ours" | "regex"), "unknown original engine");
+        let input = prepare(args(&engine));
+        let parity = serde_json::json!({
+            "target": env!("REGEXITY_OFFICIAL_TARGET"),
+            "index": index, "selector": format!("{}/{}", fixture.name, operation),
+            "pattern": fixture.pattern, "operation": operation,
+            "input_bytes": input.haystack.len(),
+            "input_sha256": super::input_sha256(input.haystack.as_bytes()),
+            "iterations": input.repetitions,
+            "regexity": ours, "reference": reference, "forced-cps": null,
+        });
+        eprintln!("ORIGINAL_OFFICIAL {parity}");
+        input
     }
 }
 

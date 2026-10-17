@@ -18,9 +18,16 @@ fn local_name(statement: &syn::Stmt) -> Option<&syn::Ident> {
 fn main() {
     let backend = env::var_os("CARGO_FEATURE_BACKEND").is_some();
     let alternation = env::var_os("CARGO_FEATURE_ALTERNATION").is_some();
-    assert_ne!(backend, alternation, "select exactly one original target");
+    let reduced = env::var_os("CARGO_FEATURE_REDUCED").is_some();
+    assert_eq!(
+        usize::from(backend) + usize::from(alternation) + usize::from(reduced),
+        1,
+        "select exactly one original target"
+    );
     let (target, selector) = if backend {
         ("backend_attribution", "groups")
+    } else if reduced {
+        ("reduced_regressions", "name")
     } else {
         ("alternation_candidate_attribution", "branches")
     };
@@ -43,7 +50,8 @@ fn main() {
         .items
         .iter_mut()
         .find_map(|item| match item {
-            syn::Item::Const(item) if item.ident == "CASES" => Some(item),
+            syn::Item::Const(item)
+                if item.ident == if reduced { "FIXTURES" } else { "CASES" } => Some(item),
             _ => None,
         })
         .expect("original case registry");
@@ -53,7 +61,11 @@ fn main() {
     let syn::Expr::Array(array) = &*reference.expr else {
         panic!("original registry must be an array reference");
     };
-    let selected = array.elems.get(index).expect("original case index exists");
+    let selected = array
+        .elems
+        .get(if reduced { index / 4 } else { index })
+        .expect("original case index exists");
+    assert!(!reduced || index < 12, "original operation index exists");
     let selected_tokens = selected.to_token_stream().to_string();
     cases.expr = syn::parse_quote!(&[#selected]);
     let mut declarations = Vec::new();
@@ -90,6 +102,10 @@ fn main() {
         }
     }
     let statements = main.expect("original main").block.stmts;
+    if reduced {
+        write_reduced(&declarations, &statements, &source, target, index);
+        return;
+    }
     let start = statements
         .iter()
         .position(|statement| local_name(statement).is_some_and(|name| name == selector))
@@ -137,6 +153,61 @@ fn main() {
             #fields
             reference: #reference_type,
             engine: &'static String,
+        }
+
+        fn write_reduced(
+            declarations: &[syn::Item],
+            statements: &[syn::Stmt],
+            source: &std::path::Path,
+            target: &str,
+            index: usize,
+        ) {
+            let position = |name: &str| {
+                statements
+                    .iter()
+                    .position(|statement| local_name(statement).is_some_and(|ident| ident == name))
+                    .expect("original reduced-regression local")
+            };
+            let setup = &statements[position("name")..position("empty")];
+            let repetitions = &statements[position("repetitions")];
+            let reduction = &statements[position("got")..statements.len() - 1];
+            assert!(
+                matches!(reduction.last(), Some(syn::Stmt::Expr(syn::Expr::ForLoop(_), _))),
+                "original native repetition loop changed"
+            );
+            let generated = quote! {
+                #(#declarations)*
+
+                pub struct Input {
+                    name: &'static String,
+                    engine: &'static String,
+                    fixture: &'static Fixture,
+                    haystack: String,
+                    reference: regex::Regex,
+                    operation: Operation,
+                    repetitions: usize,
+                }
+
+                fn prepare(args: &'static [String]) -> Input {
+                    #(#setup)*
+                    #repetitions
+                    Input { name, engine, fixture, haystack, reference, operation, repetitions }
+                }
+
+                #[inline(never)]
+                pub fn run(input: Input) -> usize {
+                    let Input { name: _, engine, fixture, haystack, reference, operation, repetitions } = input;
+                    let empty = false;
+                    #(#reduction)*
+                    got
+                }
+            };
+            let output = PathBuf::from(env::var_os("OUT_DIR").expect("build output"));
+            fs::write(output.join("original.rs"), generated.to_string()).expect("write original AST");
+            println!("cargo:rerun-if-changed={}", source.display());
+            println!("cargo:rerun-if-env-changed=REGEXITY_OFFICIAL_CASE_INDEX");
+            println!("cargo:rustc-env=REGEXITY_OFFICIAL_TARGET={target}");
+            println!("cargo:rustc-env=REGEXITY_OFFICIAL_COMPILED_INDEX={index}");
         }
 
         fn prepare(args: &'static [String]) -> Input {
