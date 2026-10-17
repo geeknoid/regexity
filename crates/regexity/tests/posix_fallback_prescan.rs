@@ -38,7 +38,7 @@ fn reference_groups(captures: Option<regex::Captures<'_>>) -> Option<Groups> {
     })
 }
 
-#[allow(
+#[expect(
     clippy::too_many_lines,
     reason = "compare all seventeen operations together"
 )]
