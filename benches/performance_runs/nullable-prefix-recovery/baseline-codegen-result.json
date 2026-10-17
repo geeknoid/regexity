@@ -1,0 +1,31 @@
+{
+  "source_ref": "f8b0360a6bfc787749c22536bd1803cbef3d6b6b",
+  "test_ref": "1340db7cbeedc7d7a7291dbef30cfd5bb3d3b9c6",
+  "start_utc": "2026-10-17T06:33:38.508893+00:00",
+  "controller_pid": 1251,
+  "build_command": [
+    "rustc",
+    "--edition=2024",
+    "--test",
+    "crates/regexity_macros_impl/tests/nullable_prefix_count_binding.rs",
+    "-L",
+    "dependency=/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/structural-count-focused/release/deps",
+    "--extern",
+    "regexity_macros_impl=/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/structural-count-focused/release/deps/libregexity_macros_impl-a3c52730c6582131.rlib",
+    "--extern",
+    "proc_macro2=/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/structural-count-focused/release/deps/libproc_macro2-2f7784098e375107.rlib",
+    "-o",
+    "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/nullable-prefix-baseline-validation/codegen"
+  ],
+  "source_sha256": "60acf1398a40a266243b5ff5f6017ed4a84484ae10cc18f5b980094fa5a723a1",
+  "libraries": {
+    "libregexity_macros_impl-a3c52730c6582131.rlib": "756b92eaf739db681f0cecce98de61bd689167f972bbe0d27ebfd3448a6f3c07",
+    "libproc_macro2-2f7784098e375107.rlib": "34b8163501daaa052dc67fba3caa78a88c16da00eeceaf91132ce6b5b1fef55f"
+  },
+  "mode": "delegated",
+  "build_pid": 1639,
+  "build_exit": 0,
+  "test_exit": 101,
+  "elf_sha256": "1076cbd681cb4f738bb407c2ab337a64448bf4215bb72687bb1795c115daa869",
+  "end_utc": "2026-10-17T06:33:44.159532+00:00"
+}

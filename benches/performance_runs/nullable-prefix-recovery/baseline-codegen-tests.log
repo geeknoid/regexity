@@ -1,0 +1,74 @@
+
+running 9 tests
+test any_unclassified_earlier_branch_declines_the_complete_negative_prefix_proof ... FAILED
+test captured_pure_empty_stops_the_proof_before_unclassified_lower_priority_branches ... FAILED
+test collected_ascii_before_a_fold_set_is_a_safe_partial_necessary_prefix ... FAILED
+test leading_anchors_and_boundaries_provide_only_necessary_literal_prefixes ... FAILED
+test natural_expression8_count_binds_the_literal_prefix_shortcut ... FAILED
+test natural_wrapper_route_is_structural_not_a_corpus_identity_patch ... FAILED
+test seventeen_distinct_prefixes_keep_the_full_indexed_walker ... FAILED
+test sixteen_distinct_prefixes_are_allowed_and_duplicates_do_not_consume_the_cap ... FAILED
+test unreachable_same_named_factory_cannot_satisfy_the_natural_count_receipt ... FAILED
+
+failures:
+
+---- any_unclassified_earlier_branch_declines_the_complete_negative_prefix_proof stdout ----
+
+thread 'any_unclassified_earlier_branch_declines_the_complete_negative_prefix_proof' (1661) panicked at crates/regexity_macros_impl/tests/nullable_prefix_count_binding.rs:68:14:
+retain complete generated source: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- captured_pure_empty_stops_the_proof_before_unclassified_lower_priority_branches stdout ----
+
+thread 'captured_pure_empty_stops_the_proof_before_unclassified_lower_priority_branches' (1662) panicked at crates/regexity_macros_impl/tests/nullable_prefix_count_binding.rs:68:14:
+retain complete generated source: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+---- collected_ascii_before_a_fold_set_is_a_safe_partial_necessary_prefix stdout ----
+
+thread 'collected_ascii_before_a_fold_set_is_a_safe_partial_necessary_prefix' (1663) panicked at crates/regexity_macros_impl/tests/nullable_prefix_count_binding.rs:68:14:
+retain complete generated source: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+---- leading_anchors_and_boundaries_provide_only_necessary_literal_prefixes stdout ----
+
+thread 'leading_anchors_and_boundaries_provide_only_necessary_literal_prefixes' (1664) panicked at crates/regexity_macros_impl/tests/nullable_prefix_count_binding.rs:68:14:
+retain complete generated source: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+---- natural_expression8_count_binds_the_literal_prefix_shortcut stdout ----
+
+thread 'natural_expression8_count_binds_the_literal_prefix_shortcut' (1665) panicked at crates/regexity_macros_impl/tests/nullable_prefix_count_binding.rs:68:14:
+retain complete generated source: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+---- natural_wrapper_route_is_structural_not_a_corpus_identity_patch stdout ----
+
+thread 'natural_wrapper_route_is_structural_not_a_corpus_identity_patch' (1666) panicked at crates/regexity_macros_impl/tests/nullable_prefix_count_binding.rs:68:14:
+retain complete generated source: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+---- seventeen_distinct_prefixes_keep_the_full_indexed_walker stdout ----
+
+thread 'seventeen_distinct_prefixes_keep_the_full_indexed_walker' (1673) panicked at crates/regexity_macros_impl/tests/nullable_prefix_count_binding.rs:68:14:
+retain complete generated source: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+---- sixteen_distinct_prefixes_are_allowed_and_duplicates_do_not_consume_the_cap stdout ----
+
+thread 'sixteen_distinct_prefixes_are_allowed_and_duplicates_do_not_consume_the_cap' (1674) panicked at crates/regexity_macros_impl/tests/nullable_prefix_count_binding.rs:68:14:
+retain complete generated source: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+---- unreachable_same_named_factory_cannot_satisfy_the_natural_count_receipt stdout ----
+
+thread 'unreachable_same_named_factory_cannot_satisfy_the_natural_count_receipt' (1681) panicked at crates/regexity_macros_impl/tests/nullable_prefix_count_binding.rs:68:14:
+retain complete generated source: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+
+failures:
+    any_unclassified_earlier_branch_declines_the_complete_negative_prefix_proof
+    captured_pure_empty_stops_the_proof_before_unclassified_lower_priority_branches
+    collected_ascii_before_a_fold_set_is_a_safe_partial_necessary_prefix
+    leading_anchors_and_boundaries_provide_only_necessary_literal_prefixes
+    natural_expression8_count_binds_the_literal_prefix_shortcut
+    natural_wrapper_route_is_structural_not_a_corpus_identity_patch
+    seventeen_distinct_prefixes_keep_the_full_indexed_walker
+    sixteen_distinct_prefixes_are_allowed_and_duplicates_do_not_consume_the_cap
+    unreachable_same_named_factory_cannot_satisfy_the_natural_count_receipt
+
+test result: FAILED. 0 passed; 9 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.14s
+
