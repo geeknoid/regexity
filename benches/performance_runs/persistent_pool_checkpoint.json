@@ -32,7 +32,7 @@
     },
     "authorities": {
       "final_manifest_and_artifact_audits": "TODO55 01a1480b-e3a1-7314-86dd-d717df8c9ded, final manifest 2026-10-17T05:08:20.425Z",
-      "planner_thresholds": "TODO53 and independent reviewer channel report 2026-10-17T04:59:33.509Z",
+      "planner_thresholds": "TODO53 01a14803-b5d7-704b-ab24-34d1f7729f96, final independent artifact audit 2026-10-17T04:59:25.987Z",
       "nullable_test_repair": "TODO59 01a1483d-c0fb-73c5-9303-394c6e79c679",
       "lifecycle_blocker": "TODO51, supervisor handoff, and project-manager no-lifecycle-admin statement"
     },
@@ -76,7 +76,8 @@
         "candidate_runtime_passes": 27,
         "baseline_generated_route_passes": 3,
         "candidate_generated_route_passes": 3,
-        "qualification": "Original Moose source-bound logs, independently audited; existing natural-selected test mode was environment-controlled. No claim that new tests ran twice without explicit mode, or that this worker executed them."
+        "qualification": "Original Moose source-bound logs, independently audited; existing natural-selected test mode was environment-controlled. No claim that new tests ran twice without explicit mode, or that this worker executed them.",
+        "final_source_only_review": "Supervisor reports Lady Rocky 01a1484a-2b5f-77ce-b81a-55c65f879fff found no changes needed: REGEXITY_NULLABLE_COUNT_ROUTE defaults to delegated/current f8, explicit generic/delegated modes and all three assertions preserved; original 6bb file hashes unchanged. No new execution."
       }
     },
     "evidence": {
@@ -286,16 +287,22 @@
     "probe_commit": "77b5d82a8c61932dd3f947bed4b830f016d9230a",
     "proof_worker": "measurement",
     "proof_branch": "measurement-structural-pool",
-    "proof_short_refs": ["ebda35a", "e68bc11"],
+    "proof_commits": [
+      "ebda35ac582385a5fdc8ae6b70246c2c2ff6305e",
+      "e68bc1104a769ac9966fc1a097187961f38fd601"
+    ],
     "original_probe_cache": {
       "worker": "measurement",
       "branch": "measurement-planner-probe-cache",
-      "commit": "adaa109703b7e4913f9dfbeccb09fb6e8f242079"
+      "commit": "adaa109703b7e4913f9dfbeccb09fb6e8f242079",
+      "archive_sha256": "8e6c49df96f5f7120edf3d05ade1b06e28b686c8019e4ae4cc95b1f50a0050bd",
+      "probe_elf_sha256": "06e104b34458672b09b29a572080cb003b45e383c4a205777383376d1ea18807"
     },
     "original_library_cache": {
       "worker": "measurement",
       "branch": "measurement-nullable-baseline-cache",
-      "commit": "f5bbcc8e4605041e451b5a46bddbb921635eeb4f"
+      "commit": "f5bbcc8e4605041e451b5a46bddbb921635eeb4f",
+      "archive_sha256": "6aad79c3c168df5897739da940401fbe3e8801d494b1738242c8bc4ef4e3ef67"
     },
     "thresholds": [
       {"family": "node", "low": 859, "high": 11021},
@@ -304,11 +311,14 @@
       {"family": "vendor", "low": 517, "high": 9268}
     ],
     "points_per_family": 9,
+    "calibration_points_per_family": 4,
+    "heldout_points_per_family": 5,
+    "runtime_memberships_per_family": 72,
     "total_runtime_memberships": 288,
     "separate_compiler_jobs": 12,
     "independent_audit_findings": 0,
     "binding": "Exact 197-file e170 source closure, original probe/library/input/receipts, tools/environment and source contract independently audited.",
-    "ast_diagnostic": "Exact 802-byte expression8, default no-x AST diagnostic executed with approximately 11k output; not matching Ir or cold measurement.",
+    "ast_diagnostic": "Exact 802-byte expression8, default no-x AST diagnostic executed with 11169-byte output; literal LF/comments and top-level Empty branch retained. Not matching Ir or cold measurement.",
     "qualification": "Four planner facts resolved; inventory's older unresolved-threshold note is not evidence that the full applicability/coverage denominator is resolved."
   },
   "external_execution_blocker": {
