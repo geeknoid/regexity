@@ -1,0 +1,19 @@
+
+running 14 tests
+test adjacent_empty_after_a_consuming_match_is_suppressed ... ok
+test exact_indexed_decline_controls_keep_fold_and_nullable_loop_priority ... ok
+test exact_indexed_route_controls_preserve_original_context_and_partial_validation ... ok
+test exhaustive_short_inputs_preserve_order_priority_and_captures ... ok
+test leading_fold_sets_cannot_exclude_long_s_or_kelvin_sign ... ok
+test long_empty_runs_keep_state_across_prefix_hits_and_length_boundaries ... ok
+test missing_or_incomplete_prefix_uses_empty_only_after_earlier_alternatives_fail ... ok
+test natural_corpus_prefix_hit_retains_a_real_higher_priority_consuming_branch ... ok
+test natural_corpus_prefix_hits_and_misses_preserve_all_public_operations ... ok
+test necessary_prefix_does_not_reslice_away_anchors_or_word_boundaries ... ok
+test nullable_loop_is_not_a_pure_empty_fallback_and_first_empty_keeps_priority ... ok
+test partial_literal_prefix_does_not_replace_validation_of_the_remaining_branch ... ok
+test repeated_and_concurrent_calls_do_not_share_mutable_count_frontiers ... ok
+test scalar_and_raw_byte_empty_advancement_have_distinct_contracts ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.34s
+

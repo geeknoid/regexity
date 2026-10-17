@@ -1,0 +1,31 @@
+{
+  "source_ref": "f8b0360a6bfc787749c22536bd1803cbef3d6b6b",
+  "test_ref": "1340db7cbeedc7d7a7291dbef30cfd5bb3d3b9c6",
+  "start_utc": "2026-10-17T06:32:31.257367+00:00",
+  "controller_pid": 1251,
+  "build_command": [
+    "rustc",
+    "--edition=2024",
+    "--test",
+    "crates/regexity/tests/nullable_prefix_shortcut.rs",
+    "-L",
+    "dependency=/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/structural-count-focused/release/deps",
+    "--extern",
+    "regexity=/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/structural-count-focused/release/deps/libregexity-56113c7b5d53feb9.rlib",
+    "--extern",
+    "regex=/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/structural-count-focused/release/deps/libregex-241c1033b15659e3.rlib",
+    "-o",
+    "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/nullable-prefix-baseline-validation/runtime"
+  ],
+  "source_sha256": "86b966a223258e3191c0d4e0cc77c3ffd7fcd1daf40b301a134e6971eeeb10b3",
+  "libraries": {
+    "libregexity-56113c7b5d53feb9.rlib": "b6be33718cdbf0aae423625ec0515af2a86be3d8c92ec1a3c59f8ee05bcbe7ac",
+    "libregex-241c1033b15659e3.rlib": "4b19817a9fc909ec3f6c9a858cc975ff1bf8509c2b2baa6cad013c840a60775c"
+  },
+  "mode": "delegated",
+  "build_pid": 1252,
+  "build_exit": 0,
+  "test_exit": 0,
+  "elf_sha256": "2aca1d501265f7adabe13b784a2fd1472c7ae4db31414854fb67e696d14aae10",
+  "end_utc": "2026-10-17T06:33:34.762565+00:00"
+}
