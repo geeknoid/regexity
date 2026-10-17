@@ -38,24 +38,50 @@ fn reference_groups(captures: Option<regex::Captures<'_>>) -> Option<Groups> {
     })
 }
 
-#[allow(clippy::too_many_lines, reason = "compare all seventeen operations together")]
+#[allow(
+    clippy::too_many_lines,
+    reason = "compare all seventeen operations together"
+)]
 fn parity(native: &impl Regex) {
     let reference = regex::Regex::new(native.as_str()).expect("reference admits fixture");
     assert_eq!(native.captures_len(), reference.captures_len());
-    assert_eq!(native.static_captures_len(), reference.static_captures_len());
+    assert_eq!(
+        native.static_captures_len(),
+        reference.static_captures_len()
+    );
     let names: Vec<_> = reference.capture_names().collect();
     assert_eq!(native.capture_names().collect::<Vec<_>>(), names);
     let mut native_locs = native.capture_locations();
     let mut reference_locs = reference.capture_locations();
     let inputs: [&str; 20] = [
-        "", "a", ":", "]", "ba:", "ba:]", "bab:", "bab:]", "1a:", "^a:",
-        " ba: ba: ba: ", " ba:] ba:] ba:] ", "bab: ba: bab: ba:",
-        "\u{e9}ba:", "ba:\u{e9}ba:", "\nxxba:\n", "no match",
-        "0a: 9a: ba:", "[ba:]", ":a:",
+        "",
+        "a",
+        ":",
+        "]",
+        "ba:",
+        "ba:]",
+        "bab:",
+        "bab:]",
+        "1a:",
+        "^a:",
+        " ba: ba: ba: ",
+        " ba:] ba:] ba:] ",
+        "bab: ba: bab: ba:",
+        "\u{e9}ba:",
+        "ba:\u{e9}ba:",
+        "\nxxba:\n",
+        "no match",
+        "0a: 9a: ba:",
+        "[ba:]",
+        ":a:",
     ];
     for input in inputs {
         let context = (native.as_str(), input);
-        assert_eq!(native.is_match(input), reference.is_match(input), "{context:?}");
+        assert_eq!(
+            native.is_match(input),
+            reference.is_match(input),
+            "{context:?}"
+        );
         assert_eq!(
             native.find(input).map(|m| (m.start(), m.end())),
             reference.find(input).map(|m| (m.start(), m.end())),
@@ -66,7 +92,10 @@ fn parity(native: &impl Regex) {
             .map(|m| (m.start(), m.end()))
             .collect();
         assert_eq!(
-            native.find_iter(input).map(|m| (m.start(), m.end())).collect::<Vec<_>>(),
+            native
+                .find_iter(input)
+                .map(|m| (m.start(), m.end()))
+                .collect::<Vec<_>>(),
             expected_spans,
             "{context:?}"
         );
@@ -76,15 +105,24 @@ fn parity(native: &impl Regex) {
             "{context:?}"
         );
         assert_eq!(
-            native.captures_iter(input).map(|c| native_groups(Some(c))).collect::<Vec<_>>(),
-            reference.captures_iter(input).map(|c| reference_groups(Some(c))).collect::<Vec<_>>(),
+            native
+                .captures_iter(input)
+                .map(|c| native_groups(Some(c)))
+                .collect::<Vec<_>>(),
+            reference
+                .captures_iter(input)
+                .map(|c| reference_groups(Some(c)))
+                .collect::<Vec<_>>(),
             "{context:?}"
         );
-        if let (Some(actual), Some(expected)) = (native.captures(input), reference.captures(input)) {
+        if let (Some(actual), Some(expected)) = (native.captures(input), reference.captures(input))
+        {
             for name in names.iter().flatten() {
                 assert_eq!(
                     actual.name(name).map(|m| (m.start(), m.end(), m.as_str())),
-                    expected.name(name).map(|m| (m.start(), m.end(), m.as_str())),
+                    expected
+                        .name(name)
+                        .map(|m| (m.start(), m.end(), m.as_str())),
                     "{context:?}: {name}"
                 );
             }
@@ -98,21 +136,28 @@ fn parity(native: &impl Regex) {
         );
         if actual.is_some() {
             assert_eq!(
-                (0..native_locs.len()).map(|i| native_locs.get(i)).collect::<Groups>(),
-                (0..reference_locs.len()).map(|i| reference_locs.get(i)).collect::<Groups>(),
+                (0..native_locs.len())
+                    .map(|i| native_locs.get(i))
+                    .collect::<Groups>(),
+                (0..reference_locs.len())
+                    .map(|i| reference_locs.get(i))
+                    .collect::<Groups>(),
                 "{context:?}"
             );
         }
-        for offset in (0..=input.len() + 1)
-            .filter(|&i| i > input.len() || input.is_char_boundary(i))
+        for offset in
+            (0..=input.len() + 1).filter(|&i| i > input.len() || input.is_char_boundary(i))
         {
             assert_eq!(
-                native.is_match_at(input, offset), reference.is_match_at(input, offset),
+                native.is_match_at(input, offset),
+                reference.is_match_at(input, offset),
                 "{context:?}: offset {offset}"
             );
             assert_eq!(
                 native.find_at(input, offset).map(|m| (m.start(), m.end())),
-                reference.find_at(input, offset).map(|m| (m.start(), m.end())),
+                reference
+                    .find_at(input, offset)
+                    .map(|m| (m.start(), m.end())),
                 "{context:?}: offset {offset}"
             );
             assert_eq!(
@@ -129,8 +174,12 @@ fn parity(native: &impl Regex) {
             );
             if actual.is_some() {
                 assert_eq!(
-                    (0..native_locs.len()).map(|i| native_locs.get(i)).collect::<Groups>(),
-                    (0..reference_locs.len()).map(|i| reference_locs.get(i)).collect::<Groups>(),
+                    (0..native_locs.len())
+                        .map(|i| native_locs.get(i))
+                        .collect::<Groups>(),
+                    (0..reference_locs.len())
+                        .map(|i| reference_locs.get(i))
+                        .collect::<Groups>(),
                     "{context:?}: offset {offset}"
                 );
             }
@@ -138,29 +187,60 @@ fn parity(native: &impl Regex) {
         assert_eq!(native.count(input), expected_spans.len(), "{context:?}");
         assert_eq!(
             native.count_span_bytes(input),
-            expected_spans.iter().map(|&(start, end)| end - start).sum::<usize>(),
+            expected_spans
+                .iter()
+                .map(|&(start, end)| end - start)
+                .sum::<usize>(),
             "{context:?}"
         );
         let replacement = "<${0}|${1}|${first}|${second}>";
-        assert_eq!(native.replace(input, replacement), reference.replace(input, replacement), "{context:?}");
-        assert_eq!(native.replace_all(input, replacement), reference.replace_all(input, replacement), "{context:?}");
-        assert_eq!(native.replacen(input, 2, replacement), reference.replacen(input, 2, replacement), "{context:?}");
-        assert_eq!(native.split(input).collect::<Vec<_>>(), reference.split(input).collect::<Vec<_>>(), "{context:?}");
-        assert_eq!(native.splitn(input, 3).collect::<Vec<_>>(), reference.splitn(input, 3).collect::<Vec<_>>(), "{context:?}");
+        assert_eq!(
+            native.replace(input, replacement),
+            reference.replace(input, replacement),
+            "{context:?}"
+        );
+        assert_eq!(
+            native.replace_all(input, replacement),
+            reference.replace_all(input, replacement),
+            "{context:?}"
+        );
+        assert_eq!(
+            native.replacen(input, 2, replacement),
+            reference.replacen(input, 2, replacement),
+            "{context:?}"
+        );
+        assert_eq!(
+            native.split(input).collect::<Vec<_>>(),
+            reference.split(input).collect::<Vec<_>>(),
+            "{context:?}"
+        );
+        assert_eq!(
+            native.splitn(input, 3).collect::<Vec<_>>(),
+            reference.splitn(input, 3).collect::<Vec<_>>(),
+            "{context:?}"
+        );
     }
 }
 
 #[test]
 fn later_class_capture_has_the_reference_span() {
     let captures = LaterClass.captures("ba:").expect("regression must match");
-    assert_eq!(native_groups(Some(captures)), Some(vec![Some((0, 3)), Some((1, 2))]));
+    assert_eq!(
+        native_groups(Some(captures)),
+        Some(vec![Some((0, 3)), Some((1, 2))])
+    );
     parity(&LaterClass);
 }
 
 #[test]
 fn later_literal_capture_has_the_reference_span() {
-    let captures = LaterLiteral.captures("ba:]").expect("regression must match");
-    assert_eq!(native_groups(Some(captures)), Some(vec![Some((0, 4)), Some((1, 2))]));
+    let captures = LaterLiteral
+        .captures("ba:]")
+        .expect("regression must match");
+    assert_eq!(
+        native_groups(Some(captures)),
+        Some(vec![Some((0, 4)), Some((1, 2))])
+    );
     parity(&LaterLiteral);
 }
 

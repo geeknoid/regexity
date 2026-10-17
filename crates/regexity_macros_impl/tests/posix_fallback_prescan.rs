@@ -73,8 +73,8 @@ fn reference_probe_for_native_fallback_variants() {
 #[test]
 fn known_posix_builtins_keep_their_capture_boundary() {
     for name in [
-        "alnum", "alpha", "ascii", "blank", "cntrl", "digit", "graph", "lower",
-        "print", "punct", "space", "upper", "word", "xdigit",
+        "alnum", "alpha", "ascii", "blank", "cntrl", "digit", "graph", "lower", "print", "punct",
+        "space", "upper", "word", "xdigit",
     ] {
         for negation in ["", "^"] {
             admitted(&format!("[[:{negation}{name}:]](a)[:]"));
