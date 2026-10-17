@@ -68,7 +68,8 @@ fn assert_route(pattern: &str, dialect: Dialect, route: Route) {
             body.contains("decode_char(bytes,end)")
                 && body.contains("letmutp=end;")
                 && body.contains("letmutc=count;")
-                && body.contains("prev_char_boundary(bytes,p)")
+                && (body.contains("prev_char_boundary(bytes,p)")
+                    || body.contains("prev_char_boundary(bytes,p-1)"))
                 && match route {
                     Route::ScalarBytes => {
                         body.contains("p==end||bytes.get(p).is_some_and")
@@ -427,6 +428,24 @@ runtime_fixture!(
     ScalarBytes
 );
 runtime_fixture!(
+    scalar_unanchored_absolute_positions,
+    Unanchored,
+    r"([\s\S]{2,6})(?:x|yz)",
+    ScalarBytes
+);
+runtime_fixture!(
+    scalar_boundary_prefix_absolute_context,
+    BoundaryPrefix,
+    r"\b([\s\S]{2,6})(?:x|yz)",
+    ScalarBytes
+);
+runtime_fixture!(
+    scalar_trailing_end_of_input,
+    EndOfInput,
+    r"\A([\s\S]{2,6})(?:x|yz)\z",
+    ScalarBytes
+);
+runtime_fixture!(
     scalar_lazy_bounded,
     Lazy,
     r"\A([\s\S]{2,6}?)(?:x|yz)",
@@ -456,6 +475,42 @@ runtime_fixture!(
     r"([a-cx-z])x|Z",
     BitmapSparse
 );
+
+regex!(
+    CaptureReadingChild,
+    r"(a)(\1)",
+    dialect = Pcre,
+    force_backend = Cps
+);
+regex!(
+    LookaroundChild,
+    r"((?=a))a",
+    dialect = Pcre,
+    force_backend = Cps
+);
+regex!(
+    AtomicRollback,
+    r"(z)(?:(?>(a))b|a)c",
+    dialect = Pcre,
+    force_backend = Cps
+);
+
+#[test]
+fn capture_reading_and_lookaround_children_retain_general_capture_semantics() {
+    assert_route(CaptureReadingChild.as_str(), Dialect::Pcre, Route::General);
+    assert_route(LookaroundChild.as_str(), Dialect::Pcre, Route::General);
+    // These equivalences are exact: the backreference always refers to "a",
+    // the lookahead captures empty only before the required "a", and the
+    // atomic body has only one possible endpoint.
+    let backreference = regex::Regex::new(r"(a)(a)").expect("exact backreference oracle");
+    let lookaround = regex::Regex::new(r"()a").expect("exact lookaround oracle");
+    let atomic = regex::Regex::new(r"(z)(?:(a)b|a)c").expect("single-answer atomic oracle");
+    for text in corpus() {
+        compare(&CaptureReadingChild, &backreference, &text);
+        compare(&LookaroundChild, &lookaround, &text);
+        compare(&AtomicRollback, &atomic, &text);
+    }
+}
 
 regex!(
     BackwardLeaf,
