@@ -353,7 +353,6 @@ fn rust_class_ranges_require_literal_left_endpoints_without_losing_set_operation
             );
         }
     }
-
 }
 
 #[test]
