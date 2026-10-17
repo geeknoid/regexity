@@ -409,6 +409,12 @@ fixture!(
     REPEAT
 );
 fixture!(
+    named_previous_iteration_completed_group_remains_visible,
+    NamedRepeat,
+    r"(?P<g>a(?(g)b|c)){1,3}",
+    REPEAT
+);
+fixture!(
     lazy_iteration_does_not_reuse_another_search_capture,
     Lazy,
     r"(a(?(1)b|c)){1,3}?",
@@ -568,10 +574,10 @@ for at in range(len(text) + 1):
 print(';'.join(matches))
 ";
 
-fn audit(pattern: &str, cases: Cases) {
+fn audit_with(script: &str, pattern: &str, cases: Cases) {
     for &(text, expected) in cases {
         let output = std::process::Command::new("python3.12")
-            .args(["-c", PYTHON_ORACLE, pattern, text])
+            .args(["-c", script, pattern, text])
             .output()
             .expect("install Python 3.12 to audit these independent oracle snapshots");
         assert!(
@@ -592,20 +598,72 @@ fn audit(pattern: &str, cases: Cases) {
 #[test]
 #[ignore = "requires actual Python 3.12; audits every checked-in oracle span"]
 fn actual_python312_confirms_all_conditional_oracle_snapshots() {
-    audit(Numeric.as_str(), Numeric::CASES);
-    audit(Named.as_str(), Named::CASES);
-    audit(Repeat.as_str(), Repeat::CASES);
-    audit(Lazy.as_str(), Lazy::CASES);
-    audit(InnerClosed.as_str(), InnerClosed::CASES);
-    audit(OuterClosed.as_str(), OuterClosed::CASES);
-    audit(BothOpen.as_str(), BothOpen::CASES);
-    audit(Mixed.as_str(), Mixed::CASES);
-    audit(EmptyClosed.as_str(), EmptyClosed::CASES);
-    audit(SelfOpen.as_str(), SelfOpen::CASES);
-    audit(Implicit.as_str(), Implicit::CASES);
-    audit(Optional.as_str(), Optional::CASES);
-    audit(Rollback.as_str(), Rollback::CASES);
-    audit(Look.as_str(), Look::CASES);
-    audit(Negative.as_str(), Negative::CASES);
-    audit(Backref.as_str(), Backref::CASES);
+    for (pattern, cases) in [
+        (Numeric.as_str(), Numeric::CASES),
+        (Named.as_str(), Named::CASES),
+        (Repeat.as_str(), Repeat::CASES),
+        (NamedRepeat.as_str(), NamedRepeat::CASES),
+        (Lazy.as_str(), Lazy::CASES),
+        (InnerClosed.as_str(), InnerClosed::CASES),
+        (OuterClosed.as_str(), OuterClosed::CASES),
+        (BothOpen.as_str(), BothOpen::CASES),
+        (Mixed.as_str(), Mixed::CASES),
+        (EmptyClosed.as_str(), EmptyClosed::CASES),
+        (SelfOpen.as_str(), SelfOpen::CASES),
+        (Implicit.as_str(), Implicit::CASES),
+        (Optional.as_str(), Optional::CASES),
+        (Rollback.as_str(), Rollback::CASES),
+        (Look.as_str(), Look::CASES),
+        (Negative.as_str(), Negative::CASES),
+        (Backref.as_str(), Backref::CASES),
+    ] {
+        audit_with(PYTHON_ORACLE, pattern, cases);
+    }
+}
+
+const PCRE_ORACLE: &str = r"
+import ctypes as c, sys
+p = c.CDLL('libpcre2-8.so.0')
+size, ptr = c.c_size_t, c.c_void_p
+p.pcre2_compile_8.argtypes = [c.c_char_p, size, c.c_uint32, c.POINTER(c.c_int), c.POINTER(size), ptr]
+p.pcre2_compile_8.restype = ptr
+p.pcre2_match_data_create_from_pattern_8.argtypes = [ptr, ptr]
+p.pcre2_match_data_create_from_pattern_8.restype = ptr
+p.pcre2_match_8.argtypes = [ptr, c.c_char_p, size, size, c.c_uint32, ptr, ptr]
+p.pcre2_match_8.restype = c.c_int
+p.pcre2_get_ovector_pointer_8.argtypes = [ptr]
+p.pcre2_get_ovector_pointer_8.restype = c.POINTER(size)
+p.pcre2_get_ovector_count_8.argtypes = [ptr]
+p.pcre2_get_ovector_count_8.restype = c.c_uint32
+p.pcre2_match_data_free_8.argtypes = [ptr]
+p.pcre2_code_free_8.argtypes = [ptr]
+pattern, text = sys.argv[1:]
+raw = pattern.encode('utf-8')
+error, offset = c.c_int(), size()
+code = p.pcre2_compile_8(raw, len(raw), 0x80000, c.byref(error), c.byref(offset), None)
+assert code, (error.value, offset.value)
+data = p.pcre2_match_data_create_from_pattern_8(code, None)
+assert data
+count = p.pcre2_get_ovector_count_8(data)
+raw = text.encode('utf-8')
+matches = []
+for at in [len(text[:i].encode('utf-8')) for i in range(len(text) + 1)]:
+    rc = p.pcre2_match_8(code, raw, len(raw), at, 0x80000000, data, None)
+    assert rc >= 0 or rc == -1, rc
+    if rc >= 0:
+        vector = p.pcre2_get_ovector_pointer_8(data)
+        matches.append(','.join(
+            '_' if vector[2*i] == size(-1).value else f'{vector[2*i]}:{vector[2*i+1]}'
+            for i in range(count)))
+print(';'.join(matches))
+p.pcre2_match_data_free_8(data)
+p.pcre2_code_free_8(code)
+";
+
+#[test]
+#[ignore = "requires actual libpcre2-8 and Python 3.12; audits PCRE-only controls"]
+fn actual_pcre2_confirms_dialect_and_reentrant_oracle_snapshots() {
+    audit_with(PCRE_ORACLE, PcreOpen.as_str(), NUMERIC);
+    audit_with(PCRE_ORACLE, PcreRepeat.as_str(), REPEAT);
+    audit_with(PCRE_ORACLE, PcreRecursive.as_str(), RECURSIVE_PCRE);
 }
