@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import re
+import subprocess
 import sys
 import tomllib
 
@@ -128,8 +129,7 @@ def inventory():
             "global_coverage_complete": False}
 
 
-def read_parity(log, target, index, selector):
-    prefix = "ORIGINAL_OFFICIAL "
+def read_attestation(log, target, index, selector, prefix):
     records = {line.split(prefix, 1)[1] for line in log.read_text().splitlines()
                if prefix in line}
     if len(records) != 1:
@@ -137,15 +137,21 @@ def read_parity(log, target, index, selector):
     parity = json.loads(records.pop())
     if (parity["target"], parity["index"], parity["selector"]) != (target, index, selector):
         raise ValueError("original setup selector differs from requested case")
-    if parity["regexity"] != parity["reference"]:
-        raise ValueError("original native reductions disagree")
     if type(parity["iterations"]) is not int or parity["iterations"] <= 0:
         raise ValueError("original repetitions must be positive")
     return parity
 
 
+def read_parity(log, target, index, selector):
+    parity = read_attestation(log, target, index, selector, "ORIGINAL_OFFICIAL ")
+    if parity["regexity"] != parity["reference"]:
+        raise ValueError("original native reductions disagree")
+    return parity
+
+
 def measure(args):
     feature, _, engines = TARGETS[args.target]
+    cold = feature in ("reduced", "bounded-cps")
     selectors = registry(args.target)
     env = os.environ.copy()
     env.update(CARGO_TARGET_DIR=str(args.target_dir), CARGO_BUILD_JOBS="1",
@@ -172,18 +178,44 @@ def measure(args):
                               args.case_index // 12 if feature == "bounded-cps" else args.case_index),
             "selector": selectors[args.case_index],
         },
-        "setup_excluded": "Original CLI setup, reference compilation, input hashing and all native warmups",
+        "setup_excluded": (
+            "Original CLI setup, reference compilation and input hashing; no engine execution"
+            if cold else "Original CLI setup, reference compilation, input hashing and all native warmups"),
+        "parity_lifecycle": ("Separate native process before fresh measured processes" if cold
+                             else "Original warm setup retained"),
         "destruction": (
             "Original exported Count boundary borrows case/input; materialization/destruction excluded"
             if feature == "bounded-cps" else
             "Owned reference and any owned input move into reduction boundary and are destroyed inside"),
-        "reference": ("Independent regex find_iter Count at the same borrowed named boundary"
+        "reference": ("Independent regex find_iter Count through a runtime count pointer and black-box text"
                       if feature == "bounded-cps" else "Original native independent engine arm"),
         "independent_companion_arms": ["regex"] if feature == "bounded-cps" else [],
         "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
         "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
     }
     args.output.mkdir(parents=True, exist_ok=False)
+    parity_artifact = None
+    isolated_parity = None
+    if cold:
+        parity_invocation = [
+            "cargo", "build", "--release", "--locked", "--manifest-path", str(PACKAGE / "Cargo.toml"),
+            "--no-default-features", "--features", feature, "--bin", "native_parity",
+        ]
+        parity_binary, parity_artifact = guard.build(
+            parity_invocation, env, args.output / "parity-artifact", "native_parity", recipe)
+        parity_log = args.output / "parity.log"
+        guard.assert_frozen()
+        guard.verify_binary(parity_artifact)
+        with parity_log.open("w") as stream:
+            completed = subprocess.run(
+                [str(parity_binary)], cwd=ROOT, env=env, stdout=stream,
+                stderr=subprocess.STDOUT, check=False)
+        guard.assert_frozen()
+        guard.verify_binary(parity_artifact)
+        if completed.returncode:
+            raise ValueError(f"isolated native parity failed ({completed.returncode}): {parity_log}")
+        isolated_parity = read_parity(
+            parity_log, args.target, args.case_index, selectors[args.case_index])
     invocation = [
         "cargo", "bench", "--locked", "--manifest-path", str(PACKAGE / "Cargo.toml"),
         "--no-default-features", "--features", feature, "--bench", "official_bounded", "--no-run",
@@ -201,8 +233,18 @@ def measure(args):
         home, log = args.output / engine, args.output / f"{engine}.log"
         commands[engine] = arm_guard.profile(
             arm_binary, arm_artifact, arm_env, home, log, "*::native")
-        parities[engine] = read_parity(
-            log, args.target, args.case_index, selectors[args.case_index])
+        if cold:
+            attestation = read_attestation(
+                log, args.target, args.case_index, selectors[args.case_index],
+                "ORIGINAL_OFFICIAL_INPUT ")
+            expected = {key: value for key, value in isolated_parity.items()
+                        if key not in ("regexity", "reference", "forced-cps")}
+            if attestation != expected:
+                raise ValueError("cold measured input differs from isolated parity input")
+            parities[engine] = isolated_parity
+        else:
+            parities[engine] = read_parity(
+                log, args.target, args.case_index, selectors[args.case_index])
         paths = sorted(home.rglob("*.out"))
         if len(paths) != 1:
             raise ValueError("expected one original named-region raw profile per engine")
@@ -223,6 +265,7 @@ def measure(args):
         "schema": "regexity-original-official-bounded-v1",
         "source_identity": guard.identity, "recipe": recipe,
         "parity": parities["ours"], "profiles": profiles, "commands": commands,
+        "isolated_parity_artifact": parity_artifact,
         "measurement": "Actual positive native Gungraun named-region Ir; no proxy or subtraction",
         "inventory": inventory(), "source_unchanged": True, "global_coverage_complete": False,
         "rows": [

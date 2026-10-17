@@ -60,7 +60,7 @@ mod original {
     }
 
     #[cfg(feature = "reduced")]
-    pub fn warm() -> Input {
+    fn prepare_native(check_parity: bool) -> Input {
         let index: usize = std::env::var("REGEXITY_OFFICIAL_CASE_INDEX")
             .expect("explicit original case index")
             .parse()
@@ -78,33 +78,32 @@ mod original {
                 .into_boxed_slice(),
             )
         };
-        let ours = run(prepare(args("ours")));
-        let reference = run(prepare(args("regex")));
-        assert_eq!(
-            ours, reference,
-            "original native operation reduction parity"
-        );
+        let counts = check_parity.then(|| {
+            let ours = run(prepare(args("ours")));
+            let reference = run(prepare(args("regex")));
+            assert_eq!(ours, reference, "original native operation reduction parity");
+            (ours, reference)
+        });
         let engine = std::env::var("REGEXITY_OFFICIAL_ENGINE").expect("explicit native engine");
         assert!(
             matches!(engine.as_str(), "ours" | "regex"),
             "unknown original engine"
         );
         let input = prepare(args(&engine));
-        let parity = serde_json::json!({
+        let mut parity = serde_json::json!({
             "target": env!("REGEXITY_OFFICIAL_TARGET"),
             "index": index, "selector": format!("{}/{}", fixture.name, operation),
             "pattern": fixture.pattern, "operation": operation,
             "input_bytes": input.haystack.len(),
             "input_sha256": super::input_sha256(input.haystack.as_bytes()),
             "iterations": input.repetitions,
-            "regexity": ours, "reference": reference, "forced-cps": null,
         });
-        eprintln!("ORIGINAL_OFFICIAL {parity}");
+        attest(&mut parity, counts);
         input
     }
 
     #[cfg(feature = "bounded-cps")]
-    pub fn warm() -> Input {
+    fn prepare_native(check_parity: bool) -> Input {
         let index: usize = std::env::var("REGEXITY_OFFICIAL_CASE_INDEX")
             .expect("explicit original case index")
             .parse()
@@ -124,25 +123,51 @@ mod original {
                 .into_boxed_slice(),
             )
         };
-        let ours = run(prepare(args("ours")));
-        let reference = run(prepare(args("regex")));
-        assert_eq!(ours, reference, "original bounded CPS Count parity");
+        let counts = check_parity.then(|| {
+            let ours = run(prepare(args("ours")));
+            let reference = run(prepare(args("regex")));
+            assert_eq!(ours, reference, "original bounded CPS Count parity");
+            (ours, reference)
+        });
         let engine = std::env::var("REGEXITY_OFFICIAL_ENGINE").expect("explicit native engine");
         assert!(
             matches!(engine.as_str(), "ours" | "regex"),
             "unknown original engine"
         );
         let input = prepare(args(&engine));
-        let parity = serde_json::json!({
+        let mut parity = serde_json::json!({
             "target": env!("REGEXITY_OFFICIAL_TARGET"),
             "index": index, "selector": format!("{}/{length}/{regime}", case.name),
             "pattern": case.pattern, "operation": "count",
             "input_bytes": input.text.len(),
             "input_sha256": super::input_sha256(input.text.as_bytes()),
-            "iterations": 1, "regexity": ours, "reference": reference, "forced-cps": null,
+            "iterations": 1,
         });
-        eprintln!("ORIGINAL_OFFICIAL {parity}");
+        attest(&mut parity, counts);
         input
+    }
+
+    #[cfg(any(feature = "reduced", feature = "bounded-cps"))]
+    fn attest(parity: &mut serde_json::Value, counts: Option<(usize, usize)>) {
+        if let Some((ours, reference)) = counts {
+            parity["regexity"] = serde_json::json!(ours);
+            parity["reference"] = serde_json::json!(reference);
+            parity["forced-cps"] = serde_json::Value::Null;
+            eprintln!("ORIGINAL_OFFICIAL {parity}");
+        } else {
+            eprintln!("ORIGINAL_OFFICIAL_INPUT {parity}");
+        }
+    }
+
+    #[cfg(any(feature = "reduced", feature = "bounded-cps"))]
+    pub fn warm() -> Input {
+        // Original native commands start cold; parity belongs in another process.
+        prepare_native(false)
+    }
+
+    #[cfg(any(feature = "reduced", feature = "bounded-cps"))]
+    pub fn check_parity() -> Input {
+        prepare_native(true)
     }
 }
 
@@ -151,3 +176,5 @@ fn input_sha256(bytes: &[u8]) -> String {
 }
 
 pub use original::{Input, run, warm};
+#[cfg(any(feature = "reduced", feature = "bounded-cps"))]
+pub use original::check_parity;

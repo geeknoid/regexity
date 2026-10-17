@@ -94,7 +94,16 @@ fn write_bounded(
             case: &'static Case,
             text: &'static String,
             args: &'static [String],
-            reference: &'static regex::Regex,
+            reference: ReferenceCase,
+        }
+
+        struct ReferenceCase {
+            regex: &'static regex::Regex,
+            count: fn(&regex::Regex, &str) -> usize,
+        }
+
+        fn reference_count(reference: &regex::Regex, text: &str) -> usize {
+            reference.find_iter(text).count()
         }
 
         fn prepare(args: &'static [String]) -> Input {
@@ -104,12 +113,16 @@ fn write_bounded(
             // The official exported boundary borrows both case and input;
             // materialization and destruction are outside that region.
             let text = Box::leak(Box::new(text));
+            let reference = ReferenceCase { regex: reference, count: reference_count };
             Input { case, text, args, reference }
         }
 
         #[inline(never)]
-        fn reference_boundary(reference: &regex::Regex, text: &str) -> usize {
-            reference.find_iter(std::hint::black_box(text)).count()
+        fn reference_boundary(case: &ReferenceCase, text: &str, empty: bool) -> usize {
+            if empty {
+                return 0;
+            }
+            (case.count)(case.regex, std::hint::black_box(text))
         }
 
         #[allow(
@@ -125,7 +138,7 @@ fn write_bounded(
                     #reduction
                     count
                 }
-                Some("regex") => reference_boundary(reference, text),
+                Some("regex") => reference_boundary(&reference, text, false),
                 _ => panic!("unknown bounded CPS native engine"),
             }
         }
