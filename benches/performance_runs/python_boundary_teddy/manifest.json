@@ -1,0 +1,82 @@
+{
+  "schema_version": 1,
+  "worker": "Princess Teddy",
+  "scope": "Independent generated native Python 3.12 non-boundary regressions, not a performance benchmark",
+  "capture_status": "Native runs already observed; durable gzip recapture pending",
+  "test": {
+    "file": "crates/regexity/tests/python312_nonboundary_native.rs",
+    "git_blob": "21d7733ddf876b1ae5a1828080963c155c7e7b85",
+    "durable_test_commit": "160b7255f03ea947bbc610ba4854a84326279071",
+    "unchanged_between_baseline_and_candidate": true,
+    "total": 5,
+    "oracle": "/usr/bin/python3",
+    "required_oracle_version": "3.12.15",
+    "oracle_transport": "Original pattern argv, unmodified haystack stdin, UTF-8 byte-coordinate conversion only"
+  },
+  "environment": {
+    "rustc": "1.97.1 (f4154c5f17 2026-09-01) (1.97.1-ms-20260901.3+f4154c5f17)",
+    "cargo": "1.97.1 (1.97.1-ms-20260901.3+f4154c5f17)",
+    "CARGO_BUILD_JOBS": "1",
+    "RUSTC_WRAPPER": "",
+    "test_threads": 1
+  },
+  "commands": {
+    "build": "CARGO_BUILD_JOBS=1 RUSTC_WRAPPER= cargo build --locked -j1 -p regexity -p regexity_macros_impl --lib",
+    "compile": "rustc --edition=2024 --test crates/regexity/tests/python312_nonboundary_native.rs -L dependency=target/debug/deps --extern regexity=target/debug/libregexity.rlib --extern regexity_macros_impl=target/debug/libregexity_macros_impl.rlib -o target/python312-boundary-exact-{baseline,candidate}",
+    "baseline_run": "target/python312-boundary-exact-baseline --test-threads=1 --nocapture",
+    "candidate_run": "target/python312-boundary-exact-candidate --test-threads=1 --nocapture",
+    "clippy": "CARGO_BUILD_JOBS=1 RUSTC_WRAPPER= cargo clippy --locked -j1 -p regexity -p regexity_macros_impl --lib -- -D warnings"
+  },
+  "baseline": {
+    "owner_production_commit": "db97044",
+    "prerequisite_commit": "06a12eba69a2d85d0f9afec4ea9b976cc5e30f0f",
+    "prerequisite_description": "Only closed_slots type annotation Option::<usize>::None, needed to compile zero-width forced direct NFA; no boundary behavior change",
+    "production_with_prerequisite_commit": "c15c718bcb59a577bca8a7239d8853447757712a",
+    "executed_checkout_commit": "b6b3b50e381e866307e73bafbf1c597152b988d4",
+    "binary_sha256": "6e9441e801e4db6bc90d79a08fe2a293560c0cd7896eebef0a6872c864297bf6",
+    "cargo_library_build": "PASS",
+    "native_result": "Expected regression failure",
+    "native_exit_code": 101,
+    "passed": 2,
+    "failed": 3,
+    "failure": "Python empty-input is_match true versus actual Python 3.12.15 false, including mandatory original fuzz pattern",
+    "log": "baseline-native.log.gz"
+  },
+  "candidate": {
+    "semantic_commit": "335fa6b59a47d313da9c227b7f657539fb1e8112",
+    "production_commit": "06a12eba69a2d85d0f9afec4ea9b976cc5e30f0f",
+    "production_description": "335fa6b plus a445b98 formatting and 06a12eb annotation prerequisite",
+    "executed_checkout_commit": "6e9204528bc3d441d604dd07f30c596234d7cefb",
+    "production_source_diff_against_owner": "Empty across regexity, regexity_macros_impl, and regexity_macros src directories",
+    "binary_sha256": "634eae1cae9f259bb39e4f96c956a07a57558390c2b651086591f8d5aae78fa3",
+    "cargo_library_build": "PASS",
+    "native_result": "PASS (rustc --test, not cargo test)",
+    "native_exit_code": 0,
+    "passed": 5,
+    "failed": 0,
+    "log": "candidate-native.log.gz"
+  },
+  "route_facts": {
+    "asserted_at_runtime_using_RegexBuilder_build_reporting": true,
+    "ascii_cps": "Forced Cps chosen for (?a)(\\B)",
+    "ascii_dfa": "Forced Dfa chosen for capture-free (?a)\\B; capturing version legitimately promotes to OnePass and is not mislabeled DFA",
+    "ascii_onepass": "Forced OnePass chosen for (?a)(\\B)",
+    "ascii_and_unicode_direct_pike": "Forced Nfa chosen and emitted direct_find_span_captures",
+    "ascii_and_unicode_packed_pike": "Forced Nfa chosen, emitted pike_find_span_captures, explicitly did not emit direct_find_span_captures",
+    "unsupported_constructs_not_forced": "Original fuzz negative lookbehinds tested on normal supported route; Unicode DFA/OnePass not mislabeled as supported"
+  },
+  "coverage": {
+    "mandatory_fuzz_pattern": "\\B(?<!0)(?<!c)((?<!b))",
+    "mandatory_empty_python_result": "false / None / [] / None",
+    "public_apis": ["is_match", "find", "count", "captures", "find_iter", "captures_iter", "captures_read", "find_at", "is_match_at", "captures_at", "captures_read_at"],
+    "contexts": "Empty and nonempty input, punctuation beginning/end, word middle, failing word boundaries, ASCII and Unicode classification, all valid UTF-8 offsets, beyond-end offsets, combining marks, Unicode other-number, multibyte letters, emoji, newline, embedded NUL",
+    "other_dialect_controls": ["Rust", "JavaScript", "DotNet"],
+    "gaps": "Private AST Look serialization round-trip is not directly accessible from this integration test; backend runtime lowering exercises the new discriminator indirectly. No concurrency-specific code changed."
+  },
+  "validation_limits": {
+    "cargo_test": "Not run: explicitly authorized unchanged rustc --test path avoids huge bench-corpus dev-dependency",
+    "workspace_clippy": "Not run: scoped changed-package libraries only per assignment",
+    "scoped_clippy": "FAIL on existing production lint errors under installed Rust 1.97.1; first clippy::allow_attributes at regexity_macros_impl/src/lib.rs:73. No production lint cleanup performed.",
+    "full_conformance_or_performance": "Not claimed"
+  }
+}
