@@ -190,7 +190,9 @@ class MeasuredCountEvidenceTests(PortableFixture):
                 self.cell[field] = old
 
     def test_missing_stage_unknown_stage_and_wrong_stage_never_use_candidate_data(self):
-        for stage in ("baseline", "final", "unknown"):
+        self.report["stage"] = "baseline"
+        self.reject_portable("stage")
+        for stage in ("final", "unknown"):
             with self.subTest(stage=stage):
                 self.report["stage"] = stage
                 self.reject()

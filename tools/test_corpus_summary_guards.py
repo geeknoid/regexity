@@ -71,7 +71,7 @@ class PortableFixture(unittest.TestCase):
             "environment": {"RUSTFLAGS": "-C opt-level=3", "CARGO_BUILD_JOBS": "1"},
             "environment_schema": "regexity-frozen-environment-v2",
             "checkout_root": str(self.root), "builds": {},
-            "stage": "baseline", "cells": [],
+            "stage": "baseline", "cells": [], "inputs": self.manifest["inputs"],
         }
 
     def write_manifest(self):
@@ -103,7 +103,14 @@ class PortableFixture(unittest.TestCase):
             "pattern": f"{chr(97 + index)}+", "pattern_sha256": summary.sha(f"{chr(97 + index)}+".encode()),
             "operation": "count", "dialect": "Rust", "regime": "tiny", "iterations": 1,
             "input_recipe_ref": "tiny", "input_sha256": summary.sha(b"aaa"), "input_bytes": 3,
-            "status": "measured", "parity": "matched", "compile_outcome": {"status": "compiled"},
+            "status": "measured", "parity": "matched",
+            "measurement_commit": self.report["production_ref"],
+            "compile_outcome": {
+                "status": "compiled", "index": index, "pattern": f"{chr(97 + index)}+",
+                "operation": "Count", "native_compile": {"accepted": True},
+                "reference_compile": {"accepted": True},
+                "applicability": {"status": "applicable", "correctness_failure": False},
+            },
             "build_indexes": [index], "executable_sha256": elf, "measured_executable": executable,
             "executable_attestation": attestation,
             "measured_profile_directory": f"{name}/gungraun",
@@ -115,6 +122,10 @@ class PortableFixture(unittest.TestCase):
                 b"CORPUS_PARITY Count regexity=1 reference=1\nCORPUS_SPANS matched=1\n"
             ),
         }
+        cell["parity_evidence"] = list(dict.fromkeys(
+            line for line in payload[f"{name}/driver.log"].decode().splitlines()
+            if "CORPUS_PARITY Count " in line or "CORPUS_SPANS matched=" in line
+        ))
         generated_path = f"batch-{index}/generated.rs"
         generated = f"generated pattern batch {index}".encode()
         payload[generated_path] = generated

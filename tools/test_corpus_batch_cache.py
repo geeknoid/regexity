@@ -33,7 +33,8 @@ class BatchFixture(unittest.TestCase):
         manifest = corpus.load(fixture.manifest)
         manifest["cells"] = [
             dict(fixture.cell, id=f"corpus_losses/{index}/tiny/count",
-                 expression_index=index, pattern=f"{chr(97 + index)}+")
+                 expression_index=index, pattern=f"{chr(97 + index)}+",
+                 pattern_sha256=corpus.sha(f"{chr(97 + index)}+".encode()))
             for index in range(count)
         ]
         corpus.save(fixture.manifest, manifest)
@@ -263,7 +264,9 @@ class DurableArchiveTests(BatchFixture):
             path = self.fixture.directory / record["path"]
             self.assertEqual(record["sha256"], corpus.sha(path.read_bytes()))
             self.assertEqual(record["elf_sha256"], cell["executable_sha256"])
-            self.assertEqual(len(record["members"]), 5)
+            self.assertEqual(len(record["members"]), 6)
+            self.assertEqual(record["runtime_invocation_sha256"],
+                             cell["runtime_invocation"]["sha256"])
             with tarfile.open(path, "r:gz") as archive:
                 self.assertEqual(set(archive.getnames()), set(record["members"]))
                 for member in archive:

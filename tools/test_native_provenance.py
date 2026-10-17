@@ -340,6 +340,8 @@ class CorpusCollectorTests(CheckoutFixture):
         self.cell = {
             "id": "corpus_losses/0/tiny/count", "family": "corpus_losses",
             "expression_index": 0, "pattern": "a+", "input_recipe_ref": "tiny",
+            "pattern_sha256": corpus.sha(b"a+"), "operation": "count",
+            "dialect": "Rust", "regime": "tiny", "iterations": 1,
             "input_bytes": 3, "input_sha256": corpus.sha(self.input),
             "status": "measured", "parity": "matched", "baseline_regexity_ir": 101,
             "current_regex_ir": 103,
@@ -424,7 +426,7 @@ class CorpusCollectorTests(CheckoutFixture):
                     f"cmd: {binary}\nevents: Dr Ir\nsummary: 100 {instructions}\n"
                 )
             (directory / "driver.log").write_text(
-                "CORPUS_PARITY Count matched=1\nCORPUS_SPANS matched=true\n"
+                "CORPUS_PARITY Count regexity=1 reference=1\nCORPUS_SPANS matched=1\n"
             )
             if self.tamper:
                 self.tamper(binary)
