@@ -211,6 +211,47 @@ fn diagnostic_payloads_preserve_exact_engine_evidence() {
 }
 
 #[test]
+fn selected_source_batch_keeps_exact_indices_patterns_and_rejection_offsets() {
+    let manifest = PathBuf::from(env::var_os("SCHEMA_CONTRACT_MANIFEST").expect("manifest"));
+    let corpus: Vec<Value> = serde_json::from_slice(
+        &fs::read(manifest.join("../../expressions.json")).expect("exact corpus"),
+    )
+    .expect("corpus array");
+    let records: Vec<Value> = serde_json::from_slice(
+        &fs::read(env::var_os("SCHEMA_CONTRACT_METADATA").expect("batch metadata path"))
+            .expect("batch metadata must exist"),
+    )
+    .expect("batch metadata array");
+    assert!(
+        !records.is_empty(),
+        "finite selection must not silently disappear"
+    );
+    for record in records {
+        let index = record["index"].as_u64().expect("source index") as usize;
+        assert_eq!(record["pattern"], corpus[index]["expression"]);
+        assert_eq!(record["schema_version"], 2);
+        assert_eq!(record["harness_version"], "corpus-count-v2");
+        assert_eq!(
+            record["status"] == "compiled",
+            record["native_compile"]["accepted"] == true
+                && record["reference_compile"]["accepted"] == true
+        );
+        if index < 2 {
+            assert_eq!(record["status"], "compiled", "source0/1 acceptance");
+        } else if index < 8 {
+            assert_eq!(record["native_compile"]["diagnostic"]["kind"], "Parse");
+            assert_eq!(record["reference_compile"]["diagnostic"]["kind"], "Syntax");
+            assert_eq!(
+                record["native_compile"]["diagnostic"]["position"],
+                [25, 44, 44, 24, 24, 21][index - 2]
+            );
+            assert_eq!(record["applicability"]["reason"], "both_syntax_rejected");
+            assert_eq!(record["applicability"]["correctness_failure"], false);
+        }
+    }
+}
+
+#[test]
 fn rejection_only_batch_retains_order_errors_and_compiles_without_trait_import() {
     let (records, generated, output) = contract_generate(&["[", "(", "(?<=a)b"], "2,0,1");
     assert_eq!(
@@ -445,12 +486,23 @@ fn reference_rejection_cannot_hide_invalid_native_generated_rust() {
             .output()
             .expect("compile exact script against native boundary stub"),
     );
-    fs::write(root.join("expressions.json"), r#"[{"expression":"["}]"#).expect("syntax fixture");
+    fs::write(
+        root.join("expressions.json"),
+        serde_json::to_vec(&[
+            json!({"expression": "["}),
+            json!({"expression": "UNSUPPORTED"}),
+            json!({"expression": "(?=UNSUPPORTED)"}),
+            json!({"expression": "PARSE"}),
+            json!({"expression": "OPTIONS"}),
+        ])
+        .expect("boundary corpus"),
+    )
+    .expect("syntax fixture");
     let output = root.join("stub-generated");
     fs::create_dir_all(&output).expect("stub output");
     contract_success(
         std::process::Command::new(root.join("stub-build-script"))
-            .env("CORPUS_INDEXES", "0")
+            .env("CORPUS_INDEXES", "0,1,2,3,4")
             .env("OUT_DIR", &output)
             .output()
             .expect("run boundary witness"),
@@ -468,6 +520,33 @@ fn reference_rejection_cannot_hide_invalid_native_generated_rust() {
             "correctness_failure": true,
         })
     );
+    for (index, status, reason, correctness_failure) in [
+        (
+            1,
+            "unsupported",
+            "native_unsupported_reference_accepted",
+            false,
+        ),
+        (2, "unresolved", "unclassified_compile_rejection", false),
+        (3, "unresolved", "native_parse_reference_accepted", true),
+        (4, "unresolved", "invalid_native_options", true),
+    ] {
+        assert_eq!(records[index]["status"], "compile_failure");
+        assert_eq!(
+            records[index]["applicability"],
+            json!({
+                "status": status, "reason": reason, "correctness_failure": correctness_failure,
+            })
+        );
+        assert_eq!(
+            records[index]["native_compile"]["diagnostic"]["message"],
+            "native boundary rejection: exact reason"
+        );
+        assert_eq!(
+            records[index]["error"],
+            records[index]["native_compile"]["diagnostic"]["display"]
+        );
+    }
     let compiled = contract_compile_generated(&output, "");
     assert!(
         !compiled.status.success(),

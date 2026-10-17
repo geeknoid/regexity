@@ -87,6 +87,10 @@ fn external_build_script_contract() {
             .env("SCHEMA_CONTRACT_ROOT", &root)
             .env("SCHEMA_CONTRACT_DEPS", &deps)
             .env("SCHEMA_CONTRACT_MANIFEST", &manifest)
+            .env(
+                "SCHEMA_CONTRACT_METADATA",
+                concat!(env!("OUT_DIR"), "/cases.json"),
+            )
             .output()
             .expect("run contract tests"),
     );

@@ -11,14 +11,16 @@ pub enum CompileErrorKind {
     Unsupported,
 }
 
-pub struct CompileError;
+pub struct CompileError {
+    kind: CompileErrorKind,
+}
 
 impl CompileError {
     pub fn kind(&self) -> CompileErrorKind {
-        CompileErrorKind::Unsupported
+        self.kind
     }
     pub fn message(&self) -> &str {
-        "test boundary"
+        "native boundary rejection: exact reason"
     }
     pub fn pos(&self) -> Option<usize> {
         None
@@ -66,16 +68,29 @@ pub struct Facts {
     pub backends: Backends,
 }
 
-pub struct RegexBuilder;
+pub struct RegexBuilder {
+    pattern: String,
+}
 
 impl RegexBuilder {
-    pub fn new(_: &str, _: &str) -> Self {
-        Self
+    pub fn new(_: &str, pattern: &str) -> Self {
+        Self {
+            pattern: pattern.into(),
+        }
     }
     pub fn dialect(self, _: dialect::Dialect) -> Self {
         self
     }
     pub fn build_reporting(&self) -> Result<(String, Facts), CompileError> {
+        for (marker, kind) in [
+            ("UNSUPPORTED", CompileErrorKind::Unsupported),
+            ("PARSE", CompileErrorKind::Parse),
+            ("OPTIONS", CompileErrorKind::Options),
+        ] {
+            if self.pattern.contains(marker) {
+                return Err(CompileError { kind });
+            }
+        }
         Ok((
             "compile_error!(\"NATIVE_EMISSION_MUST_COMPILE\");".into(),
             Facts {
