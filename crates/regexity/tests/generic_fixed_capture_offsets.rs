@@ -216,6 +216,13 @@ witness!(
     &["ksabcdef", "KSabcdef", "\u{212a}\u{17f}abcdef", "\u{e9}\u{212a}sabcdef", "ksabcde", "kxabcdef"]
 );
 
+witness!(
+    exact_ascii_folded_literal_capture_offsets,
+    ExactFolded,
+    r"(?i:(a)(b)(c)(d)(e)(f)(g)(h))",
+    &["", "abcdefgh", "ABCDEFGH", "aBcDeFgH", "\u{e9}AbCdEfGh!", "abcdXfgh abcdefgh", "abcdefg", "abcdefghABCDEFGH"]
+);
+
 regex!(NaturalTwelve, r"\A(a)(b)(c)(d)(e)(f)(g)(h)(i)(j)(k)(l)", dialect = Rust);
 
 #[test]
@@ -232,6 +239,9 @@ fn original_raw_forty_groups_are_not_the_contiguous_forty_byte_input() {
     let negative = "abcdefghijklmnopqrstuvwxyzabcdefghijklmn";
     let macro_positive = "abcdefghijklmnopqrstuvwxyz\n     abcdefghijklmn";
     let cases_positive = "abcdefghijklmnopqrstuvwxyz\n                  abcdefghijklmn";
+    let original_source = include_str!("../benches/backend_attribution.rs");
+    assert!(original_source.contains(OriginalFortyMacro.as_str()));
+    assert!(original_source.contains(OriginalFortyCases.as_str()));
     assert_eq!(negative.len(), 40);
     assert_eq!(macro_positive.len(), 46);
     assert_eq!(cases_positive.len(), 59);
@@ -247,6 +257,24 @@ fn original_raw_forty_groups_are_not_the_contiguous_forty_byte_input() {
     assert_eq!(captures.get(27).expect("capture after whitespace").range(), 32..33);
     let captures = OriginalFortyCases.captures(cases_positive).expect("CASES literal positive");
     assert_eq!(captures.get(27).expect("capture after whitespace").range(), 45..46);
+}
+
+#[test]
+fn deterministic_fixed_width_mutations_preserve_every_capture() {
+    let pattern = r"\A(a)(b)(c)(d)(e)(f)(g)(h)(i)(j)(k)(l)";
+    let valid = "abcdefghijkl";
+    for end in 0..=valid.len() {
+        assert_oracle(&PackedTwelve, pattern, &[&valid[..end]]);
+    }
+    for index in 0..valid.len() {
+        for replacement in ["a", "z", "\n", "\u{e9}", "\u{1f980}"] {
+            let mut mutation = valid.to_owned();
+            mutation.replace_range(index..index + 1, replacement);
+            assert_oracle(&PackedTwelve, pattern, &[&mutation]);
+            let appended = format!("{mutation} {valid}");
+            assert_oracle(&PackedTwelve, pattern, &[&appended]);
+        }
+    }
 }
 
 #[test]

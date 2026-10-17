@@ -148,3 +148,16 @@ fn nullable_fixed_captures_preserve_zero_minimum_width() {
     assert_fixed_route(&tokens, 4, true);
     assert!(tokens.to_string().contains("pub const MIN_LEN : usize = 0usize"));
 }
+
+#[test]
+fn exact_ascii_folded_literal_keeps_its_distinct_complete_literal_route() {
+    let tokens = build(r"(?i:(a)(b)(c)(d)(e)(f)(g)(h))", true);
+    let run = function_body(tokens.clone(), "run_from").expect("exact literal publisher");
+    assert!(run.contains("next_candidate (bytes , from) ?"), "{run}");
+    assert!(run.contains("let end = start + MIN_LEN"), "{run}");
+    assert_eq!(run.matches("caps [").count(), 9, "{run}");
+    assert!(!run.contains("slots"), "{run}");
+    assert!(!run.contains("run_span_from"), "{run}");
+    let candidate = function_body(tokens, "next_candidate").expect("complete folded literal scanner");
+    assert!(candidate.contains(r#"CiSubstring :: new ("abcdefgh")"#), "{candidate}");
+}
