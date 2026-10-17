@@ -30,6 +30,12 @@ DRIVERS.update({
     "run.py": ROOT / "tools/focused-instructions/run.py",
     "native_source.py": ROOT / "tools/native_source.py",
 })
+COMPARISON_DRIVERS = {
+    name: HERE / name for name in (
+        "expression_comparability.py", "sswork_rust_syntax_rejection_census.json.gz",
+        "sswork_expression_compile_census.json.gz",
+    )
+}
 
 
 def sha(data):
@@ -121,10 +127,15 @@ def verify_report(report, manifest_path, resources):
                      else report["controller_commit"])
         if sha(committed(reference, relative)) != digest:
             raise ValueError(f"source bytes differ from committed identity: {relative}")
-    if set(report["driver_sha256"]) != set(DRIVERS):
+    required = set(DRIVERS)
+    recorded = set(report["driver_sha256"])
+    comparison_required = set(COMPARISON_DRIVERS) - {"sswork_expression_compile_census.json.gz"}
+    if (not required <= recorded or recorded - required - set(COMPARISON_DRIVERS)
+            or (recorded != required and not comparison_required <= recorded)):
         raise ValueError("unknown or incomplete batch collector identity")
     for name, digest in report["driver_sha256"].items():
-        if sha(committed(report["controller_commit"], DRIVERS[name].relative_to(ROOT))) != digest:
+        path = (DRIVERS | COMPARISON_DRIVERS)[name]
+        if sha(committed(report["controller_commit"], path.relative_to(ROOT))) != digest:
             raise ValueError(f"collector bytes differ from committed identity: {name}")
     if report.get("environment_schema") != "regexity-frozen-environment-v2":
         raise ValueError("incomplete legacy environment capture; recollection or proven supplement required")

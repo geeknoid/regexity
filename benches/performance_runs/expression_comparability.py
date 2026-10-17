@@ -190,6 +190,16 @@ def measured_count_evidence(cell, report):
             or identity_record.get("indexes") != cell.get("build_indexes")
             or cell["expression_index"] not in identity_record.get("indexes", [])):
         return False
+    indexes = identity_record["indexes"]
+    if (identity_record.get("environment") != dict(
+            report.get("environment", {}), CORPUS_INDEXES=",".join(map(str, indexes)))
+            or identity_record.get("build") != [
+                "cargo", "bench", "--locked", "--manifest-path",
+                str(Path(report.get("checkout_root", str(ROOT)))
+                    / "tools/corpus-instructions/Cargo.toml"),
+                "--bench", "corpus", "--no-run", "--message-format=json",
+            ]):
+        return False
     build_digest = sha(json.dumps({
         "identity": identity_record, "elf_sha256": build.get("elf_sha256"),
         "generated_source_sha256": build.get("generated_source_sha256"),
@@ -218,9 +228,11 @@ def measured_count_evidence(cell, report):
     for engine, scalar in (("regexity", ours), ("reference", reference)):
         profile = raw[engine]
         invocation = shlex.split(profile.get("command", "").removeprefix("cmd:"))
-        if (type(scalar) is not int or scalar <= 0 or profile.get("Ir") != scalar
+        if (type(scalar) is not int or scalar <= 0
+                or type(profile.get("Ir")) is not int or profile["Ir"] != scalar
                 or profile.get("executable_attestation") != attestation
                 or not invocation or invocation[0] != executable
+                or engine not in Path(profile.get("profile", "")).parts
                 or any(not re.fullmatch(r"[0-9a-f]{64}", profile.get(key, ""))
                        for key in ("sha256", "header_sha256"))):
             return False
@@ -241,8 +253,10 @@ def annotate_cells(cells, comparisons=None, report=None):
         cell["comparison_reason"] = comparison["reason"]
         cell["regexity_correctness_required"] = True
         cell["regexity_correctness_status"] = comparison["regexity_correctness_status"]
+        cell["regexity_correctness_obligation"] = "pending"
         cell["census_comparison"] = dict(comparison)
         cell["comparison_metadata_revision"] = "source-bound-measured-count-v1"
+        cell.pop("comparison_measurement_scope", None)
         if comparison["status"] == Status.UNSUPPORTED:
             if cell["status"] == "measured":
                 raise ValueError("unsupported syntax cannot have a measured comparison")
@@ -253,7 +267,53 @@ def annotate_cells(cells, comparisons=None, report=None):
                 "Source-bound generated Rust compiled; Count and ordered span oracle matched "
                 "for this measured input only; no performance verdict implied")
             cell["regexity_correctness_status"] = "matched_for_measured_count_input"
+            cell["regexity_correctness_obligation"] = "satisfied_for_measured_count_input"
+            cell["comparison_measurement_scope"] = {
+                "production_ref": report["production_ref"],
+                "production_fingerprint": report["production_fingerprint"],
+                "stage": report.get("stage", "baseline"),
+                "build_id": cell["build_id"],
+                "input_sha256": cell["input_sha256"],
+                "qualification": "Recorded source/input only; not current-checkout certification",
+            }
     return cells
+
+
+def reconciled_measurements(paths, manifest_path, comparisons=None, resources_path=None):
+    """Read immutable archives through the existing verifier, without rewriting them."""
+    from corpus_coverage_summary import inside, verify_cell, verify_report
+
+    comparisons = inventory() if comparisons is None else comparisons
+    manifest = load(manifest_path)
+    contracts = {cell["id"]: cell for cell in manifest["cells"]}
+    resources = load(resources_path or ROOT / "benches/performance_runs/sswork_pinned_tools.json")
+    cells, sources, scope = {}, [], None
+    keys = ("expression_index", "pattern", "pattern_sha256", "operation", "dialect",
+            "regime", "iterations", "input_sha256", "input_bytes", "input_recipe_ref")
+    for path in paths:
+        path = inside(path)
+        report = load(path)
+        current_scope = verify_report(report, manifest_path, resources)
+        if scope is not None and scope != current_scope:
+            raise ValueError("cannot reconcile different measurement source/tool scopes")
+        scope = current_scope
+        source = identity(path)
+        sources.append(source)
+        for original in report["cells"]:
+            cell = dict(original)
+            contract = contracts.get(cell["id"])
+            if contract is None or any(cell.get(key) != contract.get(key) for key in keys):
+                raise ValueError(f"measurement differs from declared Count contract: {cell['id']}")
+            annotate_cells([cell], comparisons, report)
+            if cell["status"] == "measured":
+                verify_cell(cell, report, manifest)
+                if cell["comparison_eligibility"] != CONFIRMED:
+                    raise ValueError(f"measured Count reconciliation evidence incomplete: {cell['id']}")
+            previous = cells.get(cell["id"])
+            if previous is not None and previous != cell:
+                raise ValueError(f"conflicting reconciled Count attempts: {cell['id']}")
+            cells[cell["id"]] = cell
+    return {"cells": cells, "reports": sources, "scope": scope}
 
 
 def collect(args):
