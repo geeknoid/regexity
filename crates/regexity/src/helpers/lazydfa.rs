@@ -479,10 +479,7 @@ fn transition(
                 scratch,
             );
             step(dir, representative, scratch);
-            let next = cache.intern(
-                &scratch.next,
-                next_prev_ctx(representative, terminator),
-            );
+            let next = cache.intern(&scratch.next, next_prev_ctx(representative, terminator));
             cache.states[*id]
                 .row
                 .as_mut()
