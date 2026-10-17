@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Exact native P12 contracts, grouped compilation and warmed named-region Ir.
 
-Run each --shard 0, 1 and 2 to preserve all 756 original engine records.
+Run each --shard 0, 1 and 2 for the complete current source-declared matrix.
+The 756 historical engine records remain in the p12_shard*_inventory.json files;
+they are not the current case registry.
 The legacy p12_family_attribution.sh subtraction path is diagnostic-only and
 disabled unless explicitly requested; its historical Ir is never acceptance.
 """
@@ -27,6 +29,7 @@ from native_source import (
 
 HERE = Path(__file__).resolve().parent
 SOURCE = ROOT / "crates/regexity/benches/p12_family_attribution.rs"
+MISS_RECIPE = ROOT / "tools/expression-bench/literal_miss_calibration.sh"
 PACKAGE = ROOT / "tools/p12-instructions"
 PIN = "1f46101dcaaa9fbea8a93d346768ffc6838b0c8c"
 
@@ -64,7 +67,7 @@ def string(token, constants):
     return match["raw"] if match["raw"] is not None else decode_rust(match["cooked"])
 
 
-def contracts():
+def contracts(table="CASES"):
     text = SOURCE.read_text()
     constants = dict(re.findall(r"const (\w+): &str = (.*);", text))
     declarations = {}
@@ -90,7 +93,7 @@ def contracts():
             "force": ("force_backend = Cps" if "primary_pair" in match[1]
                       else f"force_operation = {args[3]}"),
         }
-    body = text.split("static CASES: &[Case] = &[", 1)[1].split("\n];", 1)[0]
+    body = text.split(f"static {table}: &[Case] = &[", 1)[1].split("\n];", 1)[0]
     cases = {}
     for entry in split_top(body):
         if not entry:
@@ -123,6 +126,8 @@ def contracts():
         declaration = declarations[selected]
         if declaration["pattern"] != pattern:
             raise ValueError(f"native declaration/case pattern differs: {name}")
+        if name in cases:
+            raise ValueError(f"duplicate native case: {name}")
         cases[name] = dict(declaration, name=name, sample=sample,
                            operation=operation, backend=backend)
     return cases
@@ -183,55 +188,97 @@ def materialize(case, length, density):
 
 
 def inventory(shard):
-    cells = sorted(
-        (cell for index in range(3)
-         for cell in json.loads((HERE / f"p12_shard{index}_inventory.json").read_text())["cells"]),
-        key=lambda cell: cell["id"],
-    )
-    assert len(cells) == 756
-    assert len({cell["id"] for cell in cells}) == 756
+    if shard not in range(3):
+        raise ValueError(f"invalid P12 shard: {shard}")
     cases = contracts()
-    pair_ids = sorted({cell["native_key"].rsplit("/", 1)[0] for cell in cells})
-    assert len(pair_ids) == 378
-    pair_indices = {key: index for index, key in enumerate(pair_ids)}
-    selected = []
-    for index, original in enumerate(cells):
-        pair_index = pair_indices[original["native_key"].rsplit("/", 1)[0]]
-        if pair_index % 3 != shard:
-            continue
-        cell = dict(original, canonical_index=index, pair_index=pair_index, shard_index=shard)
-        cell.update(baseline_regexity_ir=None, current_regex_ir=None,
-                    final_regexity_ir=None, parity="not_run")
-        cell["baseline_keys"] = [cell["native_key"]]
-        descriptor = cell["native_descriptor"]
-        compiler = cell["operation"] == "compilation"
-        family = cell["regime"].split("/")[1] if compiler else descriptor["family"]
-        case = cases[family]
-        cell.update(native_family=family, pattern=case["pattern"],
-                    pattern_sha256=sha(case["pattern"].encode()),
-                    variant=cell["regime"].split("/")[-1], native_contract=case,
-                    kind="compilation_and_static_cost" if compiler else "runtime",
-                    operation="compilation" if compiler else case["operation"],
-                    historical_ir_status="invalid_process_subtraction_not_acceptance",
-                    resolution_status="exact_native_contract",
-                    measurement_owner=("01a142d7-3cbc-762e-8da8-353fbd58af03" if shard == 0
-                        else "01a142d7-8768-72c5-952a-5ad602882959" if shard == 1
-                        else "01a142d7-cc25-733e-b4cf-20fdfae88343"))
-        if not compiler:
-            length, density = int(descriptor["length"]), descriptor["density"]
-            data = materialize(case, length, density)
-            cell.update(input_recipe={"kind": "native_p12_materialize", "sample": case["sample"],
-                        "requested_length": length, "density": density,
-                        "source_function": "p12_family_attribution.rs::materialize"},
-                        input_sha256=sha(data), input_bytes=len(data))
-        cell["input_recipe_sha256"] = (
-            sha(json.dumps(cell["input_recipe"], sort_keys=True).encode())
-            if cell["input_recipe"] else None)
-        cell["native_contract_sha256"] = sha(json.dumps(case, sort_keys=True).encode())
-        cell["status"] = "ready"
-        selected.append(cell)
-    assert len(selected) == 252
-    return selected
+    holdouts = contracts("LITERAL_MISS_HOLDOUTS")
+    if set(cases) & set(holdouts):
+        raise ValueError("P12 core and literal-miss holdout names overlap")
+    text = SOURCE.read_text()
+    lengths_body = text.split("const LENGTHS: &[(usize, &str)] = &[", 1)[1].split("];", 1)[0]
+    lengths = [(int(length.replace("_", "")), partition) for length, partition in
+               re.findall(r'\(([\d_]+), "([^"]+)"\)', lengths_body)]
+    cells_body = text.split('arg == "--cells"', 1)[1].split("return;", 1)[0]
+    densities = re.search(r'for density in \[([^]]+)\]', cells_body)
+    if densities is None or "for case in CASES" not in cells_body or "in LENGTHS" not in cells_body:
+        raise ValueError("unrecognized P12 --cells source expansion")
+    densities = [string(token, {}) for token in split_top(densities[1])]
+    miss_body = text.split('arg == "--literal-miss-cases"', 1)[1].split("return;", 1)[0]
+    aliases = re.findall(r'println!\("calibration\\t([^"]+)"\)', miss_body)
+    if len(aliases) != 1 or aliases[0] not in cases or "in LITERAL_MISS_HOLDOUTS" not in miss_body:
+        raise ValueError("unrecognized P12 literal-miss case expansion")
+    miss_lengths = re.search(r"for length in ([\d ]+); do", MISS_RECIPE.read_text())
+    if miss_lengths is None:
+        raise ValueError("missing literal-miss measurement lengths")
+    miss_lengths = [int(value) for value in miss_lengths[1].split()]
+    # The first length loop is a correctness control, not the measured miss loop.
+    measured_loops = re.findall(r"for length in ([\d ]+); do", MISS_RECIPE.read_text())
+    if len(measured_loops) != 2:
+        raise ValueError("unrecognized literal-miss control/measurement loops")
+    miss_lengths = [int(value) for value in measured_loops[1].split()]
+    if (len(cases) != 72 or Counter(case["operation"] for case in cases.values()) !=
+            {"count": 23, "find": 47, "is_match": 1, "captures": 1}
+            or len(holdouts) != 7 or len(lengths) != 4 or len(set(lengths)) != 4
+            or densities != ["sparse", "dense"] or len(set(miss_lengths)) != 6):
+        raise ValueError("P12 source matrix changed; audit its complete expansion before collection")
+    jobs = []
+    for family, case in sorted(cases.items()):
+        for length, partition in lengths:
+            for density in densities:
+                jobs.append((family, case, length, density, partition, ("selected", "forced")))
+        jobs.append((family, case, None, None, None, ("selected", "forced")))
+    miss_cases = {aliases[0]: cases[aliases[0]], **holdouts}
+    for family, case in sorted(miss_cases.items()):
+        if case["operation"] != "find":
+            raise ValueError(f"literal-miss job is not Find: {family}")
+        for length in miss_lengths:
+            partition = "calibration" if family == aliases[0] and length in (256, 4096) else "held-out"
+            jobs.append((family, case, length, "miss", partition, ("selected",)))
+    cells = []
+    for pair_index, (family, case, length, density, partition, variants) in enumerate(jobs):
+        compiler = length is None
+        pair_key = f"p12-current/{family}/" + ("compilation" if compiler else f"{length}/{density}")
+        for variant in variants:
+            key = f"{pair_key}/{variant}"
+            recipe = None if compiler else {
+                "kind": "native_p12_materialize", "sample": case["sample"],
+                "requested_length": length, "density": density,
+                "source_function": "p12_family_attribution.rs::materialize",
+            }
+            data = None if compiler else materialize(case, length, density)
+            cells.append({
+                "id": key, "native_key": key, "baseline_keys": [key],
+                "canonical_index": len(cells), "pair_index": pair_index,
+                "shard_index": pair_index % 3, "native_family": family,
+                "native_descriptor": {"family": family, "length": length, "density": density},
+                "regime": f"p12/{family}/compilation/{variant}" if compiler else
+                          f"p12/{family}/{length}/{density}/{variant}",
+                "partition": partition, "variant": variant, "native_contract": case,
+                "native_contract_sha256": sha(json.dumps(case, sort_keys=True).encode()),
+                "pattern": case["pattern"], "pattern_sha256": sha(case["pattern"].encode()),
+                "kind": "compilation_and_static_cost" if compiler else "runtime",
+                "operation": "compilation" if compiler else case["operation"],
+                "input_recipe": recipe,
+                "input_recipe_sha256": sha(json.dumps(recipe, sort_keys=True).encode()) if recipe else None,
+                "input_sha256": sha(data) if data is not None else None,
+                "input_bytes": len(data) if data is not None else None,
+                "baseline_regexity_ir": None, "current_regex_ir": None, "final_regexity_ir": None,
+                "historical_ir_status": "separate_legacy_manifest_not_acceptance",
+                "resolution_status": "exact_native_contract", "parity": "not_run", "status": "ready",
+                "reference_status": "dialect_equivalent_oracle_required" if case["pcre"] else "not_run",
+            })
+    expected = {
+        (family, length, density, variant)
+        for family in cases for length, _ in lengths
+        for density in densities for variant in ("selected", "forced")
+    } | {(family, None, None, variant) for family in cases for variant in ("selected", "forced")} | {
+        (family, length, "miss", "selected") for family in miss_cases for length in miss_lengths
+    }
+    actual = {(cell["native_family"], cell["native_descriptor"]["length"],
+               cell["native_descriptor"]["density"], cell["variant"]) for cell in cells}
+    if actual != expected or len(cells) != len(expected) or len(cells) != 1344:
+        raise ValueError("P12 inventory keyset is incomplete or duplicated")
+    return [cell for cell in cells if cell["shard_index"] == shard]
 
 
 def execute(args, report):
@@ -239,7 +286,7 @@ def execute(args, report):
     env.update(RUSTC_WRAPPER="", CARGO_BUILD_JOBS="1", REGEXITY_MUTANTS="1",
                CARGO_TARGET_DIR=str(args.target_dir.resolve()))
     guard = FrozenSource(args, args.production_ref, PACKAGE, env,
-                         extra=(SOURCE, Path(__file__), HERE / "canonical_inventory.py",
+                         extra=(SOURCE, MISS_RECIPE, Path(__file__), HERE / "canonical_inventory.py",
                                 HERE / "family_replay.py"))
     if args.resume:
         guard.resume(report.get("native_source_identity"))
@@ -482,7 +529,7 @@ def main():
     parser.add_argument("--work", type=Path)
     parser.add_argument("--target-dir", type=Path, default=ROOT / "target/p12-build")
     parser.add_argument("--family", action="append", default=[],
-                        help="explicit native-family diagnostic subset; omit for full original shard")
+                        help="explicit native-family diagnostic subset; omit for full current shard")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--inventory-only", action="store_true")
     parser.add_argument("--resume", action="store_true")
@@ -508,16 +555,23 @@ def main():
         if unknown:
             parser.error("families absent from selected shard: " + ", ".join(sorted(unknown)))
         cells = [cell for cell in cells if cell["native_family"] in args.family]
-    report = {"schema": "regexity-p12-native-v1", "stage": args.stage,
+    report = {"schema": "regexity-p12-native-v2", "stage": args.stage,
               "shard_index": args.shard, "shard_count": 3,
               "family_filter": sorted(set(args.family)),
-              "selection": "sorted distinct native-key pair index mod3; selected/forced paired first",
+              "selection": "source-derived job index mod3; selected/forced paired first",
+              "historical_inventory": [
+                  {"path": str(path.relative_to(ROOT)), "sha256": sha(path.read_bytes()),
+                   "status": "historical_only_not_current_inventory"}
+                  for path in (HERE / f"p12_shard{index}_inventory.json" for index in range(3))],
+              "recipe_sha256": sha(MISS_RECIPE.read_bytes()),
               "source_sha256": sha(SOURCE.read_bytes()), "cells": cells,
               "measurement": "actual warmed Gungraun named-region Ir; no subtraction"}
     if args.resume:
         existing = json.loads(args.output.read_text())
         if (existing["stage"] != args.stage or existing["shard_index"] != args.shard
+                or existing["schema"] != report["schema"]
                 or existing["source_sha256"] != report["source_sha256"]
+                or existing["recipe_sha256"] != report["recipe_sha256"]
                 or [cell["id"] for cell in existing["cells"]] != [cell["id"] for cell in cells]):
             raise ValueError("resume inventory, stage or source differs")
         report = existing
@@ -535,9 +589,9 @@ def main():
             if cell["kind"] == "compilation_and_static_cost":
                 descriptor = cell["native_descriptor"]
                 cell["static_costs"] = {
-                    "historical_source_bytes": descriptor["source_bytes"],
-                    "historical_benchmark_text_data_bytes": descriptor["benchmark_text_data_bytes"],
-                    "historical_benchmark_file_bytes": descriptor["benchmark_file_bytes"],
+                    "historical_source_bytes": None,
+                    "historical_benchmark_text_data_bytes": None,
+                    "historical_benchmark_file_bytes": None,
                     "original_benchmark_size_status": "historical_only_not_fresh_measurement",
                     "fresh_generated_source_bytes": cell.get("source_bytes"),
                     "fresh_source_size_status": "measured" if cell.get("source_bytes") else "not_run",
