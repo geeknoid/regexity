@@ -283,10 +283,11 @@ impl CharClass {
             .max()
             .unwrap_or(0);
         // Intersection and difference can only shrink the left operand, so the
-        // left operand's width already bounds them; union can widen it.
+        // left operand's width already bounds them; union and symmetric
+        // difference can widen it.
         self.ops
             .iter()
-            .filter(|(op, _)| matches!(op, SetOp::Union))
+            .filter(|(op, _)| matches!(op, SetOp::Union | SetOp::SymmetricDifference))
             .map(|(_, rhs)| rhs.max_char_bytes())
             .fold(items, usize::max)
     }
