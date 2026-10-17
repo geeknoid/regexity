@@ -11,6 +11,7 @@ regex = "=1.13.1"
 regexity = { path = "../../crates/regexity", features = ["unicode-properties"] }
 
 [build-dependencies]
+regex = "=1.13.1"
 regexity_macros_impl = { path = "../../crates/regexity_macros_impl", features = ["unicode-properties"] }
 serde_json = "1"
 

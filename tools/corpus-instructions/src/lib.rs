@@ -1,5 +1,8 @@
 use std::{env, fs, hint::black_box};
 
+pub const HARNESS_VERSION: &str = env!("CORPUS_HARNESS_VERSION");
+pub const CASES_METADATA: &str = include_str!(concat!(env!("OUT_DIR"), "/cases.json"));
+
 pub struct Case {
     pub index: usize,
     pub pattern: &'static str,
@@ -24,10 +27,12 @@ impl Input {
         let case = CASES
             .iter()
             .find(|case| case.index == index)
-            .expect("requested source case compiled in this batch");
+            .expect("requested source case accepted by both engines in this batch; see cases.json");
         let text = fs::read_to_string(env::var_os("CORPUS_HAYSTACK").expect("set CORPUS_HAYSTACK"))
             .expect("read exact UTF-8 input");
-        let reference = regex::Regex::new(case.pattern).expect("regex accepts corpus loss pattern");
+        let reference =
+            regex::Regex::new(case.pattern).expect("reference acceptance recorded at build time");
+        eprintln!("CORPUS_CONTRACT harness={HARNESS_VERSION} operation=Count");
         let actual = (case.count)(&text);
         let expected = reference.find_iter(&text).count();
         eprintln!("CORPUS_PARITY Count regexity={actual} reference={expected}");
