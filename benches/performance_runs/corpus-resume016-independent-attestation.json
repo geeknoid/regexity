@@ -1,0 +1,17 @@
+{
+  "schema": "regexity-independent-observation-v1",
+  "production_ref": "e1701e95a51ca849ac346c102855baac4f46814a",
+  "expression_range": [16, 24],
+  "tool_archive_sha256": "3466d1e23e1d31cead1da487d13d6aa7c60a5eb91520eb4f84173cb10db52087",
+  "rustc_driver": {
+    "path": "/opt/rust-toolchain/lib/librustc_driver-3b01fa07aa6028da.so",
+    "sha256": "ef6956aec5624e44c32d29d4e77b1ed96a06a1eedf7d903034866d34a174622b",
+    "first_observation": "After collector launch, before any cell outcome; not a pre-build enforcement certificate."
+  },
+  "generated_guard": {
+    "script": "target/guard-generated016.sh",
+    "policy": "Independently hash generated corpus output once cases.json exists, then recheck generated files and actual compiler driver every two seconds.",
+    "limitation": "Sampling is not an integrated per-cell before/after guard."
+  },
+  "acceptance": "Provisional only. Frozen legacy collector does not capture actual compiler-driver identity in report tool_sha256; strict verifier must not silently certify missing enforcement."
+}
