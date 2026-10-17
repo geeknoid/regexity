@@ -30,12 +30,11 @@ fn dependency(directory: &Path, name: &str) -> PathBuf {
         })
         .collect::<Vec<_>>();
     matches.sort();
-    assert_eq!(
-        matches.len(),
-        1,
-        "use a dedicated CARGO_TARGET_DIR: ambiguous/missing {name}: {matches:?}"
-    );
-    matches.remove(0)
+    // Cargo can emit host and target copies of the same locked dependency.
+    matches
+        .into_iter()
+        .next()
+        .unwrap_or_else(|| panic!("missing Cargo-built dependency {name}"))
 }
 
 #[test]
@@ -71,10 +70,13 @@ fn external_build_script_contract() {
         .arg("-o")
         .arg(root.join("contract-tests"))
         .env("CARGO_MANIFEST_DIR", &manifest);
-    for name in ["regex", "regexity_macros_impl", "serde_json"] {
+    let mut runner = Command::new(root.join("contract-tests"));
+    for name in ["regex", "regexity", "regexity_macros_impl", "serde_json"] {
+        let artifact = dependency(&deps, name);
         compiler
             .arg("--extern")
-            .arg(format!("{name}={}", dependency(&deps, name).display()));
+            .arg(format!("{name}={}", artifact.display()));
+        runner.env(format!("SCHEMA_CONTRACT_DEP_{name}"), artifact);
     }
     successful(
         compiler
@@ -82,7 +84,7 @@ fn external_build_script_contract() {
             .expect("compile real build.rs test harness"),
     );
     let output = successful(
-        Command::new(root.join("contract-tests"))
+        runner
             .args(["--test-threads=1", "--nocapture"])
             .env("SCHEMA_CONTRACT_ROOT", &root)
             .env("SCHEMA_CONTRACT_DEPS", &deps)

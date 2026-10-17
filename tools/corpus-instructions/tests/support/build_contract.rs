@@ -3,27 +3,10 @@ fn contract_root() -> PathBuf {
 }
 
 fn contract_dependency(name: &str) -> PathBuf {
-    let directory = PathBuf::from(env::var_os("SCHEMA_CONTRACT_DEPS").expect("Cargo deps"));
-    let prefix = format!("lib{name}-");
-    let paths = fs::read_dir(directory)
-        .expect("read dependency directory")
-        .map(|entry| entry.expect("dependency entry").path())
-        .filter(|path| {
-            path.file_name()
-                .expect("filename")
-                .to_string_lossy()
-                .starts_with(&prefix)
-                && path
-                    .extension()
-                    .is_some_and(|extension| extension == "rlib")
-        })
-        .collect::<Vec<_>>();
-    assert_eq!(
-        paths.len(),
-        1,
-        "ambiguous/missing dependency {name}: {paths:?}"
-    );
-    paths[0].clone()
+    PathBuf::from(
+        env::var_os(format!("SCHEMA_CONTRACT_DEP_{name}"))
+            .unwrap_or_else(|| panic!("missing exact dependency artifact {name}")),
+    )
 }
 
 fn contract_success(output: std::process::Output) -> std::process::Output {
