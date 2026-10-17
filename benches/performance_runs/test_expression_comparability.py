@@ -281,10 +281,10 @@ class CollectorTests(unittest.TestCase):
             timeout_seconds=1, native_budget_seconds=0,
         )
 
-    def record(self, index, **changes):
+    def record(self, expression_index, **changes):
         return {
-            "index": index, "engine": "reference",
-            "pattern": self.expressions[index]["expression"],
+            "index": expression_index, "engine": "reference",
+            "pattern": self.expressions[expression_index]["expression"],
             "status": "accepted", **changes,
         }
 
