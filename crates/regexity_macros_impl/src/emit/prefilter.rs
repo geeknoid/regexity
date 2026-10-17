@@ -709,31 +709,31 @@ fn emit_positional_class_literal_scan(
         }
     };
     NextStart::new_hoisted(
-            defs,
-            prep,
-            quote! {
-                let mut at = start;
-                loop {
-                    let literal_at = #find;
-                    #reconstruct
-                    if enough {
-                        return ::core::option::Option::Some(pos);
-                    }
-                    at = literal_at + 1;
+        defs,
+        prep,
+        quote! {
+            let mut at = start;
+            loop {
+                let literal_at = #find;
+                #reconstruct
+                if enough {
+                    return ::core::option::Option::Some(pos);
                 }
-            },
-        )
-        .via(
-            SearchStrategy::ReverseInner { precheck: false },
-            RequiredFact {
-                position: RequiredPosition::VariableOffset,
-                content: RequiredContent::Literal { bytes: bytes_len },
-                exactness: RequiredExactness::Superset,
-                estimated_density: density,
-                verification_cost: bytes_len,
-                ..RequiredFact::UNFILTERED
-            },
-        )
+                at = literal_at + 1;
+            }
+        },
+    )
+    .via(
+        SearchStrategy::ReverseInner { precheck: false },
+        RequiredFact {
+            position: RequiredPosition::VariableOffset,
+            content: RequiredContent::Literal { bytes: bytes_len },
+            exactness: RequiredExactness::Superset,
+            estimated_density: density,
+            verification_cost: bytes_len,
+            ..RequiredFact::UNFILTERED
+        },
+    )
 }
 
 fn partitioned_short_fixed_scan(
