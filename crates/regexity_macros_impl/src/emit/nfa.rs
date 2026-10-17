@@ -1492,7 +1492,7 @@ fn emit_pike_direct_tagged_walk(
             let mut seeds_len = 0usize;
             let mut closed_states = [0u32; #state_count_lit];
             let mut closed_slots =
-                [::core::option::Option::None; #closed_slots_lit];
+                [::core::option::Option::<usize>::None; #closed_slots_lit];
             let mut stepped_states = [0u32; #thread_capacity_lit];
             let mut stepped_slots =
                 [::core::option::Option::None; #thread_slots_lit];
