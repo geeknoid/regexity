@@ -252,10 +252,7 @@ impl Prescan<'_> {
     /// from the real class parser rather than approximated.
     fn skip_class(&mut self) {
         self.i += 1; // '['
-        // A leading `^`, and then a leading `]`, are members rather than the end.
-        if self.chars.get(self.i) == Some(&'^') {
-            self.i += 1;
-        }
+        self.skip_class_prefix();
         // ...except in JavaScript, where `[]` and `[^]` are the empty class and
         // its complement, so that `]` *is* the end. Reading it as a member here
         // would swallow the rest of the pattern -- `[^]*?-->|<script(` would end
@@ -265,7 +262,6 @@ impl Prescan<'_> {
                 self.i += 1;
                 return;
             }
-            self.i += 1;
         }
         let nesting = matches!(
             self.profile.class_set_ops,
@@ -276,6 +272,11 @@ impl Prescan<'_> {
         while let Some(&c) = self.chars.get(self.i) {
             match c {
                 '\\' => self.i += 2,
+                '#' if self.profile.dialect == crate::dialect::Dialect::Rust
+                    && self.flags.extended =>
+                {
+                    self.skip_line_comment();
+                }
                 '[' => {
                     // `[:alpha:]` is a single member wherever it is recognized,
                     // and its `]` must not be read as the end of the class.
@@ -286,6 +287,9 @@ impl Prescan<'_> {
                             depth += 1;
                         }
                         self.i += 1;
+                        if nesting {
+                            self.skip_class_prefix();
+                        }
                     }
                 }
                 // .NET spells subtraction `-[…]`, which nests a class without any
@@ -302,6 +306,41 @@ impl Prescan<'_> {
                     }
                 }
                 _ => self.i += 1,
+            }
+        }
+    }
+
+    fn skip_class_prefix(&mut self) {
+        self.skip_class_ws();
+        if self.chars.get(self.i) == Some(&'^') {
+            self.i += 1;
+            self.skip_class_ws();
+        }
+        let mut leading_dash = false;
+        if self.profile.dialect == crate::dialect::Dialect::Rust {
+            while self.chars.get(self.i) == Some(&'-') {
+                leading_dash = true;
+                self.i += 1;
+                self.skip_class_ws();
+            }
+        }
+        if !self.profile.empty_classes
+            && !leading_dash
+            && self.chars.get(self.i) == Some(&']')
+        {
+            self.i += 1;
+        }
+    }
+
+    fn skip_class_ws(&mut self) {
+        if self.profile.dialect != crate::dialect::Dialect::Rust || !self.flags.extended {
+            return;
+        }
+        loop {
+            match self.chars.get(self.i) {
+                Some(c) if c.is_whitespace() => self.i += 1,
+                Some('#') => self.skip_line_comment(),
+                _ => break,
             }
         }
     }

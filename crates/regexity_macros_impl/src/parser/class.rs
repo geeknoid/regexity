@@ -29,7 +29,9 @@ impl Parser {
     pub(super) fn parse_class_bracket(&mut self) -> PResult<CharClass> {
         debug_assert_eq!(self.peek(), Some('['));
         self.pos += 1; // consume '['
+        self.skip_class_ws();
         let negated = self.eat('^');
+        self.skip_class_ws();
 
         // In JavaScript `[]` and `[^]` are the empty class and its complement,
         // so the `]` closes the bracket here rather than being the literal
@@ -110,12 +112,21 @@ impl Parser {
     pub(super) fn parse_class_operand(&mut self, first: bool) -> PResult<CharClass> {
         let mut cc = CharClass::empty();
 
-        if first && self.peek() == Some(']') {
+        self.skip_class_ws();
+        if first && self.profile.dialect == crate::dialect::Dialect::Rust {
+            // Opening dashes are literals, not ranges or subtraction operators.
+            while self.eat('-') {
+                cc.push_char('-');
+                self.skip_class_ws();
+            }
+        }
+        if first && cc.items.is_empty() && self.peek() == Some(']') {
             cc.push_char(']');
             self.pos += 1;
         }
 
         loop {
+            self.skip_class_ws();
             match self.peek() {
                 // NOTE: `None` (end-of-input mid-class) is intentionally not an explicit
                 // arm: it falls through to `parse_class_member` -> `parse_class_atom`,
@@ -188,6 +199,30 @@ impl Parser {
         Some(op)
     }
 
+    fn skip_class_ws(&mut self) {
+        if self.profile.dialect == crate::dialect::Dialect::Rust {
+            self.skip_ws();
+        }
+    }
+
+    fn class_range_lookahead(&self) -> Option<char> {
+        if self.profile.dialect != crate::dialect::Dialect::Rust || !self.ignore_ws() {
+            return self.peek_at(1);
+        }
+        let mut chars = self.chars[self.pos + 1..]
+            .iter()
+            .copied()
+            .filter(|c| !c.is_whitespace());
+        let next = chars.next();
+        // Match regex-syntax's range lookahead: unlike cursor advancement, it
+        // looks inside a comment after its opening hash rather than past it.
+        if next == Some('#') {
+            chars.next()
+        } else {
+            next
+        }
+    }
+
     pub(super) fn parse_class_member(&mut self, cc: &mut CharClass) -> PResult<()> {
         // POSIX class [[:alpha:]]
         if self.peek() == Some('[')
@@ -213,6 +248,7 @@ impl Parser {
                 return Ok(());
             }
         };
+        self.skip_class_ws();
         // Possible range lo-hi (but not if next is `-]` meaning literal dash, and
         // not if the `-` opens a `--` operator: `[a--b]` is `a` minus `b`, nor if
         // it opens .NET's `-[...]` subtraction, which `parse_class_operand`
@@ -220,7 +256,9 @@ impl Parser {
         if self.peek() == Some('-')
             && !self.at_class_op()
             && !(self.dotnet_subtraction() && self.peek_at(1) == Some('['))
-            && self.peek_at(1) != Some(']')
+            && self.class_range_lookahead() != Some(']')
+            && !(self.profile.dialect == crate::dialect::Dialect::Rust
+                && self.class_range_lookahead() == Some('-'))
             && self.peek_at(1).is_some()
         {
             self.pos += 1; // consume '-'
@@ -248,6 +286,7 @@ impl Parser {
     }
 
     pub(super) fn parse_class_atom(&mut self, _cc: &mut CharClass) -> PResult<ClassAtom> {
+        self.skip_class_ws();
         let c = self
             .peek()
             .ok_or_else(|| self.err("unterminated character class"))?;
