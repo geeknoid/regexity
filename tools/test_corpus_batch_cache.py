@@ -96,6 +96,7 @@ class BoundedBatchTests(BatchFixture):
         ):
             arguments = [
                 "corpus_batch_measure.py", "--output", str(self.args.output),
+                "--manifest", str(self.fixture.manifest),
                 "--work", str(self.args.work), "--target-dir", str(self.args.target_dir),
                 "--shard-index", "0", *extra,
             ]
@@ -110,6 +111,7 @@ class BoundedBatchTests(BatchFixture):
         census = self.fixture.directory / "fresh-census.json"
         arguments = [
             "corpus_batch_measure.py", "--output", str(self.args.output),
+            "--manifest", str(self.fixture.manifest),
             "--work", str(self.args.work), "--target-dir", str(self.args.target_dir),
             "--shard-index", "0", "--compile-census", str(census),
         ]
