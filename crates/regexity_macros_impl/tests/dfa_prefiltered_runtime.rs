@@ -53,7 +53,13 @@ impl Fixture {
                 }
             };
             transitions[5 + class] = if class == 1 { 2 } else { idle };
-            transitions[10 + class] = if class == 2 { 3 } else { idle };
+            transitions[10 + class] = if class == 2 {
+                3
+            } else if class == 1 && matches!(context, Context::Any) {
+                2
+            } else {
+                idle
+            };
             transitions[15 + class] = if class == 2 {
                 3
             } else if end_anchor {
