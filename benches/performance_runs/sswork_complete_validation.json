@@ -84,6 +84,19 @@
       "suites": [],
       "python_summary": "Ran 162 tests in 47.620s",
       "raw_log": "benches/performance_runs/sswork_validation_python-performance.log.gz"
+    },
+    {
+      "id": "python-expression",
+      "command": "python3 -m unittest discover -s tools/expression-bench -p 'test_*.py'",
+      "environment": {},
+      "status": "pass",
+      "started_at": "2026-10-17T17:54:49.661Z",
+      "exit_code": 0,
+      "signal": null,
+      "finished_at": "2026-10-17T17:54:50.229Z",
+      "suites": [],
+      "python_summary": "Ran 48 tests in 0.358s",
+      "raw_log": "benches/performance_runs/sswork_validation_python-expression.log.gz"
     }
   ]
 }
