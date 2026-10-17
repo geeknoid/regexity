@@ -121,24 +121,28 @@ regex!(
 );
 regex!(
     Width32Witness,
-    r"\A(?:[ -?]+[a-f]{2}|[@-_]+[g-l]{2})\z",
+    r"\A(?:[ -?]{2,}|[@-_]{3,})\z",
     dialect = Rust
 );
 regex!(
     UnicodeWitness,
-    r"\A(?:[\u{100}-\u{102}]+[0-9]{2}|[A-Z]+[!-/]{2})\z",
+    r"\A(?:[\u{100}-\u{102}]{2,}|[A-Z]{3,})\z",
     dialect = Rust
 );
 
 #[test]
 fn banded_count_boundaries_dense_matches_and_long_workspace_reuse() {
     for length in [4095, 4096, 4097, 65_534, 65_535, 65_536, 65_537] {
+        let sparse = "a=\"\u{e9}\"END b=xEND";
+        let failed = "a=\"unterminated";
+        let unicode = "\u{e9}\n\u{1f980}";
         for text in [
-            format!("{}a=\"\u{e9}\"END b=xEND", "!".repeat(length)),
-            format!("{}a=xEND", "a=xEND ".repeat(length / 7)),
-            format!("{}a=\"unterminated", "!".repeat(length)),
-            format!("{}\u{e9}\n\u{1f980}", "!".repeat(length)),
+            format!("{}{sparse}", "!".repeat(length - sparse.len())),
+            format!("{}{}", "a=xEND ".repeat(length / 7), "!".repeat(length % 7)),
+            format!("{}{failed}", "!".repeat(length - failed.len())),
+            format!("{}{unicode}", "!".repeat(length - unicode.len())),
         ] {
+            assert_eq!(text.len(), length);
             let offsets = [0, text.len() / 2, text.len()]
                 .into_iter()
                 .filter(|&at| text.is_char_boundary(at))
@@ -160,6 +164,10 @@ fn anchored_ascii_class_witnesses_do_not_accept_unicode_bytes_or_missing_branche
         "abc12!",
         "!!af",
         "@@gl",
+        "!!",
+        "@@@",
+        "\u{100}\u{102}",
+        "\u{103}\u{103}",
         "\u{100}12",
         "\u{101}12",
         "\u{102}12",
