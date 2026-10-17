@@ -243,40 +243,69 @@ fn positional_parts<'a>(
     }
 }
 
-/// A mandatory unbounded run followed by a literal that cannot occur in the run.
-/// Captures remain in the verifier; peeling them only establishes required input.
-pub(super) fn positional_class_literal(root: &Node) -> Option<(&SingleUnit, u32, String)> {
+struct PositionalClassLiteral<'a> {
+    unit: &'a SingleUnit,
+    min: u32,
+    max: u32,
+    kind: crate::ast::LoopKind,
+    literal: String,
+    complete_literal_suffix: bool,
+}
+
+fn positional_class_literal_prefix(root: &Node) -> Option<PositionalClassLiteral<'_>> {
     let mut nodes = Vec::new();
     positional_parts(root, &mut nodes, &mut Vec::new());
     let [
         Node::SingleLoop {
             unit,
             min,
-            max: crate::ast::INFINITE,
-            kind: crate::ast::LoopKind::Greedy | crate::ast::LoopKind::Atomic,
+            max,
+            kind,
         },
         rest @ ..,
     ] = nodes.as_slice()
     else {
         return None;
     };
-    if *min == 0 {
-        return None;
-    }
     let mut literal = String::new();
+    let mut literal_nodes = 0;
     for node in rest {
         match node {
             Node::One(character) if character.is_ascii() => literal.push(*character),
             Node::Multi(text) if text.is_ascii() => literal.push_str(text),
             _ => break,
         }
+        literal_nodes += 1;
     }
     let first = literal.chars().next()?;
     let class = crate::reduce::unit_to_class(unit);
     if !class_ascii_membership_exact(&class) || class.contains(first) {
         return None;
     }
-    Some((unit, *min, literal))
+    Some(PositionalClassLiteral {
+        unit,
+        min: *min,
+        max: *max,
+        kind: *kind,
+        literal,
+        complete_literal_suffix: literal_nodes == rest.len(),
+    })
+}
+
+/// A mandatory unbounded run followed by a literal that cannot occur in the run.
+/// Captures remain in the verifier; peeling them only establishes required input.
+pub(super) fn positional_class_literal(root: &Node) -> Option<(&SingleUnit, u32, String)> {
+    let prefix = positional_class_literal_prefix(root)?;
+    if prefix.min == 0
+        || prefix.max != crate::ast::INFINITE
+        || !matches!(
+            prefix.kind,
+            crate::ast::LoopKind::Greedy | crate::ast::LoopKind::Atomic
+        )
+    {
+        return None;
+    }
+    Some((prefix.unit, prefix.min, prefix.literal))
 }
 
 /// An exact span scan when the disjoint marker is followed only by an ASCII run.
@@ -561,6 +590,45 @@ pub(super) fn positional_class_literal_scan(
     rt: &TokenStream,
 ) -> Option<NextStart> {
     let (unit, min, literal) = positional_class_literal(root)?;
+    Some(emit_positional_class_literal_scan(
+        em, unit, min, None, literal, rt,
+    ))
+}
+
+pub(super) fn bounded_positional_class_literal_scan(
+    em: &mut Emitter,
+    root: &Node,
+    rt: &TokenStream,
+) -> Option<NextStart> {
+    if !matches!(em.dir, Dir::Forward) {
+        return None;
+    }
+    let prefix = positional_class_literal_prefix(root)?;
+    if prefix.max == crate::ast::INFINITE
+        || prefix.min > prefix.max
+        || !prefix.complete_literal_suffix
+        || !class_matches_no_non_ascii(&crate::reduce::unit_to_class(prefix.unit))
+    {
+        return None;
+    }
+    Some(emit_positional_class_literal_scan(
+        em,
+        prefix.unit,
+        prefix.min,
+        Some(prefix.max),
+        prefix.literal,
+        rt,
+    ))
+}
+
+fn emit_positional_class_literal_scan(
+    em: &mut Emitter,
+    unit: &SingleUnit,
+    min: u32,
+    max: Option<u32>,
+    literal: String,
+    rt: &TokenStream,
+) -> NextStart {
     let cell = em.fresh("positional_literal");
     let finder = em.fresh("positional_finder");
     let stops = em.fresh("positional_stops");
@@ -583,7 +651,23 @@ pub(super) fn positional_class_literal_scan(
         )
     };
     let class = crate::reduce::unit_to_class(unit);
-    let reconstruct = if let Some((_, include_high)) = class_run_ranges(&class) {
+    let reconstruct = if let Some(max) = max {
+        let test = em.unit_test(unit, &quote! { ch });
+        // A disjoint marker cannot lie inside a later prefix. Recover only the
+        // bounded suffix of its ASCII run, retaining this marker on a retry.
+        quote! {
+            let floor = start.max(literal_at.saturating_sub(#max as usize));
+            let mut pos = literal_at;
+            while pos > floor {
+                let ch = bytes[pos - 1] as char;
+                if !(#test) {
+                    break;
+                }
+                pos -= 1;
+            }
+            let enough = literal_at - pos >= #min as usize;
+        }
+    } else if let Some((_, include_high)) = class_run_ranges(&class) {
         let ranges = ascii_member_ranges(|byte| !class.contains(byte as char));
         let ranges = ranges.iter().map(|&(lo, hi)| {
             let lo = Literal::u8_unsuffixed(lo);
@@ -624,8 +708,7 @@ pub(super) fn positional_class_literal_scan(
             let enough = count >= #min as usize;
         }
     };
-    Some(
-        NextStart::new_hoisted(
+    NextStart::new_hoisted(
             defs,
             prep,
             quote! {
@@ -650,8 +733,7 @@ pub(super) fn positional_class_literal_scan(
                 verification_cost: bytes_len,
                 ..RequiredFact::UNFILTERED
             },
-        ),
-    )
+        )
 }
 
 fn partitioned_short_fixed_scan(
@@ -1415,6 +1497,9 @@ pub(super) fn emit_next_start(
         return alternation_candidate_scan(em, plan, rt);
     }
     if let Some(scan) = positional_class_literal_scan(em, root, rt) {
+        return scan;
+    }
+    if let Some(scan) = bounded_positional_class_literal_scan(em, root, rt) {
         return scan;
     }
     if let Node::Alternate(branches) = root
