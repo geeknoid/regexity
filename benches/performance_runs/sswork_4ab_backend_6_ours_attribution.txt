@@ -1,0 +1,29 @@
+--------------------------------------------------------------------------------
+Profile data file 'target/production-4ab-backend/6/ours/official_bounded/official/native/callgrind.native.out' (creator: callgrind-3.26.0)
+--------------------------------------------------------------------------------
+I1 cache: 32768 B, 64 B, 8-way associative
+D1 cache: 32768 B, 64 B, 8-way associative
+LL cache: 8388608 B, 64 B, 16-way associative
+Timerange: Basic block 0 - 1310584
+Trigger: Program termination
+Profiled target:  /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/production-4ab-backend/6/artifact/official_bounded-824eb343a16053edf01e2726a12a5f6a46ec844200caea048c287d734fc684c8-297aade399eff3425c5ff2824f78954a53a87d2846734d7b6180cf7f725ff075 --gungraun-run 00000 00000 00000 (PID 24803, part 1, thread 1)
+Events recorded:  Ir Dr Dw I1mr D1mr D1mw ILmr DLmr DLmw
+Events shown:     Ir Dr Dw I1mr D1mr D1mw ILmr DLmr DLmw
+Event sort order: Ir Dr Dw I1mr D1mr D1mw ILmr DLmr DLmw
+Thresholds:       99 0 0 0 0 0 0 0 0
+Include dirs:     
+User annotated:   
+Auto-annotation:  off
+
+--------------------------------------------------------------------------------
+Ir                 Dr               Dw               I1mr        D1mr         D1mw        ILmr DLmr DLmw 
+--------------------------------------------------------------------------------
+1,865,228 (100.0%) 390,381 (100.0%) 298,561 (100.0%) 79 (100.0%) 167 (100.0%) 15 (100.0%) .          .          .           PROGRAM TOTALS
+
+--------------------------------------------------------------------------------
+Ir                 Dr               Dw               I1mr        D1mr        D1mw        ILmr DLmr DLmw  file:function
+--------------------------------------------------------------------------------
+1,788,928 (95.91%) 366,592 (93.91%) 280,576 (93.98%) 25 (31.65%) 21 (12.57%) 12 (80.00%) .          .          .           ???:regexity_official_bounded::original::__regexity_groups40::run_from [/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/production-4ab-backend/6/artifact/official_bounded-824eb343a16053edf01e2726a12a5f6a46ec844200caea048c287d734fc684c8-297aade399eff3425c5ff2824f78954a53a87d2846734d7b6180cf7f725ff075]
+   38,912 ( 2.09%)  12,288 ( 3.15%)  11,264 ( 3.77%)  6 ( 7.59%)  0           2 (13.33%) .          .          .           ???:<regexity_official_bounded::original::Groups40 as regexity::regex::Regex>::captures_at [/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/production-4ab-backend/6/artifact/official_bounded-824eb343a16053edf01e2726a12a5f6a46ec844200caea048c287d734fc684c8-297aade399eff3425c5ff2824f78954a53a87d2846734d7b6180cf7f725ff075]
+   20,480 ( 1.10%)   7,168 ( 1.84%)   3,072 ( 1.03%)  3 ( 3.80%)  1 ( 0.60%)  .          .          .          .           ???:<regexity_official_bounded::original::CASES::{closure#0} as core::ops::function::FnOnce<(&str,)>>::call_once [/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/production-4ab-backend/6/artifact/official_bounded-824eb343a16053edf01e2726a12a5f6a46ec844200caea048c287d734fc684c8-297aade399eff3425c5ff2824f78954a53a87d2846734d7b6180cf7f725ff075]
+
