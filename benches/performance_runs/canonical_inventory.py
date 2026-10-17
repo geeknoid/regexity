@@ -284,6 +284,9 @@ def normalize_staged_report(report, approved_combined_source_ref=None):
     stage = report.get("stage", report.get("comparison_stage"))
     if stage not in ("candidate", "final"):
         return None
+    if report.get("schema") == "regexity-p12-native-v2":
+        from p12_replay import validate_current_report
+        validate_current_report(report)
     context = (report.get("native_source_identity") or report.get("source_identity")
                or report.get("identity"))
     corpus = ("corpus_batch_measure.py" in report.get("driver_sha256", {})
@@ -554,13 +557,13 @@ def normalize_family_report(report, approved_combined_source_ref=None):
 
 def normalize_report(report, approved_combined_source_ref=None):
     """Adapt only known native evidence schemas, retaining their exact contracts."""
-    if report.get("schema") == "regexity-p12-native-v2":
-        from p12_replay import validate_current_report
-        validate_current_report(report)
     staged = normalize_staged_report(report, approved_combined_source_ref)
     if staged is not None:
         return staged
     schema = report.get("schema")
+    if schema == "regexity-p12-native-v2":
+        from p12_replay import validate_current_report
+        validate_current_report(report)
     p12 = schema in ("regexity-p12-native-v1", "regexity-p12-native-v2")
     if not p12 and schema not in ("regexity-native-pike-count-v1",
                       "regexity-native-existing-pike-v1", "regexity-native-residual-v1"):
@@ -935,7 +938,8 @@ def main():
             if reported:
                 cell["unverified_reported_counters"] = reported
                 cell.update(measurements())
-            if not cell["id"].startswith(("source/", "baseline/", "heldout/")):
+            current_p12 = (cell.get("native_key") or "").startswith("p12-current/")
+            if not current_p12 and not cell["id"].startswith(("source/", "baseline/", "heldout/")):
                 cell["id"] = (("heldout/" if "heldout/" + cell["id"] in existing_by_id
                                else "source/") + cell["id"])
             contract = cell.get("coverage_class", cell.get("contract"))
@@ -978,7 +982,7 @@ def main():
             cell["source_manifest"] = origin
             if keys and contract is None:
                 cell["coverage"] = "canonical_existing"
-            if cell["grain"] == "native_engine_record" and len(keys) == 1:
+            if not current_p12 and cell["grain"] == "native_engine_record" and len(keys) == 1:
                 cell["id"] = "baseline/" + keys[0]
             pattern = cell.get("pattern")
             if pattern is not None:
