@@ -199,6 +199,10 @@ impl Parser {
     // spinning forever (unkillable timeout mutants).
     #[cfg_attr(test, mutants::skip)]
     pub(super) fn looks_like_quantifier(&self) -> bool {
+        // Rust never falls back to a literal opening brace after an atom.
+        if self.profile.dialect == crate::dialect::Dialect::Rust {
+            return true;
+        }
         // `{` starts a quantifier only if it parses as {n}, {n,}, or {n,m}.
         let mut i = self.pos + 1;
         let start = i;
@@ -222,12 +226,43 @@ impl Parser {
     }
 
     pub(super) fn parse_brace_quantifier(&mut self) -> PResult<(u32, u32)> {
-        let min = self.parse_int()?;
+        let rust = self.profile.dialect == crate::dialect::Dialect::Rust;
+        let parse_bound = |parser: &mut Self| -> PResult<u32> {
+            if !rust {
+                return parser.parse_int();
+            }
+            // Rust trims decimal edges even without x; only x joins digit runs.
+            while parser.peek().is_some_and(char::is_whitespace) {
+                parser.pos += 1;
+            }
+            parser.skip_ws();
+            let mut value = None::<u32>;
+            while let Some(c @ '0'..='9') = parser.peek() {
+                let digit = u32::from(c) - u32::from('0');
+                value = Some(
+                    value
+                        .unwrap_or(0)
+                        .checked_mul(10)
+                        .and_then(|n| n.checked_add(digit))
+                        .ok_or_else(|| parser.err("number too large"))?,
+                );
+                parser.pos += 1;
+                parser.skip_ws();
+            }
+            while parser.peek().is_some_and(char::is_whitespace) {
+                parser.pos += 1;
+            }
+            value.ok_or_else(|| parser.err("expected a number"))
+        };
+        let min = parse_bound(self)?;
         let max = if self.eat(',') {
+            if rust {
+                self.skip_ws();
+            }
             if self.peek() == Some('}') {
                 INFINITE
             } else {
-                self.parse_int()?
+                parse_bound(self)?
             }
         } else {
             min
@@ -237,6 +272,9 @@ impl Parser {
         }
         if max != INFINITE && max < min {
             return Err(self.err("quantifier {n,m} has n > m"));
+        }
+        if rust {
+            self.skip_ws();
         }
         Ok((min, max))
     }
