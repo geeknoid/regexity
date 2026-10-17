@@ -36,6 +36,10 @@ path = "src/inventory_families.rs"
 name = "inventory-ast-families"
 path = "src/inventory_ast_families.rs"
 
+[[bin]]
+name = "inventory-compile"
+path = "src/inventory_compile.rs"
+
 [[test]]
 name = "primary-inputs"
 path = "../../crates/regexity/tests/p12_family_inputs.rs"
