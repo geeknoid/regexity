@@ -39,7 +39,13 @@ pub(super) fn built<T, E: core::fmt::Display>(result: Result<T, E>, count: usize
 /// acceleration for small sets). Generated code builds one per pattern, once.
 #[derive(Debug)]
 pub struct Prefilter {
-    ac: aho_corasick::AhoCorasick,
+    matcher: PrefilterMatcher,
+}
+
+#[derive(Debug)]
+enum PrefilterMatcher {
+    Aho(aho_corasick::AhoCorasick),
+    ExactPair(Box<super::literal_set::LiteralSet>),
 }
 
 /// Candidate prefilter for one non-ASCII Unicode simple-fold literal.
@@ -58,7 +64,7 @@ enum FoldedPrefilterMatcher {
 /// A case-sensitive literal alternation matched directly by Aho-Corasick.
 #[derive(Debug)]
 pub struct AhoLiteralSet {
-    prefilter: Prefilter,
+    ac: aho_corasick::AhoCorasick,
     has_empty: bool,
 }
 
@@ -409,6 +415,13 @@ impl Prefilter {
         };
 
         if !case_insensitive {
+            if patterns.len() == 2 && patterns.iter().all(|pattern| pattern.len() >= 4) {
+                return Self {
+                    matcher: PrefilterMatcher::ExactPair(Box::new(
+                        super::literal_set::LiteralSet::new(patterns, false),
+                    )),
+                };
+            }
             let ac = built(
                 aho_corasick::AhoCorasick::builder()
                     .match_kind(aho_corasick::MatchKind::LeftmostFirst)
@@ -416,7 +429,9 @@ impl Prefilter {
                 patterns.len(),
                 "prefilter literals",
             );
-            return Self { ac };
+            return Self {
+                matcher: PrefilterMatcher::Aho(ac),
+            };
         }
 
         // Number of simple-fold variants a prefix of length `len` produces
@@ -456,7 +471,9 @@ impl Prefilter {
                     refs.len(),
                     "prefilter case variants",
                 );
-                return Self { ac };
+                return Self {
+                    matcher: PrefilterMatcher::Aho(ac),
+                };
             }
         }
 
@@ -469,7 +486,9 @@ impl Prefilter {
             patterns.len(),
             "case-insensitive prefilter literals",
         );
-        Self { ac }
+        Self {
+            matcher: PrefilterMatcher::Aho(ac),
+        }
     }
 
     /// The byte offset of the next occurrence of any literal at or after `from`.
@@ -479,7 +498,10 @@ impl Prefilter {
         if from > bytes.len() {
             return None;
         }
-        self.ac.find(&bytes[from..]).map(|m| m.start() + from)
+        match &self.matcher {
+            PrefilterMatcher::Aho(ac) => ac.find(&bytes[from..]).map(|m| m.start() + from),
+            PrefilterMatcher::ExactPair(set) => set.find(bytes, from).map(|(start, _)| start),
+        }
     }
 }
 
@@ -496,7 +518,7 @@ impl AhoLiteralSet {
             "literal-set DFA",
         );
         Self {
-            prefilter: Prefilter { ac },
+            ac,
             has_empty: patterns.iter().any(|pattern| pattern.is_empty()),
         }
     }
@@ -515,7 +537,7 @@ impl AhoLiteralSet {
             "byte literal-set DFA",
         );
         Self {
-            prefilter: Prefilter { ac },
+            ac,
             has_empty: patterns.iter().any(|pattern| pattern.is_empty()),
         }
     }
@@ -535,7 +557,7 @@ impl AhoLiteralSet {
         if from > bytes.len() {
             return None;
         }
-        self.prefilter.ac.find(&bytes[from..]).map(|matched| {
+        self.ac.find(&bytes[from..]).map(|matched| {
             (
                 matched.start() + from,
                 matched.end() + from,
@@ -549,11 +571,11 @@ impl AhoLiteralSet {
     #[must_use]
     pub fn count(&self, bytes: &[u8]) -> usize {
         if self.has_empty {
-            return self.prefilter.ac.find_iter(bytes).count();
+            return self.ac.find_iter(bytes).count();
         }
         let mut count = 0;
         let mut from = 0;
-        while let Some(matched) = self.prefilter.ac.find(&bytes[from..]) {
+        while let Some(matched) = self.ac.find(&bytes[from..]) {
             count += 1;
             from += matched.end();
         }

@@ -677,10 +677,20 @@ impl TwoLiterals {
     fn find(&self, bytes: &[u8], mut from: usize) -> Option<(usize, usize, usize)> {
         if let Some(common) = &self.common {
             let mut search_from = from + common.offsets[0].min(common.offsets[1]);
+            let max_offset = common.offsets[0].max(common.offsets[1]);
+            let mut best: Option<(usize, usize, usize)> = None;
             loop {
-                let relative = memchr::memchr(common.byte, bytes.get(search_from..)?)?;
+                // Probe order need not be start order when the offsets differ.
+                let search_end = best.map_or(bytes.len(), |(start, ..)| {
+                    bytes.len().min(start.saturating_add(max_offset) + 1)
+                });
+                let Some(rest) = bytes.get(search_from..search_end) else {
+                    return best;
+                };
+                let Some(relative) = memchr::memchr(common.byte, rest) else {
+                    return best;
+                };
                 let occurrence = search_from + relative;
-                let mut best: Option<(usize, usize, usize)> = None;
                 for (pattern, (&offset, literal)) in
                     common.offsets.iter().zip(self.patterns.iter()).enumerate()
                 {
@@ -696,7 +706,7 @@ impl TwoLiterals {
                         }
                     }
                 }
-                if best.is_some() {
+                if best.is_some_and(|(start, ..)| occurrence - start >= max_offset) {
                     return best;
                 }
                 search_from = occurrence + 1;
