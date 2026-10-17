@@ -193,7 +193,10 @@ class IndependentNativeArchiveAuditTests(unittest.TestCase):
                 for cell in self.dfa["cells"]}
         self.assertEqual(len(logs), 13)
         all_logs = {path for path in self.dfa_files if path.endswith("/driver.log")}
-        self.assertEqual(all_logs - logs, {"target/hal-fe1f-expression1-prewarm/driver.log"})
+        self.assertEqual(all_logs - logs, {"target/hal-fe1f-expression1/batch-000000/driver.log"})
+        build_log = self.dfa_files[next(iter(all_logs - logs))].decode()
+        self.assertIn('"reason":"compiler-artifact"', build_log)
+        self.assertNotIn("CORPUS_PARITY Count ", build_log)
         for path in logs:
             raw = self.dfa_files[path].decode()
             self.assertEqual(raw.count("CORPUS_PARITY Count "), 2)

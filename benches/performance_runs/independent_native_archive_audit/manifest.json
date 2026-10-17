@@ -31,7 +31,7 @@
     "actual_profile_arms": 26,
     "measured_count_and_ordered_span_oracle_records": 13,
     "retained_shared_measured_elf_files": 1,
-    "additional_prewarm_control_log": 1,
+    "additional_batch_compiler_driver_log": 1,
     "strict_wins": 12,
     "losses": 1,
     "loss": {"regime": "pattern-text", "regexity_ir": 29829, "reference_ir": 4683}
@@ -43,9 +43,24 @@
   "limitations": [
     "Historical report declarations and retained bytes/certificates are audited; neither historical production-ref object is available in the fetched shallow history, so exact commit-to-source attribution is not independently established.",
     "ELF structure, hashes, command bindings, recorded oracles and positive raw Ir are inspectable; archived records are not an independent replay or an independent compiler attestation.",
-    "The 14 DFA driver logs comprise 13 measured regime oracle records and one prewarm control, not 14 measured regimes.",
+    "The 14 DFA driver logs comprise 13 measured regime oracle records and one batch compiler driver log, not 14 measured regimes.",
     "Full canonical 217464-cell final integrated-source coverage and strict-all-wins objective are NOT met.",
-    "No all-source, all-benchmark, all-operation or final integrated-tree success is claimed."
+    "No all-source, all-benchmark, all-operation or final integrated-tree success is claimed.",
+    "Existing test_measured_count_evidence.MeasuredCountEvidenceTests fails in setUpClass because inventory() correctly rejects a stale historical compile census against the imported-root source. No production admission guards or original tests are changed."
   ],
+  "initial_test_results": {
+    "unchanged_requested_suites": {"run": 23, "passed": 23, "failures": 0, "errors": 0},
+    "independent_archive_suite": {
+      "run": 8, "passed": 7, "failures": 1, "errors": 0,
+      "failure": "Test-only extra driver path assumption corrected from prewarm to batch compiler driver; original failed log retained."
+    },
+    "direct_helpers": {
+      "run": 72, "passed": 72, "failures": 0, "class_setup_errors": 1,
+      "error": "test_measured_count_evidence.MeasuredCountEvidenceTests.setUpClass: ValueError: actual compile census source changed",
+      "first_nonexempt_source_mismatch": "crates/regexity/src/helpers/dfa.rs",
+      "census_sha256": "258b826e60bbced4017f368393b89aaee6bff92fe15ef0263b1c5e4245978931",
+      "audited_root_sha256": "949c93446060f1332b3fe61fc293f98a2156df9ff9946330980647377e346ff6"
+    }
+  },
   "test_results": null
 }
