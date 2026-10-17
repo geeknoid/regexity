@@ -30424,6 +30424,18 @@ pub(super) fn nfa_deterministic_repetition_span(
                     if contains(unit, opener) || contains(unit, closer) {
                         return None;
                     }
+                    if *min <= 1 && let Some(ScanKind::Stops(stops)) = loop_scan(unit) {
+                        let stops = Literal::byte_string(&stops);
+                        let required = *min == 1;
+                        steps.extend(quote! {
+                            let next = #rt::scan_to(bytes, at, #stops);
+                            if #required && next == at {
+                                return ::core::option::Option::None;
+                            }
+                            at = next;
+                        });
+                        continue;
+                    }
                     let (mask, test) = unit_test(unit, opts);
                     let min = *min as usize;
                     steps.extend(quote! {
