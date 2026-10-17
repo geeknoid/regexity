@@ -244,21 +244,25 @@ impl Cache {
         }
     }
 
-    fn intern(&mut self, raw: Vec<u32>, prev_ctx: u8) -> Target {
+    fn intern(&mut self, raw: impl AsRef<[u32]>, prev_ctx: u8) -> Target {
+        let raw = raw.as_ref();
         if raw.is_empty() {
             return Target::Dead;
         }
         let ids = &mut self.ids[usize::from(prev_ctx)];
-        if let Some(&id) = ids.get(raw.as_slice()) {
+        if let Some(&id) = ids.get(raw) {
             return Target::Cached(id);
         }
         if self.states.len() >= MAX_LAZY_CACHE_STATES {
-            return Target::Uncached { raw, prev_ctx };
+            return Target::Uncached {
+                raw: raw.to_vec(),
+                prev_ctx,
+            };
         }
         let id = self.states.len();
-        ids.insert(raw.clone(), id);
+        ids.insert(raw.to_vec(), id);
         self.states.push(CachedState {
-            raw,
+            raw: raw.to_vec(),
             prev_ctx,
             row: None,
             eoi_matched: None,
@@ -476,7 +480,7 @@ fn transition(
             );
             step(dir, representative, scratch);
             let next = cache.intern(
-                scratch.next.clone(),
+                &scratch.next,
                 next_prev_ctx(representative, terminator),
             );
             cache.states[*id]
@@ -499,7 +503,7 @@ fn transition(
             );
             step(dir, byte, scratch);
             (
-                cache.intern(scratch.next.clone(), next_prev_ctx(byte, terminator)),
+                cache.intern(&scratch.next, next_prev_ctx(byte, terminator)),
                 matched,
             )
         }
@@ -578,7 +582,7 @@ fn find_end_cached(
     if at > haystack.len() {
         return LazyOutcome::NoMatch;
     }
-    let mut state = cache.intern(vec![dir.start], prev_ctx_at(haystack, at, terminator));
+    let mut state = cache.intern([dir.start], prev_ctx_at(haystack, at, terminator));
     let mut last = LazyOutcome::NoMatch;
     let mut pos = at;
     loop {
@@ -679,7 +683,7 @@ fn find_start_cached<const STOP_ON_MATCH: bool>(
             PREV_OTHER
         }
     };
-    let mut state = cache.intern(vec![dir.start], initial_prev_ctx);
+    let mut state = cache.intern([dir.start], initial_prev_ctx);
     let mut last = LazyOutcome::NoMatch;
     let mut i = end;
     loop {
