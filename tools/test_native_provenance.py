@@ -376,6 +376,20 @@ class CorpusCollectorTests(CheckoutFixture):
             corpus.focused, "tool_fingerprint",
             return_value={"synthetic-tool": {"sha256": "b" * 64}},
         ))
+        self.stack.enter_context(patch.object(
+            corpus.expression_comparability, "inventory", side_effect=self.comparison_inventory,
+        ))
+
+    def comparison_inventory(self):
+        return [
+            {
+                "index": index, "pattern_sha256": corpus.sha(row["expression"].encode()),
+                "status": corpus.expression_comparability.Status.PENDING,
+                "reason": "synthetic compiler evidence pending",
+                "regexity_correctness_status": "compile_evidence_pending",
+            }
+            for index, row in enumerate(corpus.load(self.directory / "expressions.json"))
+        ]
 
     def command(self, arguments):
         if arguments[0] == "git":

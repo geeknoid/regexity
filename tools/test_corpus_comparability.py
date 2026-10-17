@@ -40,15 +40,22 @@ class ComparisonCollectorTests(batch.BatchFixture):
             self.assertIsNone(cell.get("family_candidate_regexity_ir"))
 
     def test_all_statuses_stay_in_report_but_only_unsupported_leaves_build_queue(self):
-        with patch.object(corpus, "compile_batch", return_value=(1, "compiler failed", None, None)) as build:
+        queued = []
+
+        def fail_build(build, directory, timeout, env, target):
+            queued.append([int(index) for index in env["CORPUS_INDEXES"].split(",")])
+            return 1, "compiler failed", None, None
+
+        with patch.object(corpus, "compile_batch", side_effect=fail_build):
             report = self.collect()
         self.assertEqual(len(report["cells"]), 6)
         self.assertEqual(report["regexity_correctness_required_cells"], 6)
         self.assertEqual(report["comparison_eligibility_counts"],
                          {status: 1 for status in corpus.expression_comparability.Status})
-        self.assertEqual(build.call_args_list[0].args[3]["CORPUS_INDEXES"], "5")
-        for call in build.call_args_list:
-            self.assertNotIn("0", call.args[0])
+        self.assertEqual(queued[0], [1, 2, 3, 4, 5])
+        self.assertEqual({index for indexes in queued for index in indexes}, {1, 2, 3, 4, 5})
+        self.assertEqual([indexes[0] for indexes in queued if len(indexes) == 1],
+                         [1, 2, 3, 4, 5])
         self.assertEqual(report["cells"][0]["status"],
                          corpus.expression_comparability.Status.UNSUPPORTED)
         self.assertEqual([cell["status"] for cell in report["cells"][1:]],

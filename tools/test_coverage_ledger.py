@@ -147,9 +147,23 @@ class LedgerFixture(unittest.TestCase):
         ledger.save(self.ledger_path, {
             "sources": [ledger.identity(self.corpus_path)],
             "summary": {"native_contract_records": 7},
+            "cells": [dict(row, scope="corpus_count", status="unmeasured") for row in self.rows],
         })
         self.enterContext(patch.object(ledger, "CORPUS", self.corpus_path))
         self.enterContext(patch.object(ledger, "production_fingerprint", return_value=FINGERPRINT))
+        self.enterContext(patch.object(
+            ledger, "expression_inventory", side_effect=self.comparison_inventory,
+        ))
+
+    def comparison_inventory(self):
+        return [
+            {
+                "index": row["expression_index"], "pattern_sha256": row["pattern_sha256"],
+                "status": ledger.Status.PENDING, "reason": "synthetic compiler evidence pending",
+                "regexity_correctness_status": "compile_evidence_pending",
+            }
+            for row in self.rows
+        ]
 
     def row(self, index):
         return {
@@ -511,7 +525,8 @@ class SummaryContractTests(LedgerFixture):
         self.assertEqual(report["corpus_count"]["declared"], 4)
         self.assertEqual(report["corpus_count"]["without_pairs"], 4)
         self.assertEqual(report["corpus_count"]["applicability"],
-                         {"confirmed_by_operation_oracle": 0, "unresolved": 4, "excluded": 0})
+                         {"confirmed_by_operation_oracle": 0, "unresolved": 4, "excluded": 0,
+                          "unsupported_syntax_comparisons": 0, "regexity_correctness_required": 4})
         self.assertEqual((report["warm_measured"], report["cold_measured"]), (0, 0))
 
     def test_duplicate_alias_attempts_count_once_and_native_records_never_become_pairs(self):
@@ -535,7 +550,8 @@ class SummaryContractTests(LedgerFixture):
         self.assertEqual((counts["declared"], counts["paired_measured"], counts["strict_wins"],
                           counts["losses_including_ties"], counts["ties"]), (4, 3, 1, 2, 1))
         self.assertEqual(counts["applicability"],
-                         {"confirmed_by_operation_oracle": 3, "unresolved": 1, "excluded": 0})
+                         {"confirmed_by_operation_oracle": 3, "unresolved": 1, "excluded": 0,
+                          "unsupported_syntax_comparisons": 0, "regexity_correctness_required": 4})
         self.assertEqual({row["id"] for row in report["residuals"]},
                          {self.rows[1]["id"], self.rows[2]["id"]})
 
