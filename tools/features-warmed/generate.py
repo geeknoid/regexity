@@ -40,7 +40,7 @@ def unsupported(flags, work, pattern="", corpus=""):
         if any(terminator in prose for terminator in (b"\r", b"\xe2\x80\xa8", b"\xe2\x80\xa9")):
             raise ValueError("JavaScript multiline source contains non-LF line terminators")
     if work.startswith(("push_", "io_")):
-        return "regex has no equivalent source streaming/chunked API"
+        return "this exact feature recipe has no paired regex streaming wrapper; output oracle only"
     return ""
 
 
