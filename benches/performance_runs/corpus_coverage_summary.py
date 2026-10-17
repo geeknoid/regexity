@@ -149,7 +149,8 @@ def verify_cell(cell, report, manifest):
                 or not invocation[0].endswith("/" + cell["measured_executable"])
                 or engine not in Path(profile["profile"]).parts
                 or int(summaries[0][events[0].index("Ir")]) != cell[key]
-                or profile["Ir"] != cell[key] or cell[key] < 0
+                or type(cell[key]) is not int or cell[key] <= 0
+                or type(profile["Ir"]) is not int or profile["Ir"] != cell[key]
                 or sha(data) != profile["sha256"]
                 or sha(b"".join(header)) != profile["header_sha256"]
                 or profile["executable_attestation"] != attestation):
