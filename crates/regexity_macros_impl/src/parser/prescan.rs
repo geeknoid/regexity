@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 
-use crate::dialect::{ClassSetOps, DialectProfile};
+use crate::dialect::{ClassSetOps, Dialect, DialectProfile};
 use crate::regex_options::RegexOptions;
 
 use super::*;
@@ -349,6 +349,19 @@ impl Prescan<'_> {
             return None;
         }
         let mut i = self.i + 2;
+        if self.profile.dialect == Dialect::Rust {
+            let negated = self.chars.get(i) == Some(&'^');
+            if negated {
+                i += 1;
+            }
+            let (name, end) = scan_until(self.chars, i, ':');
+            // Rust falls back to an ordinary nested class for unknown names;
+            // skipping to a later `:]` could swallow captures outside that class.
+            return (self.chars.get(end) == Some(&':')
+                && self.chars.get(end + 1) == Some(&']')
+                && super::class::posix_to_builtin(&name, negated).is_some())
+            .then_some(end + 2);
+        }
         while i + 1 < self.chars.len() {
             if self.chars[i] == ':' && self.chars[i + 1] == ']' {
                 return Some(i + 2);
