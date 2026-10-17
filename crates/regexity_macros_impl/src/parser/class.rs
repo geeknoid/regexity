@@ -244,6 +244,15 @@ impl Parser {
         let lo = match lo {
             ClassAtom::CodePoint(cp) => cp,
             ClassAtom::Builtin(b) => {
+                if self.profile.dialect == crate::dialect::Dialect::Rust {
+                    self.skip_class_ws();
+                    if self.peek() == Some('-')
+                        && !matches!(self.class_range_lookahead(), Some(']' | '-'))
+                        && self.peek_at(1).is_some()
+                    {
+                        return Err(self.err("character class range boundary must be a literal"));
+                    }
+                }
                 cc.push_builtin(b);
                 return Ok(());
             }
