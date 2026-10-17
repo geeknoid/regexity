@@ -8,13 +8,14 @@ from pathlib import Path
 from all_expression_instructions import REGIMES
 from corpus_source_measure import ROOT, load, save
 from expression_comparability import (
-    ACTUAL, AUTHORIZATION, SYNTAX, Status, identity, inventory, syntax_inventory,
+    ACTUAL, AUTHORIZATION, SYNTAX, Status, identity, inventory, reconciled_measurements,
+    syntax_inventory,
 )
 
 DISPATCH = ROOT / "benches/performance_runs/sswork_bounded_count_dispatch.json.gz"
 
 
-def update(path):
+def update(path, measurement_paths=(), resources_path=None):
     report = load(path)
     expressions, _ = syntax_inventory()
     comparisons = inventory()
@@ -69,11 +70,47 @@ def update(path):
     }
     report["regexity_correctness_required_cells"] = report["declared_count_cells"]
     report["confirmed_comparable_by_operation_oracle"] = 0
+    report["comparison_census_scope"] = "Historical frontend census; not measured Count outcomes"
+    report["measurement_reports"] = []
+    report["measurement_scope"] = None
+    if measurement_paths:
+        reconciled = reconciled_measurements(
+            measurement_paths, DISPATCH.parent / "sswork_all_expression_contracts.json.gz",
+            comparisons, resources_path)
+        partitions_by_owner = {
+            (row["shard_index"], row["partition_index"]): row for row in report["partitions"]
+        }
+        for cell in reconciled["cells"].values():
+            digest = int(comparisons[cell["expression_index"]]["pattern_sha256"], 16)
+            partition = partitions_by_owner[digest % shards, (digest // shards) % partitions]
+            if cell["status"] != "measured":
+                continue
+            old = comparisons[cell["expression_index"]]["status"]
+            new = cell["comparison_eligibility"]
+            partition["comparison_statuses"][old] -= 1
+            if not partition["comparison_statuses"][old]:
+                del partition["comparison_statuses"][old]
+            partition["comparison_statuses"][new] = partition["comparison_statuses"].get(new, 0) + 1
+            partition["measured_pairs"] += 1
+            partition["confirmed_comparable_by_operation_oracle"] += 1
+            partition["jobs_requiring_compile_or_measurement"] -= 1
+        report["measurement_reports"] = reconciled["reports"]
+        report["measurement_scope"] = reconciled["scope"]
+        report["count_cell_comparison_statuses"] = dict(sum(
+            (Counter(row["comparison_statuses"]) for row in report["partitions"]), Counter()))
+        report["confirmed_comparable_by_operation_oracle"] = sum(
+            row["measured_pairs"] for row in report["partitions"])
+        report["observed_count_outcomes"] = dict(Counter(
+            cell["status"] for cell in reconciled["cells"].values()))
+    report["regexity_correctness_pending_cells"] = (
+        report["declared_count_cells"] - report["confirmed_comparable_by_operation_oracle"])
     report["qualification"] = (
         "All 16,728 indices and 217,464 Count contracts retained across 192 bounded partitions. "
         "Only human-approved syntax-rejected comparisons are unsupported; all resource, native, "
         "tool and missing-evidence gaps remain. Source-generation acceptance is not generated-Rust "
         "validation, operation parity, paired measurement or a strict win."
+        " Explicit measurement overlays are source-scoped and independently archive-verified; "
+        "they do not update the historical expression-level compiler census."
     )
     save(path, report)
     return report["count_cell_comparison_statuses"]
@@ -82,9 +119,11 @@ def update(path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dispatch", type=Path, default=DISPATCH)
+    parser.add_argument("--measurement-report", type=Path, action="append", default=[])
+    parser.add_argument("--resources", type=Path, help="independently pinned measurement tool identities")
     args = parser.parse_args()
     identity(args.dispatch)
-    print(update(args.dispatch))
+    print(update(args.dispatch, args.measurement_report, args.resources))
 
 
 if __name__ == "__main__":

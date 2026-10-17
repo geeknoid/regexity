@@ -25,6 +25,7 @@ from all_expression_instructions import REGIMES, command, identity, inside
 from corpus_source_measure import ROOT, load, materialize, save, sha
 from expression_comparability import (
     ACTUAL, AUTHORIZATION, SYNTAX, Status, inventory as expression_inventory,
+    reconciled_measurements,
 )
 
 sys.path.insert(0, str(ROOT / "tools"))
@@ -52,7 +53,7 @@ POLICY = {
 }
 
 
-def inventory(output):
+def inventory(output, measurement_paths=(), resources_path=None):
     corpus = load(CORPUS)
     expressions = load(ROOT / "expressions.json")
     if (corpus["corpus"] != identity(ROOT / "expressions.json")
@@ -75,6 +76,7 @@ def inventory(output):
              "compile_evidence_index": comparison["index"],
              "regexity_correctness_required": True,
              "regexity_correctness_status": comparison["regexity_correctness_status"],
+             "regexity_correctness_obligation": "pending",
              "measured": False, "win": False,
              "contract": {"artifact": str(CORPUS.relative_to(ROOT)), "id": row["id"]}})
     native = load(NATIVE)
@@ -96,6 +98,29 @@ def inventory(output):
                  else str(NATIVE.relative_to(ROOT))), "id": row["id"]}})
     if len({row["id"] for row in rows}) != len(rows):
         raise ValueError("duplicate ledger cell identity")
+    reconciled = {"cells": {}, "reports": [], "scope": None}
+    if measurement_paths:
+        reconciled = reconciled_measurements(
+            measurement_paths, CORPUS, expressions_status, resources_path)
+        for row in rows:
+            cell = reconciled["cells"].get(row["id"])
+            if cell is None:
+                continue
+            row.update({
+                key: cell[key] for key in (
+                    "status", "comparison_reason", "regexity_correctness_status",
+                    "regexity_correctness_obligation", "census_comparison",
+                    "comparison_metadata_revision")
+            })
+            row["applicability"] = cell["comparison_eligibility"]
+            if cell["status"] == "measured":
+                prefix = {"baseline": "", "candidate": "family_candidate_", "final": "final_"}[
+                    reconciled["scope"]["stage"]]
+                ours = cell["baseline_regexity_ir" if not prefix else prefix + "regexity_ir"]
+                reference = cell["current_regex_ir" if not prefix else prefix + "reference_ir"]
+                row.update(measured=True, win=ours < reference, regexity_ir=ours,
+                           reference_ir=reference, parity="matched",
+                           comparison_measurement_scope=cell["comparison_measurement_scope"])
     manifest = tomllib.loads((ROOT / "crates/regexity/Cargo.toml").read_text())
     targets = []
     for target in manifest["bench"]:
@@ -137,6 +162,9 @@ def inventory(output):
         "native_targets": targets, "cells": rows,
         "comparison_authorization": AUTHORIZATION,
         "expression_compile_evidence": expressions_status,
+        "measurement_reports": reconciled["reports"],
+        "measurement_scope": reconciled["scope"],
+        "comparison_census_scope": "Historical frontend census; not measured Count outcomes",
         "summary": {
             "corpus_count_declared": len(corpus["cells"]), "native_contract_records": len(native_rows),
             "native_records_are_not_unique_paired_cells": True,
@@ -144,13 +172,20 @@ def inventory(output):
             "native_families": dict(Counter(row["family"] for row in native_rows)),
             "native_operation_regimes": len({(row["family"], row["operation"], row.get("regime"))
                                              for row in native_rows}),
-            "measured": 0, "unmeasured_records": len(rows),
+            "measured": sum(row.get("measured", False) for row in rows),
+            "unmeasured_records": sum(not row.get("measured", False) for row in rows),
+            "strict_wins": sum(row.get("win", False) for row in rows),
+            "losses_including_ties": sum(
+                row.get("measured", False) and not row.get("win", False) for row in rows),
             "corpus_comparison_statuses": dict(Counter(
                 row["applicability"] for row in rows if row["scope"] == "corpus_count")),
             "unsupported_comparison_cells": sum(
                 row["status"] == Status.UNSUPPORTED for row in rows),
             "regexity_correctness_required_cells": len(corpus["cells"]),
-            "confirmed_comparable_by_operation_oracle": 0,
+            "confirmed_comparable_by_operation_oracle": sum(
+                row.get("measured", False) for row in rows),
+            "regexity_correctness_pending_cells": sum(
+                row.get("regexity_correctness_obligation") == "pending" for row in rows),
             "cold_measured": 0,
         },
         "qualification": "Complete declared corpus Count inventory; retained native registry records "
@@ -412,6 +447,9 @@ def main():
     subs = parser.add_subparsers(dest="action", required=True)
     make = subs.add_parser("inventory")
     make.add_argument("--output", required=True, type=Path)
+    make.add_argument("--measurement-report", type=Path, action="append", default=[],
+                      help="overlay verified source-scoped batch outcomes, not current-checkout claims")
+    make.add_argument("--resources", type=Path, help="independently pinned measurement tool identities")
     run = subs.add_parser("collect")
     run.add_argument("--ledger", required=True, type=Path)
     run.add_argument("--output", required=True, type=Path)
@@ -425,7 +463,7 @@ def main():
     summary.add_argument("--output", required=True, type=Path)
     args = parser.parse_args()
     if args.action == "inventory":
-        inventory(args.output)
+        inventory(args.output, args.measurement_report, args.resources)
     elif args.action == "collect":
         collect(args)
     else:
