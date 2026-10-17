@@ -1,5 +1,10 @@
 {
   "schema": "regexity-persistent-pool-checkpoint-v1",
+  "durability_probe": {
+    "worker_id": "01a1492e-635f-71c5-9fc0-e35c46271b15",
+    "base_sha": "f8ca91a582780e54b958566a8c93e8310d9389e8",
+    "intended_gate": "normal committed mirror raw-byte verification pending supervisor"
+  },
   "handoff_context_utc": "2026-10-17T05:16:24.990Z",
   "status": "local_integrated_pending_supervisor_push",
   "current_delivery": {
