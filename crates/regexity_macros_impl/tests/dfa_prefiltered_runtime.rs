@@ -279,4 +279,30 @@ fn repeated_counts_preserve_restart_offsets_and_unicode_quit_fallback() {
             );
         }
     }
+
+    #[test]
+    fn bounded_mixed_context_inputs_agree_with_the_unmodified_reference() {
+        let alphabet = [b'a', b'b', b'_', b' ', b'\n'];
+        let mut inputs = vec![Vec::new()];
+        for len in 1..=4 {
+            for mut index in 0..alphabet.len().pow(len) {
+                let mut bytes = Vec::new();
+                for _ in 0..len {
+                    bytes.push(alphabet[index % alphabet.len()]);
+                    index /= alphabet.len();
+                }
+                inputs.push(bytes);
+            }
+        }
+        let inputs: Vec<_> = inputs.iter().map(Vec::as_slice).collect();
+        for (pattern, context, end_anchor) in [
+            ("ab+", Context::Any, false),
+            (r"ab+\z", Context::Any, true),
+            (r"\Aab+", Context::AbsoluteStart, false),
+            (r"(?-u:\b)ab+", Context::WordBoundary, false),
+            (r"(?m:^ab+)", Context::LineStart, false),
+        ] {
+            compare(pattern, context, end_anchor, &inputs);
+        }
+    }
 }
