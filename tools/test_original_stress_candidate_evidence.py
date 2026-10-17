@@ -145,9 +145,9 @@ class OriginalStressEvidenceTests(unittest.TestCase):
     def test_all_sixty_positive_actual_ir_profiles_and_exact_invocations(self):
         for index, (record, row) in enumerate(zip(self.records, self.summary["rows"], strict=True)):
             self.assertEqual(set(record["profiles"]), {"regexity", "reference"})
-            for engine, column, selector in (
-                ("regexity", "regexity_Ir", "00000"),
-                ("reference", "reference_Ir", "00001"),
+            for engine, column, selector_index in (
+                ("regexity", "regexity_Ir", 0),
+                ("reference", "reference_Ir", 1),
             ):
                 with self.subTest(case=index, engine=engine):
                     profile = record["profiles"][engine]
@@ -162,6 +162,8 @@ class OriginalStressEvidenceTests(unittest.TestCase):
                                 if line.startswith("cmd:")]
                     self.assertEqual(commands, [profile["command"]])
                     command = shlex.split(commands[0].removeprefix("cmd:"))
+                    # The original literal-set case has its own pair of native bodies.
+                    selector = f"{selector_index + (2 if index == 29 else 0):05}"
                     self.assertEqual(command[1:], ["--gungraun-run", "00000", selector, "00000"])
                     self.assertEqual(command[0], record["commands"][engine][0])
                     self.assertTrue(command[0].endswith("/" + record["artifact"]["path"]))
