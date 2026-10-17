@@ -1,0 +1,191 @@
+{
+  "artifact_scope": "Every raw archive includes measurement.json, exact commands/source/tool/environment fingerprints, build logs, private read-only ELF executables, native parity logs and paired Callgrind profiles",
+  "contract": "Original case-sharded AST declarations, setup and CapturesPresence reduction; 1024 native repetitions; owned reference destruction inside native region",
+  "counts": {
+    "failure": 0,
+    "loss": 0,
+    "measured": 7,
+    "tie": 0,
+    "win": 7
+  },
+  "global_coverage_complete": false,
+  "measurement": "Actual positive paired Gungraun0.19.4 / Valgrind3.26.0 named-region Ir; no subtraction, timing proxy or estimate",
+  "production_fingerprint": "95b16d663e99896bfefaf12ff369a90050df4ddce7fe4f7dd71f9f55592a57ad",
+  "production_integration_commit": "14f0d8ee8bf7ab049212ca3e921746ab78646dbc",
+  "production_ref": "4e53e6a05e286b10040a70496787dd3f3174c2b3",
+  "rows": [
+    {
+      "case_index": 0,
+      "executable_sha256": {
+        "ours": "0d8bb6da98685739b1132fdbdd0e3d8668a0d3a800e264efc1f35529f19aa67a",
+        "regex": "0d8bb6da98685739b1132fdbdd0e3d8668a0d3a800e264efc1f35529f19aa67a"
+      },
+      "expected_reduction": 1024,
+      "input_bytes": 2,
+      "input_sha256": "fb8e20fc2e4c3f248c60c39bd652f3c1347298bb977b8b4d5903b85055620603",
+      "iterations": 1024,
+      "pattern": "\\A(a)(b)",
+      "prior_reference_Ir": 880251,
+      "prior_regexity_Ir": 351007,
+      "profile_sha256": {
+        "ours": "8d8676de106b96ef3625809462a25ea8b4654b0afbf00eddca63dd58fb1cb8c7",
+        "regex": "87f0849f35e6ec7af0b30e56bcd2e2ad67c864aa0cc86ca45f6f42988ff0106c"
+      },
+      "raw_archive": "benches/performance_runs/sswork_capture_backend_0_raw.tar.gz",
+      "raw_archive_sha256": "80082059420f2dcbdd16bd4781ef57071540158416715c2e33f7a4712cb755e1",
+      "reference_Ir": 877286,
+      "regexity_Ir": 318116,
+      "result": "win",
+      "selector": 2
+    },
+    {
+      "case_index": 1,
+      "executable_sha256": {
+        "ours": "61318b43c6c980e60c4a15303e2ae7071e09791854ae44bcf6890f3c79afbb90",
+        "regex": "61318b43c6c980e60c4a15303e2ae7071e09791854ae44bcf6890f3c79afbb90"
+      },
+      "expected_reduction": 1024,
+      "input_bytes": 4,
+      "input_sha256": "88d4266fd4e6338d13b845fcf289579d209c897823b9217da3e161936f031589",
+      "iterations": 1024,
+      "pattern": "\\A(a)(b)(c)(d)",
+      "prior_reference_Ir": 998361,
+      "prior_regexity_Ir": 479242,
+      "profile_sha256": {
+        "ours": "ffa4d87c67071951667bbdd9f0ea1df5ef27618c7a5dc992400778355d6bee93",
+        "regex": "b9cf9fcb56514e2e78cf5241cae73feffe791a455cdf75d2abbe5946900c32d2"
+      },
+      "raw_archive": "benches/performance_runs/sswork_capture_backend_1_raw.tar.gz",
+      "raw_archive_sha256": "608b5826988068074cbc0134adacacb8b8ee74dbebb2116755f4b6b697ec8667",
+      "reference_Ir": 998361,
+      "regexity_Ir": 437262,
+      "result": "win",
+      "selector": 4
+    },
+    {
+      "case_index": 2,
+      "executable_sha256": {
+        "ours": "444997f2f94c8daf5bcc0e92598cfde177dca7ed802ce7d39111d23a17070953",
+        "regex": "444997f2f94c8daf5bcc0e92598cfde177dca7ed802ce7d39111d23a17070953"
+      },
+      "expected_reduction": 1024,
+      "input_bytes": 8,
+      "input_sha256": "9c56cc51b374c3ba189210d5b6d4bf57790d351c96c47c02190ecf1e430635ab",
+      "iterations": 1024,
+      "pattern": "\\A(a)(b)(c)(d)(e)(f)(g)(h)",
+      "prior_reference_Ir": 1243180,
+      "prior_regexity_Ir": 950373,
+      "profile_sha256": {
+        "ours": "ea0d696ec6ddc995bd49face427e28dbcd3b86346b6c40be13ef86260e0526dc",
+        "regex": "7b8c13892ef631410c81d477d318e8fecb066783d50c2298fd075594f0367144"
+      },
+      "raw_archive": "benches/performance_runs/sswork_capture_backend_2_raw.tar.gz",
+      "raw_archive_sha256": "098e75ac361b3780a2ac17c9682a571e54c3eef7fbdb84f16808cb66207dc9af",
+      "reference_Ir": 1243202,
+      "regexity_Ir": 838731,
+      "result": "win",
+      "selector": 8
+    },
+    {
+      "case_index": 3,
+      "executable_sha256": {
+        "ours": "56f1cf441b293be94f7e61a7964028cfe5acc889269501bb998c0ca2831ca90c",
+        "regex": "56f1cf441b293be94f7e61a7964028cfe5acc889269501bb998c0ca2831ca90c"
+      },
+      "expected_reduction": 1024,
+      "input_bytes": 12,
+      "input_sha256": "d682ed4ca4d989c134ec94f1551e1ec580dd6d5a6ecde9f3d35e6e4a717fbde4",
+      "iterations": 1024,
+      "pattern": "\\A(a)(b)(c)(d)(e)(f)(g)(h)(i)(j)(k)(l)",
+      "prior_reference_Ir": 1503176,
+      "prior_regexity_Ir": 1680467,
+      "profile_sha256": {
+        "ours": "e6fee49c7cb81f1d4d4b5e90b98f2a0654acfd4319c2039c51b6edde2b9fe974",
+        "regex": "57021b3ca8958dce213c3ac3326c383e5ece944b8e351498ed3ffa8f914a264f"
+      },
+      "raw_archive": "benches/performance_runs/sswork_capture_backend_3_raw.tar.gz",
+      "raw_archive_sha256": "71ca223a5c81b7bcbf8980df7cafe778d6b92022557fdbacbafa50350078508c",
+      "reference_Ir": 1503176,
+      "regexity_Ir": 1215571,
+      "result": "win",
+      "selector": 12
+    },
+    {
+      "case_index": 4,
+      "executable_sha256": {
+        "ours": "82a7207ac473b20434c465bb265985647902da8f5102643837966c9ef37c28bf",
+        "regex": "82a7207ac473b20434c465bb265985647902da8f5102643837966c9ef37c28bf"
+      },
+      "expected_reduction": 1024,
+      "input_bytes": 20,
+      "input_sha256": "dd65eea0329dcb94b17187af9dff28c31a1d78026737a16af75979a1fa4618e5",
+      "iterations": 1024,
+      "pattern": "\\A(a)(b)(c)(d)(e)(f)(g)(h)(i)(j)(k)(l)(m)(n)(o)(p)(q)(r)(s)(t)",
+      "prior_reference_Ir": 4394630,
+      "prior_regexity_Ir": 2501962,
+      "profile_sha256": {
+        "ours": "cb0e39673f3ed2a2028879affdf9212642a6d7c359f7cd1a1eda4960773dc2c9",
+        "regex": "d49e68c47f0bd6ec543f1389f17a1470cf875aab380a86e27c60feebd8b332f3"
+      },
+      "raw_archive": "benches/performance_runs/sswork_capture_backend_4_raw.tar.gz",
+      "raw_archive_sha256": "0581b5df34816c5771bd0810cc418968b25a4b8600d885c6dd7f7df7a28f331f",
+      "reference_Ir": 4393300,
+      "regexity_Ir": 1696074,
+      "result": "win",
+      "selector": 20
+    },
+    {
+      "case_index": 5,
+      "executable_sha256": {
+        "ours": "0fc18d28a28eaa0a0b70b1dfa8dd0a7c98aa3158f1e0f7f6361a2d471147dc87",
+        "regex": "0fc18d28a28eaa0a0b70b1dfa8dd0a7c98aa3158f1e0f7f6361a2d471147dc87"
+      },
+      "expected_reduction": 1024,
+      "input_bytes": 28,
+      "input_sha256": "270670bb64a4547b748092719837616dee178fffc8f40f030f1290b83aa13582",
+      "iterations": 1024,
+      "pattern": "\\A(a)(b)(c)(d)(e)(f)(g)(h)(i)(j)(k)(l)(m)(n)(o)(p)(q)(r)(s)(t)(u)(v)(w)(x)(y)(z)(a)(b)",
+      "prior_reference_Ir": 5676907,
+      "prior_regexity_Ir": 3350508,
+      "profile_sha256": {
+        "ours": "ab241841221a5c6751d7b33da0da7cc32594630972bdb552224eed2b648babda",
+        "regex": "aaf7295bfc28d306e2eb9e371e82ebe807a26b3cf630f7e11679f709cc99a27b"
+      },
+      "raw_archive": "benches/performance_runs/sswork_capture_backend_5_raw.tar.gz",
+      "raw_archive_sha256": "55bddf470d8d10f8cd69821ad5e7ae4a6d57c2fa859f91ea00606dca2bf1b976",
+      "reference_Ir": 5676822,
+      "regexity_Ir": 2196993,
+      "result": "win",
+      "selector": 28
+    },
+    {
+      "case_index": 6,
+      "executable_sha256": {
+        "ours": "3a2f58cf4f676ce622c7bec4fbf345a84dc59442e89ef49057a2fd73ecf695db",
+        "regex": "3a2f58cf4f676ce622c7bec4fbf345a84dc59442e89ef49057a2fd73ecf695db"
+      },
+      "expected_reduction": 0,
+      "input_bytes": 40,
+      "input_sha256": "78a5851af081d27601cd6494ff68cfd73562208d47c83b6306ba44b2bd4f6645",
+      "iterations": 1024,
+      "pattern": "\\A(a)(b)(c)(d)(e)(f)(g)(h)(i)(j)(k)(l)(m)(n)(o)(p)(q)(r)(s)(t)(u)(v)(w)(x)(y)(z)\\\n                  (a)(b)(c)(d)(e)(f)(g)(h)(i)(j)(k)(l)(m)(n)",
+      "prior_reference_Ir": 366244,
+      "prior_regexity_Ir": 1865228,
+      "profile_sha256": {
+        "ours": "94b2048026501d568d72bd0dc8ea3de82c9058a0cb29005a61d7f0076eedcec9",
+        "regex": "b9b76d5c264e82b2d0e63fcf0681d8a6d0e796342eef42fd70c7612aacaa7aab"
+      },
+      "raw_archive": "benches/performance_runs/sswork_capture_backend_6_raw.tar.gz",
+      "raw_archive_sha256": "3c3fa36406c731bfb2f3dca6e69f6221c70449e8357ec8d91ae082a2404c009c",
+      "reference_Ir": 366103,
+      "regexity_Ir": 75315,
+      "result": "win",
+      "selector": 40
+    }
+  ],
+  "schema": "regexity-original-official-measured-summary-v1",
+  "scope_note": "Seven original backend_attribution cases only; does not establish all-target or corpus completion. Original forty-group multiline pattern and zero/zero parity retained.",
+  "strict_win_all_cases": true,
+  "target": "backend_attribution",
+  "tool_identity": "benches/performance_runs/sswork_rachael_profiler_tool_identity.json"
+}
