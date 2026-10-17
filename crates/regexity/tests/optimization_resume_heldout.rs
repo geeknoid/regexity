@@ -665,18 +665,38 @@ fn alternating_haystacks_do_not_reuse_cached_fold_or_frontier_state() {
             ] {
                 check_text(&RustDollar, text);
                 assert_eq!(RustDollar.find_iter(text).map(|m| m.range()).collect::<Vec<_>>(), strict);
-                for matcher in [&DotNetDollar as &dyn Regex, &PcreDollar as &dyn Regex] {
-                    assert_eq!(matcher.count(text), soft.len());
-                    assert_eq!(matcher.count_span_bytes(text), 0);
-                    assert_eq!(matcher.find_iter(text).map(|m| m.range()).collect::<Vec<_>>(), soft);
-                    assert_eq!(
-                        matcher.captures_iter(text).map(|caps| {
-                            (caps.get(0).expect("whole match").range(),
-                             caps.get(1).expect("end capture").range())
-                        }).collect::<Vec<_>>(),
-                        soft.iter().cloned().map(|range| (range.clone(), range)).collect::<Vec<_>>()
-                    );
-                }
+                check_soft_dollar(&DotNetDollar, text, &soft);
+                check_soft_dollar(&PcreDollar, text, &soft);
+            }
+        }
+
+        fn check_soft_dollar<R: Regex>(matcher: &R, text: &str, spans: &[std::ops::Range<usize>]) {
+            assert_eq!(matcher.count(text), spans.len());
+            assert_eq!(matcher.count_span_bytes(text), 0);
+            assert_eq!(matcher.find_iter(text).map(|m| m.range()).collect::<Vec<_>>(), spans);
+            assert_eq!(
+                matcher.captures_iter(text).map(|caps| {
+                    (caps.get(0).expect("whole match").range(),
+                     caps.get(1).expect("end capture").range())
+                }).collect::<Vec<_>>(),
+                spans.iter().cloned().map(|range| (range.clone(), range)).collect::<Vec<_>>()
+            );
+            for from in text.char_indices().map(|(at, _)| at).chain([text.len()]) {
+                let expected = spans.iter().find(|range| range.start >= from).cloned();
+                assert_eq!(matcher.find_at(text, from).map(|m| m.range()), expected);
+                assert_eq!(matcher.is_match_at(text, from), expected.is_some());
+            }
+        }
+
+        #[test]
+        fn nullable_delegation_does_not_change_other_backend_or_nonnullable_controls() {
+            regex!(DfaControl, r"(a+?)b", dialect = Rust, force_backend = Dfa);
+            regex!(LazyDfaControl, r"(a+?)b", dialect = Rust, force_backend = LazyDfa);
+            regex!(NonnullableControl, r"\n(?P<left>ab|a)|(?P<right>cd)", dialect = Rust);
+            for text in ["", "aaab", "\na\ncd", "x\u{e9}\nab\n", "b\n", "\n\n"] {
+                check_text(&DfaControl, text);
+                check_text(&LazyDfaControl, text);
+                check_text(&NonnullableControl, text);
             }
         }
 
@@ -690,6 +710,19 @@ fn alternating_haystacks_do_not_reuse_cached_fold_or_frontier_state() {
         #[should_panic(expected = "character boundary")]
         fn natural_nullable_captures_still_reject_interior_utf8_start() {
             let _ = CorpusNullable.captures_at("\u{e9}\n", 1);
+        }
+
+        #[test]
+        #[should_panic(expected = "character boundary")]
+        fn natural_nullable_is_match_still_rejects_interior_utf8_start() {
+            let _ = CorpusNullable.is_match_at("\u{e9}\n", 1);
+        }
+
+        #[test]
+        #[should_panic(expected = "character boundary")]
+        fn natural_nullable_capture_storage_still_rejects_interior_utf8_start() {
+            let mut locations = CorpusNullable.capture_locations();
+            let _ = CorpusNullable.captures_read_at(&mut locations, "\u{e9}\n", 1);
         }
 
         #[test]
