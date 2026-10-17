@@ -30,7 +30,10 @@ matcher!(Overlap, r"([^/]{1,4})XX");
 matcher!(Ending, r"!([^/]{0,4})\z");
 matcher!(Boundary, r"!([^/]{1,4})\bX");
 matcher!(Nullable, r"([^/]{0,4})");
+matcher!(SuffixRange, r"!([^/]{0,4})[A-Z]");
+matcher!(SuffixSet, r"!([^/]{0,4})[XY]");
 regex!(Look, r"!([^/]{0,4})X(?=Q)", force_backend = Cps);
+regex!(SearchStart, r"\G([^/]{0,4})X", force_backend = Cps);
 regex!(
     PriorCapture,
     r"^(?:(a)|b){1,4}(?(1)X|Y)$",
@@ -214,6 +217,8 @@ fn every_bound_and_utf8_width_matches_the_reference_across_all_operations() {
             parity(&Ascii, $text);
             parity(&OptionalAscii, $text);
             parity(&Lazy, $text);
+            parity(&SuffixRange, $text);
+            parity(&SuffixSet, $text);
         };
     }
     for unit in ["a", "\u{e9}", "\u{20ac}", "\u{1f603}"] {
@@ -310,6 +315,35 @@ fn completed_capture_participation_survives_later_bounded_iterations() {
         assert_eq!(PriorCapture.captures(text).map(spans), expected, "{text}");
         let found = PriorCapture.captures_read(&mut locs, text);
         assert_eq!(found.is_some(), expected.is_some());
+        if let Some(expected) = expected {
+            assert_eq!((0..2).map(|i| locs.get(i)).collect::<Vec<_>>(), expected);
+        }
+    }
+}
+
+#[test]
+fn search_start_anchor_preserves_requested_offset_and_reused_locations() {
+    let text = "\u{e9}/aX/bX";
+    let mut locs = SearchStart.capture_locations();
+    for (at, expected) in [
+        (0, None),
+        (2, None),
+        (3, Some(vec![Some((3, 5)), Some((3, 4))])),
+        (4, Some(vec![Some((4, 5)), Some((4, 4))])),
+        (5, None),
+        (6, Some(vec![Some((6, 8)), Some((6, 7))])),
+        (7, Some(vec![Some((7, 8)), Some((7, 7))])),
+        (8, None),
+        (9, None),
+        (3, Some(vec![Some((3, 5)), Some((3, 4))])),
+    ] {
+        assert_eq!(SearchStart.captures_at(text, at).map(spans), expected);
+        assert_eq!(
+            SearchStart
+                .captures_read_at(&mut locs, text, at)
+                .map(|m| (m.start(), m.end())),
+            expected.as_ref().map(|c| c[0].unwrap())
+        );
         if let Some(expected) = expected {
             assert_eq!((0..2).map(|i| locs.get(i)).collect::<Vec<_>>(), expected);
         }
