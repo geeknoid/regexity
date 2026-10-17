@@ -1,0 +1,86 @@
+{
+  "schema": "regexity-cold-literal-runtime-candidate-v1",
+  "production_commit": "f2a8c7bebddcd91f6993f832f7a17098f36503f3",
+  "approved_baseline": "657bbb308329feb985fe7806116f47c881593a59",
+  "snapshot_import_excluded_from_delivery": "47625a5",
+  "production_commits_in_order": ["7d36d62", "f2a8c7b"],
+  "production_files_changed": ["crates/regexity/src/helpers/literal/prefilter.rs"],
+  "literal_set_matches_approved_baseline": true,
+  "eligibility": {
+    "case_insensitive": false,
+    "pattern_count": 2,
+    "minimum_pattern_bytes": 4,
+    "algorithm": "Reuse exact LiteralSet pair probes or common-prefix verification instead of Aho-Corasick candidate search"
+  },
+  "source_review": {
+    "worker": "Ambassador Acai",
+    "findings": 0,
+    "native_execution_claimed_by_reviewer": false
+  },
+  "native_existing_fixtures": {
+    "files": [
+      "crates/regexity/tests/literal_set_priority_overlap.rs",
+      "crates/regexity/tests/fixed_literal_probe_count.rs"
+    ],
+    "baseline_snapshot_passed": 6,
+    "final_candidate_passed": 6,
+    "failed": 0,
+    "ignored": 0,
+    "filtered": 0,
+    "baseline_runtime_rlib": "target/debug/deps/libregexity-c03f599beec7e840.rlib",
+    "baseline_runtime_rlib_timestamp_utc": "2026-10-17T23:07:35.194961665Z",
+    "first_source_edit_timestamp_utc": "2026-10-17T23:08:43.385918913Z",
+    "candidate_runtime_rlib": "target/debug/deps/libregexity-a5d73cbb07af7d99.rlib",
+    "oracle_rlib": "target/debug/deps/libregex-be6fdd00c10d8a6e.rlib",
+    "compile_command_template": "rustc --edition=2024 --test FIXTURE -L dependency=target/debug/deps --extern regexity=RUNTIME_RLIB --extern regex=ORACLE_RLIB -C target-cpu=x86-64-v3 -o OUTPUT",
+    "execution_arguments": ["--test-threads=1"],
+    "new_independent_fixture_status": "Officer Artichoke owns the separately committed hard oracle fixtures; pending at this evidence capture"
+  },
+  "build": {
+    "command": "CARGO_BUILD_JOBS=1 RUSTC_WRAPPER= cargo build --locked -j1 -p regexity --lib",
+    "exit_status": 0,
+    "full_workspace_build_claimed": false
+  },
+  "cargo_test": {
+    "command": "CARGO_BUILD_JOBS=1 RUSTC_WRAPPER= cargo test --locked -j1 -p regexity --lib helpers::literal::literal_set::tests",
+    "status": "Interrupted while compiling large benchmark-corpus development dependency; no Cargo test PASS claimed",
+    "re2_system_headers_available": false
+  },
+  "clippy": {
+    "workspace_command": "CARGO_BUILD_JOBS=1 RUSTC_WRAPPER= cargo clippy --locked -j1 --workspace -- -D warnings",
+    "workspace_exit_status": 101,
+    "workspace_blocker": "204 pre-existing regexity_macros_impl diagnostics",
+    "runtime_command": "CARGO_BUILD_JOBS=1 RUSTC_WRAPPER= cargo clippy --locked -j1 -p regexity --lib --no-default-features --features std -- -D warnings",
+    "runtime_exit_status": 101,
+    "runtime_blocker": "207 pre-existing runtime diagnostics",
+    "diagnostics_on_added_code": 0,
+    "existing_changed_file_diagnostics": [
+      "FoldedBytePair::contains trivially_copy_pass_by_ref",
+      "PartitionedCandidateSet recover closure question_mark"
+    ],
+    "suppressions_or_unrelated_fixes_added": false
+  },
+  "original_stress_case_3": {
+    "source": "crates/regexity/benches/stress_suite.rs:120",
+    "inspection_command": "target/cold_literal_source_probe \"$(sed -n '120s/.*r\"\\(.*\\)\",/\\1/p' crates/regexity/benches/stress_suite.rs)\"",
+    "compiler_rlib": "target/debug/deps/libregexity_macros_impl-20342fa9d487df12.rlib",
+    "strategy": "ReverseInnerSet",
+    "backend": "Cps",
+    "actual_candidate_scanner": "FixedByteSetScanner",
+    "actual_probe_bytes": [46, 75, 83, 95, 120, 122],
+    "actual_candidate_verification": "Eight inline literal-prefix checks and generated branch validators",
+    "owned_literal_runtime_on_hot_path": false,
+    "generated_source_sha256": "11e166ddb56f81654fb92d5ae464ee53847b561d4dddd98d69692359d89b0514",
+    "generated_facts_sha256": "03194678d145141829f7b6d72540522b204d47458ece70ac66329dc2e274962f",
+    "conclusion": "Dominant measured scanner and run_forward work cannot be improved through these owned literal modules alone; escalated to root for the appropriate owner"
+  },
+  "instruction_measurement": {
+    "performed_here": false,
+    "owner": "Princess HAL",
+    "original_expression1_regimes_required": 13,
+    "strict_faster_claimed": false,
+    "global_strict_faster_objective_met": false,
+    "stress3_improvement_claimed": false
+  },
+  "rustc": "rustc 1.97.1 (f4154c5f17 2026-09-01) (1.97.1-ms-20260901.3+f4154c5f17)"
+}
