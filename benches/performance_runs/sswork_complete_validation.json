@@ -71,6 +71,19 @@
       "suites": [],
       "python_summary": "Ran 386 tests in 15.224s",
       "raw_log": "benches/performance_runs/sswork_validation_python-tools.log.gz"
+    },
+    {
+      "id": "python-performance",
+      "command": "python3 -m unittest discover -s benches/performance_runs -p 'test_*.py'",
+      "environment": {},
+      "status": "pass",
+      "started_at": "2026-10-17T17:53:58.998Z",
+      "exit_code": 0,
+      "signal": null,
+      "finished_at": "2026-10-17T17:54:47.159Z",
+      "suites": [],
+      "python_summary": "Ran 162 tests in 47.620s",
+      "raw_log": "benches/performance_runs/sswork_validation_python-performance.log.gz"
     }
   ]
 }
