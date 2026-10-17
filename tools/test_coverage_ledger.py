@@ -89,6 +89,17 @@ class LedgerFixture(unittest.TestCase):
         }
         ledger.save(private / "artifact.json", artifact)
         self.write(directory / "haystack.txt", b"abc")
+        logs = {
+            "run.log": (
+                "focused::focused::regexity count:(setup(Operation :: Count))\n"
+                "FOCUSED_PARITY Count regexity=1 reference=1\n"
+                "FOCUSED_SPANS regexity=[(0, 1)] reference=[(0, 1)]\n"
+                "focused::focused::reference count:(setup(Operation :: Count))\n"
+                "FOCUSED_PARITY Count regexity=1 reference=1\n"
+                "FOCUSED_SPANS regexity=[(0, 1)] reference=[(0, 1)]\n"
+                "Gungraun result: Ok.\n"
+            ).encode(),
+        }
         for engine, count in (("regexity", ours), ("reference", reference)):
             self.write(
                 directory / "gungraun" / f"{engine}.count" / "callgrind.out",
@@ -96,6 +107,11 @@ class LedgerFixture(unittest.TestCase):
                  f"events: Dr Ir Dw\nsummary: 4 {count} 5\n"
                  "fn=synthetic\n1 2 3 4\n").encode(),
             )
+            logs[f"gungraun/{engine}.count/callgrind.log"] = (
+                f"==123== Command: {executable} --bench\n"
+            ).encode()
+        for path, data in logs.items():
+            self.write(directory / path, data)
         provenance = {
             "artifact": artifact, "production_fingerprint": FINGERPRINT,
             "input_sha256": row["input_sha256"], "pattern": row["pattern"],
@@ -103,6 +119,7 @@ class LedgerFixture(unittest.TestCase):
             "operation_exit_codes": {"count": 0},
             "source_unchanged": True, "executable_unchanged": True,
             "profile_executable_verified": True, "source_sha256": self.sources,
+            "oracle_logs": {path: ledger.sha(data) for path, data in logs.items()},
         }
         ledger.save(directory / "provenance.json", provenance)
         ledger.save(directory / "instructions.json", focused.raw_instructions(directory / "gungraun"))
@@ -145,6 +162,67 @@ class RawReceiptGuardTests(LedgerFixture):
         pair = self.verify()
         self.assertEqual((pair["regexity"]["Ir"], pair["reference"]["Ir"]), (7, 11))
         self.assertTrue((ROOT / pair["regexity"]["profile"]).is_file())
+
+    def test_missing_oracle_log_is_rejected_despite_recorded_success(self):
+        (self.result / "run.log").unlink()
+        with self.assertRaises((ValueError, OSError)):
+            self.verify()
+
+    def test_missing_engine_log_is_rejected_despite_positive_raw_ir(self):
+        (self.result / "gungraun/reference.count/callgrind.log").unlink()
+        with self.assertRaises((ValueError, OSError)):
+            self.verify()
+
+    def test_raw_oracle_log_tamper_is_rejected(self):
+        path = self.result / "run.log"
+        path.write_bytes(path.read_bytes() + b"unexpected append\n")
+        with self.assertRaises(ValueError):
+            self.verify()
+
+    def test_old_provenance_cannot_invent_missing_original_log_hashes(self):
+        self.provenance.pop("oracle_logs")
+        ledger.save(self.result / "provenance.json", self.provenance)
+        with self.assertRaises((ValueError, KeyError)):
+            self.verify()
+
+    def rewrite_oracle_log(self, path, data):
+        self.write(self.result / path, data)
+        self.provenance["oracle_logs"][path] = ledger.sha(data)
+        ledger.save(self.result / "provenance.json", self.provenance)
+
+    def test_rehashed_wrong_count_spans_or_runner_failure_are_rejected(self):
+        original = (self.result / "run.log").read_bytes()
+        for changed in (
+            original.replace(b"regexity=1 reference=1", b"regexity=1 reference=2"),
+            original.replace(b"reference=[(0, 1)]", b"reference=[(1, 2)]"),
+            original.replace(b"regexity=1 reference=1", b"regexity=2 reference=2"),
+            original.replace(b"Gungraun result: Ok.", b"Gungraun result: Err(1)"),
+            original.replace(b"focused::focused::reference count:", b"other::reference count:"),
+            original.replace(b"FOCUSED_SPANS", b"NOT_ORDERED_SPANS"),
+            original.replace(b"[(0, 1)]", b"[(1, 0)]"),
+        ):
+            with self.subTest(changed=changed):
+                self.rewrite_oracle_log("run.log", changed)
+                with self.assertRaises(ValueError):
+                    self.verify()
+
+    def test_rehashed_engine_log_for_foreign_executable_is_rejected(self):
+        path = "gungraun/reference.count/callgrind.log"
+        self.rewrite_oracle_log(path, b"==123== Command: /foreign/executable --bench\n")
+        with self.assertRaises(ValueError):
+            self.verify()
+
+    def test_conflicting_engine_oracle_sections_are_rejected(self):
+        path = "run.log"
+        original = (self.result / path).read_bytes()
+        changed = original.replace(
+            b"FOCUSED_SPANS regexity=[(0, 1)] reference=[(0, 1)]",
+            b"FOCUSED_SPANS regexity=[(1, 2)] reference=[(1, 2)]",
+            1,
+        )
+        self.rewrite_oracle_log(path, changed)
+        with self.assertRaises(ValueError):
+            self.verify()
 
     def test_missing_raw_pair_is_rejected_even_with_retained_scalar_counters(self):
         (self.result / "gungraun/reference.count/callgrind.out").unlink()

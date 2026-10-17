@@ -261,6 +261,40 @@ class DurableArchiveTests(BatchFixture):
                     self.assertEqual(archive.extractfile(member).read(),
                                      (self.fixture.directory / member.name).read_bytes())
 
+    def transition_from_archived_baseline(self, stage):
+        self.args.stage = "baseline"
+        self.fixture.reference = corpus.PIN
+        self.args.production_ref = corpus.PIN
+        manifest = corpus.load(self.fixture.manifest)
+        for cell in manifest["cells"]:
+            cell.update(status="unmeasured", parity="not_run")
+        corpus.save(self.fixture.manifest, manifest)
+        baseline = self.collect()
+        corpus.save(self.fixture.manifest, baseline)
+        self.fresh_report()
+        self.args.stage = stage
+        self.args.durable_profiles = self.fixture.directory / f"{stage}-durable"
+        if stage == "final":
+            self.args.approved_combined_source_ref = corpus.PIN
+        result = self.collect()
+        for old, new in zip(baseline["cells"], result["cells"], strict=True):
+            self.assertEqual(new["status"], "measured")
+            self.assertEqual(new["baseline_durable_raw_archive"], old["durable_raw_archive"])
+            archive = new["durable_raw_archive"]
+            self.assertNotEqual(archive["path"], old["durable_raw_archive"]["path"])
+            self.assertTrue((self.fixture.directory / archive["path"]).is_file())
+            prefix = "family_candidate_" if stage == "candidate" else "final_"
+            self.assertTrue(set(value["profile"] for value in new[prefix + "raw_profiles"].values())
+                            .issubset(archive["members"]))
+            self.assertTrue(set(value["profile"] for value in old["raw_profiles"].values())
+                            .isdisjoint(archive["members"]))
+
+    def test_archived_baseline_transitions_to_fresh_candidate_archive(self):
+        self.transition_from_archived_baseline("candidate")
+
+    def test_archived_baseline_transitions_to_fresh_final_archive(self):
+        self.transition_from_archived_baseline("final")
+
     def test_repeated_resume_is_idempotent_without_rearchiving_or_profiling(self):
         first = self.collect()
         hashes = [cell["durable_raw_archive"]["sha256"] for cell in first["cells"]]

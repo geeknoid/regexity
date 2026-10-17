@@ -1,0 +1,306 @@
+"""Portable evidence contracts using tiny synthetic archives, never speed evidence."""
+
+import copy
+import io
+from pathlib import Path
+import sys
+import tarfile
+import tempfile
+import unittest
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "benches/performance_runs"))
+
+import corpus_coverage_summary as summary
+
+
+class PortableFixture(unittest.TestCase):
+    def setUp(self):
+        target = ROOT / "target"
+        target.mkdir(exist_ok=True)
+        temporary = tempfile.TemporaryDirectory(prefix="portable-tests-", dir=target)
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        self.enterContext(patch.object(summary, "ROOT", self.root))
+        self.bytes = {
+            "crates/regexity/src/lib.rs": b"production",
+            "Cargo.toml": b"root manifest",
+            "tools/corpus-instructions/build.rs": b"harness",
+        }
+        self.bytes.update({
+            str(path.relative_to(ROOT)): name.encode()
+            for name, path in summary.DRIVERS.items()
+        })
+        self.enterContext(patch.object(summary, "DRIVERS", {
+            name: self.root / path.relative_to(ROOT) for name, path in summary.DRIVERS.items()
+        }))
+        self.enterContext(patch.object(
+            summary, "committed", side_effect=lambda reference, relative: self.bytes[str(relative)]
+        ))
+        tools = {
+            name: {"path": f"/pinned/{name}", "sha256": summary.sha(name.encode())}
+            for name in ("cargo", "rustc", "valgrind", "gungraun-runner", "rustc_driver")
+        }
+        tools["callgrind"] = {"/pinned/callgrind": summary.sha(b"engine")}
+        self.resources = {"tools": copy.deepcopy(tools)}
+        self.manifest_path = self.root / "manifest.json"
+        self.resources_path = self.root / "resources.json"
+        self.manifest = {"inputs": {"tiny": {"kind": "text", "text": "aaa"}}, "cells": []}
+        self.write_manifest()
+        sources = {name: summary.sha(self.bytes[name]) for name in (
+            "crates/regexity/src/lib.rs", "Cargo.toml", "tools/corpus-instructions/build.rs"
+        )}
+        self.report = {
+            "manifest_sha256": summary.sha(self.manifest_path.read_bytes()),
+            "tools": {"valgrind": "valgrind-3.26.0", "gungraun_runner": "gungraun-runner 0.19.4",
+                      "rustc": "rustc fixture", "cargo": "cargo fixture"},
+            "tool_sha256": tools, "source_sha256": sources,
+            "production_fingerprint": summary.production_fingerprint(sources),
+            "production_ref": "a" * 40, "controller_commit": "b" * 40,
+            "driver_sha256": {
+                name: summary.sha(self.bytes[str(path.relative_to(self.root))])
+                for name, path in summary.DRIVERS.items()
+            },
+            "measurement": "actual warmed Gungraun library named-region Ir; no subtraction",
+            "environment": {"RUSTFLAGS": "-C opt-level=3", "CARGO_BUILD_JOBS": "1"},
+            "stage": "baseline", "cells": [],
+        }
+
+    def write_manifest(self):
+        summary.save(self.manifest_path, self.manifest)
+        summary.save(self.resources_path, self.resources)
+
+    def scope(self, report=None):
+        return summary.verify_report(report or self.report, self.manifest_path, self.resources)
+
+    def cell(self, index=0, ours=7, reference=11, log=None, executable=None):
+        name = f"cell-{index}"
+        executable = executable or f"target/batch-{index}/corpus"
+        elf = summary.sha(executable.encode())
+        attestation = {
+            "before": {"sha256": elf, "mode": "0o555"},
+            "after": {"sha256": elf, "mode": "0o555"},
+        }
+        cell = {
+            "id": f"corpus/{index}/tiny/count", "expression_index": index,
+            "pattern": f"{chr(97 + index)}+", "pattern_sha256": summary.sha(f"{chr(97 + index)}+".encode()),
+            "operation": "count", "dialect": "Rust", "regime": "tiny", "iterations": 1,
+            "input_recipe_ref": "tiny", "input_sha256": summary.sha(b"aaa"), "input_bytes": 3,
+            "status": "measured", "parity": "matched", "compile_outcome": {"status": "compiled"},
+            "build_indexes": [index], "executable_sha256": elf, "measured_executable": executable,
+            "executable_attestation": attestation,
+            "baseline_regexity_ir": ours, "current_regex_ir": reference, "raw_profiles": {},
+        }
+        payload = {
+            f"{name}/haystack.txt": b"aaa",
+            f"{name}/driver.log": log if log is not None else (
+                b"CORPUS_PARITY Count regexity=1 reference=1\nCORPUS_SPANS matched=1\n"
+            ),
+        }
+        for engine, count in (("regexity", ours), ("reference", reference)):
+            path = f"{name}/gungraun/{engine}/callgrind.out"
+            command = f"cmd: /checkout/{executable}"
+            header = f"version: 1\n{command}\nevents: Dr Ir\nsummary: 9 {count}\n".encode()
+            data = header + b"fn=fixture\n1 9 7\n"
+            payload[path] = data
+            cell["raw_profiles"][engine] = {
+                "profile": path, "command": command, "Ir": count,
+                "sha256": summary.sha(data), "header_sha256": summary.sha(header),
+                "executable_attestation": copy.deepcopy(attestation),
+            }
+        self.archive(cell, payload)
+        self.manifest["cells"].append(copy.deepcopy(cell))
+        self.write_manifest()
+        self.report["manifest_sha256"] = summary.sha(self.manifest_path.read_bytes())
+        return cell, payload
+
+    def archive(self, cell, payload):
+        path = self.root / f"{cell['id'].split('/')[1]}-raw.tar.gz"
+        with tarfile.open(path, "w:gz") as bundle:
+            for name, data in payload.items():
+                member = tarfile.TarInfo(name)
+                member.size = len(data)
+                bundle.addfile(member, io.BytesIO(data))
+        cell["durable_raw_archive"] = {
+            "path": str(path.relative_to(self.root)), "sha256": summary.sha(path.read_bytes()),
+            "elf_sha256": cell["executable_sha256"], "members": list(payload),
+            "stage": self.report["stage"],
+        }
+
+    def verify(self, cell):
+        return summary.verify_cell(cell, self.report, self.manifest)
+
+    def summarize(self, reports):
+        paths = []
+        for index, report in enumerate(reports):
+            path = self.root / f"report-{index}.json"
+            summary.save(path, report)
+            paths.append(path)
+        return summary.summarize(paths, self.manifest_path, self.resources_path)
+
+
+class PortableScopeTests(PortableFixture):
+    def test_valid_complete_report_is_accepted(self):
+        self.assertTrue(self.scope())
+
+    def test_environment_changes_cannot_share_a_frozen_cohort(self):
+        for key in ("RUSTFLAGS", "CARGO_ENCODED_RUSTFLAGS", "VALGRIND_LIB", "GUNGRAUN_RUNNER"):
+            with self.subTest(key=key):
+                changed = copy.deepcopy(self.report)
+                changed["environment"][key] = "different"
+                self.assertNotEqual(self.scope(), self.scope(changed))
+
+    def test_complete_source_identity_includes_root_build_inputs(self):
+        before = self.scope()
+        changed = copy.deepcopy(self.report)
+        self.bytes["Cargo.toml"] = b"different build manifest"
+        changed["source_sha256"]["Cargo.toml"] = summary.sha(self.bytes["Cargo.toml"])
+        self.assertNotEqual(before, self.scope(changed))
+
+    def test_full_tool_identity_includes_runner_override(self):
+        changed = copy.deepcopy(self.report)
+        changed["tool_sha256"]["runner_override"] = {"path": "/override", "sha256": "f" * 64}
+        self.assertNotEqual(self.scope(), self.scope(changed))
+
+    def test_evidence_only_head_changes_preserve_identical_byte_cohort(self):
+        changed = copy.deepcopy(self.report)
+        changed["controller_commit"] = "c" * 40
+        self.assertEqual(self.scope(), self.scope(changed))
+
+    def test_compiler_driver_published_pin_mismatch_is_rejected(self):
+        self.report["tool_sha256"]["rustc_driver"]["sha256"] = "0" * 64
+        with self.assertRaises(ValueError):
+            self.scope()
+
+    def test_missing_original_compiler_driver_identity_cannot_be_certified_retroactively(self):
+        self.report["tool_sha256"].pop("rustc_driver")
+        with self.assertRaises((ValueError, KeyError)):
+            self.scope()
+
+    def test_tampered_source_collector_or_pinned_tool_identity_is_rejected(self):
+        original = copy.deepcopy(self.report)
+        for field, key in (
+            ("source_sha256", "Cargo.toml"), ("driver_sha256", "run.py"),
+            ("tool_sha256", "rustc"),
+        ):
+            with self.subTest(field=field):
+                changed = copy.deepcopy(original)
+                if field == "tool_sha256":
+                    changed[field][key]["sha256"] = "0" * 64
+                else:
+                    changed[field][key] = "0" * 64
+                with self.assertRaises(ValueError):
+                    self.scope(changed)
+
+    def test_cumulative_summary_rejects_mixed_rustflags(self):
+        changed = copy.deepcopy(self.report)
+        changed["environment"]["RUSTFLAGS"] = "-C target-cpu=native"
+        with self.assertRaises(ValueError):
+            self.summarize([self.report, changed])
+
+
+class PortablePairTests(PortableFixture):
+    def test_valid_positive_pair_reads_ir_column(self):
+        cell, unused = self.cell()
+        self.assertEqual(self.verify(cell), (7, 11))
+
+    def test_zero_regexity_ir_is_not_a_strict_win(self):
+        cell, unused = self.cell(ours=0)
+        with self.assertRaises(ValueError):
+            self.verify(cell)
+
+    def test_zero_reference_ir_is_not_a_measured_pair(self):
+        cell, unused = self.cell(reference=0)
+        with self.assertRaises(ValueError):
+            self.verify(cell)
+
+    def test_two_zero_counters_are_not_measurements(self):
+        cell, unused = self.cell(ours=0, reference=0)
+        with self.assertRaises(ValueError):
+            self.verify(cell)
+
+    def test_negative_and_noninteger_counters_are_rejected(self):
+        for index, count in enumerate((-1, 0.5, "seven", True)):
+            with self.subTest(count=count):
+                cell, unused = self.cell(index=index, ours=count)
+                with self.assertRaises((ValueError, TypeError)):
+                    self.verify(cell)
+
+    def test_missing_or_conflicting_count_span_certificates_are_rejected(self):
+        for index, log in enumerate((
+            b"", b"CORPUS_PARITY Count regexity=1 reference=2\nCORPUS_SPANS matched=1\n",
+            b"CORPUS_PARITY Count regexity=1 reference=1\n",
+            b"CORPUS_PARITY Count regexity=1 reference=1\nCORPUS_SPANS matched=2\n",
+            b"CORPUS_PARITY Count regexity=1 reference=1\nCORPUS_SPANS matched=1\n"
+            b"CORPUS_PARITY Count regexity=2 reference=2\nCORPUS_SPANS matched=2\n",
+        )):
+            with self.subTest(log=log):
+                cell, unused = self.cell(index=index, log=log)
+                with self.assertRaises(ValueError):
+                    self.verify(cell)
+
+    def test_input_bytes_and_declared_identity_are_independently_rechecked(self):
+        cell, payload = self.cell()
+        payload["cell-0/haystack.txt"] = b"bbb"
+        self.archive(cell, payload)
+        with self.assertRaises(ValueError):
+            self.verify(cell)
+        cell["input_sha256"] = summary.sha(b"bbb")
+        with self.assertRaises(ValueError):
+            self.verify(cell)
+
+    def test_profile_body_tamper_is_rejected_even_with_rehashed_archive(self):
+        cell, payload = self.cell()
+        path = cell["raw_profiles"]["regexity"]["profile"]
+        payload[path] += b"2 8 9\n"
+        self.archive(cell, payload)
+        with self.assertRaises(ValueError):
+            self.verify(cell)
+
+    def test_elf_attestation_tamper_is_rejected(self):
+        cell, unused = self.cell()
+        cell["executable_attestation"]["after"]["sha256"] = "0" * 64
+        with self.assertRaises(ValueError):
+            self.verify(cell)
+
+    def test_missing_archive_fails_closed(self):
+        cell, unused = self.cell()
+        (self.root / cell["durable_raw_archive"]["path"]).unlink()
+        with self.assertRaises((ValueError, OSError)):
+            self.verify(cell)
+
+    def test_wrong_stage_archive_cannot_certify_candidate_pair(self):
+        cell, unused = self.cell()
+        self.report["stage"] = "candidate"
+        cell["family_candidate_raw_profiles"] = copy.deepcopy(cell["raw_profiles"])
+        cell["family_candidate_regexity_ir"] = cell["baseline_regexity_ir"]
+        cell["family_candidate_reference_ir"] = cell["current_regex_ir"]
+        with self.assertRaises(ValueError):
+            self.verify(cell)
+
+    def test_duplicate_receipts_count_once_and_conflicts_fail_closed(self):
+        cell, unused = self.cell()
+        first = dict(copy.deepcopy(self.report), cells=[cell])
+        result = self.summarize([first, first])
+        self.assertEqual((result["warm_measured"], result["wins"], result["without_measured_pair"]),
+                         (1, 1, 0))
+        changed = copy.deepcopy(first)
+        changed["cells"][0]["status"] = "semantic_failure"
+        with self.assertRaises(ValueError):
+            self.summarize([first, changed])
+
+    def test_distinct_declared_pattern_batches_may_use_different_attested_elfs(self):
+        first, unused = self.cell(index=0)
+        second, unused = self.cell(index=1)
+        self.assertNotEqual(first["executable_sha256"], second["executable_sha256"])
+        report = dict(self.report, cells=[first, second])
+        result = self.summarize([report])
+        self.assertEqual((result["warm_measured"], result["wins"]), (2, 2))
+        second["build_indexes"] = [0]
+        with self.assertRaises(ValueError):
+            self.summarize([report])
+
+
+if __name__ == "__main__":
+    unittest.main()
