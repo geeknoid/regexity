@@ -1,0 +1,121 @@
+{
+  "schema": "regexity-cps-native-parity-v1",
+  "production_ref": "bff8b00dead5faa52246369ec875baf4b33b8d9d",
+  "approved_baseline": "657bbb308329feb985fe7806116f47c881593a59",
+  "production_source_fingerprint": "364fd3fddf83ca27ee5b64ac2e7470572425126519917854a2394421b8572c65",
+  "branch": "sswork2",
+  "snapshot_setup_commit_excluded_from_delivery": "15b7a44",
+  "authored_production_commits": [
+    "9e2b151",
+    "1f60228",
+    "31e4718",
+    "b6afd4d",
+    "bff8b00"
+  ],
+  "production_files_changed": [
+    "crates/regexity_macros_impl/src/emit/emitter/loops.rs"
+  ],
+  "toolchain": {
+    "rustc": "rustc 1.97.1 (f4154c5f17 2026-09-01) (1.97.1-ms-20260901.3+f4154c5f17)",
+    "cargo": "cargo 1.97.1 (1.97.1-ms-20260901.3+f4154c5f17)",
+    "cargo_build_jobs": 1,
+    "rustc_wrapper": "",
+    "native_rustc_edition": "2024",
+    "native_rustc_optimization": "default unoptimized; correctness evidence only"
+  },
+  "logs_directory": "benches/performance_runs/sswork_cps_bff8b00_native",
+  "identity_manifest": "benches/performance_runs/sswork_cps_bff8b00_native/identities.sha256",
+  "elf_archive": {
+    "path": "benches/performance_runs/sswork_cps_bff8b00_native_elf.tar.gz",
+    "sha256": "f51e3ad8d79219a66dcc506f2c28d75f10d81c3fcaa16d2e17ba5024c44e6d6e",
+    "members": [
+      "target/bounded_cps_original_native",
+      "target/bounded_cps_scan_native",
+      "target/feature_bounded_repeats_native",
+      "target/debug/deps/regexity_macros_impl-41b91c60a9910672"
+    ],
+    "note": "Exact linked native executables retained; library hashes are in the identity manifest, not an assertion that separately archived rlibs are needed to execute these ELFs."
+  },
+  "fixture_identities": {
+    "crates/regexity/benches/bounded_cps_attribution.rs": "0d5951fcc45dbce261d624c76b4a5099675118aa12b858e8416d510f7a7dc553",
+    "crates/regexity/tests/bounded_cps_scan.rs": "bd05d4e53ec0e27713ec224096287bf8611d1178a4fab4f4a4e14462527cba68",
+    "crates/regexity/tests/feature_bounded_repeats.rs": "e71004d7691803c9e88da19ef2d6ba46047a5f7a9ce48b11138f23e490cc165d",
+    "Cargo.lock": "8afdae3ed378a32d05af0c137ac2b6b0b4af89a6d6f374453b8fec6b26909a2f"
+  },
+  "build": {
+    "command": "CARGO_BUILD_JOBS=1 RUSTC_WRAPPER= cargo build --locked -j1 -p regexity --lib",
+    "exit_code": 0,
+    "log": "build.log"
+  },
+  "native_compile_commands": [
+    "rustc --edition=2024 crates/regexity/benches/bounded_cps_attribution.rs -L dependency=target/debug/deps --extern regexity=target/debug/deps/libregexity-a5d73cbb07af7d99.rlib --extern regex=target/debug/deps/libregex-f2191e36a950b8cd.rlib --extern regexity_macros_impl=target/debug/deps/libregexity_macros_impl-20342fa9d487df12.rlib -o target/bounded_cps_original_native",
+    "rustc --edition=2024 --test crates/regexity/tests/bounded_cps_scan.rs -L dependency=target/debug/deps --extern regexity=target/debug/deps/libregexity-a5d73cbb07af7d99.rlib --extern regex=target/debug/deps/libregex-f2191e36a950b8cd.rlib -o target/bounded_cps_scan_native",
+    "rustc --edition=2024 --test crates/regexity/tests/feature_bounded_repeats.rs -L dependency=target/debug/deps --extern regexity=target/debug/deps/libregexity-a5d73cbb07af7d99.rlib --extern regex=target/debug/deps/libregex-f2191e36a950b8cd.rlib -o target/feature_bounded_repeats_native"
+  ],
+  "original_native_parity": {
+    "passed": 84,
+    "failed": 0,
+    "families": ["negative", "stops", "positive", "optional", "ending", "boundary", "unbounded"],
+    "lengths": [256, 257, 4096],
+    "regimes": ["background", "sparse", "dense", "unicode"],
+    "command_template": "target/bounded_cps_original_native FAMILY LENGTH REGIME --check",
+    "sample_command": "target/bounded_cps_original_native --sample-check",
+    "sample_exit_code": 0,
+    "log": "original84.log",
+    "oracle": "linked regex crate 1.13.1",
+    "reference_role": "independent_reference_companion, not an original official Rust benchmark arm",
+    "native_scope": "Unchanged original source, actual generated native count function pointers; no fixture, repetitions, threshold, or reference edits.",
+    "route_command": "target/bounded_cps_original_native --plans",
+    "route_log": "original_plans.log",
+    "route_facts": "All seven primary backends are Cps, unbanded. Existing ending Count reports CountKernel(EndAnchored); other Count entries report NotGenerated. No backend routing was changed."
+  },
+  "existing_emitter_tests": {
+    "command": "CARGO_BUILD_JOBS=1 RUSTC_WRAPPER= cargo test --locked -j1 -p regexity_macros_impl --lib emit::tests::emitter:: -- --test-threads=1",
+    "passed": 39,
+    "failed": 0,
+    "filtered": 976,
+    "log": "emitter39.log"
+  },
+  "existing_native_tests": [
+    {"command": "target/bounded_cps_scan_native --test-threads=1", "passed": 4, "failed": 0, "log": "bounded4.log"},
+    {"command": "target/feature_bounded_repeats_native --test-threads=1", "passed": 5, "failed": 0, "log": "repeats5.log"}
+  ],
+  "supplemental_existing_native_tests": {
+    "passed": 12,
+    "failed": 0,
+    "fixtures": [
+      "crates/regexity/tests/feature_atomic_possessive.rs",
+      "crates/regexity/tests/atomic_loop_capture_rollback.rs",
+      "crates/regexity/tests/loop_atomicity_scopes.rs"
+    ],
+    "compile_command_template": "rustc --edition=2024 --test crates/regexity/tests/FIXTURE.rs -L dependency=target/debug/deps --extern regexity=target/debug/deps/libregexity-a5d73cbb07af7d99.rlib --extern regex=target/debug/deps/libregex-f2191e36a950b8cd.rlib -o target/FIXTURE_native",
+    "run_command_template": "target/FIXTURE_native --test-threads=1",
+    "log": "atomic12.log",
+    "note": "Supplemental executable identities are not included in the four-member primary ELF archive."
+  },
+  "baseline_broad_emitter_tests": {
+    "command": "CARGO_BUILD_JOBS=1 RUSTC_WRAPPER= cargo test --locked -j1 -p regexity_macros_impl --lib emit:: -- --test-threads=1",
+    "source_when_compiled": "657bbb308329feb985fe7806116f47c881593a59",
+    "passed": 595,
+    "failed": 2,
+    "failures": [
+      "emit::tests::regex::fixed_opener_field_sequences_emit_compact_parser",
+      "emit::tests::regex::nested_optional_literals_expand_in_regex_priority_order"
+    ],
+    "note": "Pre-edit baseline binary; full baseline raw output was tool-captured and reported to root, not included in this archive. These failures were not repaired or disabled."
+  },
+  "clippy": {
+    "command": "CARGO_BUILD_JOBS=1 RUSTC_WRAPPER= cargo clippy --workspace --locked -j1 -- -D warnings",
+    "exit_code": 101,
+    "compiler_errors": 204,
+    "log": "clippy.log",
+    "note": "Blocked by existing diagnostics under installed Rust1.97.1. Owned-file diagnostics are unchanged argument-count signatures and existing bool::then recommendation; no unrelated fixes or lint suppression added."
+  },
+  "limits": {
+    "retired_instructions_measured": false,
+    "speedup_claim": false,
+    "all_workspace_tests_pass_claim": false,
+    "independent_new_fixture": "Mrs. Blueberry owns native and structural regressions; known pre-existing G requested-offset case remains separate pending root integration.",
+    "remaining_optional_retry_losses": "Escalated to root; substantial search-start admission changes require excluded production ownership."
+  }
+}
