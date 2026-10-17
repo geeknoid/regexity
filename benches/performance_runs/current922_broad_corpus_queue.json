@@ -1,0 +1,145 @@
+{
+  "schema": "regexity-source-bound-corpus-queue-v1",
+  "status": "prepared_not_executed",
+  "shared_todo": "01a148b1-04d7-77b6-b3c6-5593a231969f",
+  "integration_base": "77bf854cef97646906934c41b0395935ae2ecdda",
+  "exclusive_execution_owner": "01a14888-5337-7063-95ba-ee9fdca80ca8",
+  "release_gate": "Only after separate fc2/e170 controls and explicit heavy-owner authorization to switch to exact922. This queue does not authorize concurrent execution, source stacking, or repeated cold restarts.",
+  "source": {
+    "production_ref": "9227a029dba9130c266d3f68e58604cbc488fb87",
+    "donor_worker": "01a147bc-4f67-73a9-a9de-f6168faf6684",
+    "donor_branch": "nullable-prefix-empty-count",
+    "previous_source_ref": "f8b0360a6bfc787749c22536bd1803cbef3d6b6b",
+    "focused_197_file_fingerprint": "97b189017393d4985e7a4a6ca94bbad5b2270a12b74da495e8fb208685c3a4c5",
+    "batch_194_file_fingerprint": "824ae19ab25a6802385ec06975d986b131bca2640440051d4cc186c19b58c342",
+    "fingerprint_distinction": "corpus_batch_measure.production_fingerprint hashes only crates/ entries from fingerprints(); focused/pike fingerprint additionally includes root Cargo.toml, Cargo.lock and .cargo/config.toml. Do not pass the focused hash to the batch CLI.",
+    "pin_admission": "Existing collector compares committed production bytes including root manifests/config and build.rs against --production-ref, then checks the explicit crates-only fingerprint. Current77bf854 production is f8 and must fail922 admission until exact922 is deliberately integrated on the authorized execution branch.",
+    "evidence_donor_worker": "01a14888-5337-7063-95ba-ee9fdca80ca8",
+    "evidence_donor_branch": "recovery-nullable-922",
+    "audited_evidence_head": "ea9e96df338a0a454f5cd56f5a91efac556a659f",
+    "delivery_head": "0b58d7e8ee3a566a045a6890865e63965333197d",
+    "original_focused_controller": "3cd82d7fd01b4fae47b384db4aaa0e1e96392859",
+    "prior_evidence": "benches/performance_runs/nullable-prefix-recovery/paired-summary.json",
+    "prior_evidence_scope": "13 warm Count pairs,13 strict reference wins,4 native improvements9 native ties0 regressions; canonical new admissions0. Not this batch-controller cohort.",
+    "cache_exclusion": "Never merge orphan recovery-922-compiled-cache@4faec74a0eae566078f2309db7f4a7cfccba60d7 or any ELF/tool/cache ancestry."
+  },
+  "inventory": {
+    "manifest": "benches/performance_runs/sswork_all_expression_contracts.json.gz",
+    "manifest_sha256": "a9367094bc76b2daa1dae1df49d2ca6e327f6b36cf4e21cd60b543ed0649f3e0",
+    "corpus": "expressions.json",
+    "corpus_sha256": "414057bb61082145638a755c3f54d2b49352b1d64ac583eb63251078043ac031",
+    "expressions": 16728,
+    "regimes": [
+      "empty", "pattern-text", "ascii-prose", "unicode-prose", "a-run-256",
+      "a-run-4096", "a-run-65536", "zero-run", "space-run", "newline-run",
+      "alternating", "literal-sparse", "literal-dense"
+    ],
+    "declared_count_cells": 217464,
+    "applicable_denominator": null,
+    "applicability": "pending independent two-engine compilation and same-operation oracles",
+    "current_p12_records": 1344,
+    "p12_scope": "Current p12_replay.py v2 source contracts, not historical v1/024 source or stale canonical registry metadata.",
+    "ledger": "benches/performance_runs/sswork_coverage_ledger_v2.json.gz",
+    "ledger_sha256": "07684fa7aab86687f9f015f285983861a754eeae6d05e051c2cdf246afdf0046",
+    "ledger_role": "Inventory/provenance only; its historical source fingerprint is not922 admission and retained native aliases are not unique paired cells.",
+    "native_source_inventory": "benches/performance_runs/native_source_inventory.json",
+    "native_source_inventory_sha256": "d4287935de2c189f288832bae45a067669936b607567d79243081f14cc9c3a1d",
+    "native_targets": 22,
+    "customer_stream_recipes": 3,
+    "native_scope": "Source inventory only, not fresh922 measurements. Earlier unresolved planner threshold note is superseded by checkpoint planner facts; operation/dialect/cold gaps remain."
+  },
+  "controller": {
+    "selection": "Use existing direct corpus_batch_measure.py CLI, not all_expression_instructions.py collect, which binds production to evidence HEAD and does not expose bounded range/partition controls.",
+    "files_sha256": {
+      "benches/performance_runs/corpus_batch_measure.py": "d80f9aff092554d316c7cda17970e30785cee49dac51d2d5e00dac0a60c15fef",
+      "benches/performance_runs/corpus_source_measure.py": "fa0179cf558ddaf6c338c13e5ab3ef4a2c29f1c20bc6448960dd167bd5f913e0",
+      "benches/performance_runs/all_expression_instructions.py": "e4765c4dfb54d33a9ea42b7619c75c269c571a0377c8ed877750724c2ef14931",
+      "benches/performance_runs/corpus_coverage_summary.py": "7944f1c9a0a9595d332b6747c9c7c668006162998343638d6abafdd40bb62a08",
+      "tools/corpus-instructions/build.rs": "a057dc9cda05ba270c3c4123c0d3d99374158330994085bc963a68496e253aa1",
+      "tools/corpus-instructions/src/lib.rs": "1534e833a80a0e7bb55a9d431d9318fa59a03ad3ad2ac6d4b41e3f6b579a70e9",
+      "tools/corpus-instructions/benches/corpus.rs": "bbdc52c80b26fe611bef413534e4a6953643e38f5ffdb99e1f7897c169a89922",
+      "benches/performance_runs/sswork_pinned_tools.json": "36751e5f7785d3dfdd2c810e75b2aaa43765fda2a70ca9f0e83c8f92aca6e999"
+    },
+    "runtime_admission": "Existing collector additionally freezes all production/harness/controller hashes, actual tools, environment, generated source, private immutable ELF, exact input and paired profile command/header/raw bytes.",
+    "new_runner_required": false
+  },
+  "job_template": {
+    "range_policy": "Full original source-index order in nonoverlapping8-expression windows, all13 regimes. No family, engine-acceptance, historical-performance or loss-only filtering; no handpicked winners.",
+    "job_indices": [0, 2091],
+    "job_indices_end_exclusive": true,
+    "start_formula": "8 * job_index",
+    "end_formula": "min(16728, 8 * (job_index + 1))",
+    "directory_formula": "benches/performance_runs/current922-corpus/job{job_index:04d}",
+    "work_formula": "target/current922-corpus-work/job{job_index:04d}",
+    "declared_cells_per_job": 104,
+    "argv_template": [
+      "python", "benches/performance_runs/corpus_batch_measure.py",
+      "--manifest", "benches/performance_runs/sswork_all_expression_contracts.json.gz",
+      "--stage", "candidate",
+      "--production-ref", "9227a029dba9130c266d3f68e58604cbc488fb87",
+      "--expected-source-fingerprint", "824ae19ab25a6802385ec06975d986b131bca2640440051d4cc186c19b58c342",
+      "--shard-index", "0", "--shard-count", "1",
+      "--partition-index", "0", "--partition-count", "1",
+      "--expression-start", "{start}", "--expression-end", "{end}",
+      "--batch-size", "8",
+      "--output", "{directory}/report.json",
+      "--work", "{work}",
+      "--target-dir", "target/current922-corpus-build",
+      "--durable-profiles", "{directory}/raw",
+      "--commit-checkpoints", "--reuse-compiled-batches",
+      "--timeout-seconds", "300", "--build-timeout-seconds", "900"
+    ],
+    "first_job": {
+      "job_index": 0,
+      "start": 0,
+      "end": 8,
+      "directory": "benches/performance_runs/current922-corpus/job0000",
+      "work": "target/current922-corpus-work/job0000",
+      "status": "queued_not_executed",
+      "qualification": "Early source patterns include foreign named groups/lookbehind. Preserve both compiler outcomes even if no pairs result; this is an applicability shard, not a promise of104 measurable wins."
+    },
+    "next_job": {
+      "job_index": 1,
+      "start": 8,
+      "end": 16,
+      "directory": "benches/performance_runs/current922-corpus/job0001",
+      "work": "target/current922-corpus-work/job0001",
+      "status": "queued_not_executed",
+      "qualification": "Includes expression8 under this corpus-batch boundary; existing focused13 results do not fill these cells."
+    },
+    "execution": "Expand the documented placeholders to argv values; the template is a queue contract, not an invented executable or an automatically launched2091-job backlog. Heavy owner authorizes and completes one bounded job at a time.",
+    "alternative_hash_partition": "Existing selector is SHA256(pattern UTF-8) modulo shard_count, then integer quotient modulo partition_count. Defaults0/1 retain the whole8-index window. If subdividing, freeze counts and enumerate every nonempty partition; do not mix hash partition progress with source-window progress.",
+    "resume": "Rerun identical argv for the same job. Existing output is automatically resumed only after source/tool/environment/options/selection/raw/ELF/input revalidation. Preserve ignored work/cache for live resume; durable raw archives alone do not restore the private ELF. Failure outcomes remain terminal attempts, not speed evidence or exclusions; an authorized retry needs a distinct attempt with preserved receipts.",
+    "continuation": "After all104 declared cells have explicit measured or failed-attempt status and receipts are durable, advance job_index by1. Failed applicability/correctness/resource attempts remain open obligations despite advancing scheduling. Stop rather than reinterpret a mismatched source/controller as resumable."
+  },
+  "semantics_and_admission": {
+    "compile": "Schema2 build metadata records independent native/reference acceptance, diagnostics, exact Rust dialect/default and inline flags, generated Rust validation and limitations. Source-engine labels do not prove current Rust applicability; no external flags inferred or pattern rewritten.",
+    "exclusions": "Only independently evidenced two-engine syntax/dialect incompatibility can justify an exclusion. A single-engine rejection or missing adapter is unresolved, not a blanket exclusion. Preserve native unsupported/reference accepted and native parse/reference accepted distinctions.",
+    "oracle": "Both physical engine setup runs must agree on public Count and complete ordered UTF-8 byte spans versus independent regex::Regex::find_iter. Empty advancement/adjacent-empty suppression must agree; count-only or selected/forced parity is insufficient.",
+    "operation": "Count-only UTF-8 str, leftmost-first nonoverlapping, start0, iterations1, natural unforced route. No proxy for captures, find, byte-mode, RTL, sets, replacements or streaming.",
+    "boundary": "Full corpus library benchmark wrappers plus run_regexity/run_reference and Count/find_iter reduction; setup, constructors, compile, selection, oracle checks and both warmups are outside named regions. No subtraction; not the focused-wrapper boundary.",
+    "verdict": "Only positive actual paired raw named-region Ir with the same input/operation/boundary and passing independent oracle can win; native Ir < reference Ir strictly. Equality is a tie and not a win.",
+    "correctness": "Oracle mismatches, generated Rust errors and panics are correctness failures, never unsupported/speed wins. Build/tool/resource failures remain unresolved evidence gaps.",
+    "structural_followthrough": "Use schema2 compile outcomes and actual generated route/source metadata across the systematic shards to identify systemic structural families; do not select new examples by measured wins or use historical family labels as current922 route proof.",
+    "streaming": "Not globally excluded. All3 customer streaming recipes and other native streaming jobs retain independent operation/reduction/chunk/finish/reference obligations outside this Count collector.",
+    "cold": "Unmeasured. Constructor/matcher/reference warm state and boundaries require distinct native/cold collectors and evidence; source enumeration is not cold measurement."
+  },
+  "summary_template": {
+    "argv_template": [
+      "python", "benches/performance_runs/corpus_coverage_summary.py",
+      "--report", "{directory}/report.json",
+      "--manifest", "benches/performance_runs/sswork_all_expression_contracts.json.gz",
+      "--resources", "benches/performance_runs/sswork_pinned_tools.json",
+      "--output", "{directory}/verified-summary.json"
+    ],
+    "qualification": "Existing strict archive verifier checks same-source/controller/environment/tool/boundary reports. Repeat --report only for genuinely matching scope, never combine historical312, focused13, native or fc2 cohorts. Portable recorded attestations are not restored executable or independent offline oracle execution."
+  },
+  "completion": {
+    "queued_new_measurements": 0,
+    "canonical_new_admissions": 0,
+    "native_measured_by_this_queue": 0,
+    "cold_measured_by_this_queue": 0,
+    "full_scope_complete": false,
+    "user_task_complete": false
+  }
+}
