@@ -20,6 +20,8 @@ def update(path):
     comparisons = inventory()
     shards = report["shard_count"]
     partitions = report["partition_count"]
+    if type(shards) is not int or type(partitions) is not int or shards <= 0 or partitions <= 0:
+        raise ValueError("bounded dispatch dimensions must be positive integers")
     if (report["corpus"] != identity(ROOT / "expressions.json")
             or report["expressions"] != len(expressions)
             or report["declared_count_cells"] != len(expressions) * len(REGIMES)
@@ -32,6 +34,9 @@ def update(path):
     seen = set()
     for partition in report["partitions"]:
         owner = partition["shard_index"], partition["partition_index"]
+        if (type(owner[0]) is not int or type(owner[1]) is not int
+                or not 0 <= owner[0] < shards or not 0 <= owner[1] < partitions):
+            raise ValueError(f"invalid bounded partition coordinates: {owner}")
         if owner in seen:
             raise ValueError("duplicate bounded partition")
         seen.add(owner)
