@@ -229,13 +229,14 @@ fn replacement(text: &str, matches: &[Slots], limit: usize, rtl: bool) -> String
     output
 }
 
-fn split<'h>(text: &'h str, matches: &[Slots], limit: usize, rtl: bool) -> Vec<&'h str> {
+fn split<'h>(text: &'h str, matches: &[Slots], limit: usize) -> Vec<&'h str> {
     if limit == 0 {
         return Vec::new();
     }
     let mut output = Vec::new();
     let mut end = 0;
-    for captures in selected(matches, limit - 1, rtl) {
+    // Regexity splits its normal left-to-right public match iterator.
+    for captures in selected(matches, limit - 1, false) {
         let (start, next_end) = overall(captures);
         output.push(&text[end..start]);
         end = next_end;
@@ -356,7 +357,7 @@ fn check<R: Regex>(ours: &R, text: &str, snapshot: &str) {
     );
     assert_eq!(
         ours.split(text).collect::<Vec<_>>(),
-        split(text, &matches, usize::MAX, R::RIGHT_TO_LEFT),
+        split(text, &matches, usize::MAX),
         "{context}"
     );
     for limit in [0, 1, 2, 4] {
@@ -367,7 +368,7 @@ fn check<R: Regex>(ours: &R, text: &str, snapshot: &str) {
         );
         assert_eq!(
             ours.splitn(text, limit).collect::<Vec<_>>(),
-            split(text, &matches, limit, R::RIGHT_TO_LEFT),
+            split(text, &matches, limit),
             "{context}/limit={limit}"
         );
     }
