@@ -3045,6 +3045,19 @@
       ],
       "python_summary": null,
       "raw_log": "benches/performance_runs/sswork_validation_fuzz.log.gz"
+    },
+    {
+      "id": "nostd-build",
+      "command": "cargo build -p regexity_nostd_tests",
+      "environment": {},
+      "status": "pass",
+      "started_at": "2026-10-17T21:26:37.813Z",
+      "exit_code": 0,
+      "signal": null,
+      "finished_at": "2026-10-17T21:30:17.542Z",
+      "suites": [],
+      "python_summary": null,
+      "raw_log": "benches/performance_runs/sswork_validation_nostd-build.log.gz"
     }
   ]
 }
