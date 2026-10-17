@@ -19,6 +19,7 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(ROOT / "tools"))
 
 import current_snapshot as snapshot
+import canonical_inventory
 from git_fixture import production_checkout
 
 
@@ -112,6 +113,7 @@ class SourceFixture(unittest.TestCase):
         global SOURCE
         directory, _, SOURCE = cls.enterClassContext(production_checkout(ROOT))
         cls.enterClassContext(patch.object(snapshot, "ROOT", directory))
+        cls.enterClassContext(patch.object(canonical_inventory, "ROOT", directory))
         cls.identity = snapshot.production_identity(SOURCE)
 
 
