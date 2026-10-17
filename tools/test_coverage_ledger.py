@@ -620,8 +620,11 @@ class InventoryContractTests(LedgerFixture):
         ]
         report = self.inventory(native_rows)
         self.assertEqual(report["summary"]["corpus_count_declared"], len(ledger.REGIMES))
-        self.assertEqual(report["summary"]["native_contract_records"], 3)
-        self.assertEqual(report["summary"]["unmeasured_records"], len(ledger.REGIMES) + 3)
+        self.assertEqual(report["summary"]["native_contract_records"], 3 + 1344)
+        self.assertEqual(report["summary"]["unmeasured_records"], len(ledger.REGIMES) + 3 + 1344)
+        self.assertEqual(
+            sum(row["id"].startswith("p12-current/") for row in report["cells"]), 1344
+        )
         self.assertEqual((report["summary"]["measured"], report["summary"]["cold_measured"]), (0, 0))
         self.assertTrue(all(row["status"] == "unmeasured" for row in report["cells"]))
         target = next(row for row in report["native_targets"]

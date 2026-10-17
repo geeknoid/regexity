@@ -59,6 +59,23 @@ class NativeSourceInventoryTests(unittest.TestCase):
         self.assertFalse(targets["codegen"]["matching_ir"])
         self.assertIn("217464", self.inventory["rules"]["corpus"])
 
+    def test_pike_scoped_memberships_are_not_replaced_by_the_optional_alias_union(self):
+        target = next(
+            target for target in self.inventory["targets"]
+            if target["name"] == "pike_count_attribution"
+        )
+        scopes = target["scopes"]
+        self.assertEqual(sum(scope["memberships"] for scope in scopes), 1872)
+        self.assertEqual(target["scope_memberships"], 1872)
+        for scope in scopes:
+            expected = (
+                len(scope["cases"]) * len(scope["lengths"]) *
+                len(scope["regimes"]) * len(scope["variants"])
+            )
+            self.assertEqual(scope["memberships"], expected, scope["name"])
+        self.assertEqual(target["aliases"]["optional_union_requested_keys"], 1424)
+        self.assertNotEqual(target["scope_memberships"], target["aliases"]["optional_union_requested_keys"])
+
 
 if __name__ == "__main__":
     unittest.main()
