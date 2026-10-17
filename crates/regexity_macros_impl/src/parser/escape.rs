@@ -690,7 +690,8 @@ impl Parser {
                     if self.profile.dialect == Dialect::Rust
                         && !self.options.contains(RegexOptions::OCTAL)
                     {
-                        return Err(self.err("octal escapes require the `octal` option in the Rust dialect"));
+                        return Err(self
+                            .err("octal escapes require the `octal` option in the Rust dialect"));
                     }
                     // Octal: up to 3 octal digits total (first already consumed).
                     u32::from(self.read_octal(c.to_digit(8).unwrap()))
@@ -711,7 +712,9 @@ impl Parser {
                         self.skip_ws();
                         if braced && self.eat('}') {
                             if digits == 0 {
-                                return Err(self.err("hex escape needs at least one hexadecimal digit"));
+                                return Err(
+                                    self.err("hex escape needs at least one hexadecimal digit")
+                                );
                             }
                             break;
                         }
