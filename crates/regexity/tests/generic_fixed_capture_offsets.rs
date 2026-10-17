@@ -1,0 +1,244 @@
+#![allow(missing_docs, reason = "integration test")]
+
+//! Capture publication must preserve the Rust regex API, not merely match presence.
+
+use regexity::{Regex, regex};
+
+fn assert_oracle(matcher: &impl Regex, pattern: &str, haystacks: &[&str]) {
+    let reference = regex::Regex::new(pattern).expect("Rust oracle pattern");
+    assert_eq!(matcher.captures_len(), reference.captures_len());
+    let names: Vec<_> = reference.capture_names().collect();
+    assert_eq!(matcher.capture_names().collect::<Vec<_>>(), names);
+    let mut locations = matcher.capture_locations();
+    let mut expected_locations = reference.capture_locations();
+    for &haystack in haystacks {
+        for from in haystack
+            .char_indices()
+            .map(|(index, _)| index)
+            .chain([haystack.len(), haystack.len() + 1])
+        {
+            let actual = matcher.captures_at(haystack, from);
+            let expected = reference.captures_at(haystack, from);
+            assert_eq!(
+                actual.is_some(),
+                expected.is_some(),
+                "{pattern:?}, {haystack:?}, from={from}"
+            );
+            if let (Some(actual), Some(expected)) = (actual, expected) {
+                assert_eq!(actual.overall().range(), expected.get(0).expect("group 0").range());
+                for (group, name) in names.iter().enumerate() {
+                    let snapshot = |matched: regexity::Match<'_, str>| {
+                        (matched.start(), matched.end(), matched.as_str())
+                    };
+                    assert_eq!(
+                        actual.get(group).map(snapshot),
+                        expected.get(group).map(|m| (m.start(), m.end(), m.as_str())),
+                        "{pattern:?}, {haystack:?}, from={from}, group={group}"
+                    );
+                    if let Some(name) = name {
+                        assert_eq!(
+                            actual.name(name).map(snapshot),
+                            expected.name(name).map(|m| (m.start(), m.end(), m.as_str())),
+                            "{pattern:?}, {haystack:?}, name={name}"
+                        );
+                    }
+                }
+                assert!(actual.get(names.len()).is_none());
+            }
+            let actual = matcher.captures_read_at(&mut locations, haystack, from);
+            let expected = reference.captures_read_at(&mut expected_locations, haystack, from);
+            assert_eq!(
+                actual.map(|m| m.range()),
+                expected.map(|m| m.range()),
+                "reused locations: {pattern:?}, {haystack:?}, from={from}"
+            );
+            if expected.is_some() {
+                for group in 0..names.len() {
+                    assert_eq!(
+                        locations.get(group),
+                        expected_locations.get(group),
+                        "reused locations: {pattern:?}, {haystack:?}, group={group}"
+                    );
+                }
+            }
+        }
+        let actual: Vec<_> = matcher
+            .captures_iter(haystack)
+            .map(|caps| {
+                (0..names.len())
+                    .map(|group| caps.get(group).map(|m| (m.start(), m.end(), m.as_str())))
+                    .collect::<Vec<_>>()
+            })
+            .collect();
+        let expected: Vec<_> = reference
+            .captures_iter(haystack)
+            .map(|caps| {
+                (0..names.len())
+                    .map(|group| caps.get(group).map(|m| (m.start(), m.end(), m.as_str())))
+                    .collect::<Vec<_>>()
+            })
+            .collect();
+        assert_eq!(actual, expected, "iteration: {pattern:?}, {haystack:?}");
+    }
+}
+
+macro_rules! witness {
+    ($test:ident, $matcher:ident, $pattern:literal, $haystacks:expr) => {
+        regex!($matcher, $pattern, dialect = Rust, force_backend = OnePass);
+        #[test]
+        fn $test() {
+            assert_oracle(&$matcher, $pattern, $haystacks);
+        }
+    };
+}
+
+witness!(
+    direct_ascii,
+    DirectAscii,
+    r"\A(a)(b)(c)(d)(e)(f)(g)(h)",
+    &["", "abcdefgh", "abcdefg", "abcdefghx", "xabcdefgh", "abcxefgh", "abcdefgh\n"]
+);
+
+witness!(
+    packed_twelve_groups,
+    PackedTwelve,
+    r"\A(a)(b)(c)(d)(e)(f)(g)(h)(i)(j)(k)(l)",
+    &["", "abcdefghijkl", "abcdefghijk", "abcdefghijklm", "xabcdefghijkl", "abcdefghijxl"]
+);
+
+witness!(
+    packed_twenty_eight_groups,
+    PackedTwentyEight,
+    r"\A(a)(b)(c)(d)(e)(f)(g)(h)(i)(j)(k)(l)(m)(n)(o)(p)(q)(r)(s)(t)(u)(v)(w)(x)(y)(z)(a)(b)",
+    &["", "abcdefghijklmnopqrstuvwxyzab", "abcdefghijklmnopqrstuvwxyza", "abcdefghijklmnopqrstuvwxyzabc", "abcdefghijklmnopqrstuvwxYzab"]
+);
+
+// These are the two distinct raw literals in the original attribution benchmark.
+// A raw backslash-newline and its indentation are part of the pattern, not x-mode.
+witness!(
+    original_forty_group_macro_literal,
+    OriginalFortyMacro,
+    r"\A(a)(b)(c)(d)(e)(f)(g)(h)(i)(j)(k)(l)(m)(n)(o)(p)(q)(r)(s)(t)(u)(v)(w)(x)(y)(z)\
+     (a)(b)(c)(d)(e)(f)(g)(h)(i)(j)(k)(l)(m)(n)",
+    &[
+        "",
+        "abcdefghijklmnopqrstuvwxyzabcdefghijklmn",
+        "abcdefghijklmnopqrstuvwxyz\n     abcdefghijklmn",
+        "abcdefghijklmnopqrstuvwxyz\n    abcdefghijklmn",
+        "abcdefghijklmnopqrstuvwxyz\n      abcdefghijklmn",
+        "abcdefghijklmnopqrstuvwxyz\n     abcdefghijklm",
+        "abcdefghijklmnopqrstuvwxyz\n     abcdefghijklmn!",
+        "abcdefghijklmnopqrstuvwxyZ\n     abcdefghijklmn",
+    ]
+);
+
+witness!(
+    original_forty_group_cases_literal,
+    OriginalFortyCases,
+    r"\A(a)(b)(c)(d)(e)(f)(g)(h)(i)(j)(k)(l)(m)(n)(o)(p)(q)(r)(s)(t)(u)(v)(w)(x)(y)(z)\
+                  (a)(b)(c)(d)(e)(f)(g)(h)(i)(j)(k)(l)(m)(n)",
+    &[
+        "abcdefghijklmnopqrstuvwxyzabcdefghijklmn",
+        "abcdefghijklmnopqrstuvwxyz\n                  abcdefghijklmn",
+        "abcdefghijklmnopqrstuvwxyz\n                 abcdefghijklmn",
+        "abcdefghijklmnopqrstuvwxyz\n     abcdefghijklmn",
+    ]
+);
+
+witness!(
+    named_nested_empty_and_fixed_unicode,
+    NamedNested,
+    r"(?P<zero>())(?P<outer>(a)(?P<inner>\x{e9})(\x{1f980}))(?P<tail>())",
+    &["", "a\u{e9}\u{1f980}", "\u{3b2}a\u{e9}\u{1f980}!", "a\u{e9}x a\u{e9}\u{1f980}", "a\u{e9}\u{1f980}a\u{e9}\u{1f980}"]
+);
+
+witness!(
+    fixed_unicode_class_width,
+    UnicodeClass,
+    r"([\x{3b1}-\x{3b3}])(\x{e9})(a)(b)(c)(d)(e)(f)",
+    &["", "\u{3b1}\u{e9}abcdef", "\u{3b3}\u{e9}abcdef", "\u{3b4}\u{e9}abcdef", "\u{1f980}\u{3b2}\u{e9}abcdef!", "\u{3b1}\u{e9}abcde"]
+);
+
+witness!(
+    complete_machine_checks_anchors_and_suffix,
+    AnchoredClass,
+    r"\A()(a)([b-d])(e)(f)(g)(h)()\z",
+    &["", "acefgh", "abefgh", "adefgh", "acefgh!", "xacefgh", "acefgh\n", "acefg", "axefgh"]
+);
+
+witness!(
+    restart_checks_entire_pattern,
+    Restart,
+    r"(a)(b)(c)(d)(e)(f)(g)(h)",
+    &["", "abXdefgh abcdefgh", "\u{1f980}abXdefgh\u{e9}abcdefgh!", "abcdefghabcdefgh", "abcdefghXabcdefgh", "abc"]
+);
+
+witness!(
+    ascii_word_boundaries_use_original_context,
+    WordContext,
+    r"(?-u:\b)(a)(b)(c)(d)(e)(f)(g)(h)(?-u:\b)",
+    &["abcdefgh", "xabcdefgh", "abcdefghx", "!abcdefgh!", "abcdefgh abcdefgh", "\u{e9}abcdefgh\u{e9}", "abXdefgh abcdefgh"]
+);
+
+witness!(
+    multiline_anchors_use_original_context,
+    LineContext,
+    r"(?m)^(a)(b)(c)(d)(e)(f)(g)(h)$",
+    &["", "abcdefgh", "x\nabcdefgh\ny", "xabcdefgh\nabcdefghx", "\u{e9}\nabcdefgh\nabcdefgh", "abcdefgh\r\n", "abcdefgh\n"]
+);
+
+witness!(
+    empty_pattern_captures_at_zero_and_utf8_boundaries,
+    EmptyCaptures,
+    r"(?P<outer>(()()))",
+    &["", "a", "\u{e9}\u{1f980}"]
+);
+
+witness!(
+    optional_and_alternate_participation_fallback,
+    OptionalAlternate,
+    r"(?P<outer>(?:(a)|(b)))(c?)(d)?",
+    &["", "a", "b", "ac", "bd", "acd b a", "\u{e9}bcd!", "x"]
+);
+
+witness!(
+    repeated_capture_retains_last_iteration,
+    Repeated,
+    r"\A(a){2}(b)(c)(d)(e)(f)(g)(h)",
+    &["", "aabcdefgh", "aabcdefgh!", "abcdefgh", "aaaabcdefgh", "aabcdefg"]
+);
+
+witness!(
+    variable_utf8_fold_orbit_fallback,
+    Folded,
+    r"(?i:(k)(s))(a)(b)(c)(d)(e)(f)",
+    &["ksabcdef", "KSabcdef", "\u{212a}\u{17f}abcdef", "\u{e9}\u{212a}sabcdef", "ksabcde", "kxabcdef"]
+);
+
+regex!(NaturalTwelve, r"\A(a)(b)(c)(d)(e)(f)(g)(h)(i)(j)(k)(l)", dialect = Rust);
+
+#[test]
+fn naturally_selected_public_capture_operation() {
+    assert_oracle(
+        &NaturalTwelve,
+        r"\A(a)(b)(c)(d)(e)(f)(g)(h)(i)(j)(k)(l)",
+        &["", "abcdefghijkl", "abcdefghijk", "abcdefghijklm", "abcdefghijxl"],
+    );
+}
+
+#[test]
+fn concurrent_capture_publication_has_no_shared_slots() {
+    std::thread::scope(|scope| {
+        for _ in 0..4 {
+            scope.spawn(|| {
+                for _ in 0..8 {
+                    assert_oracle(
+                        &PackedTwelve,
+                        r"\A(a)(b)(c)(d)(e)(f)(g)(h)(i)(j)(k)(l)",
+                        &["abcdefghijkl", "abcdefghijk", "abcdefghijklm"],
+                    );
+                }
+            });
+        }
+    });
+}
