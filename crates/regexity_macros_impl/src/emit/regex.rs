@@ -51114,36 +51114,27 @@ fn emit_regex_selected(
                         let byte = Literal::u8_suffixed(byte);
                         return Some(quote! { #rt::contains_byte(bytes, 0, #byte) });
                     }
-                    let class = required_character_classes(branch)
+                    let ranges = required_character_classes(branch)
                         .into_iter()
                         .filter_map(|class| {
-                            let width =
-                                class_run_ranges(&class).and_then(|(ranges, include_high)| {
-                                    (!include_high).then(|| {
-                                        ranges
-                                            .iter()
-                                            .map(|(lo, hi)| usize::from(*hi - *lo) + 1)
-                                            .sum::<usize>()
-                                    })
-                                })?;
-                            (width <= 32).then_some((width, class))
+                            let (ranges, include_high) = class_run_ranges(&class)?;
+                            let width = ranges
+                                .iter()
+                                .map(|(lo, hi)| usize::from(*hi - *lo) + 1)
+                                .sum::<usize>();
+                            (!include_high && width <= 32).then_some((width, ranges))
                         })
                         .min_by_key(|(width, _)| *width)
-                        .map(|(_, class)| class)?;
-                    let test = em.class_test(&class, &quote! { ch });
-                    Some(quote! {{
-                        let mut at = 0usize;
-                        let mut found = false;
-                        while at < bytes.len() {
-                            let (ch, width) = #rt::decode_char(bytes, at);
-                            if #test {
-                                found = true;
-                                break;
-                            }
-                            at += width;
-                        }
-                        found
-                    }})
+                        .map(|(_, ranges)| ranges)?;
+                    let ranges = ranges.iter().map(|&(lo, hi)| {
+                        let lo = Literal::u8_suffixed(lo);
+                        let hi = Literal::u8_suffixed(hi);
+                        quote! { (#lo, #hi) }
+                    });
+                    let scanner = em.push_static_scanner(quote! {
+                        #rt::RangeScanner::new(&[#(#ranges),*], false)
+                    });
+                    Some(quote! { #scanner().find(bytes, 0).is_some() })
                 })
                 .collect::<Option<Vec<_>>>();
             branch_requirements.map_or_else(TokenStream::new, |requirements| {
