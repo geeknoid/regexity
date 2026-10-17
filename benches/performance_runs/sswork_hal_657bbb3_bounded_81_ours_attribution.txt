@@ -1,0 +1,53 @@
+--------------------------------------------------------------------------------
+Profile data file 'target/hal-657bbb3-official/bounded_cps_attribution/81/ours/official_bounded/official/native/callgrind.native.out' (creator: callgrind-3.26.0)
+--------------------------------------------------------------------------------
+I1 cache: 32768 B, 64 B, 8-way associative
+D1 cache: 32768 B, 64 B, 8-way associative
+LL cache: 8388608 B, 64 B, 16-way associative
+Timerange: Basic block 0 - 232241
+Trigger: Program termination
+Profiled target:  /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/hal-657bbb3-official/bounded_cps_attribution/81/artifact/official_bounded-b602c0f7b9206efd66afa9e9f58d8457213c200650e9ff6794e42fe47af460ad-158a69a6dc20dc9d4198d2b0df5e6c36b3501d18cb28dfb2410c984a772e4af0 --gungraun-run 00000 00000 00000 (PID 16175, part 1, thread 1)
+Events recorded:  Ir Dr Dw I1mr D1mr D1mw ILmr DLmr DLmw
+Events shown:     Ir
+Event sort order: Ir Dr Dw I1mr D1mr D1mw ILmr DLmr DLmw
+Thresholds:       100 0 0 0 0 0 0 0 0
+Include dirs:     
+User annotated:   
+Auto-annotation:  off
+
+--------------------------------------------------------------------------------
+Ir               
+--------------------------------------------------------------------------------
+501,427 (100.0%)  PROGRAM TOTALS
+
+--------------------------------------------------------------------------------
+Ir                file:function
+--------------------------------------------------------------------------------
+342,916 (68.39%)  ???:<regexity::helpers::simd::range_scanner::RangeScanner>::find_avx2_ranges [/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/hal-657bbb3-official/bounded_cps_attribution/81/artifact/official_bounded-b602c0f7b9206efd66afa9e9f58d8457213c200650e9ff6794e42fe47af460ad-158a69a6dc20dc9d4198d2b0df5e6c36b3501d18cb28dfb2410c984a772e4af0]
+155,619 (31.04%)  ???:regexity::helpers::search::run_forward::<2, regexity_official_bounded::original::__regexity_unbounded::next_start, regexity_official_bounded::original::__regexity_unbounded::capopen_5> [/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/hal-657bbb3-official/bounded_cps_attribution/81/artifact/official_bounded-b602c0f7b9206efd66afa9e9f58d8457213c200650e9ff6794e42fe47af460ad-158a69a6dc20dc9d4198d2b0df5e6c36b3501d18cb28dfb2410c984a772e4af0]
+  2,510 ( 0.50%)  ???:<regexity::helpers::simd::range_scanner::RangeScanner>::find_sse2 [/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/hal-657bbb3-official/bounded_cps_attribution/81/artifact/official_bounded-b602c0f7b9206efd66afa9e9f58d8457213c200650e9ff6794e42fe47af460ad-158a69a6dc20dc9d4198d2b0df5e6c36b3501d18cb28dfb2410c984a772e4af0]
+    108 ( 0.02%)  ???:<regexity::helpers::simd::range_scanner::RangeScanner>::new [/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/hal-657bbb3-official/bounded_cps_attribution/81/artifact/official_bounded-b602c0f7b9206efd66afa9e9f58d8457213c200650e9ff6794e42fe47af460ad-158a69a6dc20dc9d4198d2b0df5e6c36b3501d18cb28dfb2410c984a772e4af0]
+     54 ( 0.01%)  ???:<std::sys::sync::once::futex::Once>::call [/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/hal-657bbb3-official/bounded_cps_attribution/81/artifact/official_bounded-b602c0f7b9206efd66afa9e9f58d8457213c200650e9ff6794e42fe47af460ad-158a69a6dc20dc9d4198d2b0df5e6c36b3501d18cb28dfb2410c984a772e4af0]
+     52 ( 0.01%)  ???:<regexity_official_bounded::original::UNBOUNDED::{closure#0} as core::ops::function::FnOnce<(&str,)>>::call_once [/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/hal-657bbb3-official/bounded_cps_attribution/81/artifact/official_bounded-b602c0f7b9206efd66afa9e9f58d8457213c200650e9ff6794e42fe47af460ad-158a69a6dc20dc9d4198d2b0df5e6c36b3501d18cb28dfb2410c984a772e4af0]
+     42 ( 0.01%)  ???:malloc [/usr/lib/libc.so.6]
+     29 ( 0.01%)  ???:<std::sync::once::Once>::call_once_force::<<std::sync::once_lock::OnceLock<regexity::helpers::simd::range_scanner::RangeScanner>>::initialize<<std::sync::once_lock::OnceLock<regexity::helpers::simd::range_scanner::RangeScanner>>::get_or_init<regexity_official_bounded::original::__regexity_unbounded::scanner_3::{closure#0}>::{closure#0}, !>::{closure#0}>::{closure#0} [/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/hal-657bbb3-official/bounded_cps_attribution/81/artifact/official_bounded-b602c0f7b9206efd66afa9e9f58d8457213c200650e9ff6794e42fe47af460ad-158a69a6dc20dc9d4198d2b0df5e6c36b3501d18cb28dfb2410c984a772e4af0]
+     25 ( 0.00%)  ???:<std::sync::once_lock::OnceLock<regexity::helpers::simd::range_scanner::RangeScanner>>::initialize::<<std::sync::once_lock::OnceLock<regexity::helpers::simd::range_scanner::RangeScanner>>::get_or_init<regexity_official_bounded::original::__regexity_unbounded::scanner_3::{closure#0}>::{closure#0}, !> [/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/hal-657bbb3-official/bounded_cps_attribution/81/artifact/official_bounded-b602c0f7b9206efd66afa9e9f58d8457213c200650e9ff6794e42fe47af460ad-158a69a6dc20dc9d4198d2b0df5e6c36b3501d18cb28dfb2410c984a772e4af0]
+     19 ( 0.00%)  ???:__rustc::__rdl_alloc [/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/hal-657bbb3-official/bounded_cps_attribution/81/artifact/official_bounded-b602c0f7b9206efd66afa9e9f58d8457213c200650e9ff6794e42fe47af460ad-158a69a6dc20dc9d4198d2b0df5e6c36b3501d18cb28dfb2410c984a772e4af0]
+     18 ( 0.00%)  ???:0x0000000000159900 [/usr/lib/libc.so.6]
+     17 ( 0.00%)  ???:regexity_bench_bounded_cps_measure_boundary [/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/hal-657bbb3-official/bounded_cps_attribution/81/artifact/official_bounded-b602c0f7b9206efd66afa9e9f58d8457213c200650e9ff6794e42fe47af460ad-158a69a6dc20dc9d4198d2b0df5e6c36b3501d18cb28dfb2410c984a772e4af0]
+     15 ( 0.00%)  ???:regexity_official_bounded::original::run [/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/hal-657bbb3-official/bounded_cps_attribution/81/artifact/official_bounded-b602c0f7b9206efd66afa9e9f58d8457213c200650e9ff6794e42fe47af460ad-158a69a6dc20dc9d4198d2b0df5e6c36b3501d18cb28dfb2410c984a772e4af0]
+      1 ( 0.00%)  ???:__rustc::__rust_no_alloc_shim_is_unstable_v2 [/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/hal-657bbb3-official/bounded_cps_attribution/81/artifact/official_bounded-b602c0f7b9206efd66afa9e9f58d8457213c200650e9ff6794e42fe47af460ad-158a69a6dc20dc9d4198d2b0df5e6c36b3501d18cb28dfb2410c984a772e4af0]
+      1 ( 0.00%)  ???:official_bounded::native::__gungraun_wrapper_mod::native [/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/hal-657bbb3-official/bounded_cps_attribution/81/artifact/official_bounded-b602c0f7b9206efd66afa9e9f58d8457213c200650e9ff6794e42fe47af460ad-158a69a6dc20dc9d4198d2b0df5e6c36b3501d18cb28dfb2410c984a772e4af0]
+      1 ( 0.00%)  ???:__rustc::__rust_alloc [/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/hal-657bbb3-official/bounded_cps_attribution/81/artifact/official_bounded-b602c0f7b9206efd66afa9e9f58d8457213c200650e9ff6794e42fe47af460ad-158a69a6dc20dc9d4198d2b0df5e6c36b3501d18cb28dfb2410c984a772e4af0]
+      .           ???:(below main) [/usr/lib/libc.so.6]
+      .           ???:0x000000000001b720 [/usr/lib/ld-linux-x86-64.so.2]
+      .           ???:0x0000000000027e90 [/usr/lib/libc.so.6]
+      .           ???:main [/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/hal-657bbb3-official/bounded_cps_attribution/81/artifact/official_bounded-b602c0f7b9206efd66afa9e9f58d8457213c200650e9ff6794e42fe47af460ad-158a69a6dc20dc9d4198d2b0df5e6c36b3501d18cb28dfb2410c984a772e4af0]
+      .           ???:official_bounded::main [/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/hal-657bbb3-official/bounded_cps_attribution/81/artifact/official_bounded-b602c0f7b9206efd66afa9e9f58d8457213c200650e9ff6794e42fe47af460ad-158a69a6dc20dc9d4198d2b0df5e6c36b3501d18cb28dfb2410c984a772e4af0]
+      .           ???:official_bounded::native::__gungraun_wrapper_id_mod::wrapper [/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/hal-657bbb3-official/bounded_cps_attribution/81/artifact/official_bounded-b602c0f7b9206efd66afa9e9f58d8457213c200650e9ff6794e42fe47af460ad-158a69a6dc20dc9d4198d2b0df5e6c36b3501d18cb28dfb2410c984a772e4af0]
+      .           ???:official_bounded::native::__run_wrapper [/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/hal-657bbb3-official/bounded_cps_attribution/81/artifact/official_bounded-b602c0f7b9206efd66afa9e9f58d8457213c200650e9ff6794e42fe47af460ad-158a69a6dc20dc9d4198d2b0df5e6c36b3501d18cb28dfb2410c984a772e4af0]
+      .           ???:official_bounded::official::__run [/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/hal-657bbb3-official/bounded_cps_attribution/81/artifact/official_bounded-b602c0f7b9206efd66afa9e9f58d8457213c200650e9ff6794e42fe47af460ad-158a69a6dc20dc9d4198d2b0df5e6c36b3501d18cb28dfb2410c984a772e4af0]
+      .           ???:std::rt::lang_start::<()>::{closure#0} [/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/hal-657bbb3-official/bounded_cps_attribution/81/artifact/official_bounded-b602c0f7b9206efd66afa9e9f58d8457213c200650e9ff6794e42fe47af460ad-158a69a6dc20dc9d4198d2b0df5e6c36b3501d18cb28dfb2410c984a772e4af0]
+      .           ???:std::rt::lang_start_internal [/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/hal-657bbb3-official/bounded_cps_attribution/81/artifact/official_bounded-b602c0f7b9206efd66afa9e9f58d8457213c200650e9ff6794e42fe47af460ad-158a69a6dc20dc9d4198d2b0df5e6c36b3501d18cb28dfb2410c984a772e4af0]
+      .           ???:std::sys::backtrace::__rust_begin_short_backtrace::<fn(), ()> [/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/hal-657bbb3-official/bounded_cps_attribution/81/artifact/official_bounded-b602c0f7b9206efd66afa9e9f58d8457213c200650e9ff6794e42fe47af460ad-158a69a6dc20dc9d4198d2b0df5e6c36b3501d18cb28dfb2410c984a772e4af0]
+

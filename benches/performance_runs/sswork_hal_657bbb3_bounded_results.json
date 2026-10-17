@@ -1,0 +1,3964 @@
+{
+  "schema": "corrected-original-bounded-cps-candidate-v1",
+  "production_ref": "657bbb308329feb985fe7806116f47c881593a59",
+  "production_fingerprint": "9c86986cc113b89c84867f16b2bfac401cbc089e321a8ee07bbb97c3cabd3696",
+  "global_coverage_complete": false,
+  "final_integrated_source": false,
+  "scope": "All 84 original bounded CPS Count cases with explicitly independent reference companions; no extra setup engine execution",
+  "reference_contract": "Independent regex Count companion; not an original official reference arm",
+  "measured_cases": 84,
+  "measured_arms": 168,
+  "strict_wins": 58,
+  "losses": 26,
+  "ties": 0,
+  "rows": [
+    {
+      "case_index": 0,
+      "selector": "negative/256/background",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 0,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 0,
+          "selector": "negative/256/background"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "negative/256/background",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 0,
+        "input_bytes": 256,
+        "input_sha256": "21a36136b94a008c7c2a63a7369622e5926484a86bb000a32eb0f9a5e52a4326",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([^/]{1,50})X",
+        "reference": 0,
+        "regexity": 0,
+        "selector": "negative/256/background",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 167350,
+      "reference_companion_ir": 690539,
+      "result": "strict_win",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_00_raw.tar.gz"
+    },
+    {
+      "case_index": 1,
+      "selector": "negative/256/sparse",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 1,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 0,
+          "selector": "negative/256/sparse"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "negative/256/sparse",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 1,
+        "input_bytes": 256,
+        "input_sha256": "3cb38c44ab77290c6b1ccc7333024c8f9778ec6546d6d4af41df36e699c8a1c2",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([^/]{1,50})X",
+        "reference": 1,
+        "regexity": 1,
+        "selector": "negative/256/sparse",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 159973,
+      "reference_companion_ir": 710358,
+      "result": "strict_win",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_01_raw.tar.gz"
+    },
+    {
+      "case_index": 2,
+      "selector": "negative/256/dense",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 2,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 0,
+          "selector": "negative/256/dense"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "negative/256/dense",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 2,
+        "input_bytes": 256,
+        "input_sha256": "8e39f7519cceacc59fc11c28824fc3798877ad7b3835a18b5deb20b9de008ca3",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([^/]{1,50})X",
+        "reference": 6,
+        "regexity": 6,
+        "selector": "negative/256/dense",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 4557,
+      "reference_companion_ir": 294241,
+      "result": "strict_win",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_02_raw.tar.gz"
+    },
+    {
+      "case_index": 3,
+      "selector": "negative/256/unicode",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 3,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 0,
+          "selector": "negative/256/unicode"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "negative/256/unicode",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 3,
+        "input_bytes": 256,
+        "input_sha256": "97c146ac2b6f174e1c05f88ae0e061d570f181533da54f0798163caaa3afb9fe",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([^/]{1,50})X",
+        "reference": 0,
+        "regexity": 0,
+        "selector": "negative/256/unicode",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 40793,
+      "reference_companion_ir": 1762027,
+      "result": "strict_win",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_03_raw.tar.gz"
+    },
+    {
+      "case_index": 4,
+      "selector": "negative/257/background",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 4,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 0,
+          "selector": "negative/257/background"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "negative/257/background",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 4,
+        "input_bytes": 257,
+        "input_sha256": "3656c02b7618b31c380b6493ad35f25bd38d682db92fa4d64d2991b754e5a83d",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([^/]{1,50})X",
+        "reference": 0,
+        "regexity": 0,
+        "selector": "negative/257/background",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 169529,
+      "reference_companion_ir": 690419,
+      "result": "strict_win",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_04_raw.tar.gz"
+    },
+    {
+      "case_index": 5,
+      "selector": "negative/257/sparse",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 5,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 0,
+          "selector": "negative/257/sparse"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "negative/257/sparse",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 5,
+        "input_bytes": 257,
+        "input_sha256": "f478aa1d65202d717be43230acdb465ca712ac541d2f53d79ce277f66811e45e",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([^/]{1,50})X",
+        "reference": 1,
+        "regexity": 1,
+        "selector": "negative/257/sparse",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 160736,
+      "reference_companion_ir": 710745,
+      "result": "strict_win",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_05_raw.tar.gz"
+    },
+    {
+      "case_index": 6,
+      "selector": "negative/257/dense",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 6,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 0,
+          "selector": "negative/257/dense"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "negative/257/dense",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 6,
+        "input_bytes": 257,
+        "input_sha256": "798463c6002b32c9660c81cef2ffdaaa6db1661563ae656896310a51583e4d1a",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([^/]{1,50})X",
+        "reference": 6,
+        "regexity": 6,
+        "selector": "negative/257/dense",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 4731,
+      "reference_companion_ir": 293990,
+      "result": "strict_win",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_06_raw.tar.gz"
+    },
+    {
+      "case_index": 7,
+      "selector": "negative/257/unicode",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 7,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 0,
+          "selector": "negative/257/unicode"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "negative/257/unicode",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 7,
+        "input_bytes": 257,
+        "input_sha256": "34c1d63d1c436b0193b4c5dd90427dd4ca8ec5541d95e0867089e51cdbcd737e",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([^/]{1,50})X",
+        "reference": 0,
+        "regexity": 0,
+        "selector": "negative/257/unicode",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 41752,
+      "reference_companion_ir": 1780429,
+      "result": "strict_win",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_07_raw.tar.gz"
+    },
+    {
+      "case_index": 8,
+      "selector": "negative/4096/background",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 8,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 0,
+          "selector": "negative/4096/background"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "negative/4096/background",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 8,
+        "input_bytes": 4096,
+        "input_sha256": "e7daf495e3922f039738a17b9899b27b4a7f0088f1a9fe880dea8fcdff5ea307",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([^/]{1,50})X",
+        "reference": 0,
+        "regexity": 0,
+        "selector": "negative/4096/background",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 3182874,
+      "reference_companion_ir": 720350,
+      "result": "loss",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_08_raw.tar.gz"
+    },
+    {
+      "case_index": 9,
+      "selector": "negative/4096/sparse",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 9,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 0,
+          "selector": "negative/4096/sparse"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "negative/4096/sparse",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 9,
+        "input_bytes": 4096,
+        "input_sha256": "4b57117747424bd23747e25735c82ec40610d4e5e2fee77f5a1a8d2a481c003c",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([^/]{1,50})X",
+        "reference": 1,
+        "regexity": 1,
+        "selector": "negative/4096/sparse",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 3175279,
+      "reference_companion_ir": 739811,
+      "result": "loss",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_09_raw.tar.gz"
+    },
+    {
+      "case_index": 10,
+      "selector": "negative/4096/dense",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 10,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 0,
+          "selector": "negative/4096/dense"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "negative/4096/dense",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 10,
+        "input_bytes": 4096,
+        "input_sha256": "79c49a2f12fea2e51c03183d4506ba020f2edd4de1698188cf2ddf8f16d20ac6",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([^/]{1,50})X",
+        "reference": 82,
+        "regexity": 82,
+        "selector": "negative/4096/dense",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 66479,
+      "reference_companion_ir": 384916,
+      "result": "strict_win",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_10_raw.tar.gz"
+    },
+    {
+      "case_index": 11,
+      "selector": "negative/4096/unicode",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 11,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 0,
+          "selector": "negative/4096/unicode"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "negative/4096/unicode",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 11,
+        "input_bytes": 4096,
+        "input_sha256": "8943b999d1503452ad9d720eb45812ce1d95b18fd42260734315ae17181f79de",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([^/]{1,50})X",
+        "reference": 0,
+        "regexity": 0,
+        "selector": "negative/4096/unicode",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 967861,
+      "reference_companion_ir": 1791023,
+      "result": "strict_win",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_11_raw.tar.gz"
+    },
+    {
+      "case_index": 12,
+      "selector": "stops/256/background",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 12,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 1,
+          "selector": "stops/256/background"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "stops/256/background",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 12,
+        "input_bytes": 256,
+        "input_sha256": "21a36136b94a008c7c2a63a7369622e5926484a86bb000a32eb0f9a5e52a4326",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([^,/]{0,50})X",
+        "reference": 0,
+        "regexity": 0,
+        "selector": "stops/256/background",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 168093,
+      "reference_companion_ir": 708885,
+      "result": "strict_win",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_12_raw.tar.gz"
+    },
+    {
+      "case_index": 13,
+      "selector": "stops/256/sparse",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 13,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 1,
+          "selector": "stops/256/sparse"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "stops/256/sparse",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 13,
+        "input_bytes": 256,
+        "input_sha256": "3cb38c44ab77290c6b1ccc7333024c8f9778ec6546d6d4af41df36e699c8a1c2",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([^,/]{0,50})X",
+        "reference": 1,
+        "regexity": 1,
+        "selector": "stops/256/sparse",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 161077,
+      "reference_companion_ir": 729309,
+      "result": "strict_win",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_13_raw.tar.gz"
+    },
+    {
+      "case_index": 14,
+      "selector": "stops/256/dense",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 14,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 1,
+          "selector": "stops/256/dense"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "stops/256/dense",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 14,
+        "input_bytes": 256,
+        "input_sha256": "8e39f7519cceacc59fc11c28824fc3798877ad7b3835a18b5deb20b9de008ca3",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([^,/]{0,50})X",
+        "reference": 6,
+        "regexity": 6,
+        "selector": "stops/256/dense",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 4629,
+      "reference_companion_ir": 287364,
+      "result": "strict_win",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_14_raw.tar.gz"
+    },
+    {
+      "case_index": 15,
+      "selector": "stops/256/unicode",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 15,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 1,
+          "selector": "stops/256/unicode"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "stops/256/unicode",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 15,
+        "input_bytes": 256,
+        "input_sha256": "97c146ac2b6f174e1c05f88ae0e061d570f181533da54f0798163caaa3afb9fe",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([^,/]{0,50})X",
+        "reference": 0,
+        "regexity": 0,
+        "selector": "stops/256/unicode",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 40833,
+      "reference_companion_ir": 1838138,
+      "result": "strict_win",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_15_raw.tar.gz"
+    },
+    {
+      "case_index": 16,
+      "selector": "stops/257/background",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 16,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 1,
+          "selector": "stops/257/background"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "stops/257/background",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 16,
+        "input_bytes": 257,
+        "input_sha256": "3656c02b7618b31c380b6493ad35f25bd38d682db92fa4d64d2991b754e5a83d",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([^,/]{0,50})X",
+        "reference": 0,
+        "regexity": 0,
+        "selector": "stops/257/background",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 171231,
+      "reference_companion_ir": 709172,
+      "result": "strict_win",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_16_raw.tar.gz"
+    },
+    {
+      "case_index": 17,
+      "selector": "stops/257/sparse",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 17,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 1,
+          "selector": "stops/257/sparse"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "stops/257/sparse",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 17,
+        "input_bytes": 257,
+        "input_sha256": "f478aa1d65202d717be43230acdb465ca712ac541d2f53d79ce277f66811e45e",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([^,/]{0,50})X",
+        "reference": 1,
+        "regexity": 1,
+        "selector": "stops/257/sparse",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 161841,
+      "reference_companion_ir": 729927,
+      "result": "strict_win",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_17_raw.tar.gz"
+    },
+    {
+      "case_index": 18,
+      "selector": "stops/257/dense",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 18,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 1,
+          "selector": "stops/257/dense"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "stops/257/dense",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 18,
+        "input_bytes": 257,
+        "input_sha256": "798463c6002b32c9660c81cef2ffdaaa6db1661563ae656896310a51583e4d1a",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([^,/]{0,50})X",
+        "reference": 6,
+        "regexity": 6,
+        "selector": "stops/257/dense",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 4838,
+      "reference_companion_ir": 287606,
+      "result": "strict_win",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_18_raw.tar.gz"
+    },
+    {
+      "case_index": 19,
+      "selector": "stops/257/unicode",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 19,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 1,
+          "selector": "stops/257/unicode"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "stops/257/unicode",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 19,
+        "input_bytes": 257,
+        "input_sha256": "34c1d63d1c436b0193b4c5dd90427dd4ca8ec5541d95e0867089e51cdbcd737e",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([^,/]{0,50})X",
+        "reference": 0,
+        "regexity": 0,
+        "selector": "stops/257/unicode",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 42044,
+      "reference_companion_ir": 1858207,
+      "result": "strict_win",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_19_raw.tar.gz"
+    },
+    {
+      "case_index": 20,
+      "selector": "stops/4096/background",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 20,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 1,
+          "selector": "stops/4096/background"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "stops/4096/background",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 20,
+        "input_bytes": 4096,
+        "input_sha256": "e7daf495e3922f039738a17b9899b27b4a7f0088f1a9fe880dea8fcdff5ea307",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([^,/]{0,50})X",
+        "reference": 0,
+        "regexity": 0,
+        "selector": "stops/4096/background",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 3219733,
+      "reference_companion_ir": 738895,
+      "result": "loss",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_20_raw.tar.gz"
+    },
+    {
+      "case_index": 21,
+      "selector": "stops/4096/sparse",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 21,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 1,
+          "selector": "stops/4096/sparse"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "stops/4096/sparse",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 21,
+        "input_bytes": 4096,
+        "input_sha256": "4b57117747424bd23747e25735c82ec40610d4e5e2fee77f5a1a8d2a481c003c",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([^,/]{0,50})X",
+        "reference": 1,
+        "regexity": 1,
+        "selector": "stops/4096/sparse",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 3212287,
+      "reference_companion_ir": 758211,
+      "result": "loss",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_21_raw.tar.gz"
+    },
+    {
+      "case_index": 22,
+      "selector": "stops/4096/dense",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 22,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 1,
+          "selector": "stops/4096/dense"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "stops/4096/dense",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 22,
+        "input_bytes": 4096,
+        "input_sha256": "79c49a2f12fea2e51c03183d4506ba020f2edd4de1698188cf2ddf8f16d20ac6",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([^,/]{0,50})X",
+        "reference": 82,
+        "regexity": 82,
+        "selector": "stops/4096/dense",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 67250,
+      "reference_companion_ir": 378306,
+      "result": "strict_win",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_22_raw.tar.gz"
+    },
+    {
+      "case_index": 23,
+      "selector": "stops/4096/unicode",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 23,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 1,
+          "selector": "stops/4096/unicode"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "stops/4096/unicode",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 23,
+        "input_bytes": 4096,
+        "input_sha256": "8943b999d1503452ad9d720eb45812ce1d95b18fd42260734315ae17181f79de",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([^,/]{0,50})X",
+        "reference": 0,
+        "regexity": 0,
+        "selector": "stops/4096/unicode",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 974317,
+      "reference_companion_ir": 1868297,
+      "result": "strict_win",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_23_raw.tar.gz"
+    },
+    {
+      "case_index": 24,
+      "selector": "positive/256/background",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 24,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 2,
+          "selector": "positive/256/background"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "positive/256/background",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 24,
+        "input_bytes": 256,
+        "input_sha256": "21a36136b94a008c7c2a63a7369622e5926484a86bb000a32eb0f9a5e52a4326",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([a-z]{1,50})X",
+        "reference": 0,
+        "regexity": 0,
+        "selector": "positive/256/background",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 3426,
+      "reference_companion_ir": 24476,
+      "result": "strict_win",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_24_raw.tar.gz"
+    },
+    {
+      "case_index": 25,
+      "selector": "positive/256/sparse",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 25,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 2,
+          "selector": "positive/256/sparse"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "positive/256/sparse",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 25,
+        "input_bytes": 256,
+        "input_sha256": "3cb38c44ab77290c6b1ccc7333024c8f9778ec6546d6d4af41df36e699c8a1c2",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([a-z]{1,50})X",
+        "reference": 1,
+        "regexity": 1,
+        "selector": "positive/256/sparse",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 3976,
+      "reference_companion_ir": 52973,
+      "result": "strict_win",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_25_raw.tar.gz"
+    },
+    {
+      "case_index": 26,
+      "selector": "positive/256/dense",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 26,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 2,
+          "selector": "positive/256/dense"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "positive/256/dense",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 26,
+        "input_bytes": 256,
+        "input_sha256": "8e39f7519cceacc59fc11c28824fc3798877ad7b3835a18b5deb20b9de008ca3",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([a-z]{1,50})X",
+        "reference": 51,
+        "regexity": 51,
+        "selector": "positive/256/dense",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 11365,
+      "reference_companion_ir": 109612,
+      "result": "strict_win",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_26_raw.tar.gz"
+    },
+    {
+      "case_index": 27,
+      "selector": "positive/256/unicode",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 27,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 2,
+          "selector": "positive/256/unicode"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "positive/256/unicode",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 27,
+        "input_bytes": 256,
+        "input_sha256": "97c146ac2b6f174e1c05f88ae0e061d570f181533da54f0798163caaa3afb9fe",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([a-z]{1,50})X",
+        "reference": 0,
+        "regexity": 0,
+        "selector": "positive/256/unicode",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 1122,
+      "reference_companion_ir": 24476,
+      "result": "strict_win",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_27_raw.tar.gz"
+    },
+    {
+      "case_index": 28,
+      "selector": "positive/257/background",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 28,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 2,
+          "selector": "positive/257/background"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "positive/257/background",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 28,
+        "input_bytes": 257,
+        "input_sha256": "3656c02b7618b31c380b6493ad35f25bd38d682db92fa4d64d2991b754e5a83d",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([a-z]{1,50})X",
+        "reference": 0,
+        "regexity": 0,
+        "selector": "positive/257/background",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 3439,
+      "reference_companion_ir": 24476,
+      "result": "strict_win",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_28_raw.tar.gz"
+    },
+    {
+      "case_index": 29,
+      "selector": "positive/257/sparse",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 29,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 2,
+          "selector": "positive/257/sparse"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "positive/257/sparse",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 29,
+        "input_bytes": 257,
+        "input_sha256": "f478aa1d65202d717be43230acdb465ca712ac541d2f53d79ce277f66811e45e",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([a-z]{1,50})X",
+        "reference": 1,
+        "regexity": 1,
+        "selector": "positive/257/sparse",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 3989,
+      "reference_companion_ir": 53322,
+      "result": "strict_win",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_29_raw.tar.gz"
+    },
+    {
+      "case_index": 30,
+      "selector": "positive/257/dense",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 30,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 2,
+          "selector": "positive/257/dense"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "positive/257/dense",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 30,
+        "input_bytes": 257,
+        "input_sha256": "798463c6002b32c9660c81cef2ffdaaa6db1661563ae656896310a51583e4d1a",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([a-z]{1,50})X",
+        "reference": 51,
+        "regexity": 51,
+        "selector": "positive/257/dense",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 11518,
+      "reference_companion_ir": 109548,
+      "result": "strict_win",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_30_raw.tar.gz"
+    },
+    {
+      "case_index": 31,
+      "selector": "positive/257/unicode",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 31,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 2,
+          "selector": "positive/257/unicode"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "positive/257/unicode",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 31,
+        "input_bytes": 257,
+        "input_sha256": "34c1d63d1c436b0193b4c5dd90427dd4ca8ec5541d95e0867089e51cdbcd737e",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([a-z]{1,50})X",
+        "reference": 0,
+        "regexity": 0,
+        "selector": "positive/257/unicode",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 1135,
+      "reference_companion_ir": 24476,
+      "result": "strict_win",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_31_raw.tar.gz"
+    },
+    {
+      "case_index": 32,
+      "selector": "positive/4096/background",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 32,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 2,
+          "selector": "positive/4096/background"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "positive/4096/background",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 32,
+        "input_bytes": 4096,
+        "input_sha256": "e7daf495e3922f039738a17b9899b27b4a7f0088f1a9fe880dea8fcdff5ea307",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([a-z]{1,50})X",
+        "reference": 0,
+        "regexity": 0,
+        "selector": "positive/4096/background",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 53346,
+      "reference_companion_ir": 24926,
+      "result": "loss",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_32_raw.tar.gz"
+    },
+    {
+      "case_index": 33,
+      "selector": "positive/4096/sparse",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 33,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 2,
+          "selector": "positive/4096/sparse"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "positive/4096/sparse",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 33,
+        "input_bytes": 4096,
+        "input_sha256": "4b57117747424bd23747e25735c82ec40610d4e5e2fee77f5a1a8d2a481c003c",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([a-z]{1,50})X",
+        "reference": 1,
+        "regexity": 1,
+        "selector": "positive/4096/sparse",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 53896,
+      "reference_companion_ir": 53429,
+      "result": "loss",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_33_raw.tar.gz"
+    },
+    {
+      "case_index": 34,
+      "selector": "positive/4096/dense",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 34,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 2,
+          "selector": "positive/4096/dense"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "positive/4096/dense",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 34,
+        "input_bytes": 4096,
+        "input_sha256": "79c49a2f12fea2e51c03183d4506ba020f2edd4de1698188cf2ddf8f16d20ac6",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([a-z]{1,50})X",
+        "reference": 819,
+        "regexity": 819,
+        "selector": "positive/4096/dense",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 167269,
+      "reference_companion_ir": 687855,
+      "result": "strict_win",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_34_raw.tar.gz"
+    },
+    {
+      "case_index": 35,
+      "selector": "positive/4096/unicode",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 35,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 2,
+          "selector": "positive/4096/unicode"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "positive/4096/unicode",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 35,
+        "input_bytes": 4096,
+        "input_sha256": "8943b999d1503452ad9d720eb45812ce1d95b18fd42260734315ae17181f79de",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([a-z]{1,50})X",
+        "reference": 0,
+        "regexity": 0,
+        "selector": "positive/4096/unicode",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 16482,
+      "reference_companion_ir": 24926,
+      "result": "strict_win",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_35_raw.tar.gz"
+    },
+    {
+      "case_index": 36,
+      "selector": "optional/256/background",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 36,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 3,
+          "selector": "optional/256/background"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "optional/256/background",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 36,
+        "input_bytes": 256,
+        "input_sha256": "21a36136b94a008c7c2a63a7369622e5926484a86bb000a32eb0f9a5e52a4326",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([a-z]{0,4})X",
+        "reference": 0,
+        "regexity": 0,
+        "selector": "optional/256/background",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 4451,
+      "reference_companion_ir": 1088,
+      "result": "loss",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_36_raw.tar.gz"
+    },
+    {
+      "case_index": 37,
+      "selector": "optional/256/sparse",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 37,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 3,
+          "selector": "optional/256/sparse"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "optional/256/sparse",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 37,
+        "input_bytes": 256,
+        "input_sha256": "3cb38c44ab77290c6b1ccc7333024c8f9778ec6546d6d4af41df36e699c8a1c2",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([a-z]{0,4})X",
+        "reference": 1,
+        "regexity": 1,
+        "selector": "optional/256/sparse",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 4984,
+      "reference_companion_ir": 1661,
+      "result": "loss",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_37_raw.tar.gz"
+    },
+    {
+      "case_index": 38,
+      "selector": "optional/256/dense",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 38,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 3,
+          "selector": "optional/256/dense"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "optional/256/dense",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 38,
+        "input_bytes": 256,
+        "input_sha256": "8e39f7519cceacc59fc11c28824fc3798877ad7b3835a18b5deb20b9de008ca3",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([a-z]{0,4})X",
+        "reference": 51,
+        "regexity": 51,
+        "selector": "optional/256/dense",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 11527,
+      "reference_companion_ir": 37735,
+      "result": "strict_win",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_38_raw.tar.gz"
+    },
+    {
+      "case_index": 39,
+      "selector": "optional/256/unicode",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 39,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 3,
+          "selector": "optional/256/unicode"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "optional/256/unicode",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 39,
+        "input_bytes": 256,
+        "input_sha256": "97c146ac2b6f174e1c05f88ae0e061d570f181533da54f0798163caaa3afb9fe",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([a-z]{0,4})X",
+        "reference": 0,
+        "regexity": 0,
+        "selector": "optional/256/unicode",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 1379,
+      "reference_companion_ir": 1088,
+      "result": "loss",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_39_raw.tar.gz"
+    },
+    {
+      "case_index": 40,
+      "selector": "optional/257/background",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 40,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 3,
+          "selector": "optional/257/background"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "optional/257/background",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 40,
+        "input_bytes": 257,
+        "input_sha256": "3656c02b7618b31c380b6493ad35f25bd38d682db92fa4d64d2991b754e5a83d",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([a-z]{0,4})X",
+        "reference": 0,
+        "regexity": 0,
+        "selector": "optional/257/background",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 4468,
+      "reference_companion_ir": 1088,
+      "result": "loss",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_40_raw.tar.gz"
+    },
+    {
+      "case_index": 41,
+      "selector": "optional/257/sparse",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 41,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 3,
+          "selector": "optional/257/sparse"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "optional/257/sparse",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 41,
+        "input_bytes": 257,
+        "input_sha256": "f478aa1d65202d717be43230acdb465ca712ac541d2f53d79ce277f66811e45e",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([a-z]{0,4})X",
+        "reference": 1,
+        "regexity": 1,
+        "selector": "optional/257/sparse",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 5001,
+      "reference_companion_ir": 1668,
+      "result": "loss",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_41_raw.tar.gz"
+    },
+    {
+      "case_index": 42,
+      "selector": "optional/257/dense",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 42,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 3,
+          "selector": "optional/257/dense"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "optional/257/dense",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 42,
+        "input_bytes": 257,
+        "input_sha256": "798463c6002b32c9660c81cef2ffdaaa6db1661563ae656896310a51583e4d1a",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([a-z]{0,4})X",
+        "reference": 51,
+        "regexity": 51,
+        "selector": "optional/257/dense",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 11679,
+      "reference_companion_ir": 37735,
+      "result": "strict_win",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_42_raw.tar.gz"
+    },
+    {
+      "case_index": 43,
+      "selector": "optional/257/unicode",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 43,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 3,
+          "selector": "optional/257/unicode"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "optional/257/unicode",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 43,
+        "input_bytes": 257,
+        "input_sha256": "34c1d63d1c436b0193b4c5dd90427dd4ca8ec5541d95e0867089e51cdbcd737e",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([a-z]{0,4})X",
+        "reference": 0,
+        "regexity": 0,
+        "selector": "optional/257/unicode",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 1396,
+      "reference_companion_ir": 1088,
+      "result": "loss",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_43_raw.tar.gz"
+    },
+    {
+      "case_index": 44,
+      "selector": "optional/4096/background",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 44,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 3,
+          "selector": "optional/4096/background"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "optional/4096/background",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 44,
+        "input_bytes": 4096,
+        "input_sha256": "e7daf495e3922f039738a17b9899b27b4a7f0088f1a9fe880dea8fcdff5ea307",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([a-z]{0,4})X",
+        "reference": 0,
+        "regexity": 0,
+        "selector": "optional/4096/background",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 69731,
+      "reference_companion_ir": 1538,
+      "result": "loss",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_44_raw.tar.gz"
+    },
+    {
+      "case_index": 45,
+      "selector": "optional/4096/sparse",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 45,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 3,
+          "selector": "optional/4096/sparse"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "optional/4096/sparse",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 45,
+        "input_bytes": 4096,
+        "input_sha256": "4b57117747424bd23747e25735c82ec40610d4e5e2fee77f5a1a8d2a481c003c",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([a-z]{0,4})X",
+        "reference": 1,
+        "regexity": 1,
+        "selector": "optional/4096/sparse",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 70264,
+      "reference_companion_ir": 2111,
+      "result": "loss",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_45_raw.tar.gz"
+    },
+    {
+      "case_index": 46,
+      "selector": "optional/4096/dense",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 46,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 3,
+          "selector": "optional/4096/dense"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "optional/4096/dense",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 46,
+        "input_bytes": 4096,
+        "input_sha256": "79c49a2f12fea2e51c03183d4506ba020f2edd4de1698188cf2ddf8f16d20ac6",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([a-z]{0,4})X",
+        "reference": 819,
+        "regexity": 819,
+        "selector": "optional/4096/dense",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 169735,
+      "reference_companion_ir": 589927,
+      "result": "strict_win",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_46_raw.tar.gz"
+    },
+    {
+      "case_index": 47,
+      "selector": "optional/4096/unicode",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 47,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 3,
+          "selector": "optional/4096/unicode"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "optional/4096/unicode",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 47,
+        "input_bytes": 4096,
+        "input_sha256": "8943b999d1503452ad9d720eb45812ce1d95b18fd42260734315ae17181f79de",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([a-z]{0,4})X",
+        "reference": 0,
+        "regexity": 0,
+        "selector": "optional/4096/unicode",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 20579,
+      "reference_companion_ir": 1538,
+      "result": "loss",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_47_raw.tar.gz"
+    },
+    {
+      "case_index": 48,
+      "selector": "ending/256/background",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 48,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 4,
+          "selector": "ending/256/background"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "ending/256/background",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 48,
+        "input_bytes": 256,
+        "input_sha256": "21a36136b94a008c7c2a63a7369622e5926484a86bb000a32eb0f9a5e52a4326",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([^/]{1,4})\\z",
+        "reference": 1,
+        "regexity": 1,
+        "selector": "ending/256/background",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 2680,
+      "reference_companion_ir": 49320,
+      "result": "strict_win",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_48_raw.tar.gz"
+    },
+    {
+      "case_index": 49,
+      "selector": "ending/256/sparse",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 49,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 4,
+          "selector": "ending/256/sparse"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "ending/256/sparse",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 49,
+        "input_bytes": 256,
+        "input_sha256": "3cb38c44ab77290c6b1ccc7333024c8f9778ec6546d6d4af41df36e699c8a1c2",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([^/]{1,4})\\z",
+        "reference": 1,
+        "regexity": 1,
+        "selector": "ending/256/sparse",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 2680,
+      "reference_companion_ir": 49320,
+      "result": "strict_win",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_49_raw.tar.gz"
+    },
+    {
+      "case_index": 50,
+      "selector": "ending/256/dense",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 50,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 4,
+          "selector": "ending/256/dense"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "ending/256/dense",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 50,
+        "input_bytes": 256,
+        "input_sha256": "8e39f7519cceacc59fc11c28824fc3798877ad7b3835a18b5deb20b9de008ca3",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([^/]{1,4})\\z",
+        "reference": 1,
+        "regexity": 1,
+        "selector": "ending/256/dense",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 2680,
+      "reference_companion_ir": 49454,
+      "result": "strict_win",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_50_raw.tar.gz"
+    },
+    {
+      "case_index": 51,
+      "selector": "ending/256/unicode",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 51,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 4,
+          "selector": "ending/256/unicode"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "ending/256/unicode",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 51,
+        "input_bytes": 256,
+        "input_sha256": "97c146ac2b6f174e1c05f88ae0e061d570f181533da54f0798163caaa3afb9fe",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([^/]{1,4})\\z",
+        "reference": 1,
+        "regexity": 1,
+        "selector": "ending/256/unicode",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 212,
+      "reference_companion_ir": 85055,
+      "result": "strict_win",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_51_raw.tar.gz"
+    },
+    {
+      "case_index": 52,
+      "selector": "ending/257/background",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 52,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 4,
+          "selector": "ending/257/background"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "ending/257/background",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 52,
+        "input_bytes": 257,
+        "input_sha256": "3656c02b7618b31c380b6493ad35f25bd38d682db92fa4d64d2991b754e5a83d",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([^/]{1,4})\\z",
+        "reference": 1,
+        "regexity": 1,
+        "selector": "ending/257/background",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 2686,
+      "reference_companion_ir": 49420,
+      "result": "strict_win",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_52_raw.tar.gz"
+    },
+    {
+      "case_index": 53,
+      "selector": "ending/257/sparse",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 53,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 4,
+          "selector": "ending/257/sparse"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "ending/257/sparse",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 53,
+        "input_bytes": 257,
+        "input_sha256": "f478aa1d65202d717be43230acdb465ca712ac541d2f53d79ce277f66811e45e",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([^/]{1,4})\\z",
+        "reference": 1,
+        "regexity": 1,
+        "selector": "ending/257/sparse",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 2686,
+      "reference_companion_ir": 49192,
+      "result": "strict_win",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_53_raw.tar.gz"
+    },
+    {
+      "case_index": 54,
+      "selector": "ending/257/dense",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 54,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 4,
+          "selector": "ending/257/dense"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "ending/257/dense",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 54,
+        "input_bytes": 257,
+        "input_sha256": "798463c6002b32c9660c81cef2ffdaaa6db1661563ae656896310a51583e4d1a",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([^/]{1,4})\\z",
+        "reference": 1,
+        "regexity": 1,
+        "selector": "ending/257/dense",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 2686,
+      "reference_companion_ir": 49504,
+      "result": "strict_win",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_54_raw.tar.gz"
+    },
+    {
+      "case_index": 55,
+      "selector": "ending/257/unicode",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 55,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 4,
+          "selector": "ending/257/unicode"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "ending/257/unicode",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 55,
+        "input_bytes": 257,
+        "input_sha256": "34c1d63d1c436b0193b4c5dd90427dd4ca8ec5541d95e0867089e51cdbcd737e",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([^/]{1,4})\\z",
+        "reference": 1,
+        "regexity": 1,
+        "selector": "ending/257/unicode",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 293,
+      "reference_companion_ir": 78255,
+      "result": "strict_win",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_55_raw.tar.gz"
+    },
+    {
+      "case_index": 56,
+      "selector": "ending/4096/background",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 56,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 4,
+          "selector": "ending/4096/background"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "ending/4096/background",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 56,
+        "input_bytes": 4096,
+        "input_sha256": "e7daf495e3922f039738a17b9899b27b4a7f0088f1a9fe880dea8fcdff5ea307",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([^/]{1,4})\\z",
+        "reference": 1,
+        "regexity": 1,
+        "selector": "ending/4096/background",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 2680,
+      "reference_companion_ir": 49320,
+      "result": "strict_win",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_56_raw.tar.gz"
+    },
+    {
+      "case_index": 57,
+      "selector": "ending/4096/sparse",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 57,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 4,
+          "selector": "ending/4096/sparse"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "ending/4096/sparse",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 57,
+        "input_bytes": 4096,
+        "input_sha256": "4b57117747424bd23747e25735c82ec40610d4e5e2fee77f5a1a8d2a481c003c",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([^/]{1,4})\\z",
+        "reference": 1,
+        "regexity": 1,
+        "selector": "ending/4096/sparse",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 2680,
+      "reference_companion_ir": 49425,
+      "result": "strict_win",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_57_raw.tar.gz"
+    },
+    {
+      "case_index": 58,
+      "selector": "ending/4096/dense",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 58,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 4,
+          "selector": "ending/4096/dense"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "ending/4096/dense",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 58,
+        "input_bytes": 4096,
+        "input_sha256": "79c49a2f12fea2e51c03183d4506ba020f2edd4de1698188cf2ddf8f16d20ac6",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([^/]{1,4})\\z",
+        "reference": 1,
+        "regexity": 1,
+        "selector": "ending/4096/dense",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 2680,
+      "reference_companion_ir": 49320,
+      "result": "strict_win",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_58_raw.tar.gz"
+    },
+    {
+      "case_index": 59,
+      "selector": "ending/4096/unicode",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 59,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 4,
+          "selector": "ending/4096/unicode"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "ending/4096/unicode",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 59,
+        "input_bytes": 4096,
+        "input_sha256": "8943b999d1503452ad9d720eb45812ce1d95b18fd42260734315ae17181f79de",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([^/]{1,4})\\z",
+        "reference": 1,
+        "regexity": 1,
+        "selector": "ending/4096/unicode",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 212,
+      "reference_companion_ir": 85049,
+      "result": "strict_win",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_59_raw.tar.gz"
+    },
+    {
+      "case_index": 60,
+      "selector": "boundary/256/background",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 60,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 5,
+          "selector": "boundary/256/background"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "boundary/256/background",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 60,
+        "input_bytes": 256,
+        "input_sha256": "21a36136b94a008c7c2a63a7369622e5926484a86bb000a32eb0f9a5e52a4326",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([^/]{1,4})\\b",
+        "reference": 0,
+        "regexity": 0,
+        "selector": "boundary/256/background",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 90178,
+      "reference_companion_ir": 97930,
+      "result": "strict_win",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_60_raw.tar.gz"
+    },
+    {
+      "case_index": 61,
+      "selector": "boundary/256/sparse",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 61,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 5,
+          "selector": "boundary/256/sparse"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "boundary/256/sparse",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 61,
+        "input_bytes": 256,
+        "input_sha256": "3cb38c44ab77290c6b1ccc7333024c8f9778ec6546d6d4af41df36e699c8a1c2",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([^/]{1,4})\\b",
+        "reference": 2,
+        "regexity": 2,
+        "selector": "boundary/256/sparse",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 88299,
+      "reference_companion_ir": 164750,
+      "result": "strict_win",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_61_raw.tar.gz"
+    },
+    {
+      "case_index": 62,
+      "selector": "boundary/256/dense",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 62,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 5,
+          "selector": "boundary/256/dense"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "boundary/256/dense",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 62,
+        "input_bytes": 256,
+        "input_sha256": "8e39f7519cceacc59fc11c28824fc3798877ad7b3835a18b5deb20b9de008ca3",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([^/]{1,4})\\b",
+        "reference": 102,
+        "regexity": 102,
+        "selector": "boundary/256/dense",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 31208,
+      "reference_companion_ir": 201937,
+      "result": "strict_win",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_62_raw.tar.gz"
+    },
+    {
+      "case_index": 63,
+      "selector": "boundary/256/unicode",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 63,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 5,
+          "selector": "boundary/256/unicode"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "boundary/256/unicode",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 63,
+        "input_bytes": 256,
+        "input_sha256": "97c146ac2b6f174e1c05f88ae0e061d570f181533da54f0798163caaa3afb9fe",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([^/]{1,4})\\b",
+        "reference": 0,
+        "regexity": 0,
+        "selector": "boundary/256/unicode",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 81358,
+      "reference_companion_ir": 197504,
+      "result": "strict_win",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_63_raw.tar.gz"
+    },
+    {
+      "case_index": 64,
+      "selector": "boundary/257/background",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 64,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 5,
+          "selector": "boundary/257/background"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "boundary/257/background",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 64,
+        "input_bytes": 257,
+        "input_sha256": "3656c02b7618b31c380b6493ad35f25bd38d682db92fa4d64d2991b754e5a83d",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([^/]{1,4})\\b",
+        "reference": 0,
+        "regexity": 0,
+        "selector": "boundary/257/background",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 90619,
+      "reference_companion_ir": 97881,
+      "result": "strict_win",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_64_raw.tar.gz"
+    },
+    {
+      "case_index": 65,
+      "selector": "boundary/257/sparse",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 65,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 5,
+          "selector": "boundary/257/sparse"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "boundary/257/sparse",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 65,
+        "input_bytes": 257,
+        "input_sha256": "f478aa1d65202d717be43230acdb465ca712ac541d2f53d79ce277f66811e45e",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([^/]{1,4})\\b",
+        "reference": 2,
+        "regexity": 2,
+        "selector": "boundary/257/sparse",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 88740,
+      "reference_companion_ir": 164855,
+      "result": "strict_win",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_65_raw.tar.gz"
+    },
+    {
+      "case_index": 66,
+      "selector": "boundary/257/dense",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 66,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 5,
+          "selector": "boundary/257/dense"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "boundary/257/dense",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 66,
+        "input_bytes": 257,
+        "input_sha256": "798463c6002b32c9660c81cef2ffdaaa6db1661563ae656896310a51583e4d1a",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([^/]{1,4})\\b",
+        "reference": 102,
+        "regexity": 102,
+        "selector": "boundary/257/dense",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 31279,
+      "reference_companion_ir": 201973,
+      "result": "strict_win",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_66_raw.tar.gz"
+    },
+    {
+      "case_index": 67,
+      "selector": "boundary/257/unicode",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 67,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 5,
+          "selector": "boundary/257/unicode"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "boundary/257/unicode",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 67,
+        "input_bytes": 257,
+        "input_sha256": "34c1d63d1c436b0193b4c5dd90427dd4ca8ec5541d95e0867089e51cdbcd737e",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([^/]{1,4})\\b",
+        "reference": 0,
+        "regexity": 0,
+        "selector": "boundary/257/unicode",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 81740,
+      "reference_companion_ir": 198389,
+      "result": "strict_win",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_67_raw.tar.gz"
+    },
+    {
+      "case_index": 68,
+      "selector": "boundary/4096/background",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 68,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 5,
+          "selector": "boundary/4096/background"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "boundary/4096/background",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 68,
+        "input_bytes": 4096,
+        "input_sha256": "e7daf495e3922f039738a17b9899b27b4a7f0088f1a9fe880dea8fcdff5ea307",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([^/]{1,4})\\b",
+        "reference": 0,
+        "regexity": 0,
+        "selector": "boundary/4096/background",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 1444978,
+      "reference_companion_ir": 127690,
+      "result": "loss",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_68_raw.tar.gz"
+    },
+    {
+      "case_index": 69,
+      "selector": "boundary/4096/sparse",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 69,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 5,
+          "selector": "boundary/4096/sparse"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "boundary/4096/sparse",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 69,
+        "input_bytes": 4096,
+        "input_sha256": "4b57117747424bd23747e25735c82ec40610d4e5e2fee77f5a1a8d2a481c003c",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([^/]{1,4})\\b",
+        "reference": 2,
+        "regexity": 2,
+        "selector": "boundary/4096/sparse",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 1443099,
+      "reference_companion_ir": 194522,
+      "result": "loss",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_69_raw.tar.gz"
+    },
+    {
+      "case_index": 70,
+      "selector": "boundary/4096/dense",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 70,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 5,
+          "selector": "boundary/4096/dense"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "boundary/4096/dense",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 70,
+        "input_bytes": 4096,
+        "input_sha256": "79c49a2f12fea2e51c03183d4506ba020f2edd4de1698188cf2ddf8f16d20ac6",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([^/]{1,4})\\b",
+        "reference": 1638,
+        "regexity": 1638,
+        "selector": "boundary/4096/dense",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 501704,
+      "reference_companion_ir": 727391,
+      "result": "strict_win",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_70_raw.tar.gz"
+    },
+    {
+      "case_index": 71,
+      "selector": "boundary/4096/unicode",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 71,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 5,
+          "selector": "boundary/4096/unicode"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "boundary/4096/unicode",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 71,
+        "input_bytes": 4096,
+        "input_sha256": "8943b999d1503452ad9d720eb45812ce1d95b18fd42260734315ae17181f79de",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([^/]{1,4})\\b",
+        "reference": 0,
+        "regexity": 0,
+        "selector": "boundary/4096/unicode",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 1333438,
+      "reference_companion_ir": 2560741,
+      "result": "strict_win",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_71_raw.tar.gz"
+    },
+    {
+      "case_index": 72,
+      "selector": "unbounded/256/background",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 72,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 6,
+          "selector": "unbounded/256/background"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "unbounded/256/background",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 72,
+        "input_bytes": 256,
+        "input_sha256": "21a36136b94a008c7c2a63a7369622e5926484a86bb000a32eb0f9a5e52a4326",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([a-z]+)X",
+        "reference": 0,
+        "regexity": 0,
+        "selector": "unbounded/256/background",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 33369,
+      "reference_companion_ir": 1088,
+      "result": "loss",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_72_raw.tar.gz"
+    },
+    {
+      "case_index": 73,
+      "selector": "unbounded/256/sparse",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 73,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 6,
+          "selector": "unbounded/256/sparse"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "unbounded/256/sparse",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 73,
+        "input_bytes": 256,
+        "input_sha256": "3cb38c44ab77290c6b1ccc7333024c8f9778ec6546d6d4af41df36e699c8a1c2",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([a-z]+)X",
+        "reference": 1,
+        "regexity": 1,
+        "selector": "unbounded/256/sparse",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 32947,
+      "reference_companion_ir": 1648,
+      "result": "loss",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_73_raw.tar.gz"
+    },
+    {
+      "case_index": 74,
+      "selector": "unbounded/256/dense",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 74,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 6,
+          "selector": "unbounded/256/dense"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "unbounded/256/dense",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 74,
+        "input_bytes": 256,
+        "input_sha256": "8e39f7519cceacc59fc11c28824fc3798877ad7b3835a18b5deb20b9de008ca3",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([a-z]+)X",
+        "reference": 51,
+        "regexity": 51,
+        "selector": "unbounded/256/dense",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 16268,
+      "reference_companion_ir": 37072,
+      "result": "strict_win",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_74_raw.tar.gz"
+    },
+    {
+      "case_index": 75,
+      "selector": "unbounded/256/unicode",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 75,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 6,
+          "selector": "unbounded/256/unicode"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "unbounded/256/unicode",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 75,
+        "input_bytes": 256,
+        "input_sha256": "97c146ac2b6f174e1c05f88ae0e061d570f181533da54f0798163caaa3afb9fe",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([a-z]+)X",
+        "reference": 0,
+        "regexity": 0,
+        "selector": "unbounded/256/unicode",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 8805,
+      "reference_companion_ir": 1088,
+      "result": "loss",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_75_raw.tar.gz"
+    },
+    {
+      "case_index": 76,
+      "selector": "unbounded/257/background",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 76,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 6,
+          "selector": "unbounded/257/background"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "unbounded/257/background",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 76,
+        "input_bytes": 257,
+        "input_sha256": "3656c02b7618b31c380b6493ad35f25bd38d682db92fa4d64d2991b754e5a83d",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([a-z]+)X",
+        "reference": 0,
+        "regexity": 0,
+        "selector": "unbounded/257/background",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 33491,
+      "reference_companion_ir": 1088,
+      "result": "loss",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_76_raw.tar.gz"
+    },
+    {
+      "case_index": 77,
+      "selector": "unbounded/257/sparse",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 77,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 6,
+          "selector": "unbounded/257/sparse"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "unbounded/257/sparse",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 77,
+        "input_bytes": 257,
+        "input_sha256": "f478aa1d65202d717be43230acdb465ca712ac541d2f53d79ce277f66811e45e",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([a-z]+)X",
+        "reference": 1,
+        "regexity": 1,
+        "selector": "unbounded/257/sparse",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 33069,
+      "reference_companion_ir": 1655,
+      "result": "loss",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_77_raw.tar.gz"
+    },
+    {
+      "case_index": 78,
+      "selector": "unbounded/257/dense",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 78,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 6,
+          "selector": "unbounded/257/dense"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "unbounded/257/dense",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 78,
+        "input_bytes": 257,
+        "input_sha256": "798463c6002b32c9660c81cef2ffdaaa6db1661563ae656896310a51583e4d1a",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([a-z]+)X",
+        "reference": 51,
+        "regexity": 51,
+        "selector": "unbounded/257/dense",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 16406,
+      "reference_companion_ir": 37072,
+      "result": "strict_win",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_78_raw.tar.gz"
+    },
+    {
+      "case_index": 79,
+      "selector": "unbounded/257/unicode",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 79,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 6,
+          "selector": "unbounded/257/unicode"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "unbounded/257/unicode",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 79,
+        "input_bytes": 257,
+        "input_sha256": "34c1d63d1c436b0193b4c5dd90427dd4ca8ec5541d95e0867089e51cdbcd737e",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([a-z]+)X",
+        "reference": 0,
+        "regexity": 0,
+        "selector": "unbounded/257/unicode",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 8982,
+      "reference_companion_ir": 1088,
+      "result": "loss",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_79_raw.tar.gz"
+    },
+    {
+      "case_index": 80,
+      "selector": "unbounded/4096/background",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 80,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 6,
+          "selector": "unbounded/4096/background"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "unbounded/4096/background",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 80,
+        "input_bytes": 4096,
+        "input_sha256": "e7daf495e3922f039738a17b9899b27b4a7f0088f1a9fe880dea8fcdff5ea307",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([a-z]+)X",
+        "reference": 0,
+        "regexity": 0,
+        "selector": "unbounded/4096/background",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 501849,
+      "reference_companion_ir": 1538,
+      "result": "loss",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_80_raw.tar.gz"
+    },
+    {
+      "case_index": 81,
+      "selector": "unbounded/4096/sparse",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 81,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 6,
+          "selector": "unbounded/4096/sparse"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "unbounded/4096/sparse",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 81,
+        "input_bytes": 4096,
+        "input_sha256": "4b57117747424bd23747e25735c82ec40610d4e5e2fee77f5a1a8d2a481c003c",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([a-z]+)X",
+        "reference": 1,
+        "regexity": 1,
+        "selector": "unbounded/4096/sparse",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 501427,
+      "reference_companion_ir": 2098,
+      "result": "loss",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_81_raw.tar.gz"
+    },
+    {
+      "case_index": 82,
+      "selector": "unbounded/4096/dense",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 82,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 6,
+          "selector": "unbounded/4096/dense"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "unbounded/4096/dense",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 82,
+        "input_bytes": 4096,
+        "input_sha256": "79c49a2f12fea2e51c03183d4506ba020f2edd4de1698188cf2ddf8f16d20ac6",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([a-z]+)X",
+        "reference": 819,
+        "regexity": 819,
+        "selector": "unbounded/4096/dense",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 240524,
+      "reference_companion_ir": 579280,
+      "result": "strict_win",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_82_raw.tar.gz"
+    },
+    {
+      "case_index": 83,
+      "selector": "unbounded/4096/unicode",
+      "operation": "Count",
+      "recipe": {
+        "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+        "case_index": 83,
+        "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+        "destruction": "Original exported Count boundary borrows case/input; materialization/destruction excluded",
+        "engines": [
+          "ours",
+          "regex"
+        ],
+        "independent_companion_arms": [
+          "regex"
+        ],
+        "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+        "operation": "Count",
+        "original_case_mapping": {
+          "fixture_index": 6,
+          "selector": "unbounded/4096/unicode"
+        },
+        "parity_lifecycle": "Separate native process before fresh measured processes",
+        "reference": "Independent regex find_iter Count through a runtime count pointer and black-box text",
+        "selector": "unbounded/4096/unicode",
+        "setup_excluded": "Original CLI setup, reference compilation and input hashing; no engine execution",
+        "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+        "suite": "bounded_cps_attribution"
+      },
+      "input_parity": {
+        "forced-cps": null,
+        "index": 83,
+        "input_bytes": 4096,
+        "input_sha256": "8943b999d1503452ad9d720eb45812ce1d95b18fd42260734315ae17181f79de",
+        "iterations": 1,
+        "operation": "count",
+        "pattern": "([a-z]+)X",
+        "reference": 0,
+        "regexity": 0,
+        "selector": "unbounded/4096/unicode",
+        "target": "bounded_cps_attribution"
+      },
+      "ours_ir": 128805,
+      "reference_companion_ir": 1538,
+      "result": "loss",
+      "raw_archive": "benches/performance_runs/sswork_hal_657bbb3_bounded_cps_attribution_83_raw.tar.gz"
+    }
+  ]
+}
