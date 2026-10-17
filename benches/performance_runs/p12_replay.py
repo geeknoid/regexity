@@ -207,10 +207,6 @@ def inventory(shard):
     aliases = re.findall(r'println!\("calibration\\t([^"]+)"\)', miss_body)
     if len(aliases) != 1 or aliases[0] not in cases or "in LITERAL_MISS_HOLDOUTS" not in miss_body:
         raise ValueError("unrecognized P12 literal-miss case expansion")
-    miss_lengths = re.search(r"for length in ([\d ]+); do", MISS_RECIPE.read_text())
-    if miss_lengths is None:
-        raise ValueError("missing literal-miss measurement lengths")
-    miss_lengths = [int(value) for value in miss_lengths[1].split()]
     # The first length loop is a correctness control, not the measured miss loop.
     measured_loops = re.findall(r"for length in ([\d ]+); do", MISS_RECIPE.read_text())
     if len(measured_loops) != 2:
@@ -587,7 +583,6 @@ def main():
                         "historical_ir_status"):
                 cell[key] = contract[key]
             if cell["kind"] == "compilation_and_static_cost":
-                descriptor = cell["native_descriptor"]
                 cell["static_costs"] = {
                     "historical_source_bytes": None,
                     "historical_benchmark_text_data_bytes": None,
