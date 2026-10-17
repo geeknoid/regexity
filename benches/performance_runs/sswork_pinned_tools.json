@@ -6,7 +6,8 @@
     "CARGO_BUILD_JOBS": "1",
     "PATH_prefix": "$PWD/target/tools/installed/bin",
     "REGEXITY_MUTANTS": "1",
-    "RUSTC_WRAPPER": ""
+    "RUSTC_WRAPPER": "",
+    "VALGRIND_LIB": "$PWD/target/tools/installed/libexec/valgrind"
   },
   "install_commands": [
     "./configure --prefix=$PWD/target/tools/installed",
@@ -32,6 +33,10 @@
     "rustc": {
       "path": "/opt/rust-toolchain/bin/rustc",
       "sha256": "f4792cc1f456580c6c4fe71016f0184fe932941b47ef5233bf2e826d1a878c76"
+    },
+    "rustc_driver": {
+      "path": "/opt/rust-toolchain/lib/librustc_driver-3b01fa07aa6028da.so",
+      "sha256": "ef6956aec5624e44c32d29d4e77b1ed96a06a1eedf7d903034866d34a174622b"
     },
     "valgrind": {
       "path": "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/tools/installed/bin/valgrind",
