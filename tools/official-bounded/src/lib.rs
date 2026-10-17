@@ -30,14 +30,14 @@ mod original {
         #[cfg(feature = "alternation")]
         assert_eq!(forced, reference, "original forced CPS reduction parity");
         let mut parity = serde_json::json!({
-                "target": env!("REGEXITY_OFFICIAL_TARGET"),
-                "index": index, "selector": selector,
-                "pattern": entry.pattern,
-                "input_bytes": bytes.len(),
-                "input_sha256": super::input_sha256(bytes),
-                "iterations": ITERATIONS,
-                "regexity": ours, "reference": reference,
-            });
+            "target": env!("REGEXITY_OFFICIAL_TARGET"),
+            "index": index, "selector": selector,
+            "pattern": entry.pattern,
+            "input_bytes": bytes.len(),
+            "input_sha256": super::input_sha256(bytes),
+            "iterations": ITERATIONS,
+            "regexity": ours, "reference": reference,
+        });
         #[cfg(feature = "alternation")]
         {
             parity["forced-cps"] = serde_json::json!(forced);

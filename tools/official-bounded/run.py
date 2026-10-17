@@ -14,7 +14,8 @@ PACKAGE = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "benches/performance_runs"))
 from native_source import (
-    FrozenSource, add_stage_arguments, configure_stage, instruction_count, save, sha,
+    FrozenSource, NativeBuildFailure, NativeProfileFailure, add_stage_arguments,
+    configure_stage, instruction_count, save, sha,
 )
 from native_region_artifact import profile_header_sha256
 
@@ -53,6 +54,9 @@ def inventory():
     baseline = json.loads(
         (ROOT / "crates/regexity/benches/instruction_baseline.json").read_text())
     manifest = tomllib.loads((ROOT / "crates/regexity/Cargo.toml").read_text())
+    declared_path = ROOT / "benches/performance_runs/native_source_inventory.json"
+    declared = json.loads(declared_path.read_text())
+    specs = {target["name"]: target for target in declared["targets"]}
     rows = []
     for target in manifest["bench"]:
         name = target["name"]
@@ -63,12 +67,20 @@ def inventory():
             "native_keys": keys, "native_engine_rows": len(keys),
             "status": "collector_ready_unmeasured" if supported else "collector_gap",
             "selectors": registry(name) if supported else None,
+            "declared_native_contract": specs.get(name),
             "gap": None if supported else (
                 "Owned by existing Sherlock/stress collector" if name in (
                     "sherlock", "stress_gungraun") else
                 "Native contract needs a distinct adapter; no generic replacement"),
         })
     return {"schema": "regexity-official-bounded-inventory-v1", "targets": rows,
+            "historical_baseline_keys_are_not_a_complete_case_census": True,
+            "declared_inventory": {
+                "path": str(declared_path.relative_to(ROOT)),
+                "sha256": sha(declared_path.read_bytes()),
+                "source_commit": declared["source_commit"],
+                "status": "Existing declared contracts, not fresh measurements or a refreshed census",
+            },
             "global_coverage_complete": False}
 
 
@@ -99,6 +111,7 @@ def measure(args):
                REGEXITY_OFFICIAL_ENGINE="ours")
     guard = FrozenSource(args, args.production_ref, PACKAGE, env, extra=(
         source(args.target), ROOT / "crates/regexity/benches/instruction_baseline.json",
+        ROOT / "benches/performance_runs/native_source_inventory.json",
         ROOT / "crates/regexity/Cargo.toml",
         ROOT / "benches/performance_runs/native_region_artifact.py",
     ))
@@ -198,7 +211,17 @@ def main():
             parser.error("artifacts and build targets must remain below target/")
         setattr(args, name, path)
     args.production_ref = configure_stage(parser, args)
-    result = measure(args)
+    try:
+        result = measure(args)
+    except (NativeBuildFailure, NativeProfileFailure) as error:
+        save(args.output / "failure.json", {
+            "status": "native_build_failed" if isinstance(error, NativeBuildFailure)
+            else "native_profile_failed",
+            "target": args.target, "case_index": args.case_index,
+            "error": str(error), "inventory": inventory(),
+            "global_coverage_complete": False,
+        })
+        raise
     print(json.dumps({engine: value["Ir"] for engine, value in result["profiles"].items()}))
 
 

@@ -32,10 +32,13 @@ fn main() {
     let source = root.join(format!("crates/regexity/benches/{target}.rs"));
     let mut parsed = syn::parse_file(&fs::read_to_string(&source).expect("original target source"))
         .expect("parse original benchmark");
-    let index: usize = env::var("REGEXITY_OFFICIAL_CASE_INDEX")
-        .unwrap_or_else(|_| "0".to_owned())
-        .parse()
-        .expect("numeric original case index");
+    let index: usize = env::var_os("REGEXITY_OFFICIAL_CASE_INDEX").map_or(0, |value| {
+        value
+            .into_string()
+            .expect("original case index must be Unicode")
+            .parse()
+            .expect("numeric original case index")
+    });
     let cases = parsed
         .items
         .iter_mut()
@@ -61,7 +64,10 @@ fn main() {
                 assert!(main.replace(function.clone()).is_none());
             }
             syn::Item::Use(import)
-                if import.to_token_stream().to_string().contains("regexity_macros_impl") => {}
+                if import
+                    .to_token_stream()
+                    .to_string()
+                    .contains("regexity_macros_impl") => {}
             syn::Item::Macro(item)
                 if item.mac.path.is_ident("regex") || item.mac.path.is_ident("define_case") =>
             {
