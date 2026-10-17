@@ -233,6 +233,17 @@ impl Parser {
         if s.is_empty() {
             return Err(self.err("empty group name"));
         }
+        if self.profile.dialect == Dialect::Rust
+            && s.chars().enumerate().any(|(index, c)| {
+                if index == 0 {
+                    c != '_' && !c.is_alphabetic()
+                } else {
+                    !matches!(c, '_' | '.' | '[' | ']') && !c.is_alphanumeric()
+                }
+            })
+        {
+            return Err(self.err("invalid capture group character"));
+        }
         Ok(s)
     }
 
