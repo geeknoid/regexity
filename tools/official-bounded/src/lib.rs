@@ -12,7 +12,12 @@ mod original {
             .expect("explicit original case index")
             .parse()
             .expect("numeric original case index");
-        let entry = CASES.get(index).expect("original case exists");
+        assert_eq!(
+            index.to_string(),
+            env!("REGEXITY_OFFICIAL_COMPILED_INDEX"),
+            "runtime case must match the compiled original AST shard"
+        );
+        let entry = CASES.first().expect("original selected case exists");
         #[cfg(feature = "backend")]
         let (selector, bytes) = (entry.groups, entry.haystack.as_bytes());
         #[cfg(feature = "alternation")]

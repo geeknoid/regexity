@@ -107,6 +107,7 @@ def measure(args):
         "selector": selectors[args.case_index], "engines": engines,
         "operation": "CapturesPresence" if feature == "backend" else "Count",
         "source_bodies": "Original declarations, setup and let-got match/sum AST; no rewritten closures",
+        "build_shard": "Only the selected original CASES entry and its original matcher declarations",
         "setup_excluded": "Original CLI setup, reference compilation, input hashing and all native warmups",
         "destruction": "Owned reference moves into original reduction boundary and is destroyed inside it",
         "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
