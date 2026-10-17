@@ -35,8 +35,9 @@ pub(super) fn built<T, E: core::fmt::Display>(result: Result<T, E>, count: usize
 
 /// A multi-literal prefilter built from a set of candidate leading literals.
 ///
-/// Optionally ASCII case-insensitive, and backed by Aho-Corasick (with SIMD
-/// acceleration for small sets). Generated code builds one per pattern, once.
+/// Small exact pairs reuse literal probes; other sets use Aho-Corasick with
+/// SIMD acceleration and optional case folding. Generated code builds one per
+/// pattern, once.
 #[derive(Debug)]
 pub struct Prefilter {
     matcher: PrefilterMatcher,
