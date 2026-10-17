@@ -11,6 +11,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 RUNS = ROOT / "benches/performance_runs"
+sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(RUNS))
 
 from native_source import digest, instruction_count
