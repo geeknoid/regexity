@@ -7091,6 +7091,7 @@ struct RegexCountContext<'a> {
     reverse_count_root: &'a Node,
     end_class_count_guard: &'a TokenStream,
     required_count_guard: &'a TokenStream,
+    branch_candidate_count_guard: Option<&'a TokenStream>,
     required_search_guard: &'a TokenStream,
     anchored_prefix_count_guard: &'a TokenStream,
     end_suffix_count_guard: &'a TokenStream,
@@ -10584,7 +10585,15 @@ fn lower_nullable_url_prefix(cx: &RegexCountContext<'_>) -> TokenStream {
 fn lower_custom_cps(cx: &RegexCountContext<'_>) -> TokenStream {
     let rt = &cx.opts.runtime_path;
     let utf8 = !cx.opts.bytes;
-    let required_count_guard = cx.required_count_guard;
+    // This route already scans a proven needle cover for every branch before
+    // running the complete AST validator. Do not scan a second literal cover
+    // first; a prefix override, however, does not use that candidate machine.
+    let required_count_guard = if cx.cps_count_prefix.is_none() {
+        cx.branch_candidate_count_guard
+            .unwrap_or(cx.required_count_guard)
+    } else {
+        cx.required_count_guard
+    };
     let anchored_prefix_count_guard = cx.anchored_prefix_count_guard;
     let end_suffix_count_guard = cx.end_suffix_count_guard;
     let nullable_count_guard = cx.nullable_count_guard;
@@ -51170,6 +51179,7 @@ fn emit_regex_selected(
         } else {
             TokenStream::new()
         };
+    let mut branch_candidate_count_guard = None;
     let base_required_count_guard = if let Some(literals) = count_required_literal_alternation {
         let mut independent_bytes = count_required_bytes
             .iter()
@@ -51188,14 +51198,20 @@ fn emit_regex_selected(
         let independent_bytes = independent_bytes
             .iter()
             .map(|byte| Literal::u8_suffixed(*byte));
-        let literal_guard =
-            emit_required_literal_guard_with(&literals, rt, &quote! { 0 }, &quote! { return 0; });
-        quote! {
+        let independent_guard = quote! {
             #(
                 if !#rt::contains_byte(bytes, 0, #independent_bytes) {
                     return 0;
                 }
             )*
+        };
+        if strategy == SearchStrategy::BranchCandidates {
+            branch_candidate_count_guard = Some(independent_guard.clone());
+        }
+        let literal_guard =
+            emit_required_literal_guard_with(&literals, rt, &quote! { 0 }, &quote! { return 0; });
+        quote! {
+            #independent_guard
             #literal_guard
         }
     } else if !count_required_bytes.is_empty() {
@@ -51275,24 +51291,24 @@ fn emit_regex_selected(
     } else {
         quote! {}
     };
-    let required_count_guard = quote! {
-        #anchored_alternation_count_guard
-        #base_required_count_guard
-    };
-    let required_count_guard = if anchored && let Some(unit) = leading_unbounded_unit(root) {
-        let test = em.unit_test(unit, &quote! { ch });
-        quote! {
-            if !bytes.is_empty() {
-                let (ch, _) = #rt::decode_char(bytes, 0);
-                if #test {
-                    #required_count_guard
+    let wrap_required_count_guard = |base_required_count_guard: TokenStream| {
+        let required_count_guard = quote! {
+            #anchored_alternation_count_guard
+            #base_required_count_guard
+        };
+        let required_count_guard = if anchored && let Some(unit) = leading_unbounded_unit(root) {
+            let test = em.unit_test(unit, &quote! { ch });
+            quote! {
+                if !bytes.is_empty() {
+                    let (ch, _) = #rt::decode_char(bytes, 0);
+                    if #test {
+                        #required_count_guard
+                    }
                 }
             }
-        }
-    } else {
-        required_count_guard
-    };
-    let required_count_guard =
+        } else {
+            required_count_guard
+        };
         whole_ascii_class_match(root).map_or(required_count_guard.clone(), |(mask, min)| {
             let mask = Literal::u128_suffixed(mask);
             let min = Literal::usize_unsuffixed(min);
@@ -51306,7 +51322,11 @@ fn emit_regex_selected(
                 }
                 #required_count_guard
             }
-        });
+        })
+    };
+    let required_count_guard = wrap_required_count_guard(base_required_count_guard);
+    let branch_candidate_count_guard =
+        branch_candidate_count_guard.map(wrap_required_count_guard);
 
     // Forward iteration helper for forward patterns; for RTL, `run_from(bytes, end)`
     // returns the rightmost match whose end is `<= end`.
@@ -52875,6 +52895,12 @@ fn emit_regex_selected(
         #absent_alternative_guard
         #required_count_guard
     };
+    let branch_candidate_count_guard = branch_candidate_count_guard.map(|guard| {
+        quote! {
+            #absent_alternative_guard
+            #guard
+        }
+    });
     let mut count_context = RegexCountContext {
         emitter: &mut em,
         opts,
@@ -52886,6 +52912,7 @@ fn emit_regex_selected(
         reverse_count_root,
         end_class_count_guard: &end_class_count_guard,
         required_count_guard: &selected_count_guard,
+        branch_candidate_count_guard: branch_candidate_count_guard.as_ref(),
         required_search_guard: &required_guard,
         anchored_prefix_count_guard: &anchored_prefix_count_guard,
         end_suffix_count_guard: &end_suffix_count_guard,
