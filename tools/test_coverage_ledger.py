@@ -136,6 +136,7 @@ class LedgerFixture(unittest.TestCase):
         }
         if status == "measured":
             self.evidence(directory, row, ours, reference)
+            record["provenance"] = ledger.identity(directory / "provenance.json")
         path = directory.with_suffix(".json")
         ledger.save(path, record)
         return path, record
@@ -414,6 +415,18 @@ class SummaryContractTests(LedgerFixture):
         path, unused = self.receipt()
         (path.with_suffix("") / "gungraun/reference.count/callgrind.out").unlink()
         with self.assertRaisesRegex(ValueError, "raw profile"):
+            self.summary()
+
+    def test_summary_rejects_rewritten_provenance_even_when_logs_are_rehashed(self):
+        path, unused = self.receipt()
+        directory = path.with_suffix("")
+        provenance_path = directory / "provenance.json"
+        provenance = ledger.load(provenance_path)
+        log = directory / "run.log"
+        log.write_bytes(log.read_bytes() + b"rewritten receipt\n")
+        provenance["oracle_logs"]["run.log"] = ledger.sha(log.read_bytes())
+        ledger.save(provenance_path, provenance)
+        with self.assertRaises(ValueError):
             self.summary()
 
 

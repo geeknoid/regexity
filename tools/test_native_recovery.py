@@ -6,6 +6,7 @@ import copy
 import io
 import json
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -25,7 +26,9 @@ import current_native_regimes as regimes
 import current_snapshot as snapshot
 
 
-REFERENCE = "6d85914688ad0057714cb3f9300353975c3bfdc6"
+REFERENCE = subprocess.check_output(
+    ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True
+).strip()
 OLD_ADAPTER = "1" * 64
 NEW_ADAPTER = adapter.sha(Path(adapter.__file__).read_bytes())
 STATUSES = (

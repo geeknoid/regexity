@@ -61,10 +61,21 @@ class StageContractTests(unittest.TestCase):
         with redirect_stderr(io.StringIO()):
             return args, native.configure_stage(parser, args)
 
-    def test_original_baseline_source_is_admitted(self):
-        args, reference = self.configure()
-        self.assertEqual(reference, "1f46101dcaaa9fbea8a93d346768ffc6838b0c8c")
-        self.assertEqual(args.stage, "baseline")
+    def test_original_baseline_requires_unchanged_production_bytes(self):
+        from pike_native import PRODUCTION
+
+        changed = subprocess.run(
+            ["git", "diff", "--quiet", native.BASELINE, "--", *PRODUCTION],
+            cwd=ROOT, check=False,
+        )
+        self.assertIn(changed.returncode, (0, 1))
+        if changed.returncode:
+            with self.assertRaisesRegex(RuntimeError, "production source differs"):
+                self.configure()
+        else:
+            args, reference = self.configure()
+            self.assertEqual(reference, native.BASELINE)
+            self.assertEqual(args.stage, "baseline")
 
     def test_wrong_baseline_pin_is_rejected_before_build(self):
         with patch.object(native.FrozenSource, "build") as build:
