@@ -14,7 +14,7 @@ regex!(FuzzAscii, r"(?a)\B(?<!0)(?<!c)((?<!b))", dialect = Python);
 regex!(Unicode, r"(\B)", dialect = Python);
 regex!(Ascii, r"(?a)(\B)", dialect = Python);
 regex!(AsciiCps, r"(?a)(\B)", dialect = Python, force_backend = Cps);
-regex!(AsciiDfa, r"(?a)(\B)", dialect = Python, force_backend = Dfa);
+regex!(AsciiDfa, r"(?a)\B", dialect = Python, force_backend = Dfa);
 regex!(
     AsciiOnePass,
     r"(?a)(\B)",
@@ -249,7 +249,7 @@ fn supported_forced_backends_match_the_live_python_oracle() {
 fn forcing_really_selects_the_requested_backend_and_pike_lowering() {
     for (pattern, backend, lowering) in [
         (r"(?a)(\B)", PlanBackend::Cps, None),
-        (r"(?a)(\B)", PlanBackend::Dfa, None),
+        (r"(?a)\B", PlanBackend::Dfa, None),
         (r"(?a)(\B)", PlanBackend::OnePass, None),
         (
             r"(?a)(\B)",
