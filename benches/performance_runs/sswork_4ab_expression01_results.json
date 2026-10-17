@@ -1,0 +1,60 @@
+{
+  "schema": "regexity-actual-corpus-campaign-summary-v1",
+  "production_ref": "4ab5950ae2e2e4a160f5864d8b113dd77e714796",
+  "production_fingerprint": "dd4a1f65c1bcd96767572e4851e4caf8cc54e54aead4607aa7581117eb41aa7f",
+  "controller_commit": "da88d58d4dbebc23dea1cc5ac239bf5641438a33",
+  "manifest_sha256": "a9367094bc76b2daa1dae1df49d2ca6e327f6b36cf4e21cd60b543ed0649f3e0",
+  "report": "benches/performance_runs/sswork_4ab_expression01.json.gz",
+  "report_sha256": "8c1d5fe16151b55c0760d3dc49085fda70df4ed044c08c4f071de067a822ad5f",
+  "raw_directory": "benches/performance_runs/sswork_4ab_expression01_raw",
+  "source_unchanged": true,
+  "build_timeout_seconds": 120,
+  "profile_timeout_seconds": 120,
+  "measured_cells": 26,
+  "strict_wins": 20,
+  "losses": 6,
+  "ties": 0,
+  "expression_results": [
+    {"expression_index": 0, "measured": 13, "strict_wins": 13, "losses": 0},
+    {"expression_index": 1, "measured": 13, "strict_wins": 7, "losses": 6}
+  ],
+  "loss_results": [
+    {"id": "all-expressions/1/pattern-text/count", "regexity_ir": 21238, "reference_ir": 4683},
+    {"id": "all-expressions/1/ascii-prose/count", "regexity_ir": 292952, "reference_ir": 22091},
+    {"id": "all-expressions/1/unicode-prose/count", "regexity_ir": 266522, "reference_ir": 22307},
+    {"id": "all-expressions/1/space-run/count", "regexity_ir": 852812, "reference_ir": 9939},
+    {"id": "all-expressions/1/newline-run/count", "regexity_ir": 852812, "reference_ir": 9635},
+    {"id": "all-expressions/1/alternating/count", "regexity_ir": 426264, "reference_ir": 32675}
+  ],
+  "cold_prewarm": {
+    "report": "benches/performance_runs/sswork_4ab_expression1_prewarm.json.gz",
+    "report_sha256": "f0224a9f7eb742ad653e2b97de955ef7d6bdfa626b4ffab6b5e11ee5ed299d64",
+    "build_timeout_seconds": 600,
+    "profile_timeout_seconds": 120,
+    "measured_cells": 13,
+    "all_expression1_paired_counters_equal_original_policy_repeat": true,
+    "status": "Historical prewarm retained separately, not substituted for original-policy results"
+  },
+  "first_loss_binding": {
+    "cell": "all-expressions/1/pattern-text/count",
+    "input_bytes": 1303,
+    "input_sha256": "964eb3630f9641d8876a749a9c8edb7a8e6a067212396aeee19e53b9f8c06555",
+    "build_id": "1ac45560436146433700e1d054ab8889ca3b8bc2e172c89a5af1bf5d6010e16b",
+    "generated_source_sha256": "875511ed53a7b2ffa9c8bdf7963807777193dcbe743d1206191a4150766b87b9",
+    "elf_sha256": "cd9598a1da5034378c5b285d3e716ddf7af37b854f3050aecc60b646660f836a",
+    "elf_archive": "benches/performance_runs/sswork_4ab_expression01_measured_elf.tar.gz",
+    "elf_archive_sha256": "e758bb5261d27088412fe5c82d25785bbda254026cc503ec05c2111c15774776",
+    "regexity_profile_sha256": "c87069dfc9a15656e9891657412f5a94c7219f9e8bca9badde8b75586c5f0e13",
+    "reference_profile_sha256": "7c262b2925c38b59ffc57dd0c49554335b4933dd43097003d028b0455b41e20c",
+    "attribution": "benches/performance_runs/sswork_4ab_expression1_pattern_text_ours_attribution.txt",
+    "actual_elf_disassembly": "benches/performance_runs/sswork_4ab_expression1_pattern_text_count_disassembly.txt",
+    "exclusive_dfa_walk_ir": 19555,
+    "exclusive_dfa_walk_percent": 92.08,
+    "exclusive_byte_conversion_ir": 1303,
+    "exclusive_byte_conversion_percent": 6.14,
+    "route_evidence": "Actual inlined CASES closure#2 performs DFA table walking. Source lower_guarded_deterministic at emit/regex.rs:10396-10460 applies a whole-input leading-literal guard and required guard before helpers::find_end. Presence-only prefix rejection does not skip noncandidate bytes within the DFA walk."
+  },
+  "scope": "Actual Gungraun 0.19.4 / Valgrind 3.26.0 paired Ir; original Count inputs and one repetition; source-bound generated-Rust and ordered-span/count oracle evidence retained per cell. These are 26 measured cells, not whole-corpus correctness or all-22-target completion.",
+  "historical_results_policy": "Earlier reports remain historical; their counters and applicability are not substituted for this source-bound campaign. Current six losses must remain visible.",
+  "goal_status": "Strict-all-wins objective NOT MET"
+}
