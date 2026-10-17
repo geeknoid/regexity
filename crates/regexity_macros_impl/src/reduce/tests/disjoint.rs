@@ -9,6 +9,156 @@ use core::slice;
 
 use super::support::*;
 
+fn nullable_adjacent_optional(c: char) -> Node {
+    Node::SingleLoop {
+        unit: SingleUnit::One(c),
+        min: 0,
+        max: 1,
+        kind: LoopKind::Greedy,
+    }
+}
+
+#[test]
+fn nullable_adjacent_required_union_both_directions() {
+    let node = Node::Concatenate(vec![nullable_adjacent_optional('b'), Node::One('a')]);
+    for (node, dir) in [
+        (node.clone(), Dir::Forward),
+        (crate::reduce::mirror::mirror(&node), Dir::Backward),
+    ] {
+        let FirstSet::Required(Some(set)) = adjacent_required_set(&node, dir) else {
+            panic!("b?a always consumes, with either a or b at its execution edge");
+        };
+        assert!(set.contains('a'));
+        assert!(set.contains('b'));
+        assert!(!set.contains('c'));
+    }
+}
+
+#[test]
+fn nullable_adjacent_all_optional_union_both_directions() {
+    let node = Node::Concatenate(vec![
+        nullable_adjacent_optional('b'),
+        Node::Empty,
+        nullable_adjacent_optional('d'),
+    ]);
+    for (node, dir) in [
+        (node.clone(), Dir::Forward),
+        (crate::reduce::mirror::mirror(&node), Dir::Backward),
+    ] {
+        let FirstSet::Nullable(Some(set)) = adjacent_required_set(&node, dir) else {
+            panic!("b?d? may be empty, but either character can be its first");
+        };
+        assert!(set.contains('b'));
+        assert!(set.contains('d'));
+        assert!(!set.contains('a'));
+        let neighbours = if dir == Dir::Forward {
+            vec![node, Node::One('c')]
+        } else {
+            vec![Node::One('c'), node]
+        };
+        for c in ['b', 'd'] {
+            assert!(!content_disjoint_from_following(
+                &CharClass::single(c),
+                &Follow::new(&neighbours),
+                dir,
+            ));
+        }
+        assert!(content_disjoint_from_following(
+            &CharClass::single('a'),
+            &Follow::new(&neighbours),
+            dir,
+        ));
+    }
+}
+
+#[test]
+fn nullable_adjacent_capture_follow_requires_giveback() {
+    use crate::reduce::{atomicity::make_loops_atomic, budget::Budget};
+
+    // On "ac", a* must yield its a to the capture even though b? is disjoint.
+    let node = Node::Concatenate(vec![
+        Node::SingleLoop {
+            unit: SingleUnit::One('a'),
+            min: 0,
+            max: u32::MAX,
+            kind: LoopKind::Greedy,
+        },
+        Node::Capture {
+            number: 1,
+            name: None,
+            child: Box::new(Node::Concatenate(vec![
+                nullable_adjacent_optional('b'),
+                Node::One('a'),
+            ])),
+        },
+        Node::One('c'),
+    ]);
+    for (node, dir, loop_index) in [
+        (node.clone(), Dir::Forward, 0),
+        (crate::reduce::mirror::mirror(&node), Dir::Backward, 2),
+    ] {
+        let reduced = make_loops_atomic(&node, dir, &mut Budget::new());
+        let Node::Concatenate(parts) = reduced else {
+            panic!("atomicity pass must preserve the concatenation");
+        };
+        assert!(
+            matches!(parts[loop_index], Node::SingleLoop { kind: LoopKind::Greedy, .. }),
+            "the loop must give back a for a*(b?a)c / c(ab?)a*: {parts:?}"
+        );
+    }
+}
+
+#[test]
+fn nullable_adjacent_unknown_blocks_atomicity() {
+    for unknown in [
+        Node::Backreference { index: 1, ignore_case: false },
+        Node::Alternate(vec![Node::Empty, Node::One('a')]),
+    ] {
+        let node = Node::Concatenate(vec![nullable_adjacent_optional('b'), unknown]);
+        for (node, dir) in [
+            (node.clone(), Dir::Forward),
+            (crate::reduce::mirror::mirror(&node), Dir::Backward),
+        ] {
+            let neighbours = if dir == Dir::Forward {
+                vec![node, Node::One('c')]
+            } else {
+                vec![Node::One('c'), node]
+            };
+            assert!(!content_disjoint_from_following(
+                &CharClass::single('a'),
+                &Follow::new(&neighbours),
+                dir,
+            ), "unknown consumption may overlap a, despite the later disjoint c");
+        }
+    }
+}
+
+#[test]
+fn nullable_adjacent_zero_width_and_required_stop() {
+    let node = Node::Concatenate(vec![
+        Node::Anchor(AnchorKind::Beginning),
+        nullable_adjacent_optional('b'),
+        Node::Lookaround {
+            negative: false,
+            behind: false,
+            child: Box::new(Node::One('z')),
+        },
+        Node::One('a'),
+        Node::One('z'),
+    ]);
+    for (node, dir) in [
+        (node.clone(), Dir::Forward),
+        (crate::reduce::mirror::mirror(&node), Dir::Backward),
+    ] {
+        let FirstSet::Required(Some(set)) = adjacent_required_set(&node, dir) else {
+            panic!("zero-width assertions do not hide the required a");
+        };
+        assert!(set.contains('a'));
+        assert!(set.contains('b'));
+        assert!(!set.contains('z'), "neither lookaround content nor later tokens are an edge");
+    }
+}
+
 #[test]
 fn negated_single_detects_inverted_char() {
     let mut neg = CharClass::single('x');

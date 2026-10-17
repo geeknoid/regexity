@@ -4,6 +4,98 @@ use crate::ast::{BoundaryKind, LoopKind, Node, SingleUnit};
 use crate::char_class::CharClass;
 use crate::reduce::node_facts::*;
 
+fn min_length_overflow_repeat(c: char, min: u32) -> Node {
+    Node::SingleLoop {
+        unit: SingleUnit::One(c),
+        min,
+        max: min,
+        kind: LoopKind::Greedy,
+    }
+}
+
+#[test]
+fn min_length_overflow_concat_boundaries() {
+    for (left, right, expected) in [
+        (0, 0, 0),
+        (u32::MAX - 2, 1, u32::MAX - 1),
+        (u32::MAX - 1, 1, u32::MAX),
+        (u32::MAX, 1, u32::MAX),
+        (1 << 31, 1 << 31, u32::MAX),
+    ] {
+        let node = Node::Concatenate(vec![
+            min_length_overflow_repeat('a', left),
+            Node::Empty,
+            min_length_overflow_repeat('b', right),
+        ]);
+        assert_eq!(min_length(&node), expected, "{left} + {right}");
+    }
+    assert_eq!(min_length(&Node::Concatenate(vec![])), 0);
+}
+
+#[test]
+fn min_length_overflow_reachable_parser_counts() {
+    use crate::{parser::parse, regex_options::RegexOptions};
+
+    for (pattern, expected) in [
+        ("a{2147483648}b{2147483648}", u32::MAX),
+        ("a{4294967293}b", u32::MAX - 1),
+        ("a{4294967294}b", u32::MAX),
+        ("a{4294967295}b", u32::MAX),
+    ] {
+        let parsed = parse(pattern, RegexOptions::NONE).expect("valid u32 repeat bounds");
+        assert_eq!(min_length(&parsed.root), expected, "{pattern}");
+        for dir in [crate::dir::Dir::Forward, crate::dir::Dir::Backward] {
+            let reduced = crate::reduce::reduce(parsed.root.clone(), dir);
+            assert_eq!(min_length(&reduced), expected, "{pattern}, {dir:?}");
+        }
+    }
+}
+
+#[test]
+fn min_length_overflow_wrappers_and_short_alternatives() {
+    let saturated = Node::Concatenate(vec![
+        min_length_overflow_repeat('a', u32::MAX),
+        Node::One('b'),
+    ]);
+    for wrapped in [
+        Node::Capture { number: 1, name: None, child: Box::new(saturated.clone()) },
+        Node::Atomic(Box::new(saturated.clone())),
+        Node::Loop { child: Box::new(saturated.clone()), min: 2, max: 3, kind: LoopKind::Greedy },
+        Node::Concatenate(vec![Node::Empty, saturated.clone(), Node::One('c')]),
+    ] {
+        assert_eq!(min_length(&wrapped), u32::MAX);
+    }
+    assert_eq!(min_length(&Node::Loop {
+        child: Box::new(saturated.clone()), min: 0, max: 1, kind: LoopKind::Greedy,
+    }), 0);
+    assert_eq!(min_length(&Node::Alternate(vec![saturated.clone(), Node::Multi("xyz".into())])), 3);
+    assert_eq!(min_length(&Node::Alternate(vec![Node::Empty, saturated])), 0);
+}
+
+#[test]
+fn min_length_overflow_mirroring_invariance() {
+    use crate::reduce::mirror::mirror;
+
+    for (left, right, expected) in [
+        (u32::MAX - 3, 1, u32::MAX - 2),
+        (u32::MAX - 1, 1, u32::MAX),
+        (u32::MAX, 2, u32::MAX),
+    ] {
+        let node = Node::Concatenate(vec![
+            min_length_overflow_repeat('a', left),
+            Node::Capture {
+                number: 1,
+                name: None,
+                child: Box::new(min_length_overflow_repeat('b', right)),
+            },
+        ]);
+        let flipped = mirror(&node);
+        assert_ne!(node, flipped);
+        assert_eq!(min_length(&node), expected);
+        assert_eq!(min_length(&flipped), expected);
+    }
+}
+
 #[test]
 fn node_as_unit_classifies() {
     assert_eq!(node_as_unit(&Node::One('a')), Some(SingleUnit::One('a')));
