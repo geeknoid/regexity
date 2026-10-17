@@ -125,6 +125,25 @@ class ExpressionOneEvidenceTests(unittest.TestCase):
                                  {"status": "not_run"})
         self.assertIsNone(self.report["whole_corpus_final_candidate_ir"])
 
+    def test_published_summary_exactly_reconciles_all_original_regimes(self):
+        summary = json.loads((RUNS / f"{PREFIX}_results.json").read_bytes())
+        self.assertEqual(summary["production_ref"], self.report["production_ref"])
+        self.assertEqual(summary["production_fingerprint"], self.report["production_fingerprint"])
+        self.assertEqual(summary["measured_cells"], 13)
+        self.assertEqual(summary["strict_wins"], 12)
+        self.assertEqual(summary["losses"], 1)
+        self.assertEqual(summary["ties"], 0)
+        self.assertFalse(summary["global_coverage_complete"])
+        self.assertFalse(summary["final_integrated_source"])
+        self.assertEqual(summary["goal_status"], "Strict-all-wins objective NOT MET")
+        for cell, row in zip(self.report["cells"], summary["rows"], strict=True):
+            self.assertEqual(row["id"], cell["id"])
+            self.assertEqual(row["regexity_ir"], cell["family_candidate_regexity_ir"])
+            self.assertEqual(row["reference_ir"], cell["family_candidate_reference_ir"])
+            self.assertEqual(row["result"], cell["family_candidate_reference_comparison"])
+        for path, expected in summary["artifact_sha256"].items():
+            self.assertEqual(sha((ROOT / path).read_bytes()), expected)
+
 
 if __name__ == "__main__":
     unittest.main()
