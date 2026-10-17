@@ -4,6 +4,10 @@
 * text eol=lf
 *.gz -text
 
+# Pinned corpus inputs must retain upstream bytes, including mixed line endings.
+/crates/regexity_bench_corpus/fixtures/haystacks/** -text
+/crates/regexity_bench_corpus/fixtures/regexes/** -text
+
 # Binary files often seen in our documentation.
 *.png filter=lfs diff=lfs merge=lfs -text
 *.jpg filter=lfs diff=lfs merge=lfs -text
