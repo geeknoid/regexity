@@ -1,0 +1,30 @@
+{
+  "source_ref": "9227a029dba9130c266d3f68e58604cbc488fb87",
+  "start_utc": "2026-10-17T06:39:22.638560+00:00",
+  "controller_pid": 11011,
+  "build_command": [
+    "rustc",
+    "--edition=2024",
+    "--test",
+    "crates/regexity/tests/optimization_resume_heldout.rs",
+    "-L",
+    "dependency=/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/structural-count-focused/release/deps",
+    "--extern",
+    "regexity=/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/structural-count-focused/release/deps/libregexity-56113c7b5d53feb9.rlib",
+    "--extern",
+    "regex=/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/structural-count-focused/release/deps/libregex-241c1033b15659e3.rlib",
+    "-o",
+    "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/nullable-prefix-candidate-validation/existing-runtime"
+  ],
+  "source_sha256": "bc7131772879377095fe12faed3d8c7e5bec9f3e34a97ff8c7b6e1d03960414d",
+  "libraries": {
+    "libregexity-56113c7b5d53feb9.rlib": "2c45c0c8243adb7b7daf788c9bf09192e7b4704d2a01f8770bf7055d2a87ef4a",
+    "libregex-241c1033b15659e3.rlib": "4b19817a9fc909ec3f6c9a858cc975ff1bf8509c2b2baa6cad013c840a60775c"
+  },
+  "mode": "shortcut",
+  "build_pid": 11511,
+  "build_exit": 0,
+  "test_exit": 0,
+  "elf_sha256": "58804fec947fda2bdfb84915bd39d34ee491df0c24aa53c1ca70a41ffb9b60b4",
+  "end_utc": "2026-10-17T06:40:30.587142+00:00"
+}
