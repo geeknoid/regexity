@@ -126,6 +126,24 @@ const BACKREF: Cases = &[
     ("\u{e9}acac!\u{1f980}acac", "2:6,2:4;11:15,11:13"),
     ("acacab", "0:4,0:2"),
 ];
+// Independently queried against libpcre2-8 10.48, not inferred from Python.
+const RECURSIVE_PCRE: Cases = &[
+    ("", ""),
+    ("ac!ac", "0:2,0:2;3:5,3:5"),
+    ("ab!ab", ""),
+    ("acac", "0:4,0:4;2:4,2:4"),
+    ("acacac", "0:6,0:6;2:6,2:6;4:6,4:6"),
+    ("acab", "0:2,0:2"),
+    ("acc", "0:2,0:2"),
+    ("acabac", "0:2,0:2;4:6,4:6"),
+    ("\u{e9}acac!\u{1f980}ac", "2:6,2:6;4:6,4:6;11:13,11:13"),
+];
+// Actual .NET 8 RTL: group 1 is not completed when group 2 tests it.
+const DOTNET_RTL: Cases = &[
+    ("abc!abc", ""),
+    ("abd!abd", "0:3,0:1,1:3;4:7,4:5,5:7"),
+    ("", ""),
+];
 
 fn decode(snapshot: &str) -> Vec<Slots> {
     if snapshot.is_empty() {
@@ -181,10 +199,18 @@ fn nonoverlapping(candidates: &[Slots]) -> Vec<Slots> {
         .collect()
 }
 
-fn replacement(text: &str, matches: &[Slots], limit: usize) -> String {
+fn selected(matches: &[Slots], limit: usize, rtl: bool) -> &[Slots] {
+    if rtl {
+        &matches[matches.len().saturating_sub(limit)..]
+    } else {
+        &matches[..matches.len().min(limit)]
+    }
+}
+
+fn replacement(text: &str, matches: &[Slots], limit: usize, rtl: bool) -> String {
     let mut output = String::new();
     let mut end = 0;
-    for captures in matches.iter().take(limit) {
+    for captures in selected(matches, limit, rtl) {
         let (start, next_end) = overall(captures);
         output.push_str(&text[end..start]);
         output.push('<');
@@ -203,13 +229,13 @@ fn replacement(text: &str, matches: &[Slots], limit: usize) -> String {
     output
 }
 
-fn split<'h>(text: &'h str, matches: &[Slots], limit: usize) -> Vec<&'h str> {
+fn split<'h>(text: &'h str, matches: &[Slots], limit: usize, rtl: bool) -> Vec<&'h str> {
     if limit == 0 {
         return Vec::new();
     }
     let mut output = Vec::new();
     let mut end = 0;
-    for captures in matches.iter().take(limit - 1) {
+    for captures in selected(matches, limit - 1, rtl) {
         let (start, next_end) = overall(captures);
         output.push(&text[end..start]);
         end = next_end;
@@ -218,9 +244,10 @@ fn split<'h>(text: &'h str, matches: &[Slots], limit: usize) -> Vec<&'h str> {
     output
 }
 
-fn route(ours: &impl Regex, dialect: Dialect) {
+fn route<R: Regex>(ours: &R, dialect: Dialect) {
     let (tokens, facts) = RegexBuilder::new("ConditionalRoute", ours.as_str())
         .dialect(dialect)
+        .right_to_left(R::RIGHT_TO_LEFT)
         .force_backend(PlanBackend::Cps)
         .build_reporting()
         .expect("conditional fixture compiles");
@@ -230,9 +257,14 @@ fn route(ours: &impl Regex, dialect: Dialect) {
 }
 
 #[track_caller]
-fn check(ours: &impl Regex, text: &str, snapshot: &str) {
+fn check<R: Regex>(ours: &R, text: &str, snapshot: &str) {
     let candidates = decode(snapshot);
     let matches = nonoverlapping(&candidates);
+    let first = if R::RIGHT_TO_LEFT {
+        matches.last()
+    } else {
+        matches.first()
+    };
     let context = format!("{}/{text:?}", ours.as_str());
     assert_eq!(
         ours.captures_iter(text).map(slots).collect::<Vec<_>>(),
@@ -259,21 +291,17 @@ fn check(ours: &impl Regex, text: &str, snapshot: &str) {
         "{context}"
     );
     assert_eq!(ours.is_match(text), !matches.is_empty(), "{context}");
-    assert_eq!(
-        ours.captures(text).map(slots),
-        matches.first().cloned(),
-        "{context}"
-    );
+    assert_eq!(ours.captures(text).map(slots), first.cloned(), "{context}");
     assert_eq!(
         ours.find(text).map(|m| (m.start(), m.end())),
-        matches.first().map(overall),
+        first.map(overall),
         "{context}"
     );
     let mut locations = ours.capture_locations();
     assert_eq!(
         ours.captures_read(&mut locations, text)
             .map(|m| (m.start(), m.end())),
-        matches.first().map(overall),
+        first.map(overall),
         "{context}"
     );
     let offsets = text
@@ -282,7 +310,11 @@ fn check(ours: &impl Regex, text: &str, snapshot: &str) {
         .chain([text.len()])
         .collect::<Vec<_>>();
     for at in offsets.iter().chain(offsets.iter().rev()).copied() {
-        let expected = candidates.iter().find(|m| overall(m).0 >= at);
+        let expected = if R::RIGHT_TO_LEFT {
+            candidates.iter().rev().find(|m| overall(m).1 <= at)
+        } else {
+            candidates.iter().find(|m| overall(m).0 >= at)
+        };
         assert_eq!(
             ours.captures_at(text, at).map(slots).as_ref(),
             expected,
@@ -314,28 +346,28 @@ fn check(ours: &impl Regex, text: &str, snapshot: &str) {
     let template = "<${0}|${1}|${2}|${3}>";
     assert_eq!(
         ours.replace(text, template),
-        replacement(text, &matches, 1),
+        replacement(text, &matches, 1, R::RIGHT_TO_LEFT),
         "{context}"
     );
     assert_eq!(
         ours.replace_all(text, template),
-        replacement(text, &matches, usize::MAX),
+        replacement(text, &matches, usize::MAX, R::RIGHT_TO_LEFT),
         "{context}"
     );
     assert_eq!(
         ours.split(text).collect::<Vec<_>>(),
-        split(text, &matches, usize::MAX),
+        split(text, &matches, usize::MAX, R::RIGHT_TO_LEFT),
         "{context}"
     );
     for limit in [0, 1, 2, 4] {
         assert_eq!(
             ours.replacen(text, limit, template),
-            replacement(text, &matches, limit),
+            replacement(text, &matches, limit, R::RIGHT_TO_LEFT),
             "{context}/limit={limit}"
         );
         assert_eq!(
             ours.splitn(text, limit).collect::<Vec<_>>(),
-            split(text, &matches, limit),
+            split(text, &matches, limit, R::RIGHT_TO_LEFT),
             "{context}/limit={limit}"
         );
     }
@@ -452,6 +484,71 @@ fixture!(
     Backref,
     r"(a(?(1)b|c))\1",
     BACKREF
+);
+
+macro_rules! dialect_control {
+    ($test:ident, $matcher:ident, $pattern:literal, $dialect:ident, $cases:ident $(, $flag:ident)?) => {
+        regex!($matcher, $pattern, dialect = $dialect, force_backend = Cps $(, $flag)?);
+        #[test]
+        fn $test() {
+            route(&$matcher, Dialect::$dialect);
+            for &(text, snapshot) in $cases {
+                check(&$matcher, text, snapshot);
+            }
+        }
+    };
+}
+
+dialect_control!(
+    pcre_open_capture_reference_control,
+    PcreOpen,
+    r"(a(?(1)b|c))",
+    Pcre,
+    NUMERIC
+);
+dialect_control!(
+    pcre_reopened_capture_reference_control,
+    PcreRepeat,
+    r"(a(?(1)b|c)){1,3}",
+    Pcre,
+    REPEAT
+);
+dialect_control!(
+    pcre_recursive_reentrant_reference_control,
+    PcreRecursive,
+    r"(?<g>a(?(g)b|c)(?&g)?)",
+    Pcre,
+    RECURSIVE_PCRE
+);
+dialect_control!(
+    dotnet_open_capture_reference_control,
+    DotNetOpen,
+    r"(a(?(1)b|c))",
+    DotNet,
+    NUMERIC
+);
+dialect_control!(
+    dotnet_reopened_capture_reference_control,
+    DotNetRepeat,
+    r"(a(?(1)b|c)){1,3}",
+    DotNet,
+    REPEAT
+);
+dialect_control!(
+    dotnet_rtl_open_capture_reference_control,
+    DotNetRtlOpen,
+    r"(a(?(1)b|c))",
+    DotNet,
+    NUMERIC,
+    right_to_left
+);
+dialect_control!(
+    dotnet_rtl_uncompleted_outer_selects_no,
+    DotNetRtlClosed,
+    r"(a)(b(?(1)c|d))",
+    DotNet,
+    DOTNET_RTL,
+    right_to_left
 );
 
 const PYTHON_ORACLE: &str = r"
