@@ -505,5 +505,206 @@ fn alternating_haystacks_do_not_reuse_cached_fold_or_frontier_state() {
                 }
             });
         }
+
+        include!("support/nullable_expression8.rs");
+
+        macro_rules! corpus_nullable_matcher {
+            ($pattern:literal) => {
+                regex!(CorpusNullable, $pattern);
+            };
+        }
+
+        nullable_expression8!(corpus_nullable_matcher);
+
+        regex!(
+            NullableLines,
+            r"\n(?P<left>ab|a)|(?P<right>cd)||(?P<tail>z)\n",
+            dialect = Rust
+        );
+        regex!(
+            NullableCycles,
+            r"(?P<outer>(?P<inner>a?)*)|\n(?P<tail>b+)",
+            dialect = Rust
+        );
+        regex!(
+            NullableContext,
+            r"(?P<start>\A)|(?P<word>\ba\b)|(?P<line>(?m:^b$))|(?P<end>\z)",
+            dialect = Rust
+        );
+
+        #[test]
+        fn natural_nullable_corpus_count_preserves_all_observable_match_results() {
+            for text in [
+                "",
+                "a",
+                "\n",
+                "\n\n",
+                "n 17 && ()",
+                "\u{e9}\n\u{4e2d}\u{1f980}\n",
+                "\n                abc",
+                " # only n is allowed\n                n                              ",
+                CorpusNullable.as_str(),
+            ] {
+                check_text(&CorpusNullable, text);
+            }
+            assert!(!CorpusNullable.as_str().contains("(?x"));
+            assert_eq!(CorpusNullable.as_str().len(), 802);
+            assert_eq!(CorpusNullable.count(""), 1);
+            assert_eq!(CorpusNullable.count("\u{e9}\u{1f980}"), 3);
+            assert_eq!(CorpusNullable.count_span_bytes("\u{e9}\u{1f980}"), 0);
+        }
+
+        #[test]
+        fn nullable_captured_families_preserve_priority_and_original_start_context() {
+            for text in [
+                "",
+                "a",
+                "aa",
+                "ab",
+                "cd",
+                "\nab\ncdz\n",
+                "xa b\nb\n",
+                "\u{e9}a \u{4e2d}\nb\n\u{1f980}",
+                "\n\n",
+            ] {
+                check_text(&NullableLines, text);
+                check_text(&NullableCycles, text);
+                check_text(&NullableContext, text);
+            }
+            assert!(NullableContext.find_at("xa", 1).is_some_and(|m| m.range() == (2..2)));
+            assert_eq!(
+                NullableContext
+                    .find_iter("a\nb\n")
+                    .map(|m| m.range())
+                    .collect::<Vec<_>>(),
+                vec![0..0, 2..3, 4..4]
+            );
+        }
+
+        #[test]
+        fn nullable_count_reuses_state_across_lf_and_no_lf_length_boundaries() {
+            for size in [31, 32, 33, 4095, 4096, 4097, 65_535, 65_536, 65_537] {
+                for text in [
+                    "a".repeat(size),
+                    format!("{}\nab\ncdz\n", "x".repeat(size)),
+                    format!("{}\u{e9}\n\u{4e2d}\u{1f980}", "x".repeat(size)),
+                ] {
+                    let offsets = [0, size / 2, size, text.len()];
+                    check_selected_text(&CorpusNullable, &text, &offsets);
+                    check_selected_text(&NullableLines, &text, &offsets);
+                }
+            }
+        }
+
+        #[test]
+        fn nullable_greedy_lazy_and_capture_priority_have_explicit_contracts() {
+            regex!(GreedyEmpty, r"(a*)", dialect = Rust);
+            regex!(LazyEmpty, r"(a*?)", dialect = Rust);
+            regex!(StartOrA, r"(^|a)", dialect = Rust);
+            regex!(ScalarEmpty, r"(a?)", dialect = Rust);
+            for (text, greedy, lazy, start) in [
+                ("a", vec![0..1], vec![0..0, 1..1], vec![0..0]),
+                ("aa", vec![0..2], vec![0..0, 1..1, 2..2], vec![0..0, 1..2]),
+            ] {
+                assert_eq!(GreedyEmpty.find_iter(text).map(|m| m.range()).collect::<Vec<_>>(), greedy);
+                assert_eq!(LazyEmpty.find_iter(text).map(|m| m.range()).collect::<Vec<_>>(), lazy);
+                assert_eq!(StartOrA.find_iter(text).map(|m| m.range()).collect::<Vec<_>>(), start);
+                check_text(&GreedyEmpty, text);
+                check_text(&LazyEmpty, text);
+                check_text(&StartOrA, text);
+            }
+            assert_eq!(
+                ScalarEmpty.find_iter("\u{e9}\u{1f980}").map(|m| m.range()).collect::<Vec<_>>(),
+                vec![0..0, 2..2, 6..6]
+            );
+            let caps = NullableLines.captures("\nab").expect("first alternative matches");
+            assert_eq!(caps.name("left").map(|m| m.range()), Some(1..3));
+            assert!(caps.name("right").is_none());
+            assert!(caps.name("tail").is_none());
+        }
+
+        #[test]
+        fn nullable_byte_count_uses_byte_empty_advancement_even_for_invalid_utf8() {
+            regex!(ByteEmpty, r"(a?)", bytes, dialect = Rust);
+            regex!(
+                ByteLines,
+                r"\n(?P<left>ab|a)|(?P<right>cd)||(?P<tail>z)\n",
+                bytes,
+                dialect = Rust
+            );
+            for text in [
+                b"".as_slice(),
+                b"a",
+                b"\xc3\xa9",
+                b"\xff\nab\x80cdz\n",
+                b"\xf0\x9f\n\x80",
+                b"\n\n",
+            ] {
+                check_bytes(&ByteEmpty, text);
+                check_bytes(&ByteLines, text);
+            }
+            assert_eq!(ByteEmpty.count(b"\xc3\xa9"), 3);
+            assert_eq!(ByteEmpty.count_span_bytes(b"\xc3\xa9"), 0);
+            assert_eq!(
+                ByteEmpty.find_iter(b"\xc3\xa9").map(|m| m.range()).collect::<Vec<_>>(),
+                vec![0..0, 1..1, 2..2]
+            );
+        }
+
+        #[test]
+        fn nullable_dollar_final_lf_difference_is_an_explicit_dialect_contract() {
+            regex!(RustDollar, r"($)", dialect = Rust);
+            regex!(DotNetDollar, r"($)", dialect = DotNet);
+            regex!(PcreDollar, r"($)", dialect = Pcre);
+            for (text, strict, soft) in [
+                ("", vec![0..0], vec![0..0]),
+                ("x", vec![1..1], vec![1..1]),
+                ("x\n", vec![2..2], vec![1..1, 2..2]),
+                ("x\n\n", vec![3..3], vec![2..2, 3..3]),
+                ("\u{e9}\n", vec![3..3], vec![2..2, 3..3]),
+            ] {
+                check_text(&RustDollar, text);
+                assert_eq!(RustDollar.find_iter(text).map(|m| m.range()).collect::<Vec<_>>(), strict);
+                for matcher in [&DotNetDollar as &dyn Regex, &PcreDollar as &dyn Regex] {
+                    assert_eq!(matcher.count(text), soft.len());
+                    assert_eq!(matcher.count_span_bytes(text), 0);
+                    assert_eq!(matcher.find_iter(text).map(|m| m.range()).collect::<Vec<_>>(), soft);
+                    assert_eq!(
+                        matcher.captures_iter(text).map(|caps| {
+                            (caps.get(0).expect("whole match").range(),
+                             caps.get(1).expect("end capture").range())
+                        }).collect::<Vec<_>>(),
+                        soft.iter().cloned().map(|range| (range.clone(), range)).collect::<Vec<_>>()
+                    );
+                }
+            }
+        }
+
+        #[test]
+        #[should_panic(expected = "character boundary")]
+        fn natural_nullable_find_still_rejects_interior_utf8_start() {
+            let _ = CorpusNullable.find_at("\u{e9}\n", 1);
+        }
+
+        #[test]
+        #[should_panic(expected = "character boundary")]
+        fn natural_nullable_captures_still_reject_interior_utf8_start() {
+            let _ = CorpusNullable.captures_at("\u{e9}\n", 1);
+        }
+
+        #[test]
+        fn nullable_count_calls_do_not_share_mutable_frontiers_between_threads() {
+            std::thread::scope(|scope| {
+                for _ in 0..4 {
+                    scope.spawn(|| {
+                        for text in ["", "\nab", "a", "\u{e9}\n\u{1f980}", "cd", "\n\n"] {
+                            check_text(&CorpusNullable, text);
+                            check_text(&NullableLines, text);
+                            check_text(&NullableCycles, text);
+                        }
+                    });
+                }
+            });
+        }
     });
 }
