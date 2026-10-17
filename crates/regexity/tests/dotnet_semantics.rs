@@ -27,7 +27,7 @@ regex!(EndZLower, r"foo\z");
 
 // An empty-capable alternation under `+`: the captured span of the final
 // (empty) iteration follows backtracking semantics, as Python, PCRE and .NET do.
-regex!(EmptyAlt, r"(a|b|)+");
+regex!(EmptyAlt, r"(a|b|)+", dialect = DotNet);
 
 // Unicode case-insensitivity uses simple case *folding*, not case *mapping*, so
 // all three sigmas are equivalent.

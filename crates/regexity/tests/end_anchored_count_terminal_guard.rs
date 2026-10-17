@@ -282,6 +282,13 @@ pub(crate) fn bounded_byte_screens() -> usize {
 
 #[test]
 fn end_anchored_count_preserves_terminal_and_nullable_semantics() {
-    assert_eq!(bounded_string_screens(), 13_428);
-    assert_eq!(bounded_byte_screens(), 2253);
+    // Eight symbols at lengths 0..=3, plus 37 suffixes at seven padding lengths.
+    let short_samples = 1 + 8 + 64 + 512;
+    let suffix_samples = 7 * 37;
+    // The 22 string and three byte patterns share these samples; bytes add five.
+    assert_eq!(bounded_string_screens(), 22 * (short_samples + suffix_samples));
+    assert_eq!(
+        bounded_byte_screens(),
+        3 * (short_samples + suffix_samples + 5)
+    );
 }
