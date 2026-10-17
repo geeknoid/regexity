@@ -5,6 +5,35 @@ use super::membership::*;
 use super::*;
 
 #[test]
+fn xor_width_bounds_cover_both_operands_without_widening_shrink_only_ops() {
+    for (left, right, width) in [
+        ('a', '\u{10000}', 4),
+        ('\u{10000}', 'a', 4),
+        ('a', '\u{100}', 2),
+        ('\u{100}', 'a', 2),
+        ('a', 'b', 1),
+        ('\u{10000}', '\u{10001}', 4),
+    ] {
+        let mut class = CharClass::single(left);
+        class.ops.push((SetOp::SymmetricDifference, CharClass::single(right)));
+        assert!(class.contains(left));
+        assert!(class.contains(right));
+        assert_eq!(class.max_char_bytes(), width);
+    }
+    for op in [SetOp::Intersection, SetOp::Difference] {
+        let mut class = CharClass::single('a');
+        class.ops.push((op, CharClass::single('\u{10000}')));
+        assert_eq!(class.max_char_bytes(), 1);
+        assert!(!class.contains('\u{10000}'));
+    }
+    let mut nested = CharClass::single('a');
+    nested.ops.push((SetOp::Intersection, CharClass::single('b')));
+    nested.ops.push((SetOp::SymmetricDifference, CharClass::single('\u{10000}')));
+    assert!(nested.contains('\u{10000}'));
+    assert_eq!(nested.max_char_bytes(), 4);
+}
+
+#[test]
 fn single_and_as_single_char() {
     let c = CharClass::single('q');
     assert!(!c.negated);
