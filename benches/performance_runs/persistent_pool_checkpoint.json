@@ -1,0 +1,360 @@
+{
+  "schema": "regexity-persistent-pool-checkpoint-v1",
+  "handoff_context_utc": "2026-10-17T05:16:24.990Z",
+  "status": "durable_source_only_checkpoint_external_execution_blocked",
+  "user_task_complete": false,
+  "full_scope_complete": false,
+  "objective": "Strict paired Gungraun Ir wins on every finite applicable benchmark and corpus cell; ties are not wins.",
+  "integration": {
+    "repository": "geeknoid/regexity",
+    "pull_request": 21,
+    "source_branch": "sswork2",
+    "target_branch": "sswork",
+    "base_commit": "e897fac73b0eef60efe624c4315b9fe412dd5c92",
+    "checkpoint_branch": "checkpoint-persistent-pool-recovery",
+    "supervisor_worker": "01a14746-89e0-776c-bd01-718896c7d80c",
+    "checkpoint_scope": "Only this JSON; no production, test, raw evidence, or tool changes.",
+    "delivery_owner": "Supervisor consolidates and pushes; this worker does not push or open a PR."
+  },
+  "provenance": {
+    "mirror_root": "/output/tasks/01a146a9-9f14-739e-8b1b-1feaf1db2777/workers",
+    "mirror_suffix": "github-com-geeknoid-regexity-bff16d3b0da0.git",
+    "mirror_path_rule": "{mirror_root}/{worker_uuid}/{mirror_suffix}",
+    "workers": {
+      "supervisor": "01a14746-89e0-776c-bd01-718896c7d80c",
+      "measurement": "01a147bd-2f26-74d4-b1dd-9e8dbbf9b1b6",
+      "production": "01a147bc-4f67-73a9-a9de-f6168faf6684",
+      "original_nullable_tests": "01a147c6-7ce6-75db-9b2b-79be753ca8c3",
+      "other_tests": "01a147dc-3777-757d-abcf-1c8016f4a571",
+      "repaired_nullable_tests": "01a14839-6047-7314-9b74-5ed1208e4d98",
+      "independent_reviewer": "01a147bd-9fc8-7534-ba9e-da88810482d4",
+      "project_manager": "01a146a9-a058-75c0-897a-7b7d4c91773d"
+    },
+    "authorities": {
+      "final_manifest_and_artifact_audits": "TODO55 01a1480b-e3a1-7314-86dd-d717df8c9ded, final manifest 2026-10-17T05:08:20.425Z",
+      "planner_thresholds": "TODO53 and independent reviewer channel report 2026-10-17T04:59:33.509Z",
+      "nullable_test_repair": "TODO59 01a1483d-c0fb-73c5-9303-394c6e79c679",
+      "lifecycle_blocker": "TODO51, supervisor handoff, and project-manager no-lifecycle-admin statement"
+    },
+    "short_ref_policy": "Fields explicitly named short_ref are unique supplied abbreviations, not full SHAs; resolve in the stated donor mirror and branch before reuse. Never fabricate missing full pins.",
+    "donor_policy": "Durable donor objects are not necessarily PR ancestors. Fetch the named donor refs and preserve pinned source objects before replay; do not infer availability from integrated file equality."
+  },
+  "integrated_manifest": {
+    "production": {
+      "baseline_commit": "e1701e95a51ca849ac346c102855baac4f46814a",
+      "candidate_commit": "f8b0360a6bfc787749c22536bd1803cbef3d6b6b",
+      "candidate_base_commit": "c0df07fae408d5d907d7a9e64ae84b4b10ce2079",
+      "changed_path": "crates/regexity_macros_impl/src/emit/regex.rs",
+      "e170_to_f8_delta": {"insertions": 11, "deletions": 1},
+      "file_sha256": "4f1ff9796a4e1bc707e7da033435d7f7e03bd1b647113a5644337fa56b5a2524",
+      "fingerprinted_source_files": 197,
+      "baseline_fingerprint": "294b9ec8ab2b3f7c6e48d3c98d4ffce09ad2afc2f61ca0b063e38e39afb91c4d",
+      "candidate_fingerprint": "fa33790d7b81315a113ab29914e7e7757e9a935ea0ededf021b1f17dd91383fd",
+      "state": "Integration production is exact f8; no queued experimental production integrated."
+    },
+    "python": {
+      "approved_source_commit": "8798e1b567db5d0900d3d8c8b1db798219db9a33",
+      "independent_tests_commit": "22e17e5f5022dc8696aad2d99a6dc3101ce45daa",
+      "state": "Exact approved tool/test trees integrated; supervisor reported 218 existing plus new Python checks passing. Not rerun by this source-only worker."
+    },
+    "nullable_tests": {
+      "commit": "6bb95367fb36083b5988ddafdc1c186e239fdd04",
+      "original_worker": "original_nullable_tests",
+      "original_branch": "tests-nullable-count-family",
+      "additional_durable_worker": "other_tests",
+      "additional_durable_branch": "nullable-family-test-source",
+      "integration_method": "Four exact final blobs, not cherry-pick of the final formatting-only commit.",
+      "source_binding": "benches/performance_runs/nullable-wrapper-count/independent-final-test-source.json",
+      "files_sha256": {
+        "crates/regexity/tests/optimization_resume_heldout.rs": "bc7131772879377095fe12faed3d8c7e5bec9f3e34a97ff8c7b6e1d03960414d",
+        "crates/regexity/tests/support/nullable_expression8.rs": "6a443b3f5fb0acd99c19089a775313a90c2a85e1a2a538f470160c181f3909a7",
+        "crates/regexity_macros_impl/tests/nullable_count_workspace_binding.rs": "d07366e8396c41d0998ff05dc36dbe901905b65b0af3047228d6b136e4ada716",
+        "crates/regexity_macros_impl/tests/support/selected_count.rs": "27fd20bb62f4069de3e71112615529d8550ab4ca865b5a321cbaf317623abad6"
+      },
+      "executed_evidence": {
+        "baseline_runtime_passes": 27,
+        "candidate_runtime_passes": 27,
+        "baseline_generated_route_passes": 3,
+        "candidate_generated_route_passes": 3,
+        "qualification": "Original Moose source-bound logs, independently audited; existing natural-selected test mode was environment-controlled. No claim that new tests ran twice without explicit mode, or that this worker executed them."
+      }
+    },
+    "evidence": {
+      "donor_worker": "measurement",
+      "donor_branch": "measurement-structural-pool",
+      "commit": "13c5b069ddcc64ac22c330db6210baf09b589542",
+      "path": "benches/performance_runs/nullable-wrapper-count",
+      "tree_oid": "2e27eef097c73887f049dc59c7d12b67e9954f7b",
+      "files": 400,
+      "uncompressed_blob_bytes": 38550090,
+      "cell_receipts": 26,
+      "raw_profiles": 52,
+      "physical_engine_count_and_ordered_span_certificates": 52,
+      "input_files": 13,
+      "audit": "Independent exact-source, physical-oracle, original-ELF/cache, callback/GOT/table and arithmetic audit: zero actionable findings.",
+      "immutability": "Preserve all raw evidence bytes, including expected assembly trailing whitespace; no stripping or reformatting."
+    }
+  },
+  "recovery_objects_not_merged": {
+    "source_anchors": [
+      {
+        "worker": "measurement",
+        "branch": "measurement-source-e170",
+        "commit": "cebf9d18ab42ce6cd3878074b6895c56f9771e17",
+        "original_parent": "e1701e95a51ca849ac346c102855baac4f46814a",
+        "tree_oid": "2c445565b6bb79fb8143040044350200cdd63402"
+      },
+      {
+        "worker": "measurement",
+        "branch": "measurement-source-f8",
+        "commit": "62ab4748fd8457ae14441c632b471ad113acba16",
+        "original_parent": "f8b0360a6bfc787749c22536bd1803cbef3d6b6b",
+        "tree_oid": "bea02cecab0d68e7e3bd84b9435ffd2333d47457"
+      }
+    ],
+    "nullable_original_compiled_cache": {
+      "worker": "measurement",
+      "branch": "measurement-nullable-paired-cache",
+      "commit": "e83f37ec50c8f041f6eed774a6b7da698fdec44d",
+      "archive": "target/nullable-count-paired-compiled.tar.gz",
+      "sha256": "a1aa2af6650e291c74bfd58d3f2d5022c5424bd6785fe2ccf02e72c9ea3daac3",
+      "state": "Original measured baseline/candidate ELFs and build receipts independently audited; cache-only, never merge archive, libraries or ELF binaries into PR."
+    },
+    "fetch_prerequisites": [
+      "Fetch both source-anchor refs from measurement mirror and preserve exact original parents; do not merge anchor content.",
+      "Preserve original 6bb test source object from either explicitly named test mirror/ref.",
+      "Fetch cache-only refs separately only if authorized audit or exact reuse needs them; no cache content is integrated.",
+      "Fetch queued source/test refs from their own mirrors before inspecting or executing; integrated blobs alone do not establish donor ancestry."
+    ]
+  },
+  "coverage_cohorts_do_not_union": {
+    "corpus_inventory_cells": 217464,
+    "inventory_is_applicable_denominator": false,
+    "canonical_prior": {
+      "strict_corpus_wins": 15,
+      "expression_indices": "24 through 31",
+      "cells_without_certified_pairs": 217449,
+      "qualification": "Historical canonical source/harness cohort, not current f8 or combined-candidate coverage."
+    },
+    "prior_bounded_native": {
+      "warm_wins": 12,
+      "qualification": "Separate source/harness cohort; do not add to corpus wins or current full-native coverage."
+    },
+    "local_f8_expression8": {
+      "summary": "benches/performance_runs/nullable-wrapper-count/paired-summary.json",
+      "scope": "Exact expression8, 13 warm Count named-region regimes; 802-byte pattern, default Rust dialect, no x flag, natural unforced route.",
+      "pairs": 13,
+      "strict_reference_wins": 12,
+      "strict_reference_losses": 1,
+      "ties": 0,
+      "native_improvements_over_e170": 13,
+      "native_regressions_over_e170": 0,
+      "reference_unchanged_pairs": 13,
+      "inventory_cells_without_local_pairs": 217451,
+      "inventory_cells_without_local_strict_win": 217452,
+      "notable_ir": [
+        {"regime": "pattern-text", "baseline": 11064028, "candidate": 674477, "reference": 436264, "result": "loss"},
+        {"regime": "ascii-prose", "baseline": 373087386, "candidate": 9608185, "reference": 14746474, "result": "win"},
+        {"regime": "newline-run", "baseline": 160050054, "candidate": 5008325, "reference": 6292330, "result": "win"}
+      ]
+    },
+    "current_admissions": {
+      "canonical_new_admissions": 0,
+      "full_native_applicable_denominator": null,
+      "current_full_native_operations_measured": 0,
+      "cold_measured": 0
+    },
+    "source_inventory_not_measurement": {
+      "path": "benches/performance_runs/native_source_inventory.json",
+      "native_bench_targets": 22,
+      "p12_current_obligations": 1344,
+      "runtime": 1200,
+      "runtime_variants": 1152,
+      "runtime_miss_controls": 48,
+      "compiler": 144,
+      "qualification": "Structured source obligations, not measured coverage; historical memberships remain distinct."
+    }
+  },
+  "queued_not_shipped": {
+    "nullable_prefix": {
+      "worker": "production",
+      "branch": "nullable-prefix-empty-count",
+      "commit": "9227a029dba9130c266d3f68e58604cbc488fb87",
+      "requires": "f8b0360a6bfc787749c22536bd1803cbef3d6b6b",
+      "qualification": "General nullable-prefix f9 semantics, source-reviewed with zero actionable findings; no candidate Ir/ELF/result survives.",
+      "measurement_source_anchor": {
+        "worker": "measurement",
+        "branch": "measurement-source-922",
+        "commit": "82c67ea935aca182189bc86a8ed4de8770b9da0b"
+      },
+      "corrected_tests": {
+        "worker": "repaired_nullable_tests",
+        "branch": "tests-nullable-prefix-capture-parity",
+        "commit": "1340db7cbeedc7d7a7291dbef30cfd5bb3d3b9c6",
+        "parent": "fb18297d08aea37874abb5c5c5c53b9f2a4ef7d0",
+        "original_base": "c0df07fae408d5d907d7a9e64ae84b4b10ce2079",
+        "path": "crates/regexity/tests/nullable_prefix_shortcut.rs",
+        "runtime_cases": 14,
+        "codegen_cases": 9,
+        "repair": "Shared text/byte capture-store Option<(usize, usize)> normalized to Option<Range<usize>>; exact ordered optional-capture equality retained.",
+        "execution": "Repair not executed. Old helper caused E0277 compilation failure for 14 runtime cases on f8, not a matcher correctness failure.",
+        "prior_f8_codegen": {"short_ref": "af36d45", "worker": "measurement", "branch": "measurement-structural-pool", "passed": 9},
+        "future_modes": "Explicit distinct generic/delegated/shortcut modes, natural selected Count route, cap16/dedup24/cap17 controls; execute corrected tests on both f8 and 922 only after authorization."
+      }
+    },
+    "strict_envelope": {
+      "worker": "production",
+      "branch": "strict-envelope-late-unicode",
+      "commit": "fc2c2d0257400382d04071e242c703cb4c3f4cd9",
+      "evidence_worker": "measurement",
+      "evidence_branch": "measurement-structural-pool",
+      "audited_evidence_commit": "d88663325eb954d0745923fce7029c245a7e3396",
+      "scope": "Only first four independent e170-to-fc2 pairs, not all family controls or a combined candidate.",
+      "pairs": 4,
+      "strict_reference_wins": 2,
+      "strict_reference_losses": 2,
+      "ties": 0,
+      "native_improvements": 4,
+      "native_regressions": 0,
+      "reference_unchanged": true,
+      "ir": [
+        {"case": "unicode-small", "baseline": 143535, "candidate": 143446, "reference": 63924, "result": "loss"},
+        {"case": "unicode-large", "baseline": 2293935, "candidate": 2293846, "reference": 1016244, "result": "loss"},
+        {"case": "strict-late-small", "baseline": 2210, "candidate": 84, "reference": 32122, "result": "win"},
+        {"case": "strict-late-large", "baseline": 32930, "candidate": 84, "reference": 508282, "result": "win"}
+      ],
+      "declared_controls": 69,
+      "unpaired_controls": 65,
+      "unpaired_initial_controls": 10,
+      "unselected_controls": 55,
+      "independent_audit_findings": 0,
+      "candidate_runtime_passes": 11,
+      "candidate_codegen_passes": 5,
+      "original_tests_qualification": "Audited original 11-runtime logs bind older e2ef/ecae test sources, not strengthened public matched-byte sum assertions.",
+      "corrected_public_sum_tests": {
+        "tests_commit": "ea2e843c1c8db719440fd36faef614052c88474f",
+        "worker": "other_tests",
+        "branch": "tests-strict-envelope-boundaries",
+        "cases": 11,
+        "baseline_receipt_short_ref": "7afe",
+        "candidate_receipt_short_ref": "fc2bf15",
+        "receipt_worker": "measurement",
+        "receipt_branch": "measurement-structural-pool",
+        "state": "Separately reported passing on baseline and fc2 using actual public count_span_bytes sum."
+      },
+      "cache": {
+        "worker": "measurement",
+        "branch": "measurement-envelope-paired-cache",
+        "commit": "e28975dfe29c117e97ce712f15fb4b2a0e2d5b0c",
+        "sha256": "70e1c6ff25226635add2d99c7d41d272ffaf803eca8b7888b857c5a87695a9c1",
+        "state": "Original four ELFs independently audited; separate cache-only mirror ref, not integrated."
+      }
+    },
+    "record": {
+      "worker": "production",
+      "branch": "count-minimum-guard-placement",
+      "commit": "db402f411dfc4b4e0e4a70f9e0415fd8550fd1bc",
+      "measurement": "unmeasured",
+      "tests_worker": "other_tests",
+      "tests_branch": "tests-contained-prefix-fields",
+      "tests_commit": "396787f527e342c81a6328176ca23f75ae0c97f5",
+      "strengthened_public_count_span_bytes_tests": "queued"
+    },
+    "ci_prefix": {
+      "worker": "production",
+      "branch": "repaired-ci-count-route",
+      "commit": "41922f69cbd66c1f43befc62174e63e6e3a80f85",
+      "analysis_commit": "f447a9500c43eb216bc18df25be95322b0631f2f",
+      "analysis_matrix_cells": 18,
+      "measurement": "unmeasured; analysis is not evidence",
+      "tests_worker": "other_tests",
+      "tests_branch": "tests-ci-prefix-pair-count",
+      "tests_commit": "dfe9ff877ef6299f3b3b677d91a317c3927b03fa",
+      "strengthened_public_count_span_bytes_tests": "queued"
+    },
+    "rejected_startup": {
+      "worker": "measurement",
+      "branch": "measurement-structural-pool",
+      "commit": "816a6c47676b5542525891354a8a07cf9f8ca2d4",
+      "state": "Rejected after five controls with losses/regressions; not shipped."
+    }
+  },
+  "planner_facts_not_performance": {
+    "source_commit": "e1701e95a51ca849ac346c102855baac4f46814a",
+    "probe_worker": "production",
+    "probe_branch": "native-count-threshold-facts",
+    "probe_commit": "77b5d82a8c61932dd3f947bed4b830f016d9230a",
+    "proof_worker": "measurement",
+    "proof_branch": "measurement-structural-pool",
+    "proof_short_refs": ["ebda35a", "e68bc11"],
+    "original_probe_cache": {
+      "worker": "measurement",
+      "branch": "measurement-planner-probe-cache",
+      "commit": "adaa109703b7e4913f9dfbeccb09fb6e8f242079"
+    },
+    "original_library_cache": {
+      "worker": "measurement",
+      "branch": "measurement-nullable-baseline-cache",
+      "commit": "f5bbcc8e4605041e451b5a46bddbb921635eeb4f"
+    },
+    "thresholds": [
+      {"family": "node", "low": 859, "high": 11021},
+      {"family": "web", "low": 622, "high": 9268, "qualification": "Explicit proposed fallback; actual ordered threshold list is empty.", "ordered": []},
+      {"family": "packages", "low": 555, "high": 9268},
+      {"family": "vendor", "low": 517, "high": 9268}
+    ],
+    "points_per_family": 9,
+    "total_runtime_memberships": 288,
+    "separate_compiler_jobs": 12,
+    "independent_audit_findings": 0,
+    "binding": "Exact 197-file e170 source closure, original probe/library/input/receipts, tools/environment and source contract independently audited.",
+    "ast_diagnostic": "Exact 802-byte expression8, default no-x AST diagnostic executed with approximately 11k output; not matching Ir or cold measurement.",
+    "qualification": "Four planner facts resolved; inventory's older unresolved-threshold note is not evidence that the full applicability/coverage denominator is resolved."
+  },
+  "external_execution_blocker": {
+    "kind": "execution_service_worker_lifecycle_failure",
+    "worker": "measurement",
+    "timeline_utc": [
+      {
+        "time": "2026-10-17T05:00:11Z",
+        "event": "Announced async shell 173: original-driver-attested fresh 922 focused private ELF build, first pattern-text cell.",
+        "source_short_ref": "37a0ff2",
+        "source_worker": "measurement",
+        "source_branch": "measurement-structural-pool"
+      },
+      {"time": "2026-10-17T05:00:50Z", "event": "Softsleep"},
+      {"time": "2026-10-17T05:00:51Z", "event": "Container stop; platform Completed, exit 1"}
+    ],
+    "last_durable_commit": "e7698d4ebafcef5d1865768fdb998bcccffb3076",
+    "last_durable_branch": "measurement-structural-pool",
+    "last_receipt_status": "candidate-prebuild_not_measured",
+    "read_only_audit": "All 14 durable refs inspected; no 922 candidate ELF, result, raw profile or compiled cache found.",
+    "recoverable_process": false,
+    "recoverable_922_measurement_artifacts": false,
+    "manager_capability": "Project manager reports no lifecycle-administration capability.",
+    "required_external_action": "Execution-service/lifecycle repair outside this worker's capabilities, followed by explicit supervisor authorization and an exclusive execution owner.",
+    "prohibited_response": "Do not claim a recoverable process, measured 922 result, successful completion, or restart heavy work/cold builds."
+  },
+  "remaining_obligations": {
+    "applicability_gaps_not_exclusions": [
+      "Syntax, flags and dialect-equivalent independent operation oracles",
+      "Byte-mode and RTL semantics",
+      "Streaming and native benchmark counterparts",
+      "Cold constructor/matcher/reference boundaries and collectors",
+      "Complete finite native and corpus source-bound paired coverage"
+    ],
+    "correctness": "Oracle inequality is a correctness failure, never an applicability exclusion; selected/forced agreement alone is insufficient.",
+    "acceptance": "Require exact-source, actual-driver/ELF, same-input/operation/reduction/boundary independent oracle and physical named-region Ir provenance; no historical identity waiver.",
+    "resume_queue_after_external_repair": [
+      "Authorize one exclusive measurement owner; resolve/fetch exact donor refs and audit existing immutable cache prerequisites without claiming lost 922 artifacts survive.",
+      "Execute repaired 1340 nullable tests against f8 and 922 with explicit modes, then collect source-attested 922 pattern-text and bounded paired controls if authorized.",
+      "Complete remaining 65 strict-envelope controls and strengthened Record/CI public matched-byte tests; unmeasured combinations need independent evidence.",
+      "Resolve remaining applicability/oracle/cold obligations and certify all finite applicable native/corpus cells; keep source/harness cohorts separate."
+    ]
+  },
+  "handoff_execution_policy": {
+    "performed_by_this_worker": "Source/ref inspection, this JSON edit, immediate commit, then standard-library JSON and durable-mirror checks only.",
+    "not_authorized": ["Cargo", "rustc", "build", "benchmark", "tool installation", "cold restart", "production edits", "test edits", "raw evidence rewrites"],
+    "completion_boundary": "This bounded durable checkpoint handoff only; terminate child after supervisor delivery. Overall user objective remains externally blocked and incomplete."
+  }
+}
