@@ -9,22 +9,40 @@ regex!(Backward, r"\Ac(ab?)a*\z", right_to_left, dialect = DotNet);
 #[test]
 fn nullable_adjacent_forward_selected_semantics() {
     let reference = regex::Regex::new(r"\Aa*(b?a)c\z").unwrap();
-    for haystack in ["", "ac", "aac", "aaac", "bac", "abac", "aabac", "c", "bc", "abc", "aca"] {
+    for haystack in [
+        "", "ac", "aac", "aaac", "bac", "abac", "aabac", "c", "bc", "abc", "aca",
+    ] {
         let expected = reference.captures(haystack);
-        assert_eq!(Forward.is_match(haystack), expected.is_some(), "{haystack:?}");
+        assert_eq!(
+            Forward.is_match(haystack),
+            expected.is_some(),
+            "{haystack:?}"
+        );
         assert_eq!(
             Forward.find(haystack).map(|m| (m.start(), m.end())),
-            expected.as_ref().and_then(|c| c.get(0)).map(|m| (m.start(), m.end())),
+            expected
+                .as_ref()
+                .and_then(|c| c.get(0))
+                .map(|m| (m.start(), m.end())),
             "{haystack:?}",
         );
         let captures = Forward.captures(haystack);
         assert_eq!(
-            captures.as_ref().and_then(|c| c.get(1)).map(|m| (m.start(), m.end())),
-            expected.as_ref().and_then(|c| c.get(1)).map(|m| (m.start(), m.end())),
+            captures
+                .as_ref()
+                .and_then(|c| c.get(1))
+                .map(|m| (m.start(), m.end())),
+            expected
+                .as_ref()
+                .and_then(|c| c.get(1))
+                .map(|m| (m.start(), m.end())),
             "{haystack:?}",
         );
     }
-    assert_eq!(Forward.captures("ac").unwrap().get(1).unwrap().as_str(), "a");
+    assert_eq!(
+        Forward.captures("ac").unwrap().get(1).unwrap().as_str(),
+        "a"
+    );
 }
 
 #[test]
@@ -51,7 +69,10 @@ fn nullable_adjacent_backward_selected_semantics() {
         );
         let captures = Backward.captures(haystack);
         assert_eq!(
-            captures.as_ref().and_then(|c| c.get(1)).map(|m| (m.start(), m.end())),
+            captures
+                .as_ref()
+                .and_then(|c| c.get(1))
+                .map(|m| (m.start(), m.end())),
             group,
             "{haystack:?}",
         );

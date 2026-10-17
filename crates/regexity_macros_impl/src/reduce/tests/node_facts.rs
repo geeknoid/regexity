@@ -58,18 +58,42 @@ fn min_length_overflow_wrappers_and_short_alternatives() {
         Node::One('b'),
     ]);
     for wrapped in [
-        Node::Capture { number: 1, name: None, child: Box::new(saturated.clone()) },
+        Node::Capture {
+            number: 1,
+            name: None,
+            child: Box::new(saturated.clone()),
+        },
         Node::Atomic(Box::new(saturated.clone())),
-        Node::Loop { child: Box::new(saturated.clone()), min: 2, max: 3, kind: LoopKind::Greedy },
+        Node::Loop {
+            child: Box::new(saturated.clone()),
+            min: 2,
+            max: 3,
+            kind: LoopKind::Greedy,
+        },
         Node::Concatenate(vec![Node::Empty, saturated.clone(), Node::One('c')]),
     ] {
         assert_eq!(min_length(&wrapped), u32::MAX);
     }
-    assert_eq!(min_length(&Node::Loop {
-        child: Box::new(saturated.clone()), min: 0, max: 1, kind: LoopKind::Greedy,
-    }), 0);
-    assert_eq!(min_length(&Node::Alternate(vec![saturated.clone(), Node::Multi("xyz".into())])), 3);
-    assert_eq!(min_length(&Node::Alternate(vec![Node::Empty, saturated])), 0);
+    assert_eq!(
+        min_length(&Node::Loop {
+            child: Box::new(saturated.clone()),
+            min: 0,
+            max: 1,
+            kind: LoopKind::Greedy,
+        }),
+        0
+    );
+    assert_eq!(
+        min_length(&Node::Alternate(vec![
+            saturated.clone(),
+            Node::Multi("xyz".into())
+        ])),
+        3
+    );
+    assert_eq!(
+        min_length(&Node::Alternate(vec![Node::Empty, saturated])),
+        0
+    );
 }
 
 #[test]

@@ -102,7 +102,13 @@ fn nullable_adjacent_capture_follow_requires_giveback() {
             panic!("atomicity pass must preserve the concatenation");
         };
         assert!(
-            matches!(parts[loop_index], Node::SingleLoop { kind: LoopKind::Greedy, .. }),
+            matches!(
+                parts[loop_index],
+                Node::SingleLoop {
+                    kind: LoopKind::Greedy,
+                    ..
+                }
+            ),
             "the loop must give back a for a*(b?a)c / c(ab?)a*: {parts:?}"
         );
     }
@@ -111,7 +117,10 @@ fn nullable_adjacent_capture_follow_requires_giveback() {
 #[test]
 fn nullable_adjacent_unknown_blocks_atomicity() {
     for unknown in [
-        Node::Backreference { index: 1, ignore_case: false },
+        Node::Backreference {
+            index: 1,
+            ignore_case: false,
+        },
         Node::Alternate(vec![Node::Empty, Node::One('a')]),
     ] {
         let node = Node::Concatenate(vec![nullable_adjacent_optional('b'), unknown]);
@@ -124,11 +133,14 @@ fn nullable_adjacent_unknown_blocks_atomicity() {
             } else {
                 vec![Node::One('c'), node]
             };
-            assert!(!content_disjoint_from_following(
-                &CharClass::single('a'),
-                &Follow::new(&neighbours),
-                dir,
-            ), "unknown consumption may overlap a, despite the later disjoint c");
+            assert!(
+                !content_disjoint_from_following(
+                    &CharClass::single('a'),
+                    &Follow::new(&neighbours),
+                    dir,
+                ),
+                "unknown consumption may overlap a, despite the later disjoint c"
+            );
         }
     }
 }
@@ -155,7 +167,10 @@ fn nullable_adjacent_zero_width_and_required_stop() {
         };
         assert!(set.contains('a'));
         assert!(set.contains('b'));
-        assert!(!set.contains('z'), "neither lookaround content nor later tokens are an edge");
+        assert!(
+            !set.contains('z'),
+            "neither lookaround content nor later tokens are an edge"
+        );
     }
 }
 
