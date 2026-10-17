@@ -60,16 +60,29 @@ fn required_literal_candidates_guard_only_giveback_not_the_initial_endpoint() {
 
 #[test]
 fn broad_ascii_suffix_uses_ranges_in_the_scalar_body() {
-    for body in scalar(r"\A([\s\S]{2,6})[a-z]") {
+    // All ASCII values exceed the small exact-byte candidate representation.
+    for body in scalar(r"\A([\s\S]{2,6})[\x00-\x7f]") {
         assert!(body.contains("p==end||bytes.get(p).is_some_and"), "{body}");
-        assert!(body.contains("(97u8..=122u8).contains(&byte)"), "{body}");
+        assert!(body.contains("(0u8..=127u8).contains(&byte)"), "{body}");
         assert!(body.contains("false&&byte>=0x80"), "{body}");
     }
 }
 
 #[test]
+fn small_ascii_class_uses_exact_candidates_in_the_scalar_body() {
+    for body in scalar(r"\A([\s\S]{2,6})[a-z]") {
+        assert!(body.contains("p==end||bytes.get(p).is_some_and"), "{body}");
+        assert!(body.contains(".contains(byte)"), "{body}");
+        for byte in b'a'..=b'z' {
+            assert!(body.contains(&format!("{byte}u8")), "{body}");
+        }
+    }
+}
+
+#[test]
 fn unicode_suffix_ranges_keep_the_conservative_high_byte_superset() {
-    for body in scalar(r"\A([\s\S]{2,6})[a-z\x{100}-\x{17f}]") {
+    // Uniform membership above ASCII permits a byte-range candidate superset.
+    for body in scalar(r"\A([\s\S]{2,6})[a-z\x{80}-\x{10ffff}]") {
         assert!(body.contains("p==end||bytes.get(p).is_some_and"), "{body}");
         assert!(body.contains("true&&byte>=0x80"), "{body}");
         assert!(body.contains("(97u8..=122u8).contains(&byte)"), "{body}");
@@ -79,9 +92,10 @@ fn unicode_suffix_ranges_keep_the_conservative_high_byte_superset() {
 #[test]
 fn nullable_and_unknown_suffixes_do_not_filter_valid_endpoints() {
     for pattern in [
-        r"\A([\s\S]{2,6})",
         r"\A([\s\S]{2,6})(x?)",
+        r"\A([\s\S]{2,6})\b",
         r"\A([\s\S]{2,6})(?:\x{e9}|x)",
+        r"\A([\s\S]{2,6})[a-z\x{100}-\x{17f}]",
     ] {
         for body in scalar(pattern) {
             assert!(body.contains("p==end||true"), "{pattern}: {body}");
