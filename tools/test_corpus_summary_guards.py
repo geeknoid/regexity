@@ -2,6 +2,7 @@
 
 import copy
 import io
+import json
 from pathlib import Path
 import sys
 import tarfile
@@ -64,6 +65,8 @@ class PortableFixture(unittest.TestCase):
             },
             "measurement": "actual warmed Gungraun library named-region Ir; no subtraction",
             "environment": {"RUSTFLAGS": "-C opt-level=3", "CARGO_BUILD_JOBS": "1"},
+            "environment_schema": "regexity-frozen-environment-v2",
+            "checkout_root": str(self.root), "builds": {},
             "stage": "baseline", "cells": [],
         }
 
@@ -98,6 +101,21 @@ class PortableFixture(unittest.TestCase):
                 b"CORPUS_PARITY Count regexity=1 reference=1\nCORPUS_SPANS matched=1\n"
             ),
         }
+        generated_path = f"batch-{index}/generated.rs"
+        generated = f"generated pattern batch {index}".encode()
+        payload[generated_path] = generated
+        identity = {
+            "sources": copy.deepcopy(self.report["source_sha256"]),
+            "drivers": copy.deepcopy(self.report["driver_sha256"]),
+            "tools": copy.deepcopy(self.report["tool_sha256"]), "indexes": [index],
+            "build": ["cargo", "bench", "--locked"],
+            "environment": dict(self.report["environment"], CORPUS_INDEXES=str(index)),
+        }
+        build = {
+            "identity": identity, "elf_sha256": elf,
+            "generated_source": generated_path, "generated_source_sha256": summary.sha(generated),
+        }
+        self.bind_build(cell, build)
         for engine, count in (("regexity", ours), ("reference", reference)):
             path = f"{name}/gungraun/{engine}/callgrind.out"
             command = f"cmd: /checkout/{executable}"
@@ -115,6 +133,13 @@ class PortableFixture(unittest.TestCase):
         self.report["manifest_sha256"] = summary.sha(self.manifest_path.read_bytes())
         return cell, payload
 
+    def bind_build(self, cell, build):
+        build_id = summary.sha(json.dumps({
+            key: build[key] for key in ("identity", "elf_sha256", "generated_source_sha256")
+        }, sort_keys=True, separators=(",", ":")).encode())
+        self.report["builds"][build_id] = build
+        cell["build_id"] = build_id
+
     def archive(self, cell, payload):
         path = self.root / f"{cell['id'].split('/')[1]}-raw.tar.gz"
         with tarfile.open(path, "w:gz") as bundle:
@@ -126,6 +151,10 @@ class PortableFixture(unittest.TestCase):
             "path": str(path.relative_to(self.root)), "sha256": summary.sha(path.read_bytes()),
             "elf_sha256": cell["executable_sha256"], "members": list(payload),
             "stage": self.report["stage"],
+            "build_id": cell["build_id"],
+            "profile_sha256": {
+                engine: profile["sha256"] for engine, profile in cell["raw_profiles"].items()
+            },
         }
 
     def verify(self, cell):
@@ -160,13 +189,35 @@ class PortableScopeTests(PortableFixture):
 
     def test_full_tool_identity_includes_runner_override(self):
         changed = copy.deepcopy(self.report)
-        changed["tool_sha256"]["runner_override"] = {"path": "/override", "sha256": "f" * 64}
+        changed["tool_sha256"]["runner_override"] = {
+            "path": "/override",
+            "sha256": changed["tool_sha256"]["gungraun-runner"]["sha256"],
+        }
         self.assertNotEqual(self.scope(), self.scope(changed))
 
     def test_evidence_only_head_changes_preserve_identical_byte_cohort(self):
         changed = copy.deepcopy(self.report)
         changed["controller_commit"] = "c" * 40
         self.assertEqual(self.scope(), self.scope(changed))
+
+    def test_checkout_relocation_normalizes_paths_but_not_build_flags(self):
+        self.report["environment"]["CARGO_TARGET_DIR"] = str(self.root / "target/batches")
+        changed = copy.deepcopy(self.report)
+        changed["checkout_root"] = "/relocated/checkout"
+        changed["environment"]["CARGO_TARGET_DIR"] = "/relocated/checkout/target/batches"
+        self.assertEqual(self.scope(), self.scope(changed))
+
+    def test_legacy_environment_capture_cannot_be_certified_as_complete(self):
+        self.report.pop("environment_schema")
+        with self.assertRaises(ValueError):
+            self.scope()
+
+    def test_unpinned_runner_override_is_rejected(self):
+        self.report["tool_sha256"]["runner_override"] = {
+            "path": "/foreign/runner", "sha256": "0" * 64,
+        }
+        with self.assertRaises(ValueError):
+            self.scope()
 
     def test_compiler_driver_published_pin_mismatch_is_rejected(self):
         self.report["tool_sha256"]["rustc_driver"]["sha256"] = "0" * 64
@@ -258,6 +309,28 @@ class PortablePairTests(PortableFixture):
         with self.assertRaises(ValueError):
             self.verify(cell)
 
+    def test_generated_batch_source_tamper_is_rejected_even_with_rehashed_archive(self):
+        cell, payload = self.cell()
+        generated = self.report["builds"][cell["build_id"]]["generated_source"]
+        payload[generated] = b"modified generated routing source"
+        self.archive(cell, payload)
+        with self.assertRaises(ValueError):
+            self.verify(cell)
+
+    def test_build_identity_tamper_is_rejected_before_cell_admission(self):
+        cell, unused = self.cell()
+        build = self.report["builds"][cell["build_id"]]
+        build["identity"]["environment"]["RUSTFLAGS"] = "-C opt-level=0"
+        with self.assertRaises(ValueError):
+            self.scope()
+
+    def test_missing_original_build_identity_cannot_be_reconstructed_as_certified(self):
+        cell, unused = self.cell()
+        self.report["cells"] = [cell]
+        self.report["builds"] = {}
+        with self.assertRaises(ValueError):
+            self.scope()
+
     def test_elf_attestation_tamper_is_rejected(self):
         cell, unused = self.cell()
         cell["executable_attestation"]["after"]["sha256"] = "0" * 64
@@ -300,6 +373,35 @@ class PortablePairTests(PortableFixture):
         second["build_indexes"] = [0]
         with self.assertRaises(ValueError):
             self.summarize([report])
+
+    def test_same_declared_batch_cannot_publish_conflicting_elfs_with_equal_counters(self):
+        first, unused = self.cell(index=0)
+        original = self.root / first["durable_raw_archive"]["path"]
+        retained = original.with_name("first-raw.tar.gz")
+        original.rename(retained)
+        first["durable_raw_archive"]["path"] = retained.name
+        second, unused = self.cell(index=0, executable="target/other-batch/corpus")
+        report = dict(self.report, cells=[first, second])
+        with self.assertRaisesRegex(ValueError, "batch.*conflicting"):
+            self.summarize([report])
+
+    def test_multiple_patterns_in_one_exact_batch_share_elf_and_generated_source(self):
+        first, first_payload = self.cell(index=0, executable="target/shared-batch/corpus")
+        second, second_payload = self.cell(index=1, executable="target/shared-batch/corpus")
+        build = copy.deepcopy(self.report["builds"][first["build_id"]])
+        old_generated = self.report["builds"][second["build_id"]]["generated_source"]
+        second_payload.pop(old_generated)
+        second_payload[build["generated_source"]] = first_payload[build["generated_source"]]
+        build["identity"]["indexes"] = [0, 1]
+        build["identity"]["environment"]["CORPUS_INDEXES"] = "0,1"
+        self.report["builds"] = {}
+        for cell, payload in ((first, first_payload), (second, second_payload)):
+            cell["build_indexes"] = [0, 1]
+            self.bind_build(cell, build)
+            self.archive(cell, payload)
+        report = dict(self.report, cells=[first, second])
+        result = self.summarize([report])
+        self.assertEqual((result["warm_measured"], result["wins"]), (2, 2))
 
 
 if __name__ == "__main__":

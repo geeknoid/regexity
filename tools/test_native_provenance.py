@@ -356,6 +356,7 @@ class CorpusCollectorTests(CheckoutFixture):
         self.original = self.write("cargo/original", b"\x7fELFsynthetic-corpus")
         self.out_dir = self.directory / "cargo/out"
         self.json("cargo/out/cases.json", [{"index": 0, "status": "compiled"}])
+        self.write("cargo/out/generated.rs", b"synthetic generated corpus routing")
         self.invocations = []
         self.tamper = None
         self.stack = ExitStack()

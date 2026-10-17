@@ -225,6 +225,25 @@ class RawReceiptGuardTests(LedgerFixture):
         with self.assertRaises(ValueError):
             self.verify()
 
+    def test_zero_answers_are_valid_with_positive_paired_instructions(self):
+        log = (self.result / "run.log").read_bytes()
+        log = log.replace(b"regexity=1 reference=1", b"regexity=0 reference=0")
+        log = log.replace(b"[(0, 1)]", b"[]")
+        self.rewrite_oracle_log("run.log", log)
+        paired = self.verify()
+        self.assertEqual((paired["regexity"]["Ir"], paired["reference"]["Ir"]), (7, 11))
+
+    def test_rehashed_spans_cannot_split_utf8_scalars(self):
+        data = "\u00e9".encode()
+        self.write(self.result / "haystack.txt", data)
+        self.rows[0]["input_sha256"] = ledger.sha(data)
+        self.rows[0]["input_bytes"] = len(data)
+        self.provenance["input_sha256"] = ledger.sha(data)
+        log = (self.result / "run.log").read_bytes().replace(b"[(0, 1)]", b"[(1, 2)]")
+        self.rewrite_oracle_log("run.log", log)
+        with self.assertRaises(ValueError):
+            self.verify()
+
     def test_missing_raw_pair_is_rejected_even_with_retained_scalar_counters(self):
         (self.result / "gungraun/reference.count/callgrind.out").unlink()
         with self.assertRaisesRegex(ValueError, "raw profile"):

@@ -229,6 +229,16 @@ class BatchCacheTests(BatchFixture):
             self.collect()
         self.assertEqual(self.fixture.invocations, [])
 
+    def test_tampered_generated_batch_source_is_rejected_before_any_measurement(self):
+        self.collect()
+        self.fresh_report()
+        self.fixture.invocations.clear()
+        generated = self.caches()[0].parent / "generated.rs"
+        generated.write_bytes(b"tampered generated source")
+        with self.assertRaisesRegex(ValueError, "generated batch source"):
+            self.collect()
+        self.assertEqual(self.fixture.invocations, [])
+
     def test_tools_changing_during_reuse_are_not_admitted_as_measurement(self):
         self.collect()
         self.fresh_report()
@@ -253,7 +263,7 @@ class DurableArchiveTests(BatchFixture):
             path = self.fixture.directory / record["path"]
             self.assertEqual(record["sha256"], corpus.sha(path.read_bytes()))
             self.assertEqual(record["elf_sha256"], cell["executable_sha256"])
-            self.assertEqual(len(record["members"]), 4)
+            self.assertEqual(len(record["members"]), 5)
             with tarfile.open(path, "r:gz") as archive:
                 self.assertEqual(set(archive.getnames()), set(record["members"]))
                 for member in archive:
@@ -310,7 +320,7 @@ class DurableArchiveTests(BatchFixture):
         archive = self.fixture.directory / first["cells"][0]["durable_raw_archive"]["path"]
         archive.write_bytes(archive.read_bytes() + b"changed")
         self.fixture.invocations.clear()
-        with self.assertRaisesRegex(ValueError, "durable raw archive changed"):
+        with self.assertRaisesRegex(ValueError, "durable raw archive.*changed"):
             self.collect()
         self.assertEqual(self.fixture.invocations, [])
 
