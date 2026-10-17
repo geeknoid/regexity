@@ -1,0 +1,70 @@
+{
+  "utc": "2026-10-17T06:45:05.231414+00:00",
+  "production_ref": "9227a029dba9130c266d3f68e58604cbc488fb87",
+  "elf_path": "target/structural-count-focused/.focused-artifacts/ba17ffbc25a886269600e627fa8d62cd8de00d284f332c32f9c1a8b9223d09a1-vqlmr_2y/focused-f6d8b9bb0affc82d",
+  "elf_sha256": "63c468c6229f5082a00d909396a357eca9a3f9ec249c85857955913372091b51",
+  "actual_callback": "<regexity_focused_instructions::Input>::run_regexity at0xfb3a0",
+  "actual_count_call": "Callback indirect call through GOT0x272640 -> relocation0xfa970 indexed Count kernel; program4155states/start4154",
+  "prefix_machine_instructions": {
+    "0xfaabf": "cmpw $0x200a (literal LF SPACE)",
+    "0xfaacc": "cmpw $0x2320 (literal SPACE #)"
+  },
+  "merged_body_aliases": "At0xfa970 both focusedlong and nested focusedspanonly Count monomorphizations alias the same body. Callgrind long spelling is not evidence of forced outer Nfa.",
+  "generated_route": "Independent corrected1340 Probe default natural public Count -> captured wrapper -> nested same-named Count -> compact_count_spans -> pike_count_spans_indexed_prefix_shortcut. Probe is NOT measured Focused expansion; Count tables compared byte-for-byte against actual Focused ELF.",
+  "benchmark_macro_input": "build.rs default dialect Rust; no force backend/operation. Artifact generated_source_sha256 hashes macro invocation, not expanded output.",
+  "states": 4155,
+  "start": 4154,
+  "tables": {
+    "TAGS": {
+      "symbol_address": "0x4afdb",
+      "file_offset": "0x4afdb",
+      "elements": 4155,
+      "bytes": 4155,
+      "sha256": "dc52d9d02bf54bb4bf900ee1ceaa24d24861321900f05a24a013bd0df7c7f471",
+      "independent_Probe_generated_arrays_equal_actual_Focused_bytes": true
+    },
+    "ARG_A": {
+      "symbol_address": "0x69d94",
+      "file_offset": "0x69d94",
+      "elements": 4155,
+      "bytes": 16620,
+      "sha256": "afe2f111dffa5e3a2c23520235e0949d784eda96903395a78d31c7d3cefd6221",
+      "independent_Probe_generated_arrays_equal_actual_Focused_bytes": true
+    },
+    "ARG_B": {
+      "symbol_address": "0x6de80",
+      "file_offset": "0x6de80",
+      "elements": 4155,
+      "bytes": 16620,
+      "sha256": "7b3dc8d0955d0fb2df2832a931dc77a5f2ef681a90bea2429b9a7f13de3368d3",
+      "independent_Probe_generated_arrays_equal_actual_Focused_bytes": true
+    },
+    "ARG_C": {
+      "symbol_address": "0x71f6c",
+      "file_offset": "0x71f6c",
+      "elements": 4155,
+      "bytes": 16620,
+      "sha256": "1585e865a30c1bf15ef15b2af0bfdda356d4fd7142cb6abb40af69f6c8b3eae4",
+      "independent_Probe_generated_arrays_equal_actual_Focused_bytes": true
+    },
+    "SPLITS": {
+      "symbol_address": "0x76058",
+      "file_offset": "0x76058",
+      "elements": 5199,
+      "bytes": 20796,
+      "sha256": "341964017a33e82c94eb53fd3bea88eb21af470a429b017e44888d0d6a123e10",
+      "independent_Probe_generated_arrays_equal_actual_Focused_bytes": true
+    }
+  },
+  "files_sha256": {
+    "candidate-actual-symbols.txt": "1776c99505c9deaee53774d34c6c9aef0c1f510248c614363b06317fbbb3190f",
+    "candidate-actual-run-regexity.asm": "a744326d17c407ff56349117861f9df72c5670be661643c43a5a6a8674ab715d",
+    "candidate-actual-indexed-count.asm": "35d40a35c40633a9d83fc052502543a47191b29579badd9c547d41856bc591b0",
+    "candidate-relocations.txt": "552711571835c3cd88c006725b926946b92cf93d1f8a65af05cfaedfff4d5d2c",
+    "candidate-sections.txt": "d21fa2bf8eeae30171da4086de16d92de11a4253527b1b55995da7884a7eb772",
+    "candidate-routes/expression8.rs": "561c6b6d582b42866a6a9e186eddd777656c39c74930f493b52294627b198a2a",
+    "candidate-routes/expression8.count.txt": "78f0ca228c3490ee430fd2db04355ca9e31cec52ad40b5d5a54b0ec39a283afb",
+    "candidate-routes/expression8.facts.txt": "97e6d45962241620ecc0d52ebe079e4e1bc26fedf0f3c9fafebefe22f17c2212"
+  },
+  "full_scope_complete": false
+}
