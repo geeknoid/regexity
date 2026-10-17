@@ -50531,8 +50531,12 @@ fn emit_regex_selected(
         );
         em.line_terminator = opts.line_terminator;
         em.unset_backref = opts.unset_backref;
-        em.completed_capture_conditionals =
-            opts.semantic_profile.dialect == crate::dialect::Dialect::Python;
+        em.completed_capture_conditionals = matches!(
+            opts.semantic_profile.dialect,
+            crate::dialect::Dialect::Python
+                | crate::dialect::Dialect::Pcre
+                | crate::dialect::Dialect::DotNet
+        );
         em.preserve_consuming_captures =
             opts.semantic_profile.dialect == crate::dialect::Dialect::Rust;
         em.subroutine_bodies.clone_from(&subroutines);

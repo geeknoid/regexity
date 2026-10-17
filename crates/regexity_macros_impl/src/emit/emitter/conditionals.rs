@@ -54,16 +54,9 @@ impl Emitter {
         no: &Node,
         cont: &Ident,
     ) -> Ident {
-        let n = if let Some(saved) = self.open_conditional_captures.get(&index).copied() {
-            saved.unwrap_or_else(|| {
-                let slot = self.alloc_slot();
-                self.open_conditional_captures.insert(index, Some(slot));
-                slot
-            })
-        } else {
-            self.capture_slot(index)
-                .expect("parsed conditionals name an allocated capture slot")
-        };
+        let n = self
+            .capture_slot(index)
+            .expect("parsed conditionals name an allocated capture slot");
         let yes_fn = self.emit(yes, cont);
         let no_fn = self.emit(no, cont);
         self.push_fn(

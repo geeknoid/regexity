@@ -564,11 +564,18 @@ impl Emitter {
                 },
             );
         }
+        // Keep an in-progress span separate from the last completed capture.
+        // Recursive calls save this opening position just like nested captures.
+        let start_slot = if self.completed_capture_conditionals {
+            self.alloc_slot()
+        } else {
+            n
+        };
         let close = self.push_fn(
             "capclose",
             quote! {
                 let prev = caps[#n];
-                let start = match prev { ::core::option::Option::Some((s, _)) => s, _ => pos };
+                let start = match caps[#start_slot] { ::core::option::Option::Some((s, _)) => s, _ => pos };
                 caps[#n] = ::core::option::Option::Some((start, pos));
                 let r = #cont(bytes, caps, pos);
                 if r.is_none() {
@@ -577,36 +584,23 @@ impl Emitter {
                 r
             },
         );
-        let outer = self
-            .completed_capture_conditionals
-            .then(|| self.open_conditional_captures.insert(number, None));
         let child_then_close = self.emit(child, &close);
-        let completion_slot = outer.and_then(|outer| {
-            let slot = self.open_conditional_captures.remove(&number).flatten();
-            if let Some(outer) = outer {
-                self.open_conditional_captures.insert(number, outer);
-            }
-            slot
-        });
-        // An opening span is not participation. Keep the previous completed
-        // capture available to conditionals until this capture closes.
-        let save_completion = completion_slot.map(|slot| {
+        let save_start = self.completed_capture_conditionals.then(|| {
             quote! {
-                let prev_completion = caps[#slot];
-                caps[#slot] = prev;
+                let prev_start = caps[#start_slot];
             }
         });
-        let restore_completion = completion_slot.map(|slot| {
-            quote! { caps[#slot] = prev_completion; }
+        let restore_start = self.completed_capture_conditionals.then(|| {
+            quote! { caps[#start_slot] = prev_start; }
         });
         self.push_fn(
             "capopen",
             quote! {
                 let prev = caps[#n];
-                #save_completion
-                caps[#n] = ::core::option::Option::Some((pos, pos));
+                #save_start
+                caps[#start_slot] = ::core::option::Option::Some((pos, pos));
                 let r = #child_then_close(bytes, caps, pos);
-                #restore_completion
+                #restore_start
                 if r.is_none() {
                     caps[#n] = prev;
                 }
