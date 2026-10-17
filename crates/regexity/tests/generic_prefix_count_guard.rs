@@ -114,14 +114,19 @@ fn overlapping_branches_keep_leftmost_first_and_greedy_end_preference() {
 fn exact_expression_one_retains_literal_whitespace_semantics() {
     let reference = regex::Regex::new(EXPRESSION_ONE).expect("exact Rust oracle");
     assert!(!reference.is_match("#123 rgb(1,2,3) 123"));
-    let number_branch = EXPRESSION_ONE.split_once("| # Match numbers").expect("number branch").1;
-    let (prefix, suffix) = number_branch.split_once(r"-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?").expect("number atom");
-    let prefix = prefix.strip_suffix(' ').unwrap_or(prefix);
-    let _ = prefix;
+    let positive = concat!(
+        " # Match numbers\n",
+        "                    \n",
+        "                        -12.5e+2  # Floats or scientific notation\n",
+        "                    \n",
+        "                ",
+    );
+    assert_eq!(reference.find_iter(positive).count(), 1);
     for text in [
         String::new(), EXPRESSION_ONE.to_owned(), "rgb(1,2,3) #abcdef 123".to_owned(),
         format!("{}\u{e9}{}", "prefix-on!".repeat(128), EXPRESSION_ONE),
-        suffix.to_owned(),
+        positive.to_owned(), format!("{positive}!{positive}"),
+        format!(" # Match numbers\n!{positive}"),
     ] {
         compare(&ExpressionOne, &reference, &text);
     }
