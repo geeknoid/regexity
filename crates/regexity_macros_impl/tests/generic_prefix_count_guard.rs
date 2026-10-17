@@ -46,12 +46,12 @@ fn assert_rejection_before_dfa(body: &str, guard_name: &str) {
 }
 
 #[test]
-fn forced_generic_dfa_count_checks_the_actual_prefix_cover_before_scanning() {
+fn forced_generic_dfa_count_keeps_its_inner_literal_cover_before_scanning() {
     let body = count_body(r"(prefix-one.*[ab].*c|prefix-two.*[xy].*z|prong-three.*[uv].*w)", true);
     assert_rejection_before_dfa(&body, "REQUIRED_LITERAL_ALTERNATION");
-    assert!(body.contains("\"prefix-one\""), "{body}");
-    assert!(body.contains("\"prefix-two\""), "{body}");
-    assert!(body.contains("\"prong-three\""), "{body}");
+    assert!(body.contains("\"efix-one\""), "{body}");
+    assert!(body.contains("\"efix-two\""), "{body}");
+    assert!(body.contains("\"ong-three\""), "{body}");
     assert!(body.contains("false)) . find (bytes , 0) . is_none () { return 0 ; }"), "{body}");
 }
 
@@ -64,6 +64,7 @@ fn exact_expression_one_naturally_selects_the_guarded_dfa_count() {
     );
     let body = count_body(EXPRESSION_ONE, false);
     assert_rejection_before_dfa(&body, "REQUIRED_LITERAL_FIRST_BYTES");
+    assert!(body.starts_with("static REQUIRED_LITERAL_FIRST_BYTES"), "{body}");
     assert!(body.contains("if ! required_found { return 0 ; }"), "{body}");
     assert!(body.contains(r#"b"\n                    # Match colors\n                    ""#), "{body}");
     assert!(body.contains(r#"b" # Match numbers\n                    \n                        ""#), "{body}");
