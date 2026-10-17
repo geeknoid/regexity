@@ -14,11 +14,12 @@ use regexity::Regex;
 use regexity_macros_impl::PlanBackend;
 
 const PATTERN: &str = r"a?a?a?a?a?a?a?a?a?a?a?a?a?a?a?a{16}b";
-const OVERLAPPING: &str = r"a?a?a?a?a?a?a?a?a?a?a?a?a?a?a?a{16}a";
+// Unlike a trailing `a` after an all-`a` chain, this cannot merge into one run.
+const OVERLAPPING: &str = r"[ab]{16,31}a";
 const CAPTURED: &str = r"(?<run>a?a?a?a?a?a?a?a?a?a?a?a?a?a?a?a{16})(?<tail>b)";
 
 regexity::regex!(OptionalChain, r"a?a?a?a?a?a?a?a?a?a?a?a?a?a?a?a{16}b");
-regexity::regex!(OverlappingChain, r"a?a?a?a?a?a?a?a?a?a?a?a?a?a?a?a{16}a");
+regexity::regex!(OverlappingChain, r"[ab]{16,31}a");
 regexity::regex!(
     CapturedChain,
     r"(?<run>a?a?a?a?a?a?a?a?a?a?a?a?a?a?a?a{16})(?<tail>b)"
@@ -62,6 +63,25 @@ fn compare_operations(ours: &impl Regex, reference: &regex::Regex, haystack: &st
         reference.split(haystack).collect::<Vec<_>>(),
         "split on {haystack:?}"
     );
+    assert_eq!(
+        ours.captures_iter(haystack)
+            .map(|captures| {
+                (0..ours.captures_len())
+                    .map(|group| captures.get(group).map(|m| (m.start(), m.end())))
+                    .collect::<Vec<_>>()
+            })
+            .collect::<Vec<_>>(),
+        reference
+            .captures_iter(haystack)
+            .map(|captures| {
+                (0..reference.captures_len())
+                    .map(|group| captures.get(group).map(|m| (m.start(), m.end())))
+                    .collect::<Vec<_>>()
+            })
+            .collect::<Vec<_>>(),
+        "capture iteration on {haystack:?}"
+    );
+    assert_eq!(ours.replacen(haystack, 0, "#"), haystack);
     for limit in [0, 1, 2, usize::MAX] {
         // Regexity uses MAX for unlimited replacements; regex uses zero.
         let reference_limit = if limit == usize::MAX { 0 } else { limit };
@@ -212,6 +232,14 @@ fn overlapping_suffixes_keep_leftmost_greedy_nonoverlapping_matches() {
         compare_operations(&OverlappingChain, &reference, &haystack);
         compare_offsets(&OverlappingChain, &reference, &haystack);
     }
+    for haystack in [
+        format!("{}a", "b".repeat(32)),
+        format!("{}ab{}a", "b".repeat(15), "ab".repeat(20)),
+        format!("\u{e9}{}c{}a", "ab".repeat(20), "ba".repeat(17)),
+    ] {
+        compare_operations(&OverlappingChain, &reference, &haystack);
+        compare_offsets(&OverlappingChain, &reference, &haystack);
+    }
     let haystack = "a".repeat(65);
     assert_eq!(
         OverlappingChain
@@ -268,5 +296,27 @@ fn capture_storage_survives_success_failure_and_reuse() {
                 "a".repeat(length.min(31))
             );
         }
+    }
+
+    #[test]
+    fn offsets_beyond_the_haystack_return_no_match() {
+        let haystack = format!("\u{e9}{}b", "a".repeat(31));
+        for start in [haystack.len() + 1, usize::MAX] {
+            assert!(OptionalChain.find_at(&haystack, start).is_none());
+            assert!(OptionalChain.captures_at(&haystack, start).is_none());
+            assert!(!OptionalChain.is_match_at(&haystack, start));
+            let mut locations = OptionalChain.capture_locations();
+            assert!(
+                OptionalChain
+                    .captures_read_at(&mut locations, &haystack, start)
+                    .is_none()
+            );
+        }
+    }
+
+    #[test]
+    #[should_panic]
+    fn mid_character_origin_rejects_invalid_utf8_boundaries() {
+        OptionalChain.find_at("\u{e9}aaaaaaaaaaaaaaaab", 1);
     }
 }
