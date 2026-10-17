@@ -7,7 +7,8 @@
 use regexity::{Captures, Match, Regex, regex};
 use regexity_macros_impl::dialect::Dialect;
 use regexity_macros_impl::{PlanBackend, RegexBuilder};
-use std::process::Command;
+use std::io::Write;
+use std::process::{Command, Stdio};
 
 regex!(FuzzUnicode, r"\B(?<!0)(?<!c)((?<!b))", dialect = Python);
 regex!(FuzzAscii, r"(?a)\B(?<!0)(?<!c)((?<!b))", dialect = Python);
@@ -65,12 +66,12 @@ fn groups(captures: Captures<'_>) -> Groups {
 // Python accepts character offsets; the public Rust API accepts byte offsets.
 // Only the oracle converts coordinates, without slicing away boundary context.
 fn oracle(pattern: &str, haystack: &str) -> Vec<Groups> {
-    let output = Command::new("/usr/bin/python3")
+    let mut child = Command::new("/usr/bin/python3")
         .args([
             "-c",
             r#"import re, sys
 assert sys.version_info[:3] == (3, 12, 15), sys.version
-pattern, text = sys.argv[1:]
+pattern, text = sys.argv[1], sys.stdin.read()
 def byte_offset(pos):
     return len(text[:pos].encode("utf-8"))
 for m in re.finditer(pattern, text):
@@ -79,10 +80,19 @@ for m in re.finditer(pattern, text):
           for g in range(len(m.groups()) + 1)))
 "#,
             pattern,
-            haystack,
         ])
-        .output()
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
         .expect("the Python 3.12.15 reference interpreter must be available");
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(haystack.as_bytes())
+        .unwrap();
+    let output = child.wait_with_output().unwrap();
     assert!(
         output.status.success(),
         "{}",
