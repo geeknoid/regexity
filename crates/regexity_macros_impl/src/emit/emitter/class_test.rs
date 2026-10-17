@@ -38,7 +38,7 @@ impl Emitter {
         // A contiguous ASCII bitmap is cheaper as a range than a 128-bit shift.
         if let Some(mask) = ascii_bitmap(cc) {
             let lo = mask.trailing_zeros();
-            let hi = 127 - mask.leading_zeros();
+            let hi = mask.ilog2();
             let base = if mask.count_ones() == hi - lo + 1 {
                 quote! { ::core::matches!(#cexpr as u32, #lo..=#hi) }
             } else {
