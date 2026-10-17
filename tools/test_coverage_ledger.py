@@ -3,6 +3,7 @@
 import argparse
 from contextlib import redirect_stdout
 import copy
+import fcntl
 import importlib.util
 import io
 import json
@@ -506,6 +507,35 @@ class CollectContractTests(LedgerFixture):
             self.collect()
         self.run.assert_not_called()
 
+    def test_maximum_32_cell_shard_is_accepted_without_denominator_extrapolation(self):
+        self.rows[:] = [self.row(index) for index in range(32)]
+        ledger.save(self.corpus_path, self.corpus)
+        ledger.save(self.ledger_path, {"sources": [ledger.identity(self.corpus_path)]})
+        self.args.expression_index = list(range(32))
+        summary = self.collect()
+        self.assertEqual((summary["selected"], summary["declared_corpus_count"],
+                          summary["measured"], summary["unmeasured_corpus_count"]), (32, 32, 32, 0))
+        self.assertEqual(self.run.call_count, 32)
+
+    def test_duplicate_selection_arguments_do_not_duplicate_receipts_or_measurements(self):
+        self.args.expression_index = [0, 0]
+        self.args.regime = ["empty", "empty"]
+        summary = self.collect()
+        self.assertEqual((summary["selected"], summary["measured"]), (1, 1))
+        self.assertEqual(self.run.call_count, 1)
+
+    def test_shard_collection_holds_exclusive_lock_during_external_invocation(self):
+        def invoke(invocation, **kwargs):
+            with (self.args.output / "collection.lock").open("a") as lock:
+                with self.assertRaises(BlockingIOError):
+                    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return self.invoke(invocation, **kwargs)
+
+        self.run.side_effect = invoke
+        self.collect()
+        with (self.args.output / "collection.lock").open("a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+
     def test_declared_recipe_hash_mismatch_fails_before_execution(self):
         with patch.object(ledger, "materialize", return_value=b"changed"):
             with self.assertRaisesRegex(ValueError, "declared recipe"):
@@ -656,6 +686,18 @@ class FocusedArtifactTests(LedgerFixture):
             with self.assertRaisesRegex(RuntimeError, "source or tools changed"):
                 self.prepare()
         self.assertFalse((self.output / "provenance.json").exists())
+
+    def test_compile_and_snapshot_are_serialized_by_the_same_exclusive_lock(self):
+        def compile(invocation, **kwargs):
+            with (self.target / ".focused-build.lock").open("a") as lock:
+                with self.assertRaises(BlockingIOError):
+                    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return self.compile(invocation, **kwargs)
+
+        self.build.side_effect = compile
+        self.prepare()
+        with (self.target / ".focused-build.lock").open("a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
 
     def test_failed_build_is_not_promoted_to_a_cached_artifact(self):
         self.build.side_effect = None

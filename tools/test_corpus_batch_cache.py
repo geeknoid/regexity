@@ -138,6 +138,24 @@ class BatchCacheTests(BatchFixture):
         self.collect()
         self.assertEqual((len(self.builds()), len(self.caches())), (2, 2))
 
+    def test_changed_production_bytes_cannot_reuse_previously_compiled_source(self):
+        first = self.collect()
+        self.fresh_report()
+        self.fixture.production = b"changed synthetic production"
+        self.fixture.source_hashes = {
+            "crates/fixture/src/lib.rs": corpus.sha(self.fixture.production)
+        }
+        self.args.expected_source_fingerprint = corpus.production_fingerprint(
+            self.fixture.source_hashes
+        )
+        with patch.object(corpus.subprocess, "check_output",
+                          return_value=self.fixture.production):
+            second = self.collect()
+        self.assertNotEqual(first["production_fingerprint"], second["production_fingerprint"])
+        self.assertNotEqual(first["cells"][0]["measured_executable"],
+                            second["cells"][0]["measured_executable"])
+        self.assertEqual((len(self.builds()), len(self.caches())), (2, 2))
+
     def test_new_tool_identity_builds_a_distinct_cache(self):
         self.collect()
         self.fresh_report()
@@ -331,7 +349,7 @@ class DurableArchiveTests(BatchFixture):
         self.assertEqual(report["summary"], {"semantic_failure": 3})
         for cell in report["cells"]:
             self.assertNotIn("durable_raw_archive", cell)
-            self.assertIsNone(cell["family_candidate_regexity_ir"])
+            self.assertIsNone(cell.get("family_candidate_regexity_ir"))
             self.assertEqual(cell["family_candidate_status"], "semantic_failure")
         self.assertEqual(list(self.args.durable_profiles.glob("*.tar.gz")), [])
 
