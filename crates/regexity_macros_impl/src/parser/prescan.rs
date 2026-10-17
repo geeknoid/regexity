@@ -139,6 +139,9 @@ impl Prescan<'_> {
                 {
                     self.skip_quoted_span();
                 }
+                // The operand of `\cX` is consumed even when it would otherwise
+                // open a group or class, close a scope, or start an x-mode comment.
+                '\\' if self.chars.get(self.i + 1) == Some(&'c') => self.i += 3,
                 '\\' => self.i += 2,
                 '#' if self.flags.extended => self.skip_line_comment(),
                 '[' => self.skip_class(),
