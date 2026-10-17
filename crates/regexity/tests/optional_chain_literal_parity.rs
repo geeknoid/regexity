@@ -163,6 +163,7 @@ fn optional_chains_select_the_linear_suffix_scanner() {
         let selected = facts(pattern, Dialect::Rust);
         assert_eq!(selected.strategy, SearchStrategy::Literal);
         assert_eq!(selected.plans.find.backend, PlanBackend::Span);
+        assert_eq!(selected.backends.chosen, PlanBackend::Span);
         let backend = selected
             .backends
             .iter()
@@ -325,7 +326,7 @@ fn offsets_beyond_the_haystack_return_no_match() {
 }
 
 #[test]
-#[should_panic]
+#[should_panic(expected = "start index is not a character boundary")]
 fn mid_character_origin_rejects_invalid_utf8_boundaries() {
     OptionalChain.find_at("\u{e9}aaaaaaaaaaaaaaaab", 1);
 }
