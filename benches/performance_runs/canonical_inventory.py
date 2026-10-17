@@ -214,7 +214,7 @@ def current_p12_records():
         dict(cell, family="p12_family_attribution",
              coverage="canonical_existing_source_contract", grain="native_engine_record",
              source=str(p12_replay.SOURCE.relative_to(ROOT)),
-             source_recipe_sha256=bindings, iterations=1,
+             source_recipe_sha256=bindings, iterations=1, status="unmeasured",
              measurement_owner=None, ownership_status="needs_explicit_claim")
         for shard in range(3) for cell in p12_replay.inventory(shard)
     ]
@@ -1209,6 +1209,7 @@ def main():
         ]
         save(args.output.parent / f"p12_shard{shard}.json", {
             "schema": "regexity-canonical-native-shard-v1",
+            "scope": "historical_baseline_only; current source jobs remain separate registry records",
             "suite": "p12_family_attribution", "measurement_owner": owner,
             "rule": "sorted unique native_key.rsplit('/',1)[0] pair index modulo 3",
             "source_case_pairs": len({cell["canonical_pair_id"] for cell in records}),

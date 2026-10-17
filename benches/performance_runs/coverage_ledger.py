@@ -90,10 +90,15 @@ def inventory(output):
                    if row["family"] in aliases
                    or aliases.intersection(row["id"].split("/"))
                    or aliases.intersection((row.get("native_key") or "").split("/"))]
+        current_members = [row["id"] for row in native_rows
+                          if row["id"] in members and row.get("source_recipe_sha256")]
         retained_source = native["sources"].get(str(path.relative_to(ROOT)), {})
         current_source = identity(path)
         targets.append({
             "name": target["name"], "source": current_source, "member_ids": members,
+            "current_source_member_ids": current_members,
+            "historical_member_ids": [identifier for identifier in members
+                                      if identifier not in current_members],
             "source_audit": "unchanged" if retained_source.get("sha256") == current_source["sha256"]
             else "changed_reenumeration_required" if retained_source else "no_retained_source_hash",
             "retained_source_sha256": retained_source.get("sha256"),
