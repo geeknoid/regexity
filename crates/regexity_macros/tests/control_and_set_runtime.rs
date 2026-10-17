@@ -22,10 +22,7 @@ fn assert_capture(regex: &impl Regex, text: &str, tail: &str) {
     let whole = captures.get(0).expect("whole match");
     assert_eq!((whole.range(), whole.as_str()), (0..text.len(), text));
     let group = captures.get(1).expect("real capture after the operand");
-    assert_eq!(
-        (group.range(), group.as_str()),
-        (1..1 + tail.len(), tail)
-    );
+    assert_eq!((group.range(), group.as_str()), (1..1 + tail.len(), tail));
     assert_eq!(regex.captures_at(text, 0).unwrap().get(1), Some(group));
     assert_eq!(regex.find_iter(text).count(), 1);
     assert_eq!(regex.captures_iter(text).count(), 1);
@@ -55,7 +52,9 @@ fn branch_reset_operands_share_one_capture_slot() {
 #[test]
 fn literal_backslash_c_and_named_capture_keep_their_identity() {
     assert_eq!(LiteralControl.as_str(), r"^\\c(a)$");
-    let captures = LiteralControl.captures(r"\ca").expect("literal backslash c");
+    let captures = LiteralControl
+        .captures(r"\ca")
+        .expect("literal backslash c");
     assert_eq!(captures.len(), 2);
     assert_eq!(captures.get(0).unwrap().range(), 0..3);
     assert_eq!(captures.get(1).unwrap().range(), 2..3);
