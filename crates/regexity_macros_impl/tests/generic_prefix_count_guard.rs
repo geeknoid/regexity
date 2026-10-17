@@ -34,9 +34,9 @@ fn count_body(pattern: &str, forced: bool) -> String {
 }
 
 fn assert_rejection_before_dfa(body: &str, guard_name: &str) {
-    let guard = body
-        .find(guard_name)
-        .unwrap_or_else(|| panic!("the bound Count body must consult the retained literal cover: {body}"));
+    let guard = body.find(guard_name).unwrap_or_else(|| {
+        panic!("the bound Count body must consult the retained literal cover: {body}")
+    });
     let scan = body
         .find("find_end (")
         .unwrap_or_else(|| panic!("the original whole-input DFA scan remains: {body}"));
@@ -47,12 +47,18 @@ fn assert_rejection_before_dfa(body: &str, guard_name: &str) {
 
 #[test]
 fn forced_generic_dfa_count_keeps_its_inner_literal_cover_before_scanning() {
-    let body = count_body(r"(prefix-one.*[ab].*c|prefix-two.*[xy].*z|prong-three.*[uv].*w)", true);
+    let body = count_body(
+        r"(prefix-one.*[ab].*c|prefix-two.*[xy].*z|prong-three.*[uv].*w)",
+        true,
+    );
     assert_rejection_before_dfa(&body, "REQUIRED_LITERAL_ALTERNATION");
     assert!(body.contains("\"efix-one\""), "{body}");
     assert!(body.contains("\"efix-two\""), "{body}");
     assert!(body.contains("\"ong-three\""), "{body}");
-    assert!(body.contains("false)) . find (bytes , 0) . is_none () { return 0 ; }"), "{body}");
+    assert!(
+        body.contains("false)) . find (bytes , 0) . is_none () { return 0 ; }"),
+        "{body}"
+    );
 }
 
 #[test]
@@ -64,10 +70,22 @@ fn exact_expression_one_naturally_selects_the_guarded_dfa_count() {
     );
     let body = count_body(EXPRESSION_ONE, false);
     assert_rejection_before_dfa(&body, "REQUIRED_LITERAL_FIRST_BYTES");
-    assert!(body.starts_with("static REQUIRED_LITERAL_FIRST_BYTES"), "{body}");
-    assert!(body.contains("if ! required_found { return 0 ; }"), "{body}");
-    assert!(body.contains(r#"b"\n                    # Match colors\n                    ""#), "{body}");
-    assert!(body.contains(r#"b" # Match numbers\n                    \n                        ""#), "{body}");
+    assert!(
+        body.starts_with("static REQUIRED_LITERAL_FIRST_BYTES"),
+        "{body}"
+    );
+    assert!(
+        body.contains("if ! required_found { return 0 ; }"),
+        "{body}"
+    );
+    assert!(
+        body.contains(r#"b"\n                    # Match colors\n                    ""#),
+        "{body}"
+    );
+    assert!(
+        body.contains(r#"b" # Match numbers\n                    \n                        ""#),
+        "{body}"
+    );
 }
 
 #[test]
