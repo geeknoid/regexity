@@ -12872,7 +12872,13 @@ fn gettext_tokenizer_span_count_prices_nfa_state_width() {
     let iterator = direct_item_body(&erased, "fn", "compact_count_spans");
     assert_eq!(
         iterator.split_whitespace().collect::<String>(),
-        "::regexity::helpers::pike_count_spans_indexed(&program(),bytes,min_len,prepare)"
+        concat!(
+            "::regexity::helpers::pike_count_spans_indexed_prefix_shortcut(",
+            "&program(),bytes,min_len,prepare,|bytes:&[u8],from:usize|{",
+            "ifbytes[from..].starts_with(b\"\\n\")||bytes[from..].starts_with(b\"#\"){",
+            "::core::option::Option::None}else{::core::option::Option::Some(",
+            "::regexity::helpers::IndexedSpanShortcut::Match{start:from,end:from,})}})"
+        )
     );
     for body in [&count, &delegated, &wrapper, &erased_run, &span, &erased_count, &iterator] {
         for forbidden in ["slots", "captures"] {
