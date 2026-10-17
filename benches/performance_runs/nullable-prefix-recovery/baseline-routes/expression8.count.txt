@@ -1,0 +1,1 @@
+:: regexity :: helpers :: pike_count_spans_indexed (& program () , bytes , min_len , prepare)

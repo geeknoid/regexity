@@ -1,0 +1,14 @@
+
+running 9 tests
+test any_unclassified_earlier_branch_declines_the_complete_negative_prefix_proof ... ok
+test captured_pure_empty_stops_the_proof_before_unclassified_lower_priority_branches ... ok
+test collected_ascii_before_a_fold_set_is_a_safe_partial_necessary_prefix ... ok
+test leading_anchors_and_boundaries_provide_only_necessary_literal_prefixes ... ok
+test natural_expression8_count_binds_the_literal_prefix_shortcut ... ok
+test natural_wrapper_route_is_structural_not_a_corpus_identity_patch ... ok
+test seventeen_distinct_prefixes_keep_the_full_indexed_walker ... ok
+test sixteen_distinct_prefixes_are_allowed_and_duplicates_do_not_consume_the_cap ... ok
+test unreachable_same_named_factory_cannot_satisfy_the_natural_count_receipt ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.56s
+
