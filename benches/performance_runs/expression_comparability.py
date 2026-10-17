@@ -123,8 +123,8 @@ def inventory(actual_path=ACTUAL):
         status, reason = classify(reference, native, failures.get(index))
         rows.append({
             "index": index, "pattern_sha256": digest, "status": status, "reason": reason,
-            "reference_compile": reference or {"status": "not_run"},
-            "regexity_compile": native or {"status": "not_run"},
+            "reference_compile": deepcopy(reference) if reference else {"status": "not_run"},
+            "regexity_compile": deepcopy(native) if native else {"status": "not_run"},
             "regexity_correctness_required": True,
             "regexity_correctness_status": (
                 "generated_rust_and_oracle_pending" if native and native["status"] == "accepted"
@@ -134,7 +134,7 @@ def inventory(actual_path=ACTUAL):
             "census_provenance": {
                 "scope": "historical_frontend_census",
                 "artifact": str(actual_path),
-                "corpus": actual["corpus"],
+                "corpus": deepcopy(actual["corpus"]),
                 "source_manifest_sha256": sha(json.dumps(
                     actual["sources"], sort_keys=True, separators=(",", ":")).encode()),
             } if actual else {"scope": "no_actual_compile_census"},
@@ -150,6 +150,14 @@ CONTRACT_KEYS = (
 
 def invocation_contract(cell, report):
     """Expected retained invocation, never a substitute for collecting one."""
+    missing = set(CONTRACT_KEYS) - cell.keys()
+    if missing:
+        raise ValueError(f"runtime invocation contract missing fields: {', '.join(sorted(missing))}")
+    if (type(cell["expression_index"]) is not int or cell["expression_index"] < 0
+            or cell["operation"] != "count" or cell["dialect"] != "Rust"
+            or type(cell["iterations"]) is not int or cell["iterations"] != 1
+            or cell["pattern_sha256"] != sha(cell["pattern"].encode())):
+        raise ValueError("runtime invocation requires the exact single-iteration Rust Count contract")
     home = Path(cell["measured_profile_directory"])
     if (home.is_absolute() or ".." in home.parts or home.name != "gungraun"
             or home.parent.name != sha(cell["id"].encode())):
@@ -160,6 +168,8 @@ def invocation_contract(cell, report):
     root = Path(report["checkout_root"])
     if not root.is_absolute() or ".." in root.parts or root == Path("/"):
         raise ValueError("invalid frozen invocation checkout root")
+    if set(report["environment"]) & {"CORPUS_INDEXES", "CORPUS_CASE", "CORPUS_HAYSTACK", "GUNGRAUN_HOME"}:
+        raise ValueError("frozen base environment contains per-invocation runtime selectors")
     return {
         "schema": "regexity-corpus-invocation-v1",
         "contract": {key: cell[key] for key in CONTRACT_KEYS},

@@ -132,7 +132,7 @@ def attest_binary(binary, expected):
     return {"sha256": digest, "mode": oct(mode)}
 
 
-def verify_retained_measurement(cell, stage):
+def verify_retained_measurement(cell, stage, report=None):
     invocation = cell.get("runtime_invocation")
     if not invocation:
         raise ValueError("legacy measurement lacks retained runtime invocation binding; recollect")
@@ -142,6 +142,10 @@ def verify_retained_measurement(cell, stage):
     if sha(certificate.read_bytes()) != invocation["sha256"]:
         raise ValueError("runtime invocation certificate digest differs")
     proof = load(certificate)
+    if report is not None:
+        expected = expression_comparability.invocation_contract(cell, report)
+        if {key: proof.get(key) for key in expected} != expected:
+            raise ValueError("retained runtime command/environment/source identity differs")
     home = ROOT / cell["measured_profile_directory"]
     if (certificate != home.parent / "invocation.json"
             or home.parent.name != sha(cell["id"].encode())
@@ -159,6 +163,8 @@ def verify_retained_measurement(cell, stage):
     if not binary.resolve().is_relative_to(ROOT):
         raise ValueError("resume executable escapes checkout")
     attestation = attest_binary(binary, cell["executable_sha256"])
+    if not proof["command"] or proof["command"][0] != str(binary):
+        raise ValueError("retained runtime command differs from paired executable")
     if (cell.get("executable_attestation", {}).get("before") != attestation
             or cell["executable_attestation"].get("after") != attestation):
         raise ValueError("resume executable attestation differs")
@@ -434,7 +440,7 @@ def collect(args):
                     prior[cell["id"]]["measurement_collection_options"] = previous.get(
                         "collection_options")
                 else:
-                    verify_retained_measurement(prior[cell["id"]], args.stage)
+                    verify_retained_measurement(prior[cell["id"]], args.stage, report)
             cell.update(prior[cell["id"]])
             if cell["status"] == "measured" and args.stage == "baseline":
                 cell.setdefault("measurement_commit", previous["matcher_commit"])
@@ -487,9 +493,9 @@ def collect(args):
             if (any(record.get(key) != value for key, value in binding.items())
                     or sha(archive.read_bytes()) != record["sha256"]):
                 raise ValueError("retained durable raw archive stage/profile/ELF identity changed")
-            verify_retained_measurement(cell, args.stage)
+            verify_retained_measurement(cell, args.stage, report)
             return
-        verify_retained_measurement(cell, args.stage)
+        verify_retained_measurement(cell, args.stage, report)
         temporary = archive.with_suffix(".tmp")
         with tarfile.open(temporary, "w:gz") as bundle:
             for path in paths:
