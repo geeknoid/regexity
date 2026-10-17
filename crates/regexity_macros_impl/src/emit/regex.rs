@@ -4868,6 +4868,8 @@ pub(crate) struct EmitContext {
     /// analysis and leading-run fusion. `false` attempts every candidate
     /// position in order, which must not change any answer.
     pub(crate) heuristics: bool,
+    /// Retain only bounded class/literal admission when CPS disables heuristics.
+    pub(crate) bounded_cps_start_admission: bool,
     pub(crate) specialized_count: bool,
     /// Fully resolved dialect and input semantics shared by all operation plans.
     pub(crate) semantic_profile: SemanticProfile,
@@ -4982,6 +4984,7 @@ impl EmitContext {
             unset_backref: self.unset_backref,
             bytes: self.bytes,
             heuristics: self.heuristics,
+            bounded_cps_start_admission: self.bounded_cps_start_admission,
             specialized_count: self.specialized_count,
             semantic_profile: self.semantic_profile,
             pattern_facts: self.pattern_facts,
@@ -5022,6 +5025,7 @@ impl EmitContext {
             unset_backref: self.unset_backref,
             bytes: self.bytes,
             heuristics: self.heuristics,
+            bounded_cps_start_admission: false,
             specialized_count: self.specialized_count,
             semantic_profile: self.semantic_profile,
             pattern_facts: self.pattern_facts,
@@ -5136,6 +5140,7 @@ impl EmitContext {
             unset_backref: UnsetBackref::Fail,
             bytes: false,
             heuristics: true,
+            bounded_cps_start_admission: false,
             specialized_count: true,
             semantic_profile: SemanticProfile {
                 dialect: crate::dialect::Dialect::Rust,
@@ -5191,6 +5196,7 @@ impl EmitContext {
             unset_backref: self.unset_backref,
             bytes: self.bytes,
             heuristics: self.heuristics,
+            bounded_cps_start_admission: self.bounded_cps_start_admission,
             specialized_count: self.specialized_count,
             semantic_profile: self.semantic_profile.clone(),
             push: self.push,
@@ -42887,6 +42893,7 @@ fn emit_lazy_any_suffix(suffix: &Node, max: u32, opts: &EmitContext) -> TokenStr
         unset_backref: opts.unset_backref,
         bytes: opts.bytes,
         heuristics: opts.heuristics,
+        bounded_cps_start_admission: false,
         specialized_count: opts.specialized_count,
         semantic_profile: opts.semantic_profile,
         pattern_facts: PatternFacts::single(suffix, &required_facts),
@@ -48501,6 +48508,7 @@ fn emit_forced_backend_with_count(
             // when automatic selection would substitute the per-byte floor.
             let lean = EmitContext {
                 heuristics: false,
+                bounded_cps_start_admission: opts.heuristics,
                 specialized_count: false,
                 dfa: None,
                 dfa_decline: Some(BackendDecline::HeuristicsDisabled),
@@ -50381,6 +50389,7 @@ fn emit_regex_selected(
             unset_backref: opts.unset_backref,
             bytes: opts.bytes,
             heuristics: opts.heuristics,
+            bounded_cps_start_admission: false,
             specialized_count: opts.specialized_count,
             semantic_profile: opts.semantic_profile,
             pattern_facts: PatternFacts::single(&erased, &required_facts),
@@ -50492,6 +50501,7 @@ fn emit_regex_selected(
             unset_backref: opts.unset_backref,
             bytes: opts.bytes,
             heuristics: opts.heuristics,
+            bounded_cps_start_admission: false,
             specialized_count: opts.specialized_count,
             semantic_profile: opts.semantic_profile,
             pattern_facts: PatternFacts::single(&suffix, &required_facts),
@@ -50683,14 +50693,21 @@ fn emit_regex_selected(
             let use_start_heuristics =
                 (opts.heuristics && !guarded_forward_end && !class_guarded_forward_end)
                     || bounded_class_sequence(root);
-            let scan = emit_next_start(
-                &mut em,
-                root,
-                rt0,
-                use_start_heuristics,
-                &opts.required_facts,
-                branch_candidates.as_deref(),
-            );
+            let structural_scan = if opts.bounded_cps_start_admission {
+                super::prefilter::bounded_positional_class_literal_scan(&mut em, root, rt0)
+            } else {
+                None
+            };
+            let scan = structural_scan.unwrap_or_else(|| {
+                emit_next_start(
+                    &mut em,
+                    root,
+                    rt0,
+                    use_start_heuristics,
+                    &opts.required_facts,
+                    branch_candidates.as_deref(),
+                )
+            });
             strategy = scan.strategy;
             required = scan.required;
             if em.fuse_run_end && strategy != SearchStrategy::CharClassRun {

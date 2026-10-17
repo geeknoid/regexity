@@ -297,6 +297,7 @@ impl RegexSetBuilder {
                 // `RegexSetBuilder` exposes no optimization knobs (it always reduces
                 // too); the twin-oracle comparison is a `RegexBuilder` affair.
                 heuristics: true,
+                bounded_cps_start_admission: false,
                 specialized_count: false,
                 semantic_profile,
                 pattern_facts,

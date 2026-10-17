@@ -703,6 +703,7 @@ impl RegexBuilder {
             unset_backref: profile.unset_backref,
             bytes,
             heuristics: self.heuristics,
+            bounded_cps_start_admission: false,
             specialized_count: true,
             semantic_profile,
             pattern_facts,
