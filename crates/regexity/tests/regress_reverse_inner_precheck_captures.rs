@@ -181,7 +181,11 @@ fn only_the_suffixes_that_read_capture_state_lose_the_pre_check() {
         (r"(?<g>a+)xyz\k<g>", Dialect::Pcre),
         (r"(a+)xyz\1q", Dialect::JavaScript),
     ] {
-        assert_prefilter_is(pat, dialect, SearchStrategy::Disabled);
+        assert_prefilter_is(
+            pat,
+            dialect,
+            SearchStrategy::ReverseInner { precheck: false },
+        );
     }
     assert_prefilter_is(r"[a-y]+xyzq", Dialect::Pcre, SearchStrategy::None);
     assert_prefilter_is(r"[a-y]+xyz(q|r)", Dialect::Pcre, SearchStrategy::None);
@@ -199,3 +203,212 @@ fn a_suffix_that_reads_no_capture_state_keeps_its_pre_check() {
     assert!(LookaheadSuffix.is_match("aaxyzq"));
     assert!(!LookaheadSuffix.is_match("aaxyzr"));
 }
+
+#[track_caller]
+fn suffix_gate_audit_pinned<R: Regex>(
+    matcher: &R,
+    haystack: &str,
+    expected: &[Option<(usize, usize)>],
+    miss: &str,
+) {
+    assert_eq!(matcher.captures_len(), expected.len());
+    let (first, last) = expected[0].unwrap();
+    let mut locations = matcher.capture_locations();
+    for start in 0..=haystack.len() + 1 {
+        let want = (start <= first).then_some((first, last));
+        assert_eq!(
+            matcher.find_at(haystack, start).map(|m| (m.start(), m.end())),
+            want,
+            "find_at({haystack:?}, {start})"
+        );
+        assert_eq!(matcher.is_match_at(haystack, start), want.is_some());
+        let captures = matcher.captures_at(haystack, start);
+        assert_eq!(captures.is_some(), want.is_some());
+        if let Some(captures) = captures {
+            for (group, &span) in expected.iter().enumerate() {
+                assert_eq!(
+                    captures.get(group).map(|m| (m.start(), m.end(), m.as_str())),
+                    span.map(|(lo, hi)| (lo, hi, &haystack[lo..hi])),
+                    "capture {group} at start {start}"
+                );
+            }
+        }
+        assert_eq!(
+            matcher
+                .captures_read_at(&mut locations, haystack, start)
+                .map(|m| (m.start(), m.end())),
+            want
+        );
+        if want.is_some() {
+            for (group, &span) in expected.iter().enumerate() {
+                assert_eq!(locations.get(group), span);
+            }
+        }
+    }
+    assert_eq!(matcher.count(haystack), 1);
+    assert_eq!(matcher.count_span_bytes(haystack), last - first);
+    assert_eq!(
+        matcher
+            .find_iter(haystack)
+            .map(|m| (m.start(), m.end()))
+            .collect::<Vec<_>>(),
+        [(first, last)]
+    );
+    for absent in ["", "xyz", miss] {
+        assert!(!matcher.is_match(absent), "{absent:?}");
+        assert!(matcher.captures(absent).is_none(), "{absent:?}");
+        assert_eq!(matcher.count(absent), 0, "{absent:?}");
+    }
+}
+
+// Every twin has the same numbered captures and an unreachable branch on these
+// NUL-free haystacks. Pin both to explicit spans, not merely to one another.
+macro_rules! suffix_gate_audit_case {
+    ($name:ident, $pattern:literal, $twin:literal, $precheck:literal,
+     $haystack:literal, $expected:expr, $miss:literal) => {
+        #[test]
+        fn $name() {
+            regex!(Direct, $pattern, dialect = Pcre);
+            regex!(Twin, $twin, dialect = Pcre);
+            assert_prefilter_is(
+                $pattern,
+                Dialect::Pcre,
+                SearchStrategy::ReverseInner {
+                    precheck: $precheck,
+                },
+            );
+            let twin_strategy = RegexBuilder::new("TwinProbe", $twin.to_string())
+                .dialect(Dialect::Pcre)
+                .dfa(false)
+                .codegen_facts()
+                .unwrap()
+                .strategy;
+            assert!(
+                !matches!(twin_strategy, SearchStrategy::ReverseInner { .. }),
+                "the twin must not use the reverse-inner prefilter"
+            );
+            suffix_gate_audit_pinned(&Direct, $haystack, $expected, $miss);
+            suffix_gate_audit_pinned(&Twin, $haystack, $expected, $miss);
+        }
+    };
+}
+
+suffix_gate_audit_case!(
+    suffix_gate_audit_capture_wrapped_backref,
+    r"(a+)xyz(\1)",
+    r"(?:(a+)xyz(\1)|\x00\x00\x00\x00)",
+    false,
+    "!axyza!",
+    &[Some((1, 6)), Some((1, 2)), Some((5, 6))],
+    "!axyzb!"
+);
+
+suffix_gate_audit_case!(
+    suffix_gate_audit_atomic_wrapped_backref,
+    r"(a+)xyz(?>\1)",
+    r"(?:(a+)xyz(?>\1)|\x00\x00\x00\x00)",
+    false,
+    "!axyza!",
+    &[Some((1, 6)), Some((1, 2))],
+    "!axyzb!"
+);
+
+suffix_gate_audit_case!(
+    suffix_gate_audit_loop_wrapped_backref,
+    r"(a+)xyz(?:\1){1,2}q",
+    r"(?:(a+)xyz(?:\1){1,2}q|\x00\x00\x00\x00)",
+    false,
+    "!axyzaaq!",
+    &[Some((1, 8)), Some((1, 2))],
+    "!axyzq!"
+);
+
+suffix_gate_audit_case!(
+    suffix_gate_audit_positive_assertion_backref,
+    r"(a+)xyz(?=\1q)\1q",
+    r"(?:(a+)xyz(?=\1q)\1q|\x00\x00\x00\x00)",
+    false,
+    "!axyzaq!",
+    &[Some((1, 7)), Some((1, 2))],
+    "!axyza!"
+);
+
+suffix_gate_audit_case!(
+    suffix_gate_audit_negative_assertion_backref,
+    r"(a+)xyz(?!\1q)",
+    r"(?:(a+)xyz(?!\1q)|\x00\x00\x00\x00)",
+    false,
+    "!axyzar!",
+    &[Some((1, 5)), Some((1, 2))],
+    "!axyzaq!"
+);
+
+suffix_gate_audit_case!(
+    suffix_gate_audit_expression_conditional_backref,
+    r"(a+)xyz(?(?=\1)\1|r)",
+    r"(?:(a+)xyz(?(?=\1)\1|r)|\x00\x00\x00\x00)",
+    false,
+    "!axyza!",
+    &[Some((1, 6)), Some((1, 2))],
+    "!axyzb!"
+);
+
+suffix_gate_audit_case!(
+    suffix_gate_audit_late_alternation_backref,
+    r"(a+)xyzq(?:r|\1)",
+    r"(?:(a+)xyzq(?:r|\1)|\x00\x00\x00\x00)",
+    false,
+    "!axyzqa!",
+    &[Some((1, 7)), Some((1, 2))],
+    "!axyzqb!"
+);
+
+suffix_gate_audit_case!(
+    suffix_gate_audit_optional_backref,
+    r"(a+)xyz(?:\1)?q",
+    r"(?:(a+)xyz(?:\1)?q|\x00\x00\x00\x00)",
+    false,
+    "!axyzq!",
+    &[Some((1, 6)), Some((1, 2))],
+    "!axyza!"
+);
+
+suffix_gate_audit_case!(
+    suffix_gate_audit_capture_without_dependency,
+    r"(a+)xyz(q)",
+    r"(?:(a+)xyz(q)|\x00\x00\x00\x00)",
+    true,
+    "!axyzq!",
+    &[Some((1, 6)), Some((1, 2)), Some((5, 6))],
+    "!axyzr!"
+);
+
+suffix_gate_audit_case!(
+    suffix_gate_audit_loop_without_dependency,
+    r"(a+)xyz(?:q|r){1,2}",
+    r"(?:(a+)xyz(?:q|r){1,2}|\x00\x00\x00\x00)",
+    true,
+    "!axyzqr!",
+    &[Some((1, 7)), Some((1, 2))],
+    "!axyzb!"
+);
+
+suffix_gate_audit_case!(
+    suffix_gate_audit_assertion_without_dependency,
+    r"(a+)xyz(?=q)",
+    r"(?:(a+)xyz(?=q)|\x00\x00\x00\x00)",
+    true,
+    "!axyzq!",
+    &[Some((1, 5)), Some((1, 2))],
+    "!axyzr!"
+);
+
+suffix_gate_audit_case!(
+    suffix_gate_audit_expression_conditional_without_dependency,
+    r"(a+)xyz(?(?=q)q|r)",
+    r"(?:(a+)xyz(?(?=q)q|r)|\x00\x00\x00\x00)",
+    true,
+    "!axyzq!",
+    &[Some((1, 6)), Some((1, 2))],
+    "!axyzb!"
+);
