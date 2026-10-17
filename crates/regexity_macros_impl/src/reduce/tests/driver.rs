@@ -106,9 +106,7 @@ fn set_reduction_conservative_guards_preserve_membership() {
     ordered
         .ops
         .push((SetOp::Difference, CharClass::single('c')));
-    ordered
-        .ops
-        .push((SetOp::Union, CharClass::single('z')));
+    ordered.ops.push((SetOp::Union, CharClass::single('z')));
     ordered.negated = true;
     guarded.push(ordered);
     for class in guarded {
