@@ -89,6 +89,7 @@ if [[ "${1:-}" == "--gate" ]]; then
         echo "$failures reduced-regression fixture(s) do not retain the required advantage" >&2
         exit 1
     fi
+    bash benches/reduced_operation_regressions.sh --gate
     exit 0
 fi
 
@@ -101,4 +102,5 @@ while IFS= read -r name; do
     printf '%s\t%s\t%s\t%s\n' "$name" "$regexity" "$reference" "$((regexity - reference))" >>"$output"
 done < <("$reduced_binary" --list)
 
+bash benches/reduced_operation_regressions.sh "${output%.tsv}-operations.tsv"
 echo "wrote $output"

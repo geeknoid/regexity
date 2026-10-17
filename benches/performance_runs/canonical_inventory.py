@@ -233,6 +233,61 @@ def register_current_p12(cells):
                 raise ValueError(f"registered current P12 contract differs: {current['id']}: {field}")
 
 
+def register_current_operation_calibrations(cells):
+    """Extend the retained operation suite with its current calibration regions."""
+    suite = "operation_attribution_gungraun"
+    existing = [cell for cell in cells if cell["family"] == suite]
+    if not existing:
+        return
+    source = ROOT / f"crates/regexity/benches/{suite}.rs"
+    registration = re.search(r"benchmarks\s*=\s*(.*?)\s*\);", source.read_text(), re.S)
+    if registration is None:
+        raise ValueError("operation attribution benchmark registration is missing")
+    names = [name.strip() for name in registration[1].split(",") if name.strip()]
+    if len(set(names)) != len(names) or any(
+            not re.fullmatch(r"[a-z][a-z0-9_]*", name) for name in names):
+        raise ValueError("ambiguous operation attribution benchmark registration")
+    retained = {cell["native_key"].split("/")[-2] for cell in existing}
+    if not retained <= set(names):
+        raise ValueError("retained operation attribution region is absent from current source")
+    binding = {str(source.relative_to(ROOT)): sha(source.read_bytes())}
+    for name in names:
+        if name in retained:
+            continue
+        match = re.fullmatch(r"(dfa|onepass)_(class_)?([1-9])_is_match", name)
+        if match is None:
+            raise ValueError(f"unmapped current operation attribution region: {name}")
+        groups = int(match[3])
+        pattern = r"\A" + ("([a-z])" * groups if match[2]
+                            else "".join(f"({letter})" for letter in "abcdefgh"[:groups]))
+        data = "abcdefghi"[:groups].encode()
+        backend = "Dfa" if match[1] == "dfa" else "OnePass"
+        key = f"{suite}/{suite}::operation_attribution::{name}/{name}/-"
+        recipe = {
+            "kind": "native_benchmark_contract", "suite": suite, "key": key,
+            "sources": binding, "pattern": pattern, "force_backend": backend,
+            "operation": "is_match", "iterations": 1024,
+            "input_recipe": {"kind": "text", "text": data.decode()},
+            "reduction": "sum of bool converted to usize",
+            "reference": "independent same-operation regex arm remains unmeasured",
+        }
+        cells.append({
+            "id": f"source-current/{suite}/{name}", "family": suite,
+            "coverage": "canonical_existing_source_contract", "grain": "native_engine_record",
+            "source": str(source.relative_to(ROOT)), "source_recipe_sha256": binding,
+            "native_key": key, "native_recipe": recipe,
+            "native_recipe_sha256": sha(json.dumps(recipe, sort_keys=True).encode()),
+            "operation": "is_match", "regime": name, "dialect": "Rust",
+            "pattern": pattern, "pattern_sha256": sha(pattern.encode()),
+            "force_backend": backend, "iterations": 1024,
+            "input_recipe": recipe["input_recipe"],
+            "input_sha256": sha(data), "input_bytes": len(data),
+            "reference_status": "unmeasured_independent_reference",
+            "resolution_status": "current_source_registration",
+            **measurements(),
+        })
+
+
 def heldout_records(report, patterns, membership):
     cells = []
     for original in report["cells"]:
@@ -834,6 +889,7 @@ def main():
                 patterns.setdefault(digest, cell["pattern"])
                 membership[digest].append({"kind": "seed_source_contract", "id": cell["id"]})
     register_current_p12(cells)
+    register_current_operation_calibrations(cells)
     manifests = load_reports(args.manifest, args.git_manifest)
     native_by_key = {cell["native_key"]: cell for cell in cells if "native_key" in cell}
     existing_by_id = {cell["id"]: cell for cell in cells}

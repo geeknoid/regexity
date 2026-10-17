@@ -50,7 +50,7 @@ while IFS= read -r name; do
         reference="$(measure "$binary" "$name" regex "$operation")"
         deficit=$((regexity - reference))
         if "$gate"; then
-            if ((regexity < 0 || reference < 0 || deficit > 0)); then
+            if ((regexity <= 0 || reference <= 0 || deficit >= 0)); then
                 echo "FAIL $name/$operation: regexity=$regexity regex=$reference deficit=$deficit" >&2
                 failures=$((failures + 1))
             else

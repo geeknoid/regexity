@@ -65,8 +65,9 @@ def inventory(output):
              "contract": {"artifact": str(CORPUS.relative_to(ROOT)), "id": row["id"]}})
     native = load(NATIVE)
     native_rows = [row for row in native["cells"] if row["family"] != "corpus_losses"]
-    from canonical_inventory import register_current_p12
+    from canonical_inventory import register_current_operation_calibrations, register_current_p12
     register_current_p12(native_rows)
+    register_current_operation_calibrations(native_rows)
     for row in native_rows:
         rows.append({
             key: row.get(key) for key in (
@@ -75,7 +76,9 @@ def inventory(output):
                 "input_bytes", "iterations", "pattern_sha256", "source_recipe_sha256")
         } | {"scope": "native", "status": "unmeasured", "applicability": "pending",
              "contract": {"artifact": (
-                 "benches/performance_runs/p12_replay.py" if row.get("source_recipe_sha256")
+                 "benches/performance_runs/p12_replay.py"
+                 if row.get("source_recipe_sha256") and row["family"] == "p12_family_attribution"
+                 else row["source"] if row.get("source_recipe_sha256")
                  else str(NATIVE.relative_to(ROOT))), "id": row["id"]}})
     if len({row["id"] for row in rows}) != len(rows):
         raise ValueError("duplicate ledger cell identity")
