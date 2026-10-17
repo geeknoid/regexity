@@ -868,7 +868,10 @@ mod tests {
             ));
             assert_eq!(cache.states[usize::from(context)].raw, raw);
             assert_eq!(cache.states[usize::from(context)].prev_ctx, context);
-            assert_eq!(cache.ids[usize::from(context)].get(raw.as_slice()), Some(&usize::from(context)));
+            assert_eq!(
+                cache.ids[usize::from(context)].get(raw.as_slice()),
+                Some(&usize::from(context))
+            );
         }
         raw[0] = 99;
         assert_eq!(cache.states[0].raw, [7, 3, 7]);
@@ -889,7 +892,14 @@ mod tests {
             ));
         }
         assert_eq!(cache.states.len(), MAX_LAZY_CACHE_STATES);
-        assert_eq!(cache.ids.iter().map(alloc::collections::BTreeMap::len).sum::<usize>(), MAX_LAZY_CACHE_STATES);
+        assert_eq!(
+            cache
+                .ids
+                .iter()
+                .map(alloc::collections::BTreeMap::len)
+                .sum::<usize>(),
+            MAX_LAZY_CACHE_STATES
+        );
     }
 
     #[test]

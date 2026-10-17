@@ -1557,7 +1557,10 @@ mod tests {
             (super::LOOK_WORD_BOUNDARY, b"xa".as_slice(), 1, None),
         ] {
             let arg_a = [u32::from(look), u32::from(b'a'), 0];
-            let prog = PikeTables { arg_a: &arg_a, ..prog };
+            let prog = PikeTables {
+                arg_a: &arg_a,
+                ..prog
+            };
             assert_eq!(workspace.find::<true>(&prog, haystack, at), expected);
         }
     }
@@ -1580,7 +1583,10 @@ mod tests {
         assert_eq!(workspace.find::<true>(&prog, b"!!aaa", 1), None);
         assert_eq!(workspace.find::<false>(&prog, b"!!aaa", 1), Some((2, 5)));
         assert_eq!(workspace.find::<true>(&prog, "\u{e9}a".as_bytes(), 1), None);
-        assert_eq!(workspace.find::<true>(&prog, "\u{e9}a".as_bytes(), 2), Some((2, 3)));
+        assert_eq!(
+            workspace.find::<true>(&prog, "\u{e9}a".as_bytes(), 2),
+            Some((2, 3))
+        );
         let empty = PikeTables {
             tags: &[PIKE_MATCH],
             arg_a: &[0],

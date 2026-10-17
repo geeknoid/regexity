@@ -15,7 +15,10 @@ fn parity<R: Regex>(matcher: &R, text: &str, offsets: &[usize]) {
         expected.iter().map(std::ops::Range::len).sum::<usize>()
     );
     assert_eq!(
-        matcher.find_iter(text).map(|m| m.range()).collect::<Vec<_>>(),
+        matcher
+            .find_iter(text)
+            .map(|m| m.range())
+            .collect::<Vec<_>>(),
         expected,
         "{}",
         matcher.as_str()
@@ -31,7 +34,9 @@ fn parity<R: Regex>(matcher: &R, text: &str, offsets: &[usize]) {
                     .collect::<Vec<_>>()
             }),
             reference.captures_at(text, at).map(|caps| {
-                caps.iter().map(|m| m.map(|m| m.range())).collect::<Vec<_>>()
+                caps.iter()
+                    .map(|m| m.map(|m| m.range()))
+                    .collect::<Vec<_>>()
             })
         );
     }
@@ -85,7 +90,11 @@ fn deterministic_stop_tails_keep_minima_unicode_and_failed_fallback_priority() {
         "!abc~ab!def~cd",
         "\u{e9}a~b\u{1f980}c=\"d\"",
     ] {
-        let offsets = text.char_indices().map(|(at, _)| at).chain([text.len()]).collect::<Vec<_>>();
+        let offsets = text
+            .char_indices()
+            .map(|(at, _)| at)
+            .chain([text.len()])
+            .collect::<Vec<_>>();
         parity(&QuotedZero, text, &offsets);
         parity(&QuotedOne, text, &offsets);
         parity(&OrderedQuoted, text, &offsets);
@@ -207,7 +216,8 @@ fn merged_literal_density_and_minimum_length_keep_priority() {
         vec!["xy~z", "ab~c"],
     ] {
         let merged = MergedLiteralSet::new(&patterns);
-        let reference = regex::bytes::Regex::new(&patterns.join("|")).expect("literal alternatives");
+        let reference =
+            regex::bytes::Regex::new(&patterns.join("|")).expect("literal alternatives");
         for failures in [14, 15, 16, 17, 32] {
             for text in [
                 String::new(),

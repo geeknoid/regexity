@@ -409,3 +409,75 @@ fn indexed_workspace_rejects_invalid_preparation() {
         Some(bytes.len() + 1)
     });
 }
+
+#[test]
+fn prefix_handoffs_at_nonzero_offsets_keep_the_original_count_cursor() {
+    use regexity::helpers::{
+        IndexedSpanShortcut, pike_count_spans_indexed_prefix_shortcut,
+    };
+
+    let indexed = cutoff().indexed();
+    let reference = regex::Regex::new("ac|a|b+").expect("priority reference");
+    for repetitions in [1, 2, 31, 4097] {
+        let text = format!("\u{e9}{}bbb", "!bbbb!ac!a!b!\u{1f980}".repeat(repetitions));
+        let mut handoffs = 0;
+        let count = pike_count_spans_indexed_prefix_shortcut(
+            &indexed.tables(),
+            text.as_bytes(),
+            1,
+            |bytes, from| {
+                bytes[from..]
+                    .iter()
+                    .position(|byte| matches!(byte, b'a' | b'b'))
+                    .map(|relative| from + relative)
+            },
+            |bytes, at| {
+                if bytes[at] != b'b' {
+                    return None;
+                }
+                let end = at + bytes[at..].iter().take_while(|&&byte| byte == b'b').count();
+                handoffs += 1;
+                Some(IndexedSpanShortcut::Prefix { start: at, at: end - 1 })
+            },
+        );
+        assert_eq!(count, reference.find_iter(&text).count());
+        assert_eq!(handoffs, repetitions * 2 + 1);
+    }
+}
+
+#[test]
+fn prefix_handoff_look_assertions_observe_original_left_context() {
+    use regexity::helpers::{
+        IndexedSpanShortcut, LOOK_NOT_WORD_BOUNDARY, pike_count_spans_indexed_prefix_shortcut,
+    };
+
+    let program = Program::new(
+        &[
+            Op::Look(LOOK_NOT_WORD_BOUNDARY, 1),
+            Op::Split(&[2, 3]),
+            literal(b'a', 4),
+            literal(b'a', 4),
+            Op::Split(&[1, 5]),
+            Op::Match,
+        ],
+        true,
+    ).indexed();
+    let reference = regex::Regex::new(r"\Ba+").expect("original-context assertion");
+    for text in ["xaaa!xaaaa", "\u{e9}aaa!xaaa", "!aaa!", "xaaaa", ""] {
+        let count = pike_count_spans_indexed_prefix_shortcut(
+            &program.tables(),
+            text.as_bytes(),
+            1,
+            |_, from| Some(from),
+            |bytes, from| {
+                let found = reference.find_at(text, from)?;
+                assert_eq!(bytes, text.as_bytes());
+                Some(IndexedSpanShortcut::Prefix {
+                    start: found.start(),
+                    at: found.end() - 1,
+                })
+            },
+        );
+        assert_eq!(count, reference.find_iter(text).count(), "{text:?}");
+    }
+}
