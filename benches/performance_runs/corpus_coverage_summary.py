@@ -13,7 +13,7 @@ import tarfile
 
 from corpus_batch_measure import load, production_fingerprint, save
 from corpus_source_measure import materialize
-from expression_comparability import invocation_contract
+from expression_comparability import _recorded_count_evidence, invocation_contract
 
 ROOT = Path(__file__).resolve().parents[2]
 HERE = Path(__file__).resolve().parent
@@ -196,6 +196,8 @@ def verify_cell(cell, report, manifest):
     invocation_record = cell.get("runtime_invocation")
     if not invocation_record:
         raise ValueError("legacy measurement lacks retained runtime invocation binding; recollect")
+    if not _recorded_count_evidence(cell, report):
+        raise ValueError("measured Count metadata lacks the exact source/build/oracle contract")
     expected_invocation = invocation_contract(cell, report)
     prefix = {"baseline": "", "candidate": "family_candidate_", "final": "final_"}[report["stage"]]
     ours_key = "baseline_regexity_ir" if not prefix else prefix + "regexity_ir"
@@ -258,6 +260,11 @@ def verify_cell(cell, report, manifest):
             or sha(data) != cell["input_sha256"] or len(data) != cell["input_bytes"]):
         raise ValueError("retained input differs from declared recipe")
     log = payload[logs[0]].decode()
+    retained_evidence = list(dict.fromkeys(
+        line.strip() for line in log.splitlines()
+        if "CORPUS_PARITY Count " in line or "CORPUS_SPANS matched=" in line))
+    if cell.get(prefix + "parity_evidence") != retained_evidence:
+        raise ValueError("recorded Count/span evidence differs from retained oracle log")
     counts = re.findall(r"CORPUS_PARITY Count regexity=(\d+) reference=(\d+)", log)
     spans = re.findall(r"CORPUS_SPANS matched=(\d+)", log)
     if not counts or not spans or any(a != b for a, b in counts):
