@@ -1,0 +1,227 @@
+{
+  "schema": "regexity-verified-bounded-native-v1",
+  "campaign_complete": false,
+  "selection_complete": false,
+  "scope": "selected exact warmed native feature recipes",
+  "measurement": "positive paired raw Gungraun named-region Ir; no subtraction or wall time",
+  "stage": "candidate",
+  "production_ref": "e1701e95a51ca849ac346c102855baac4f46814a",
+  "production_fingerprint": "294b9ec8ab2b3f7c6e48d3c98d4ffce09ad2afc2f61ca0b063e38e39afb91c4d",
+  "fingerprint_algorithm": "pike_native.production_fingerprint-v1",
+  "source_controller_commit": "ce8d944b6faa2b1c07e50e2e0a58cb9f49cedfde",
+  "python_delivery_commit": "22f875cef596ec7e1739f39c282a83fdf01b584c",
+  "source_identity_sha256": "70f2641008d74775273712fec125135d0a8b27756a2f849244693ca29145b39d",
+  "environment_sha256": "5f2c6c38c6f344c8abb7e98237b2f901239540150a33bf26cf6585970a375a03",
+  "actual_tool_identity_sha256": "db23e91fb760fc68c6d5136ef9faf42267b4493272e441321b9f59eff54f10c2",
+  "tools": {
+    "cargo": {
+      "path": "/opt/rust-toolchain/bin/cargo",
+      "sha256": "8444c029f79f048b26ef56afdad4deb4df852d467cd7f940c8eaea61d6237c57"
+    },
+    "rustc": {
+      "path": "/opt/rust-toolchain/bin/rustc",
+      "sha256": "f4792cc1f456580c6c4fe71016f0184fe932941b47ef5233bf2e826d1a878c76"
+    },
+    "valgrind": {
+      "path": "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/tools/installed/bin/valgrind",
+      "sha256": "4f9844aa79930f1fad974cf650091b3969ec18c16e00896345f1b555bb356462"
+    },
+    "gungraun-runner": {
+      "path": "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/tools/installed/bin/gungraun-runner",
+      "sha256": "52a7a9326e427616513ab032695c28ea8ce034c702aa75b23f5e10c3a5c423a0"
+    },
+    "rustc_driver": {
+      "path": "/opt/rust-toolchain/lib/librustc_driver-3b01fa07aa6028da.so",
+      "sha256": "ef6956aec5624e44c32d29d4e77b1ed96a06a1eedf7d903034866d34a174622b"
+    },
+    "callgrind": {
+      "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/tools/installed/libexec/valgrind/callgrind-amd64-linux": "a8bff8f9d558586970cd689eaa953ad5f63fc5439470108025c9eb6e3e713278",
+      "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/tools/installed/libexec/valgrind/vgpreload_core-amd64-linux.so": "79442c01e5d5e64ddf9e9003f801eeb29e1af1b34e462b3748abcd16251251d3"
+    }
+  },
+  "artifact_sha256": "c4a0994e0e316c82452c7c61eb027304501e30d60aa180ce3bc23f9831bc056b",
+  "artifact_identity_sha256": "74a82c62898301ccabbf7bea0ba572ccec6850bbc5979f62b10861dc82b6903f",
+  "generated_source_sha256": {
+    "target/native-build/release/build/regexity-features-warmed-8e6d76ca98c34b46/out/metadata.rs": "e96ef3217cbfbac84b1a138b4747f678eee5fda6ad9640b221a05d168022c210",
+    "target/native-build/release/build/regexity-features-warmed-8e6d76ca98c34b46/out/benches.rs": "722b3757340ad515b2baeb0863e458b94972715290c9644ae615cb7891ac3c5d",
+    "target/native-build/release/build/regexity-features-warmed-8e6d76ca98c34b46/out/count_spans.rs": "bf831ff985985c3d05a366793ab5cb9bd6333ef7cae0576f775ec4d92a90d47a",
+    "target/native-build/release/build/regexity-features-warmed-8e6d76ca98c34b46/out/native_snapshots.rs": "7b3d667b0c49bb0b45204a08dfddfcb3a8def0e74074d86d2af05b3f66c5914f"
+  },
+  "raw_report_archive": {
+    "path": "benches/performance_runs/native-current-bounded.tar.gz",
+    "sha256": "3f303212ac9335015f15740200e98f4d78586f3e887854fa7d3f7522194e23a2"
+  },
+  "source_archive": {
+    "path": "benches/performance_runs/native-current-source.tar.gz",
+    "sha256": "466e1f6b5141987346d0be5326d70d06a185a61495f00e22e9f6ec91bb7dc5e5"
+  },
+  "compiled_cache": {
+    "branch": "benchmark-native-compiled-cache",
+    "commit": "1fe648ac6029cf81c733c046ceb5ade1a961732b",
+    "archive_sha256": "d4b0a3b1d5d646da85ad24b88d6d55804db8bae15a7ed6f1f6df43497bb6e534",
+    "never_merge_into_pr": true
+  },
+  "measured_applicable_pairs": 12,
+  "strict_wins": 12,
+  "ties": 0,
+  "losses": 0,
+  "cold_measured_pairs": 0,
+  "operation_denominators": {
+    "count": 1,
+    "is_match": 1,
+    "find_iter": 1,
+    "captures": 1,
+    "captures_read": 1,
+    "captures_by_name": 1,
+    "replace": 1,
+    "replace_template": 1,
+    "split": 1,
+    "byte_count": 1,
+    "validate": 1,
+    "set": 1
+  },
+  "feature_source_recipe_universe": 157,
+  "complete_native_applicable_denominator": null,
+  "unresolved": [
+    "native registry source re-enumeration including changed P12",
+    "separate cold operation collection",
+    "timing-equivalent streaming counterparts where available",
+    "existing customer-suite paired streaming wrappers require their own exact target collector",
+    "Exact RTL intersections remain under audit; blanket RTL exclusions are not certified.",
+    "All finite native and 217464 corpus strict wins remain incomplete."
+  ],
+  "cells": [
+    {
+      "index": 0,
+      "id": "features/features/feature/prefilter/substring-hit",
+      "operation": "count",
+      "input_sha256": "5a16de33dc595e6882dd84babd633fa7bfcbca853788da638b2156af69c48c11",
+      "iterations": 1,
+      "regexity_ir": 30480,
+      "reference_ir": 32175,
+      "outcome": "strict-win",
+      "parity": "matched"
+    },
+    {
+      "index": 72,
+      "id": "features/features/feature/surface/is-match",
+      "operation": "is_match",
+      "input_sha256": "5a16de33dc595e6882dd84babd633fa7bfcbca853788da638b2156af69c48c11",
+      "iterations": 2048,
+      "regexity_ir": 294954,
+      "reference_ir": 731210,
+      "outcome": "strict-win",
+      "parity": "matched"
+    },
+    {
+      "index": 73,
+      "id": "features/features/feature/surface/find-iter",
+      "operation": "find_iter",
+      "input_sha256": "5a16de33dc595e6882dd84babd633fa7bfcbca853788da638b2156af69c48c11",
+      "iterations": 1,
+      "regexity_ir": 3604687,
+      "reference_ir": 11215396,
+      "outcome": "strict-win",
+      "parity": "matched"
+    },
+    {
+      "index": 74,
+      "id": "features/features/feature/surface/captures",
+      "operation": "captures",
+      "input_sha256": "5a16de33dc595e6882dd84babd633fa7bfcbca853788da638b2156af69c48c11",
+      "iterations": 1,
+      "regexity_ir": 3848248,
+      "reference_ir": 11998605,
+      "outcome": "strict-win",
+      "parity": "matched"
+    },
+    {
+      "index": 75,
+      "id": "features/features/feature/surface/captures-read",
+      "operation": "captures_read",
+      "input_sha256": "5a16de33dc595e6882dd84babd633fa7bfcbca853788da638b2156af69c48c11",
+      "iterations": 1,
+      "regexity_ir": 2911402,
+      "reference_ir": 9925878,
+      "outcome": "strict-win",
+      "parity": "matched"
+    },
+    {
+      "index": 76,
+      "id": "features/features/feature/surface/captures-by-name",
+      "operation": "captures_by_name",
+      "input_sha256": "44317b7439c560a3526d438dc5cbac8dc565e6764f3e0324bb052e89048ed063",
+      "iterations": 1,
+      "regexity_ir": 4264810,
+      "reference_ir": 6516950,
+      "outcome": "strict-win",
+      "parity": "matched"
+    },
+    {
+      "index": 77,
+      "id": "features/features/feature/surface/replace-all",
+      "operation": "replace",
+      "input_sha256": "5a16de33dc595e6882dd84babd633fa7bfcbca853788da638b2156af69c48c11",
+      "iterations": 1,
+      "regexity_ir": 5204413,
+      "reference_ir": 12261671,
+      "outcome": "strict-win",
+      "parity": "matched"
+    },
+    {
+      "index": 78,
+      "id": "features/features/feature/surface/replace-template",
+      "operation": "replace_template",
+      "input_sha256": "5a16de33dc595e6882dd84babd633fa7bfcbca853788da638b2156af69c48c11",
+      "iterations": 1,
+      "regexity_ir": 18351995,
+      "reference_ir": 33452416,
+      "outcome": "strict-win",
+      "parity": "matched"
+    },
+    {
+      "index": 79,
+      "id": "features/features/feature/surface/split",
+      "operation": "split",
+      "input_sha256": "5a16de33dc595e6882dd84babd633fa7bfcbca853788da638b2156af69c48c11",
+      "iterations": 1,
+      "regexity_ir": 4193554,
+      "reference_ir": 11309685,
+      "outcome": "strict-win",
+      "parity": "matched"
+    },
+    {
+      "index": 113,
+      "id": "features/features/feature/bytes/non-ascii-literal-hit",
+      "operation": "byte_count",
+      "input_sha256": "f7a0506d838dba1f8bf58fb49c797f2e1351b80c165af06a36dfb0d0067e8ec4",
+      "iterations": 1,
+      "regexity_ir": 204497,
+      "reference_ir": 449157,
+      "outcome": "strict-win",
+      "parity": "matched"
+    },
+    {
+      "index": 131,
+      "id": "features/features/feature/length/uuid-accept",
+      "operation": "validate",
+      "input_sha256": "649dae46349cdcd67dff9778cf8163ef3c3e577d96ae50298e3bdb0fba770fab",
+      "iterations": 1,
+      "regexity_ir": 1055517,
+      "reference_ir": 1390325,
+      "outcome": "strict-win",
+      "parity": "matched"
+    },
+    {
+      "index": 151,
+      "id": "features/features/set/set/literal-rich-hit",
+      "operation": "set",
+      "input_sha256": "5a16de33dc595e6882dd84babd633fa7bfcbca853788da638b2156af69c48c11",
+      "iterations": 1,
+      "regexity_ir": 34035,
+      "reference_ir": 103427,
+      "outcome": "strict-win",
+      "parity": "matched"
+    }
+  ]
+}
