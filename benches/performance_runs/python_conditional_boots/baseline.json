@@ -1,0 +1,42 @@
+{
+  "production_source": "83ceec6ffc11eb8a4cf2bc600bd8aa1d19e759b7",
+  "test_source": "crates/regexity/tests/python_open_conditional_runtime.rs",
+  "test_commit": "40b61ce68c3049f2c160d48f6de870aad1b3c3b3",
+  "source_status": "No conditional production fix present; genuine expected failing baseline",
+  "compile_command": "rustc --edition=2024 --test crates/regexity/tests/python_open_conditional_runtime.rs -L dependency=target/debug/deps --extern regexity=target/debug/deps/libregexity-a5d73cbb07af7d99.rlib --extern regexity_macros_impl=target/debug/deps/libregexity_macros_impl-20342fa9d487df12.rlib -C target-cpu=x86-64-v3 -o target/python_open_conditional_runtime",
+  "run_command": "target/python_open_conditional_runtime --include-ignored --test-threads=1",
+  "lint_command": "clippy-driver --edition=2024 --test crates/regexity/tests/python_open_conditional_runtime.rs -L dependency=target/debug/deps --extern regexity=target/debug/deps/libregexity-a5d73cbb07af7d99.rlib --extern regexity_macros_impl=target/debug/deps/libregexity_macros_impl-20342fa9d487df12.rlib -C target-cpu=x86-64-v3 --emit=metadata -o target/python_open_conditional_runtime.rmeta -D warnings",
+  "actual_libraries": "Real Cargo facade/proc-macro libraries built J1 at production_source; unchanged test source compiled directly to avoid unrelated benchmark corpus dev-dependencies",
+  "results": {
+    "compile": "PASS",
+    "test_source_clippy": "PASS",
+    "total": 26,
+    "passed": 7,
+    "failed": 19,
+    "ignored": 0,
+    "seconds": 2.99,
+    "reference_audits": "Actual Python 3.12 and actual PCRE2 audits both PASS; explicitly included ignored oracle audits",
+    "controls": "Completed empty/inner/outer/optional capture controls and .NET RTL uncompleted outer reference control PASS",
+    "failures": "Genuine open/reopened capture participation, nested named/numeric conditions, previous iteration visibility, lazy retries, backreferences, positive/negative assertions, rollback, PCRE recursive calls and independently verified .NET forward/RTL self-conditionals"
+  },
+  "reference_runtimes": {
+    "python": "Python 3.12.15, actual runtime audit script embedded in test source",
+    "pcre2": "libpcre2-8 10.48, actual ABI-correct ctypes audit script embedded in test source",
+    "dotnet": ".NET 8, SDK 8.0.415; actual standalone reference source and output archived"
+  },
+  "oracle_contract": [
+    "Snapshots contain every successful anchored reference match at every character boundary, not just nonoverlapping enumeration; capture spans converted to original UTF-8 byte positions",
+    "Native find/captures and capture buffers compared at all valid UTF-8 offsets in both ascending and descending order",
+    "Iteration, count, span bytes, predicates, replacement and split results derived exactly from reference spans and Regexity's documented operation contracts",
+    "Regexity replacen zero performs no replacements; splitn traverses the normal left-to-right public iterator even for RTL matchers",
+    "Python has no recursive subroutine syntax; recursive reentrant control uses actual PCRE2 only",
+    "No Rust-regex approximation, stubs, rewritten matcher logic or silent backend fallback"
+  ],
+  "logs": [
+    "conditional-baseline-compile.log.gz",
+    "conditional-baseline-runtime.log.gz",
+    "conditional-test-clippy.log.gz",
+    "conditional-dotnet-oracle.log.gz",
+    "dotnet-oracle.cs.gz"
+  ]
+}
