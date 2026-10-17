@@ -70,7 +70,7 @@ class StageContractTests(unittest.TestCase):
 
         changed = subprocess.run(
             ["git", "diff", "--quiet", native.BASELINE, "--", *PRODUCTION],
-            cwd=ROOT, check=False,
+            cwd=native.ROOT, check=False,
         )
         self.assertIn(changed.returncode, (0, 1))
         if changed.returncode:
