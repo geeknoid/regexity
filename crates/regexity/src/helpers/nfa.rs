@@ -1534,6 +1534,69 @@ mod tests {
     }
 
     #[test]
+    fn single_start_at_nonzero_offset_preserves_original_assertion_context() {
+        let prog = PikeTables {
+            tags: &[PIKE_LOOK, PIKE_BYTE, PIKE_MATCH],
+            arg_a: &[u32::from(LOOK_START), u32::from(b'a'), 0],
+            arg_b: &[1, u32::from(b'a'), 0],
+            arg_c: &[0, 2, 0],
+            splits: &[],
+            start: 0,
+            terminator: b'\n',
+            utf8: true,
+        };
+        let mut workspace = super::SpanWorkspace::new(prog.tags.len());
+        for (look, haystack, at, expected) in [
+            (LOOK_START, b"!a".as_slice(), 1, None),
+            (LOOK_START, b"a".as_slice(), 0, Some((0, 1))),
+            (LOOK_START_LINE, b"\na".as_slice(), 1, Some((1, 2))),
+            (LOOK_START_LINE, b"!a".as_slice(), 1, None),
+            (LOOK_NOT_WORD_BOUNDARY, b"xa".as_slice(), 1, Some((1, 2))),
+            (LOOK_NOT_WORD_BOUNDARY, b"!a".as_slice(), 1, None),
+            (super::LOOK_WORD_BOUNDARY, b"!a".as_slice(), 1, Some((1, 2))),
+            (super::LOOK_WORD_BOUNDARY, b"xa".as_slice(), 1, None),
+        ] {
+            let arg_a = [u32::from(look), u32::from(b'a'), 0];
+            let prog = PikeTables { arg_a: &arg_a, ..prog };
+            assert_eq!(workspace.find::<true>(&prog, haystack, at), expected);
+        }
+    }
+
+    #[test]
+    fn single_start_does_not_seed_later_matches_or_interior_utf8_positions() {
+        let (tags, arg_a, arg_b, arg_c, splits) = a_plus();
+        let prog = PikeTables {
+            tags: &tags,
+            arg_a: &arg_a,
+            arg_b: &arg_b,
+            arg_c: &arg_c,
+            splits: &splits,
+            start: 0,
+            terminator: b'\n',
+            utf8: true,
+        };
+        let mut workspace = super::SpanWorkspace::new(tags.len());
+        assert_eq!(workspace.find::<true>(&prog, b"!aaa!aa", 1), Some((1, 4)));
+        assert_eq!(workspace.find::<true>(&prog, b"!!aaa", 1), None);
+        assert_eq!(workspace.find::<false>(&prog, b"!!aaa", 1), Some((2, 5)));
+        assert_eq!(workspace.find::<true>(&prog, "\u{e9}a".as_bytes(), 1), None);
+        assert_eq!(workspace.find::<true>(&prog, "\u{e9}a".as_bytes(), 2), Some((2, 3)));
+        let empty = PikeTables {
+            tags: &[PIKE_MATCH],
+            arg_a: &[0],
+            arg_b: &[0],
+            arg_c: &[0],
+            splits: &[],
+            ..prog
+        };
+        let mut workspace = super::SpanWorkspace::new(1);
+        for (haystack, at) in [(b"".as_slice(), 0), (b"!".as_slice(), 1)] {
+            assert_eq!(workspace.find::<true>(&empty, haystack, at), Some((at, at)));
+        }
+        assert_eq!(workspace.find::<true>(&empty, "\u{e9}".as_bytes(), 1), None);
+    }
+
+    #[test]
     fn wide_state_ids_survive_repeated_workspace_stamp_wraps() {
         let n = 65_537;
         let start = u32::try_from(n - 1).unwrap();

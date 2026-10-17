@@ -854,6 +854,45 @@ mod tests {
     }
 
     #[test]
+    fn borrowed_intern_hits_preserve_order_context_and_full_budget() {
+        let mut cache = Cache::new();
+        let mut raw = vec![7, 3, 7];
+        for context in 0..4u8 {
+            assert!(matches!(
+                cache.intern(raw.as_slice(), context),
+                Target::Cached(id) if id == usize::from(context)
+            ));
+            assert!(matches!(
+                cache.intern([7, 3, 7], context),
+                Target::Cached(id) if id == usize::from(context)
+            ));
+            assert_eq!(cache.states[usize::from(context)].raw, raw);
+            assert_eq!(cache.states[usize::from(context)].prev_ctx, context);
+            assert_eq!(cache.ids[usize::from(context)].get(raw.as_slice()), Some(&usize::from(context)));
+        }
+        raw[0] = 99;
+        assert_eq!(cache.states[0].raw, [7, 3, 7]);
+        assert!(matches!(cache.intern([3, 7, 7], 0), Target::Cached(4)));
+        while cache.states.len() < MAX_LAZY_CACHE_STATES {
+            let id = u32::try_from(cache.states.len()).unwrap();
+            assert!(matches!(cache.intern([id], 0), Target::Cached(_)));
+        }
+        for context in 0..4u8 {
+            assert!(matches!(
+                cache.intern([7, 3, 7], context),
+                Target::Cached(id) if id == usize::from(context)
+            ));
+            assert!(matches!(cache.intern([], context), Target::Dead));
+            assert!(matches!(
+                cache.intern([999, 3], context),
+                Target::Uncached { raw, prev_ctx } if raw == [999, 3] && prev_ctx == context
+            ));
+        }
+        assert_eq!(cache.states.len(), MAX_LAZY_CACHE_STATES);
+        assert_eq!(cache.ids.iter().map(alloc::collections::BTreeMap::len).sum::<usize>(), MAX_LAZY_CACHE_STATES);
+    }
+
+    #[test]
     fn one_or_more_matches_the_longest_run_from_the_leftmost_start() {
         let (f_tags, f_arg_a, f_arg_b, f_arg_c, f_splits, f_start) = a_plus_unanchored();
         let (r_tags, r_arg_a, r_arg_b, r_arg_c, r_splits, r_start) = a_plus_anchored();
