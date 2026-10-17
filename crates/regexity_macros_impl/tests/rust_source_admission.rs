@@ -132,3 +132,130 @@ fn ordinary_named_captures_remain_available_in_other_dialects() {
         assert!(result.is_ok(), "{dialect:?} {pattern:?}: {result:?}");
     }
 }
+
+#[test]
+fn rust_comment_groups_are_not_extended_mode_comments() {
+    for pattern in ["(?#comment)", "(?#)", "a(?#comment)b", "(?x:a(?#comment)b)"] {
+        assert_rust_admission(pattern, false);
+    }
+    for pattern in ["(?x)a #comment\nb", r"\(\?\#x\)", "[(?#)]"] {
+        assert_rust_admission(pattern, true);
+    }
+    for dialect in [Dialect::Pcre, Dialect::Python] {
+        let result = RegexBuilder::new("CommentGroup", "a(?#comment)b")
+            .dialect(dialect)
+            .build();
+        assert!(result.is_ok(), "{dialect:?}: {result:?}");
+    }
+}
+
+#[test]
+fn rust_opening_braces_require_an_atom_and_valid_repetition() {
+    let rejected = [
+        "{", "{1}", "{1,2}", "{,2}", "{name}", "a{", "a{}", "a{,}", "a{,2}",
+        "a{z}", "a{1", "a{1,", "a{1,z}", "(?:{)", "a|{",
+    ];
+    for pattern in rejected {
+        assert_rust_admission(pattern, false);
+    }
+    assert_eq!(rejected.len(), 15);
+    for pattern in [r"\{", "[{]", "a{0}", "a{1,2}", "(?:ab){2}"] {
+        assert_rust_admission(pattern, true);
+    }
+    for dialect in [Dialect::Python, Dialect::JavaScript] {
+        for pattern in ["{", "a{", "a{z}"] {
+            let result = RegexBuilder::new("LiteralBrace", pattern)
+                .dialect(dialect)
+                .build();
+            assert!(result.is_ok(), "{dialect:?} {pattern:?}: {result:?}");
+        }
+    }
+}
+
+#[test]
+fn rust_character_escapes_reject_foreign_controls_and_default_octal() {
+    for escape in [r"\e", r"\cA", r"\c", r"\0", r"\00", r"\077", "\\\u{00e9}"] {
+        assert_rust_admission(escape, false);
+        assert_rust_admission(&format!("[{escape}]"), false);
+    }
+    for pattern in [r"[\1]", r"[\7]", r"[\8]", r"[\9]", r"[\<]", r"[\>]"] {
+        assert_rust_admission(pattern, false);
+    }
+    for pattern in [r"\a", r"\f", r"\n", r"\r", r"\t", r"\v", r"\#", r"\&", r"\_", r"\ "] {
+        assert_rust_admission(pattern, true);
+    }
+}
+
+#[test]
+fn rust_uppercase_unicode_escapes_accept_scalar_boundaries_and_extended_mode() {
+    for escape in [
+        r"\U00000000",
+        r"\U00000041",
+        r"\U0001F600",
+        r"\U0010FFFF",
+        r"\U{41}",
+        r"\U{1F600}",
+        r"\U{000000000041}",
+    ] {
+        assert_rust_admission(escape, true);
+        assert_rust_admission(&format!("[{escape}]"), true);
+    }
+    for pattern in [
+        r"[\U00000041-\U0000005A]",
+        r"\U000000410",
+        r"(?x)\U 0 0 0 0 0 0 4 1",
+        "(?x)[\\U{ 4 #comment\n1 }]",
+        r"(?x)\x 4 1",
+        r"(?x)\u{ 4 1 }",
+    ] {
+        assert_rust_admission(pattern, true);
+    }
+}
+
+#[test]
+fn rust_uppercase_unicode_escapes_reject_malformed_and_non_scalar_values() {
+    let escapes = [
+        r"\U0000004",
+        r"\U0000004G",
+        r"\U{}",
+        r"\U{41",
+        r"\U00110000",
+        r"\U0000D800",
+        r"\UFFFFFFFF",
+        r"\U{100000000}",
+    ];
+    for escape in escapes {
+        assert_rust_admission(escape, false);
+        assert_rust_admission(&format!("[{escape}]"), false);
+    }
+}
+
+#[test]
+fn rust_octal_is_opt_in_and_foreign_control_escapes_remain_dialect_local() {
+    for pattern in [r"\0", r"\077", r"[\0]", r"[\141]"] {
+        for enabled in [false, true] {
+            let reference = regex::RegexBuilder::new(pattern).octal(enabled).build();
+            let frontend = RegexBuilder::new("OctalOption", pattern)
+                .dialect(Dialect::Rust)
+                .octal(enabled)
+                .build();
+            assert_eq!(reference.is_ok(), enabled, "{pattern:?}");
+            assert_eq!(frontend.is_ok(), enabled, "{pattern:?}: {frontend:?}");
+            if !enabled {
+                assert_parse_error(&frontend.expect_err("octal is disabled"), pattern);
+            }
+        }
+    }
+    for dialect in [Dialect::Pcre, Dialect::DotNet, Dialect::Java] {
+        for pattern in [r"\e", r"\cA", r"\0"] {
+            let result = RegexBuilder::new("ForeignControl", pattern)
+                .dialect(dialect)
+                .build();
+            assert!(result.is_ok(), "{dialect:?} {pattern:?}: {result:?}");
+        }
+    }
+    let result = RegexBuilder::new("PythonOctal", r"\0")
+        .dialect(Dialect::Python)
+        .build();
+    assert!(result.is_ok(), "{result:?}");
+}
