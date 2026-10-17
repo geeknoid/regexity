@@ -2,7 +2,8 @@
 
 // The public helper directly calls the private try_at_is_match kernel.
 use regexity::helpers::{
-    LiteralSet, ONEPASS_ABSENT as ABSENT, OnePassTables, onepass_is_match as try_at_is_match, scan_to,
+    LiteralSet, ONEPASS_ABSENT as ABSENT, OnePassTables, onepass_is_match as try_at_is_match,
+    scan_to,
 };
 use regexity::regex;
 
@@ -152,8 +153,8 @@ fn onepass_generated_tables_match_anchored_oracle() {
     // Access actual emitted tables, bypassing public-operation portfolios and
     // the direct-walk lowering so this exercises the candidate itself.
     let tables = __regexity_compactcontract::tables();
-    let oracle = regex::bytes::Regex::new(r"\A([ab]{20})(z?)\z")
-        .expect("fixed ASCII oracle pattern");
+    let oracle =
+        regex::bytes::Regex::new(r"\A([ab]{20})(z?)\z").expect("fixed ASCII oracle pattern");
     let mut haystacks = vec![
         Vec::new(),
         vec![b'a'; 19],
@@ -216,7 +217,10 @@ fn scan_to_stop_sets_and_offsets_match_scalar_search() {
 }
 
 fn decimal_set() -> LiteralSet {
-    let patterns: Vec<String> = (0..32).rev().map(|value| format!("item{value:03}x")).collect();
+    let patterns: Vec<String> = (0..32)
+        .rev()
+        .map(|value| format!("item{value:03}x"))
+        .collect();
     let refs: Vec<&str> = patterns.iter().map(String::as_str).collect();
     LiteralSet::new(&refs, false)
 }
@@ -253,12 +257,7 @@ fn decimal_truncated_fixed_width_prefixes() {
 fn decimal_rejections_preserve_later_valid_matches() {
     let set = decimal_set();
     for rejected in [
-        "item999x",
-        "item032x",
-        "item-01x",
-        "item0a1x",
-        "item001y",
-        "itemitem",
+        "item999x", "item032x", "item-01x", "item0a1x", "item001y", "itemitem",
     ] {
         let bytes = format!("{rejected}item001xitem000x");
         let start = rejected.len();
