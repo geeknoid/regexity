@@ -70,7 +70,8 @@
     "rustc --edition=2024 --test crates/regexity/tests/bounded_cps_candidate_window.rs -L dependency=target/debug/deps --extern regexity=target/debug/deps/libregexity-ba22d0ab9bdf1df0.rlib --extern regex=target/debug/deps/libregex-f2191e36a950b8cd.rlib --extern regexity_macros_impl=target/debug/deps/libregexity_macros_impl-c10ba2f3477a67f9.rlib -o target/bounded-cps-parity/candidate-final-native",
     "target/bounded-cps-parity/candidate-final-native --test-threads=1 --nocapture",
     "cargo test -j1 -p regexity_macros_impl --test bounded_cps_candidate_window_routes",
-    "cargo clippy -j1 -p regexity -p regexity_macros_impl --lib --features regexity/codegen -- -D warnings"
+    "cargo clippy -j1 -p regexity -p regexity_macros_impl --lib --features regexity/codegen -- -D warnings",
+    "clippy-driver --edition=2024 --test crates/regexity/tests/bounded_cps_candidate_window.rs -L dependency=target/debug/deps --extern regexity=target/debug/deps/libregexity-ba22d0ab9bdf1df0.rlib --extern regex=target/debug/deps/libregex-f2191e36a950b8cd.rlib --extern regexity_macros_impl=target/debug/deps/libregexity_macros_impl-c10ba2f3477a67f9.rlib --emit=metadata -o target/bounded-cps-parity/test-source.rmeta -D warnings"
   ],
   "results": {
     "native": {
@@ -91,7 +92,8 @@
     "native_is_not_cargo_test_pass": true,
     "full_workspace_not_run": true,
     "performance": "NOT MEASURED",
-    "completion": "Pending final root G+CPS pin; known G expected assertion retained"
+    "completion": "Pending final root G+CPS pin; known G expected assertion retained",
+    "native_test_source_clippy": "PASS: clippy-driver -D warnings; separate from scoped Cargo production lint failure"
   },
   "coverage": {
     "utf8_scalar_widths": [
@@ -128,8 +130,8 @@
   },
   "raw_logs": {
     "archive": "benches/performance_runs/bounded_cps_parity_candidate.log.gz",
-    "sha256": "9e7de68e216786e8c5e6598c869754ebdf314ccb268fdb8b94cb972d7b207e6f",
-    "uncompressed_sha256": "b9ceab2a7f9acda7b9ae5437143cc9afe62c739f8e4c19531d481445d4496878",
+    "sha256": "9f06a9342f12d4ae5fe141216f3c96123cd262241a4bcdc75bab9c13cfe82681",
+    "uncompressed_sha256": "5e6cdfe16d628a6d92a4dda75374856dcce3be59fdf71c3ca86abc4c94d43ef1",
     "files": [
       "candidate-build.log",
       "candidate-final-build.log",
@@ -140,6 +142,7 @@
       "candidate-final-routes.log",
       "candidate-native-compile.log",
       "candidate-native.log",
+      "candidate-test-source-clippy.log",
       "independent-python-oracle.log"
     ]
   }
