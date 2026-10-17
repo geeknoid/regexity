@@ -54,11 +54,7 @@ fn extended_class_comments_hide_delimiters_and_capture_openers() {
 
 #[test]
 fn empty_classes_and_unterminated_ranges_are_errors() {
-    for pattern in [
-        r"(?x:[ ])",
-        "(?x:[a- # c\n ])",
-        "(?x:[a # unterminated])",
-    ] {
+    for pattern in [r"(?x:[ ])", "(?x:[a- # c\n ])", "(?x:[a # unterminated])"] {
         assert_rust_admission(pattern, false);
     }
 }
