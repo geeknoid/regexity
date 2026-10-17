@@ -440,6 +440,27 @@ fn public_setup_keeps_contract_and_legacy_parity_markers() {
             "requested source case accepted by both engines in this batch; see cases.json"
         )
     );
+    for (path, bytes) in [
+        ("absent-input.txt", None),
+        ("invalid-utf8.txt", Some(&[0xff][..])),
+    ] {
+        let path = contract_root().join(path);
+        if let Some(bytes) = bytes {
+            fs::write(&path, bytes).expect("write invalid input witness");
+        }
+        let failure = std::process::Command::new(contract_root().join("setup-check"))
+            .env("CORPUS_CASE", "0")
+            .env("CORPUS_HAYSTACK", path)
+            .output()
+            .expect("execute input failure");
+        assert!(!failure.status.success());
+        let stderr = String::from_utf8_lossy(&failure.stderr);
+        assert!(stderr.contains("read exact UTF-8 input"));
+        assert!(
+            !stderr.contains("CORPUS_PARITY"),
+            "failed input cannot emit parity"
+        );
+    }
 }
 
 #[test]
