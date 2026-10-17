@@ -74,20 +74,46 @@
       "status": "fail",
       "exit_code": 101,
       "observed_unit_test_count": 1008,
-      "failure_detail": "Accumulated tool output was truncated. Exact failed-test totals are not asserted here; the full non-fuzz workspace command is being logged separately."
+      "failure_detail": "Accumulated tool output was truncated. Exact whole-suite failed-test totals are not asserted here; two failures were independently reproduced with the same compiled unit-test binary.",
+      "independently_reproduced_failures": [
+        {
+          "test": "emit::tests::regex::gettext_tokenizer_span_count_prices_nfa_state_width",
+          "location": "crates/regexity_macros_impl/src/emit/tests/regex.rs:12833",
+          "observed_count_body": "self :: __regexity_gettextprobespanonly :: count (bytes)",
+          "passed": 0,
+          "failed": 1,
+          "filtered_out": 1007,
+          "exit_code": 101
+        },
+        {
+          "test": "emit::tests::regex::shared_nfa_span_count_reports_whole_iteration_restarts",
+          "location": "crates/regexity_macros_impl/src/emit/tests/regex.rs:2891",
+          "pattern": "(\\b.*Z|a?)",
+          "observed_count_body": "self :: __regexity_sharednfaspanspanonly :: count (bytes)",
+          "passed": 0,
+          "failed": 1,
+          "filtered_out": 1007,
+          "exit_code": 101
+        }
+      ]
     },
     {
       "command": "cargo test -p regexity --all-features --test sswork3_optimization_semantics --test xor_unicode_push_width",
       "environment": {
         "REGEXITY_REQUIRE_RE2": "1"
       },
-      "status": "compiling_at_checkpoint",
+      "status": "pass",
+      "exit_code": 0,
       "expected_selected_tests": 6,
-      "passed_tests": null
+      "passed_tests": 6,
+      "optimization_regression_tests_passed": 5,
+      "xor_unicode_tests_passed": 1,
+      "compile_duration_reported": "25m 20s",
+      "mandatory_re2_build_cfg_confirmed": true
     },
     {
       "command": "cargo test --workspace --exclude regexity_fuzz_tests --all-features --no-fail-fast",
-      "status": "queued_behind_public_regression_build_at_checkpoint",
+      "status": "compiling_at_checkpoint",
       "environment": {
         "REGEXITY_REQUIRE_RE2": "1"
       },
