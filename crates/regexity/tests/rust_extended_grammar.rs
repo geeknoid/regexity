@@ -318,7 +318,9 @@ fn other_dialects_retain_class_hash_and_space_in_extended_mode() {
 
 #[test]
 fn unknown_posix_names_match_nested_literal_classes_not_named_properties() {
-    let mut scalars: Vec<String> = (0_u8..=127).map(|byte| char::from(byte).to_string()).collect();
+    let mut scalars: Vec<String> = (0_u8..=127)
+        .map(|byte| char::from(byte).to_string())
+        .collect();
     scalars.extend(["\u{85}", "\u{a0}", "\u{e9}", "\u{3b1}", "\u{1f600}"].map(str::to_owned));
     let mut inputs: Vec<&str> = scalars.iter().map(String::as_str).collect();
     inputs.extend(["", ": alpha bogusrw^x", "\u{e9}:\u{3b1}A "]);
@@ -339,7 +341,18 @@ fn unknown_posix_names_match_nested_literal_classes_not_named_properties() {
 
 #[test]
 fn recognized_posix_classes_keep_ascii_membership() {
-    let inputs = ["", "a", "A", "z", "0", ":", " ", "\u{e9}", "\u{3b1}", "a0A\u{e9}"];
+    let inputs = [
+        "",
+        "a",
+        "A",
+        "z",
+        "0",
+        ":",
+        " ",
+        "\u{e9}",
+        "\u{3b1}",
+        "a0A\u{e9}",
+    ];
     check(&PosixAlpha, &inputs);
     check(&PosixNotAlpha, &inputs);
     assert!(PosixAlpha.is_match("a"));
