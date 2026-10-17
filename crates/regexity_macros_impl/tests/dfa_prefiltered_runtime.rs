@@ -8,6 +8,7 @@ use regexity::{
 #[derive(Clone, Copy)]
 enum Context {
     Any,
+    AbsoluteStart,
     WordBoundary,
     LineStart,
 }
@@ -38,6 +39,7 @@ impl Fixture {
         }
         let starts = match context {
             Context::Any => [1; 4],
+            Context::AbsoluteStart => [1, 4, 4, 4],
             Context::WordBoundary => [1, 4, 1, 1],
             Context::LineStart => [1, 4, 1, 4],
         };
@@ -45,6 +47,7 @@ impl Fixture {
         for class in 0..5 {
             let idle = match context {
                 Context::Any => 1,
+                Context::AbsoluteStart => 4,
                 Context::WordBoundary => {
                     if matches!(class, 1 | 2 | 4) {
                         4
@@ -147,6 +150,7 @@ fn idle_skips_preserve_original_word_and_line_context() {
     ];
     compare(r"(?-u:\b)ab+", Context::WordBoundary, false, inputs);
     compare(r"(?m:^ab+)", Context::LineStart, false, inputs);
+    compare(r"\Aab+", Context::AbsoluteStart, false, inputs);
 }
 
 #[test]
