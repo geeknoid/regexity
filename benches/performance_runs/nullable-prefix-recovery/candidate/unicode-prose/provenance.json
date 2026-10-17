@@ -1948,11 +1948,27 @@
       "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/benches/performance_runs/nullable-prefix-recovery/candidate/unicode-prose/gungraun"
     ]
   ],
-  "operation_exit_codes": {},
+  "operation_exit_codes": {
+    "count": 0
+  },
   "executable_guards": [
     {
       "sha256": "63c468c6229f5082a00d909396a357eca9a3f9ec249c85857955913372091b51",
       "valid": true
+    },
+    {
+      "sha256": "63c468c6229f5082a00d909396a357eca9a3f9ec249c85857955913372091b51",
+      "valid": true
     }
-  ]
+  ],
+  "exit_code": 0,
+  "source_unchanged": true,
+  "executable_unchanged": true,
+  "lock_sha256": "d426170b26f53055ad953aac681d83e9a904abc581388d7ee95267fdbbf7ce6f",
+  "oracle_logs": {
+    "run.log": "88fda60bf56f62eb636274f110524405f03095a9ba192fa3f16111e673849b82",
+    "gungraun/focused/focused/reference.count/callgrind.reference.count.log": "ea9c5afdba572343049c794d3eddf77d9954a18a1938fcc70fb368556982a53b",
+    "gungraun/focused/focused/regexity.count/callgrind.regexity.count.log": "707229115831567694d39133c2c0f14ae2613f241bdc39374e47dd7e55fb5f5d"
+  },
+  "profile_executable_verified": true
 }
