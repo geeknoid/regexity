@@ -376,9 +376,7 @@ pub(super) fn emit_onepass(
         .then(|| pure_literal(&erase_captures(root)))
         .flatten()
         .filter(|(literal, ci)| *ci && literal.is_ascii());
-    let min_len = exact_ci_literal
-        .as_ref()
-        .map_or(0, |(literal, _)| literal.len());
+    let min_len = fixed_width.unwrap_or_else(|| crate::reduce::min_length(root)) as usize;
     let leading_byte = if opts.heuristics && !anchored && !uses_required_candidate {
         mandatory_leading_byte(program, opts.bytes)
     } else {
@@ -533,6 +531,13 @@ pub(super) fn emit_onepass(
             let end = start + MIN_LEN;
             #fixed_assemble
         }
+    } else if fixed_width.is_some() {
+        // The complete machine still validates anchors, boundaries and classes.
+        // Only capture positions proven invariant are assembled without tags.
+        quote! {
+            let (start, end) = run_span_from(bytes, from)?;
+            #fixed_assemble
+        }
     } else if anchored {
         quote! {
             let (start, end, slots) = walk(bytes, from)?;
@@ -608,7 +613,7 @@ pub(super) fn emit_onepass(
     let specialized_count = positional_count.as_ref().or(specialized_count);
     let fallback_count =
         opts.specialized_count && specialized_count.is_none_or(TokenStream::is_empty);
-    let span_count = fallback_count.then(|| {
+    let span_search = (fallback_count || fixed_width.is_some()).then(|| {
         let walk = if uses_direct_lowering(program) {
             emit_onepass_direct_walk(program, opts, nslots, false)
         } else {
@@ -658,6 +663,10 @@ pub(super) fn emit_onepass(
                 #body
             }
 
+        }
+    });
+    let span_count = fallback_count.then(|| {
+        quote! {
             #[inline]
             pub fn count(bytes: &[u8]) -> usize {
                 #rt::count_spans(bytes, UTF8, MIN_LEN, run_span_from)
@@ -761,6 +770,7 @@ pub(super) fn emit_onepass(
             }
 
             #specialized_count
+            #span_search
             #span_count
         }
 
