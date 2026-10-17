@@ -70,15 +70,25 @@ mod original {
         let operation = ["is-match", "find", "captures", "count"][index % 4];
         let args = |engine: &str| -> &'static [String] {
             Box::leak(
-                vec![fixture.name.to_owned(), engine.to_owned(), operation.to_owned()]
-                    .into_boxed_slice(),
+                vec![
+                    fixture.name.to_owned(),
+                    engine.to_owned(),
+                    operation.to_owned(),
+                ]
+                .into_boxed_slice(),
             )
         };
         let ours = run(prepare(args("ours")));
         let reference = run(prepare(args("regex")));
-        assert_eq!(ours, reference, "original native operation reduction parity");
+        assert_eq!(
+            ours, reference,
+            "original native operation reduction parity"
+        );
         let engine = std::env::var("REGEXITY_OFFICIAL_ENGINE").expect("explicit native engine");
-        assert!(matches!(engine.as_str(), "ours" | "regex"), "unknown original engine");
+        assert!(
+            matches!(engine.as_str(), "ours" | "regex"),
+            "unknown original engine"
+        );
         let input = prepare(args(&engine));
         let parity = serde_json::json!({
             "target": env!("REGEXITY_OFFICIAL_TARGET"),
