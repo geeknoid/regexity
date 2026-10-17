@@ -22,7 +22,15 @@
     "node": "24.21.0 (CI requests major 22; recorded deviation)",
     "python": "3.12.15",
     "dotnet_sdk": "8.0.415",
-    "java": "Temurin 21.0.9+10"
+    "java": "Temurin 21.0.9+10",
+    "paths": {
+      "JAVA_HOME": "target/oracle-prereqs/jdk-21.0.9+10",
+      "RE2_INCLUDE_DIR": "target/oracle-prereqs/install/include",
+      "RE2_LIB_DIR": "target/oracle-prereqs/install/lib64",
+      "LD_LIBRARY_PATH": "target/oracle-prereqs/install/lib64",
+      "PKG_CONFIG_PATH": "target/oracle-prereqs/install/lib64/pkgconfig",
+      "REGEXITY_DOTNET_ORACLE": "crates/regexity_fuzz_tests/dotnet_oracle/bin/Debug/net8.0/regexity_dotnet_oracle.dll"
+    }
   },
   "prerequisites": {
     "re2": {
@@ -50,5 +58,19 @@
       "note": "Actual build without --getProperty; the CI property query alone does not build the assembly."
     }
   },
-  "commands": []
+  "commands": [
+    {
+      "id": "python-tools",
+      "command": "python3 -m unittest discover -s tools -p 'test_*.py'",
+      "environment": {},
+      "status": "pass",
+      "started_at": "2026-10-17T17:53:40.114Z",
+      "exit_code": 0,
+      "signal": null,
+      "finished_at": "2026-10-17T17:53:55.954Z",
+      "suites": [],
+      "python_summary": "Ran 386 tests in 15.224s",
+      "raw_log": "benches/performance_runs/sswork_validation_python-tools.log.gz"
+    }
+  ]
 }
