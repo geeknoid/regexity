@@ -489,10 +489,17 @@ impl Parser {
     pub(super) fn read_inline_options(&mut self, base: RegexOptions) -> PResult<RegexOptions> {
         let mut opts = base;
         let mut negate = false;
+        let rust = self.profile.dialect == Dialect::Rust;
+        let mut seen = RegexOptions::NONE;
+        let mut pending_negation = false;
         loop {
             match self.peek() {
                 Some('-') => {
+                    if rust && negate {
+                        return Err(self.err("flag negation operator repeated"));
+                    }
                     negate = true;
+                    pending_negation = true;
                     self.pos += 1;
                 }
                 Some(c) if "imsxnURua".contains(c) => {
@@ -526,7 +533,6 @@ impl Parser {
                             self.profile.dialect.name(),
                         )));
                     }
-                    self.pos += 1;
                     // `u` enables Unicode mode, which clears our `NON_UNICODE` flag,
                     // so its effect is inverted relative to the other letters.
                     let (flag, set) = match c {
@@ -542,6 +548,12 @@ impl Parser {
                         'a' => (RegexOptions::ECMA_SCRIPT, !negate),
                         _ => (RegexOptions::EXPLICIT_CAPTURE, !negate),
                     };
+                    if rust && seen.contains(flag) {
+                        return Err(self.err("duplicate inline flag"));
+                    }
+                    seen |= flag;
+                    pending_negation = false;
+                    self.pos += 1;
                     if set {
                         opts |= flag;
                     } else {
@@ -549,6 +561,14 @@ impl Parser {
                     }
                 }
                 _ => break,
+            }
+        }
+        if rust {
+            if pending_negation {
+                return Err(self.err("dangling flag negation operator"));
+            }
+            if seen == RegexOptions::NONE && self.peek() == Some(')') {
+                return Err(self.err("empty inline options group"));
             }
         }
         Ok(opts)
