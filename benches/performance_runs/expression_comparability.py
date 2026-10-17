@@ -150,9 +150,20 @@ CONTRACT_KEYS = (
 
 def invocation_contract(cell, report):
     """Expected retained invocation, never a substitute for collecting one."""
-    missing = set(CONTRACT_KEYS) - cell.keys()
+    missing = set(CONTRACT_KEYS) | {
+        "measured_profile_directory", "measured_executable", "build_id",
+        "executable_sha256", "build_indexes",
+    }
+    missing -= cell.keys()
     if missing:
         raise ValueError(f"runtime invocation contract missing fields: {', '.join(sorted(missing))}")
+    missing = {
+        "checkout_root", "stage", "production_ref", "production_fingerprint", "environment",
+    } - report.keys()
+    if missing:
+        raise ValueError(f"runtime invocation report missing fields: {', '.join(sorted(missing))}")
+    if report["stage"] not in {"baseline", "candidate", "final"}:
+        raise ValueError("runtime invocation requires an explicit valid measurement stage")
     if (type(cell["expression_index"]) is not int or cell["expression_index"] < 0
             or cell["operation"] != "count" or cell["dialect"] != "Rust"
             or type(cell["iterations"]) is not int or cell["iterations"] != 1
@@ -205,7 +216,7 @@ def _recorded_count_evidence(cell, report):
         return False
     if not cell.get("runtime_invocation") or not cell.get("durable_raw_archive"):
         return False
-    stage = report.get("stage", "baseline")
+    stage = report.get("stage")
     if stage not in {"baseline", "candidate", "final"}:
         return False
     prefix = {"baseline": "", "candidate": "family_candidate_", "final": "final_"}[stage]
