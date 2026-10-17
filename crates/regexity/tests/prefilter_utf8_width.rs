@@ -1,9 +1,15 @@
 #![allow(missing_docs, clippy::unwrap_used, reason = "regression tests")]
+#![allow(unexpected_cfgs, reason = "standalone native builder regression modes")]
 //! Candidate recovery subtracts byte widths, not Unicode scalar counts.
+// Native reproduction: compile this file without --test and run it with an
+// output .rs path; then compile this unchanged file with --test,
+// --cfg prefilter_native and REGEXITY_PREFILTER_MATCHERS pointing at that output.
+// Both invocations link the same Cargo-built runtime, codegen and regex libraries.
 
 use regexity::{Regex, regex};
 use regexity_macros_impl::{PlanBackend, RegexBuilder, dialect::Dialect};
 
+#[cfg(not(prefilter_native))]
 macro_rules! fixed_fixture {
     ($matcher:ident, $pattern:literal) => {
         regex!($matcher, $pattern, dialect = Rust, force_backend = BranchCandidates);
@@ -12,14 +18,19 @@ macro_rules! fixed_fixture {
 
 const FIXED: &str = r"\u{e9}{2}ZXQ_TOKEN|alpha_id=[0-9]{2,3}[0-9]|BRAVO_ID=[0-9]{4}|charlie_id=[a-f]{3}|DELTA_ID=[a-f]{4}|echo_id=[A-Z]{3}|FOXTROT_ID=[A-Z]{4}|golf_id=[0-9a-f]{3}|HOTEL_ID=[0-9a-f]{4}|india_id=[A-Za-z]{3}|JULIET_ID=[A-Za-z]{4}|kilo_id=[0-9]{5}|LIMA_ID=[0-9]{6}|mike_id=[a-f]{5}|NOVEMBER_ID=[a-f]{6}|oscar_id=[A-Z]{5}";
 
+#[cfg(not(prefilter_native))]
 fixed_fixture!(Fixed, r"\u{e9}{2}ZXQ_TOKEN|alpha_id=[0-9]{2,3}[0-9]|BRAVO_ID=[0-9]{4}|charlie_id=[a-f]{3}|DELTA_ID=[a-f]{4}|echo_id=[A-Z]{3}|FOXTROT_ID=[A-Z]{4}|golf_id=[0-9a-f]{3}|HOTEL_ID=[0-9a-f]{4}|india_id=[A-Za-z]{3}|JULIET_ID=[A-Za-z]{4}|kilo_id=[0-9]{5}|LIMA_ID=[0-9]{6}|mike_id=[a-f]{5}|NOVEMBER_ID=[a-f]{6}|oscar_id=[A-Z]{5}");
 
 const HOMOGENEOUS: &str = r"[\u{e9}\u{ea}]{2}ZXQ_TOKEN|alpha_id=[0-9]{2,3}[0-9]|BRAVO_ID=[0-9]{4}|charlie_id=[a-f]{3}|DELTA_ID=[a-f]{4}|echo_id=[A-Z]{3}|FOXTROT_ID=[A-Z]{4}|golf_id=[0-9a-f]{3}|HOTEL_ID=[0-9a-f]{4}|india_id=[A-Za-z]{3}|JULIET_ID=[A-Za-z]{4}|kilo_id=[0-9]{5}|LIMA_ID=[0-9]{6}|mike_id=[a-f]{5}|NOVEMBER_ID=[a-f]{6}|oscar_id=[A-Z]{5}";
 
+#[cfg(not(prefilter_native))]
 fixed_fixture!(Homogeneous, r"[\u{e9}\u{ea}]{2}ZXQ_TOKEN|alpha_id=[0-9]{2,3}[0-9]|BRAVO_ID=[0-9]{4}|charlie_id=[a-f]{3}|DELTA_ID=[a-f]{4}|echo_id=[A-Z]{3}|FOXTROT_ID=[A-Z]{4}|golf_id=[0-9a-f]{3}|HOTEL_ID=[0-9a-f]{4}|india_id=[A-Za-z]{3}|JULIET_ID=[A-Za-z]{4}|kilo_id=[0-9]{5}|LIMA_ID=[0-9]{6}|mike_id=[a-f]{5}|NOVEMBER_ID=[a-f]{6}|oscar_id=[A-Z]{5}");
 
+#[cfg(not(prefilter_native))]
 regex!(Mixed, r"[\u{e9}A]{2}ZXQ_TOKEN", dialect = Rust);
+#[cfg(not(prefilter_native))]
 regex!(Negated, r"[^x]{2}ZXQ_TOKEN", dialect = Rust);
+#[cfg(not(prefilter_native))]
 regex!(
     RawBytes,
     r"\xE9{2}ZXQ_TOKEN|alpha_id=[0-9]{2,3}[0-9]|BRAVO_ID=[0-9]{4}|charlie_id=[a-f]{3}|DELTA_ID=[a-f]{4}|echo_id=[A-Z]{3}|FOXTROT_ID=[A-Z]{4}|golf_id=[0-9a-f]{3}|HOTEL_ID=[0-9a-f]{4}|india_id=[A-Za-z]{3}|JULIET_ID=[A-Za-z]{4}|kilo_id=[0-9]{5}|LIMA_ID=[0-9]{6}|mike_id=[a-f]{5}|NOVEMBER_ID=[a-f]{6}|oscar_id=[A-Z]{5}",
@@ -28,6 +39,43 @@ regex!(
     force_backend = BranchCandidates
 );
 
+#[cfg(prefilter_native)]
+include!(env!("REGEXITY_PREFILTER_MATCHERS"));
+
+#[cfg(not(test))]
+fn main() {
+    let output = std::env::args_os().nth(1).expect("generated matcher output path");
+    let mut generated = String::new();
+    for (name, pattern, bytes, lead) in [
+        ("Fixed", FIXED.to_owned(), false, Some(4)),
+        ("Homogeneous", HOMOGENEOUS.to_owned(), false, Some(4)),
+        ("RawBytes", FIXED.replace(r"\u{e9}", r"\xE9"), true, Some(2)),
+        ("Mixed", r"[\u{e9}A]{2}ZXQ_TOKEN".to_owned(), false, None),
+        ("Negated", r"[^x]{2}ZXQ_TOKEN".to_owned(), false, None),
+    ] {
+        let (tokens, facts) = RegexBuilder::new(name, pattern)
+            .dialect(Dialect::Rust)
+            .dfa(false)
+            .bytes(bytes)
+            .build_reporting()
+            .unwrap();
+        let source = tokens.to_string();
+        if let Some(lead) = lead {
+            assert_eq!(facts.plans.find.backend, PlanBackend::BranchCandidates, "{name}");
+            let compact: String = source.chars().filter(|c| !c.is_whitespace()).collect();
+            assert!(
+                compact.contains(&format!("needle:b\"ZXQ_TOKEN\",lead:{lead}u32,")),
+                "{name}: missing ZXQ_TOKEN byte lead {lead}"
+            );
+        }
+        println!("{name}: {:?}, byte lead {lead:?}", facts.strategy);
+        generated.push_str(&source);
+        generated.push('\n');
+    }
+    std::fs::write(output, generated).unwrap();
+}
+
+#[cfg(test)]
 #[track_caller]
 fn check_text(matcher: &impl Regex, pattern: &str, haystack: &str, expected: &[(usize, usize)]) {
     let oracle = regex::Regex::new(pattern).unwrap();
@@ -49,7 +97,8 @@ fn check_text(matcher: &impl Regex, pattern: &str, haystack: &str, expected: &[(
 
 #[test]
 fn unforced_builder_selects_branch_candidates_with_dfa_disabled() {
-    // Public matcher fixtures force the seam; this separately pins automatic planning.
+    // Native mode includes the exact build_reporting output from main above.
+    // The default macro fixtures are controls, not proof of this builder route.
     let facts = RegexBuilder::new("AutoWidthProbe", FIXED.to_owned())
         .dialect(Dialect::Rust)
         .dfa(false)
