@@ -23,6 +23,7 @@ import tarfile
 from corpus_source_measure import HERE, PIN, ROOT, SHARD_OWNERS, invoke, load, materialize, save, sha
 from native_region_artifact import focused
 from native_source import instruction_count
+import expression_comparability
 
 
 PACKAGE = ROOT / "tools/corpus-instructions"
@@ -259,6 +260,9 @@ def collect(args):
     drivers = (Path(__file__), HERE / "corpus_source_measure.py", HERE / "family_replay.py",
                HERE / "native_region_artifact.py", Path(focused.__file__),
                Path(focused.__file__).parents[1] / "native_source.py", HERE / "pike_native.py")
+    drivers += (Path(expression_comparability.__file__), expression_comparability.SYNTAX)
+    if expression_comparability.ACTUAL.exists():
+        drivers += (expression_comparability.ACTUAL,)
     driver_sha256 = {path.name: sha(path.read_bytes()) for path in drivers}
     tool_sha256 = focused.tool_fingerprint()
     if args.stage != "baseline":
@@ -405,6 +409,11 @@ def collect(args):
             "path": str(resume), "sha256": sha(resume.read_bytes()),
             "matcher_commit": previous["matcher_commit"],
         }
+    expression_comparability.annotate_cells(selected)
+    report["comparison_authorization"] = expression_comparability.AUTHORIZATION
+    report["comparison_eligibility_counts"] = dict(Counter(
+        cell["comparison_eligibility"] for cell in selected))
+    report["regexity_correctness_required_cells"] = len(selected)
     groups = defaultdict(list)
     for cell in selected:
         if cell["status"] == "unmeasured":

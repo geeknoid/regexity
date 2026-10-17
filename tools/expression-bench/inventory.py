@@ -8,6 +8,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import sys
 from urllib.parse import urlparse
 
 import parsed_ast_families
@@ -28,6 +29,8 @@ FIELDS = (
     "count_available_backends", "anchored",
     "captures", "unicode", "literal", "pattern_bytes", "regimes",
     "wins", "losses", "worst_ratio", "worst_regime", "worst_count",
+    "pattern_sha256", "comparison_eligibility", "comparison_reason",
+    "regexity_correctness_required",
 )
 
 
@@ -105,9 +108,11 @@ def holdout_sources(rows):
     }
 
 
-def classify(compile_rows, runtime_rows, corpus, families=None):
+def classify(compile_rows, runtime_rows, corpus, families=None, comparisons=None):
     if len(compile_rows) != len(corpus):
         raise ValueError("incomplete compile sweep")
+    if comparisons is not None and len(comparisons) != len(corpus):
+        raise ValueError("incomplete comparison census")
     by_index = {}
     for row in compile_rows:
         index = row["index"]
@@ -173,9 +178,24 @@ def classify(compile_rows, runtime_rows, corpus, families=None):
             if row.get("reference_accepts") and classification["shape_parse_status"] != "parsed":
                 raise ValueError(f"reference-accepted case {index} has no parsed family")
         partition = classification["partition"]
+        comparison = comparisons[index] if comparisons is not None else None
+        digest = hashlib.sha256(row["expression"].encode()).hexdigest()
+        if comparison is not None and (
+                comparison["index"] != index or comparison["pattern_sha256"] != digest):
+            raise ValueError(f"comparison census source differs at index {index}")
         status = "measured"
         if row.get("native_status") in {"build_timeout", "build_failed"}:
             status = row["native_status"]
+        elif comparison is not None and comparison["status"] == "unsupported_syntax_comparison":
+            if row.get("reference_accepts"):
+                raise ValueError(f"reference acceptance contradicts census at index {index}")
+            status = comparison["status"]
+        elif comparison is not None and comparison["status"] == "reference_resource_failure":
+            if row.get("reference_accepts"):
+                raise ValueError(f"reference resource result contradicts census at index {index}")
+            status = comparison["status"]
+        elif comparison is not None and row.get("rust_regexity_status") == "rejected":
+            status = "regexity_compile_failure"
         elif row.get("rust_regexity_status") != "accepted" or not row.get("reference_accepts"):
             status = "rejected"
         elif index in timeouts:
@@ -227,6 +247,10 @@ def classify(compile_rows, runtime_rows, corpus, families=None):
             "wins": wins, "losses": losses,
             "worst_ratio": round(worst_ratio, 3), "worst_regime": worst_regime,
             "worst_count": worst_count,
+            "pattern_sha256": digest,
+            "comparison_eligibility": comparison["status"] if comparison else "not_censused",
+            "comparison_reason": comparison["reason"] if comparison else "",
+            "regexity_correctness_required": True,
         })
         summary[f"status_{status}"] += 1
         summary[f"partition_{partition}"] += 1
@@ -255,6 +279,10 @@ def main():
     parser.add_argument("results", type=Path, help="directory with complete sweep NDJSON")
     parser.add_argument("--output", type=Path, default=HERE / "results/inventory.tsv")
     parser.add_argument(
+        "--compile-census", type=Path,
+        help="source-bound actual compile census; approved syntax rejections remain explicit",
+    )
+    parser.add_argument(
         "--families", type=Path,
         help="complete inventory-families NDJSON; otherwise retain legacy lexical shapes",
     )
@@ -267,6 +295,13 @@ def main():
         parser.error("--ast-families requires --families; AST screening cannot weaken HIR quarantine")
     corpus = json.loads((ROOT / "expressions.json").read_text(encoding="utf-8"))
     compile_rows = list(records(args.results / "compile.ndjson"))
+    comparisons = None
+    if args.compile_census is not None:
+        sys.path.insert(0, str(ROOT / "benches/performance_runs"))
+        import expression_comparability
+        if not args.compile_census.is_file():
+            parser.error("--compile-census must identify an existing complete-index census")
+        comparisons = expression_comparability.inventory(args.compile_census)
     families = family_metadata = None
     if args.ast_families is not None:
         families, family_metadata = parsed_ast_families.load(
@@ -278,7 +313,7 @@ def main():
             args.families, corpus, source_family, holdout_sources(compile_rows)
         )
     rows, summary = classify(
-        compile_rows, records(args.results / "runtime.ndjson"), corpus, families,
+        compile_rows, records(args.results / "runtime.ndjson"), corpus, families, comparisons,
     )
     if family_metadata is not None:
         summary["structural_families"] = family_metadata
