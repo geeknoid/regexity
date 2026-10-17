@@ -552,6 +552,56 @@ fn emit_transition_dispatch(d: &Dfa) -> Option<TokenStream> {
     })
 }
 
+fn emit_transitions(transitions: &[u16], rt: &TokenStream) -> TokenStream {
+    let mut runs = Vec::new();
+    let mut at = 0;
+    while at < transitions.len() {
+        let value = transitions[at];
+        let mut end = at + 1;
+        while end < transitions.len()
+            && end - at < usize::from(u16::MAX)
+            && transitions[end] == value
+        {
+            end += 1;
+        }
+        let count = u16::try_from(end - at).expect("transition runs fit in u16");
+        runs.extend_from_slice(&count.to_le_bytes());
+        runs.extend_from_slice(&value.to_le_bytes());
+        at = end;
+    }
+    // Sparse automata contain long dead-transition runs. Expand those during
+    // const evaluation, retaining the same dense table and runtime table walk.
+    if transitions.len() >= 256 && runs.len() <= transitions.len() {
+        let encoded = Literal::byte_string(&runs);
+        let len = Literal::usize_unsuffixed(transitions.len());
+        return quote! {
+            {
+                let encoded: &[u8] = #encoded;
+                let mut table = [0u16; #len];
+                let mut input = 0;
+                let mut output = 0;
+                while input < encoded.len() {
+                    let count = u16::from_le_bytes([encoded[input], encoded[input + 1]]) as usize;
+                    let value = u16::from_le_bytes([encoded[input + 2], encoded[input + 3]]);
+                    let end = output + count;
+                    while output < end {
+                        table[output] = value;
+                        output += 1;
+                    }
+                    input += 4;
+                }
+                table
+            }
+        };
+    }
+    let mut bytes = Vec::with_capacity(transitions.len() * 2);
+    for value in transitions {
+        bytes.extend_from_slice(&value.to_le_bytes());
+    }
+    let bytes = Literal::byte_string(&bytes);
+    quote! { #rt::decode_u16s(#bytes) }
+}
+
 /// Emit one direction's tables plus the borrow that ties them together.
 ///
 /// `prefix` is `F` or `R`; the statics are named from it so the two directions
@@ -574,11 +624,7 @@ pub(super) fn emit_table(
     );
 
     let class_bytes = Literal::byte_string(&d.byte_classes);
-    let mut trans_bytes = Vec::with_capacity(d.trans.len() * 2);
-    for e in &d.trans {
-        trans_bytes.extend_from_slice(&e.to_le_bytes());
-    }
-    let trans_bytes = Literal::byte_string(&trans_bytes);
+    let transitions = emit_transitions(&d.trans, rt);
     let eoi_bytes =
         Literal::byte_string(&d.eoi_match.iter().map(|&b| u8::from(b)).collect::<Vec<_>>());
 
@@ -713,7 +759,7 @@ pub(super) fn emit_table(
     quote! {
         static #classes: [u8; 256] = #rt::decode_classes(#class_bytes);
         #[allow(long_running_const_eval)]
-        static #trans: [u16; #trans_len] = #rt::decode_u16s(#trans_bytes);
+        static #trans: [u16; #trans_len] = #transitions;
         static #eoi: [bool; #eoi_len] = #rt::decode_flags(#eoi_bytes);
         static #starts: [u16; 4] = [ #( #starts_lits ),* ];
 
