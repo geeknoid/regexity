@@ -3058,6 +3058,44 @@
       "suites": [],
       "python_summary": null,
       "raw_log": "benches/performance_runs/sswork_validation_nostd-build.log.gz"
+    },
+    {
+      "id": "nostd-test",
+      "command": "cargo test -p regexity_nostd_tests --no-fail-fast",
+      "environment": {},
+      "status": "pass",
+      "started_at": "2026-10-17T21:30:21.004Z",
+      "exit_code": 0,
+      "signal": null,
+      "finished_at": "2026-10-17T21:30:30.070Z",
+      "suites": [
+        {
+          "status": "ok",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "status": "ok",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        }
+      ],
+      "python_summary": null,
+      "raw_log": "benches/performance_runs/sswork_validation_nostd-test.log.gz"
     }
   ]
 }
