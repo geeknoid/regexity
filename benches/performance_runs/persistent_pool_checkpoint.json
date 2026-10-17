@@ -4,7 +4,7 @@
     "worker_id": "01a14932-17d9-760c-aade-c489c8abfaf0",
     "branch": "persistent-current922",
     "approved_checkout": "772b316",
-    "status": "cache_recovered_first_corpus_job_admission_pending",
+    "status": "stopped_on_normal_mirror_ref_lock_failure",
     "gate": {
       "verifier": "01a1492c-714b-738f-af79-8a1aa566a292",
       "verified_utc": "2026-10-17T09:29:00.691Z",
@@ -40,6 +40,31 @@
       "controller_recovery": "Original measurement mirror lacks3cd82d7; bounded fetch from original heavy mirror succeeded. No source/archive/ELF ancestry merged."
     },
     "corpus_jobs_executed": 0,
+    "interrupted_job0000": {
+      "report": "benches/performance_runs/current922-corpus/job0000/report.json",
+      "report_commit": "69ec280dc817da228f91cdd0974a7d0c3baf52a8",
+      "report_bytes": 839857,
+      "report_sha256": "3fa4f47d23a9eccc169c736cdc7e3a9f6f4d23d1309e729aa95afa4f057f591f",
+      "normal_mirror_after_stop": "Normal named ref subsequently reached exact69ec280 and raw report hash/size matched. This does not cancel the observed lifecycle error or authorize execution restart.",
+      "measured": 26,
+      "compile_failure": 36,
+      "unmeasured": 42,
+      "strict_reference_wins": 25,
+      "strict_reference_losses": 1,
+      "reference_ties": 0,
+      "loss": {
+        "expression_index": 1,
+        "regime": "pattern-text",
+        "native_ir": 21133,
+        "reference_ir": 4683,
+        "natural_count_backend": "Dfa"
+      },
+      "independent_compile": "Indices0 and1 both accepted,13 regimes each measured. Indices2/3 both syntax-rejected lookbehind,13 failures each. Index4 both syntax-rejected with10 failures recorded and3 still unmeasured at stop. Indices5/6/7 remain13 unmeasured each; never fabricate their outcomes.",
+      "new_harness_build": "Succeeded; actual final Cargo compiler-artifact counts77 fresh=false and5 fresh=true. Restored Cargo state retained for authorized continuation; do not claim95 cache hits.",
+      "stop": "Stopped shellcurrent922-job0000 immediately when accumulated output revealed per-cell commit mirror failure. No restart, rebuild or new expensive command.",
+      "exact_error": "remote: error: cannot lock ref 'refs/heads/persistent-current922': is at b354fbe80ecfb6f5ac4e57e2438c28bd3145fc63 but expected f405ce8dbdb8b37d35b232c66be7c4db6863a40c; [remote rejected] persistent-current922 -> persistent-current922 (failed to update ref); ss: could not push persistent-current922 to the worker mirror; this commit is not yet durable",
+      "qualification": "Interrupted first104-cell job, not completed broad subset. Existing collector continued commits after hook warning before accumulated output was read. Strict summary pending; no canonical admission, cold/native/streaming coverage or full completion claim."
+    },
     "full_scope_complete": false,
     "qualification": "Historical sections below retain their original pins and lifecycle states; this section is current execution authority. Source-only fusion and regressing fc2/c11 remain separate and unauthorized."
   },
