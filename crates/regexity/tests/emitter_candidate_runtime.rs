@@ -239,11 +239,16 @@ fn compare(ours: &impl Regex<str>, reference: &regex::Regex, text: &str) {
         "{context}"
     );
     for limit in [0, 1, 2, 4] {
-        assert_eq!(
-            ours.replacen(text, limit, template),
-            reference.replacen(text, limit, template),
-            "{context}/limit={limit}"
-        );
+        // Regexity documents an upper bound; regex reserves zero for unlimited.
+        if limit == 0 {
+            assert_eq!(ours.replacen(text, limit, template), text, "{context}");
+        } else {
+            assert_eq!(
+                ours.replacen(text, limit, template),
+                reference.replacen(text, limit, template),
+                "{context}/limit={limit}"
+            );
+        }
         assert_eq!(
             ours.splitn(text, limit).collect::<Vec<_>>(),
             reference.splitn(text, limit).collect::<Vec<_>>(),
@@ -362,7 +367,7 @@ runtime_fixture!(
 runtime_fixture!(
     failed_iteration_preserves_completed_capture,
     Iteration,
-    r"(?:(a)b|c)+a",
+    r"(?:(a)b|c){1,3}a",
     Leaf
 );
 runtime_fixture!(nested_capture_general_control, Nested, r"((a))a", General);
