@@ -232,14 +232,14 @@ struct CachedState {
 
 /// The bounded, per-call lazy determinization cache.
 struct Cache {
-    ids: BTreeMap<(Vec<u32>, u8), usize>,
+    ids: [BTreeMap<Vec<u32>, usize>; 4],
     states: Vec<CachedState>,
 }
 
 impl Cache {
     fn new() -> Self {
         Self {
-            ids: BTreeMap::new(),
+            ids: core::array::from_fn(|_| BTreeMap::new()),
             states: Vec::new(),
         }
     }
@@ -248,14 +248,15 @@ impl Cache {
         if raw.is_empty() {
             return Target::Dead;
         }
-        if let Some(&id) = self.ids.get(&(raw.clone(), prev_ctx)) {
+        let ids = &mut self.ids[usize::from(prev_ctx)];
+        if let Some(&id) = ids.get(raw.as_slice()) {
             return Target::Cached(id);
         }
         if self.states.len() >= MAX_LAZY_CACHE_STATES {
             return Target::Uncached { raw, prev_ctx };
         }
         let id = self.states.len();
-        self.ids.insert((raw.clone(), prev_ctx), id);
+        ids.insert(raw.clone(), id);
         self.states.push(CachedState {
             raw,
             prev_ctx,
