@@ -6,7 +6,10 @@
 // --cfg prefilter_native and REGEXITY_PREFILTER_MATCHERS pointing at that output.
 // Both invocations link the same Cargo-built runtime, codegen and regex libraries.
 
-use regexity::{Regex, regex};
+#[cfg(test)]
+use regexity::Regex;
+#[cfg(not(prefilter_native))]
+use regexity::regex;
 use regexity_macros_impl::{PlanBackend, RegexBuilder, dialect::Dialect};
 
 #[cfg(not(prefilter_native))]
@@ -63,12 +66,23 @@ fn main() {
         if let Some(lead) = lead {
             assert_eq!(facts.plans.find.backend, PlanBackend::BranchCandidates, "{name}");
             let compact: String = source.chars().filter(|c| !c.is_whitespace()).collect();
-            assert!(
-                compact.contains(&format!("needle:b\"ZXQ_TOKEN\",lead:{lead}u32,")),
-                "{name}: missing ZXQ_TOKEN byte lead {lead}"
-            );
+            let actual_lead = compact
+                .split_once("needle:b\"ZXQ_TOKEN\",lead:")
+                .expect("ZXQ_TOKEN candidate descriptor")
+                .1
+                .split_once("u32")
+                .expect("u32 candidate byte lead")
+                .0
+                .parse::<u32>()
+                .unwrap();
+            generated.push_str(&format!(
+                "#[test] fn native_{}_byte_lead() {{ let actual = {actual_lead}u32; assert_eq!(actual, {lead}u32); }}\n",
+                name.to_ascii_lowercase()
+            ));
+            println!("{name}: {:?}, actual byte lead {actual_lead}", facts.strategy);
+        } else {
+            println!("{name}: {:?}", facts.strategy);
         }
-        println!("{name}: {:?}, byte lead {lead:?}", facts.strategy);
         generated.push_str(&source);
         generated.push('\n');
     }
