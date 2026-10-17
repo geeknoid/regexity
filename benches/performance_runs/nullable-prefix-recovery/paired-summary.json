@@ -1,13 +1,13 @@
 {
   "source_ref": "9227a029dba9130c266d3f68e58604cbc488fb87",
   "baseline_ref": "f8b0360a6bfc787749c22536bd1803cbef3d6b6b",
-  "pairs": 4,
-  "strict_reference_wins": 4,
+  "pairs": 5,
+  "strict_reference_wins": 5,
   "strict_reference_losses": 0,
   "ties": 0,
   "native_improvements": 3,
   "native_regressions": 0,
-  "reference_unchanged_pairs": 4,
+  "reference_unchanged_pairs": 5,
   "full_scope_complete": false,
   "canonical_new_admissions": 0,
   "corpus_inventory_cells": 217464,
@@ -301,6 +301,87 @@
       },
       "physical_ordered_count_oracle": "verified",
       "provenance_sha256": "4045f3d4a009e38e63b985a4943ecb53a2af6e1f661966e962eb9ee20b3d3fa5"
+    },
+    {
+      "start_utc": "2026-10-17T06:45:19.690065+00:00",
+      "controller_pid": 12370,
+      "source_ref": "9227a029dba9130c266d3f68e58604cbc488fb87",
+      "source_fingerprint": "97b189017393d4985e7a4a6ca94bbad5b2270a12b74da495e8fb208685c3a4c5",
+      "regime": "a-run-256",
+      "baseline_ref": "f8b0360a6bfc787749c22536bd1803cbef3d6b6b",
+      "command": [
+        "python",
+        "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/tools/focused-instructions/run.py",
+        "--pattern",
+        "\n                (?P<WHITESPACES>[ \\t]+)                    | # spaces and horizontal tabs\n                (?P<NUMBER>[0-9]+\\b)                       | # decimal integer\n                (?P<NAME>n\\b)                              | # only n is allowed\n                (?P<PARENTHESIS>[()])                      |\n                (?P<OPERATOR>[-*/%+?:]|[><!]=?|==|&&|\\|\\|) | # !, *, /, %, +, -, <, >,\n                                                             # <=, >=, ==, !=, &&, ||,\n                                                             # ? :\n                                                             # unary and bitwise ops\n                                                             # not allowed\n                (?P<INVALID>\\w+|.)                           # invalid token\n            ",
+        "--haystack",
+        "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/benches/performance_runs/nullable-wrapper-count/inputs/a-run-256.txt",
+        "--regime",
+        "a-run-256",
+        "--output",
+        "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/benches/performance_runs/nullable-prefix-recovery/candidate/a-run-256",
+        "--iterations",
+        "1",
+        "--operations",
+        "count",
+        "--target-dir",
+        "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/structural-count-focused",
+        "--production-ref",
+        "9227a029dba9130c266d3f68e58604cbc488fb87",
+        "--expected-source-fingerprint",
+        "97b189017393d4985e7a4a6ca94bbad5b2270a12b74da495e8fb208685c3a4c5",
+        "--baseline-ref",
+        "f8b0360a6bfc787749c22536bd1803cbef3d6b6b",
+        "--compiled-artifact",
+        "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/benches/performance_runs/nullable-prefix-recovery/candidate/pattern-text/artifact.json"
+      ],
+      "child_pid": 13990,
+      "exit_code": 0,
+      "end_utc": "2026-10-17T06:45:27.765969+00:00",
+      "contract": {
+        "regime": "a-run-256",
+        "input": "benches/performance_runs/nullable-wrapper-count/inputs/a-run-256.txt",
+        "input_sha256": "02d7160d77e18c6447be80c2e355c7ed4388545271702c50253b0914c65ce5fe",
+        "input_bytes": 256,
+        "recipe": {
+          "kind": "repeat",
+          "value": {
+            "kind": "text",
+            "text": "a"
+          },
+          "count": 256
+        },
+        "pattern": "\n                (?P<WHITESPACES>[ \\t]+)                    | # spaces and horizontal tabs\n                (?P<NUMBER>[0-9]+\\b)                       | # decimal integer\n                (?P<NAME>n\\b)                              | # only n is allowed\n                (?P<PARENTHESIS>[()])                      |\n                (?P<OPERATOR>[-*/%+?:]|[><!]=?|==|&&|\\|\\|) | # !, *, /, %, +, -, <, >,\n                                                             # <=, >=, ==, !=, &&, ||,\n                                                             # ? :\n                                                             # unary and bitwise ops\n                                                             # not allowed\n                (?P<INVALID>\\w+|.)                           # invalid token\n            ",
+        "iterations": 1
+      },
+      "baseline_Ir": 560,
+      "candidate_Ir": 560,
+      "reference_Ir": 197482,
+      "reference_unchanged": true,
+      "strict_reference_win": true,
+      "native_improved": false,
+      "profiles": {
+        "reference": {
+          "profile": "benches/performance_runs/nullable-prefix-recovery/candidate/a-run-256/gungraun/focused/focused/reference.count/callgrind.reference.count.out",
+          "commands": [
+            "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/structural-count-focused/.focused-artifacts/ba17ffbc25a886269600e627fa8d62cd8de00d284f332c32f9c1a8b9223d09a1-vqlmr_2y/focused-f6d8b9bb0affc82d --gungraun-run 00000 00001 00003"
+          ],
+          "sha256": "3273d5b95155f52b50cd6d9269bac740dfab504a392514acc5e948176f65a117",
+          "header_sha256": "6864632075de85314baf7f21669131c6738599419050801ff8d852f644a7df0e",
+          "Ir": 197482
+        },
+        "regexity": {
+          "profile": "benches/performance_runs/nullable-prefix-recovery/candidate/a-run-256/gungraun/focused/focused/regexity.count/callgrind.regexity.count.out",
+          "commands": [
+            "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/structural-count-focused/.focused-artifacts/ba17ffbc25a886269600e627fa8d62cd8de00d284f332c32f9c1a8b9223d09a1-vqlmr_2y/focused-f6d8b9bb0affc82d --gungraun-run 00000 00000 00003"
+          ],
+          "sha256": "b27d9303f17e79ceafe4897b031fe9065274c562d7d811aaf658423777f8cf2e",
+          "header_sha256": "70199d5f5c01a0690f3321318693551d18f11fd3f88ee7e0d0ded70d21a7dcd4",
+          "Ir": 560
+        }
+      },
+      "physical_ordered_count_oracle": "verified",
+      "provenance_sha256": "497ea862cb35b8862c09cc2bf5666a59093abd02f5a7568b6165f250f09613b9"
     }
   ]
 }
