@@ -1,0 +1,20 @@
+[
+  {
+    "profile": "focused/focused/reference.count/callgrind.reference.count.out",
+    "commands": [
+      "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/structural-count-focused/.focused-artifacts/ba17ffbc25a886269600e627fa8d62cd8de00d284f332c32f9c1a8b9223d09a1-vqlmr_2y/focused-f6d8b9bb0affc82d --gungraun-run 00000 00001 00003"
+    ],
+    "sha256": "6e2112693d766f445130c83c89b17c2cdaac745ec6475e66b3df8c8d3fe0acfa",
+    "header_sha256": "6ee54f7451f2462a754f83fae95ccd66d792cc07016adaf7451d3894073c53bc",
+    "Ir": 22020970
+  },
+  {
+    "profile": "focused/focused/regexity.count/callgrind.regexity.count.out",
+    "commands": [
+      "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/structural-count-focused/.focused-artifacts/ba17ffbc25a886269600e627fa8d62cd8de00d284f332c32f9c1a8b9223d09a1-vqlmr_2y/focused-f6d8b9bb0affc82d --gungraun-run 00000 00000 00003"
+    ],
+    "sha256": "71b444861f938f7c0ae1c6c649b74ea5dde0afa4ed2aff5338f33aee323d061f",
+    "header_sha256": "dfbf5a9b55717282f5a0952688f872101b1677e9aae9fe3a6f850fd5414e3c07",
+    "Ir": 44738
+  }
+]
