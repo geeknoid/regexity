@@ -18,6 +18,7 @@ pub struct LiteralSet {
 #[derive(Debug)]
 pub struct MergedLiteralSet {
     finders: Vec<memchr::memmem::Finder<'static>>,
+    min_len: usize,
 }
 
 #[derive(Debug)]
@@ -485,6 +486,11 @@ impl MergedLiteralSet {
                 .iter()
                 .map(|pattern| memchr::memmem::Finder::new(pattern.as_bytes()).into_owned())
                 .collect(),
+            min_len: patterns
+                .iter()
+                .map(|pattern| pattern.len())
+                .min()
+                .unwrap_or(usize::MAX),
         }
     }
 
@@ -492,6 +498,9 @@ impl MergedLiteralSet {
     #[inline(never)]
     #[must_use]
     pub fn count(&self, bytes: &[u8]) -> usize {
+        if bytes.len() < self.min_len {
+            return 0;
+        }
         let sample = &bytes[..bytes.len().min(512)];
         let mut frequencies = [0u16; 256];
         for &byte in sample {
