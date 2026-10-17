@@ -1,6 +1,9 @@
 use quote::ToTokens;
 
-#[allow(dead_code, reason = "exercise the production build adapter without invoking its entry point")]
+#[allow(
+    dead_code,
+    reason = "exercise the production build adapter without invoking its entry point"
+)]
 #[path = "../build.rs"]
 mod adapter;
 
