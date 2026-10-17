@@ -24,6 +24,7 @@ TARGETS = {
     "alternation_candidate_attribution": (
         "alternation", "branches", ("ours", "forced-cps", "regex")),
     "reduced_regressions": ("reduced", "name", ("ours", "regex")),
+    "bounded_cps_attribution": ("bounded-cps", "name", ("ours", "regex")),
 }
 
 
@@ -34,6 +35,20 @@ def source(target):
 def registry(target):
     _, field, engines = TARGETS[target]
     text = source(target).read_text()
+    if target == "bounded_cps_attribution":
+        names = re.findall(r'^case!\(\w+,\s*\w+,\s*"([^"]+)",', text, re.MULTILINE)
+        declared = json.loads(
+            (ROOT / "benches/performance_runs/native_source_inventory.json").read_text())
+        contract = next(row for row in declared["targets"] if row["name"] == target)
+        if len(names) != 7 or len(set(names)) != 7:
+            raise ValueError("original bounded CPS case registry changed")
+        selectors = [f"{name}/{length}/{regime}" for name in names
+                     for length in contract["lengths"] for regime in contract["regimes"]]
+        if (contract["lengths"] != [256, 257, 4096]
+                or contract["regimes"] != ["background", "sparse", "dense", "unicode"]
+                or len(selectors) != contract["jobs"]):
+            raise ValueError("complete bounded CPS contract differs")
+        return selectors
     if target == "reduced_regressions":
         table = text.split("const FIXTURES: &[Fixture] = &[", 1)[1].split("\n];", 1)[0]
         fixtures = re.findall(r'\bname: "([^"]+)",', table)
@@ -138,7 +153,12 @@ def measure(args):
         "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
         "build_shard": "Only the selected original CASES entry and its original matcher declarations",
         "setup_excluded": "Original CLI setup, reference compilation, input hashing and all native warmups",
-        "destruction": "Owned reference moves into original reduction boundary and is destroyed inside it",
+        "destruction": (
+            "Original exported Count boundary borrows case/input; materialization/destruction excluded"
+            if feature == "bounded-cps" else
+            "Owned reference and any owned input move into reduction boundary and are destroyed inside"),
+        "reference": ("Independent regex find_iter Count at the same borrowed named boundary"
+                      if feature == "bounded-cps" else "Original native independent engine arm"),
         "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
         "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
     }

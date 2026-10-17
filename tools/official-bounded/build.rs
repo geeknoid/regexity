@@ -72,12 +72,77 @@ fn write_reduced(
     println!("cargo:rustc-env=REGEXITY_OFFICIAL_COMPILED_INDEX={index}");
 }
 
+fn write_bounded(
+    declarations: &[syn::Item],
+    statements: &[syn::Stmt],
+    source: &std::path::Path,
+    target: &str,
+    index: usize,
+) {
+    let position = |name: &str| {
+        statements
+            .iter()
+            .position(|statement| local_name(statement).is_some_and(|ident| ident == name))
+            .expect("original bounded CPS local")
+    };
+    let setup = &statements[position("case")..=position("text")];
+    let reduction = &statements[position("count")];
+    let generated = quote! {
+        #(#declarations)*
+
+        pub struct Input {
+            case: &'static Case,
+            text: &'static String,
+            args: &'static [String],
+            reference: &'static regex::Regex,
+        }
+
+        fn prepare(args: &'static [String]) -> Input {
+            #(#setup)*
+            let reference = Box::leak(Box::new(regex::Regex::new(case.pattern)
+                .expect("independent original Count oracle pattern")));
+            // The official exported boundary borrows both case and input;
+            // materialization and destruction are outside that region.
+            let text = Box::leak(Box::new(text));
+            Input { case, text, args, reference }
+        }
+
+        #[inline(never)]
+        fn reference_boundary(reference: &regex::Regex, text: &str) -> usize {
+            reference.find_iter(std::hint::black_box(text)).count()
+        }
+
+        #[inline(never)]
+        pub fn run(input: Input) -> usize {
+            let Input { case, text, args, reference } = input;
+            match args.get(3).map(String::as_str) {
+                Some("ours") => {
+                    #reduction
+                    count
+                }
+                Some("regex") => reference_boundary(reference, text),
+                _ => panic!("unknown bounded CPS native engine"),
+            }
+        }
+    };
+    let output = PathBuf::from(env::var_os("OUT_DIR").expect("build output"));
+    fs::write(output.join("original.rs"), generated.to_string()).expect("write original AST");
+    println!("cargo:rerun-if-changed={}", source.display());
+    println!("cargo:rerun-if-env-changed=REGEXITY_OFFICIAL_CASE_INDEX");
+    println!("cargo:rustc-env=REGEXITY_OFFICIAL_TARGET={target}");
+    println!("cargo:rustc-env=REGEXITY_OFFICIAL_COMPILED_INDEX={index}");
+}
+
 fn main() {
     let backend = env::var_os("CARGO_FEATURE_BACKEND").is_some();
     let alternation = env::var_os("CARGO_FEATURE_ALTERNATION").is_some();
     let reduced = env::var_os("CARGO_FEATURE_REDUCED").is_some();
+    let bounded = env::var_os("CARGO_FEATURE_BOUNDED_CPS").is_some();
     assert_eq!(
-        usize::from(backend) + usize::from(alternation) + usize::from(reduced),
+        usize::from(backend)
+            + usize::from(alternation)
+            + usize::from(reduced)
+            + usize::from(bounded),
         1,
         "select exactly one original target"
     );
@@ -85,6 +150,8 @@ fn main() {
         ("backend_attribution", "groups")
     } else if reduced {
         ("reduced_regressions", "name")
+    } else if bounded {
+        ("bounded_cps_attribution", "name")
     } else {
         ("alternation_candidate_attribution", "branches")
     };
@@ -121,9 +188,16 @@ fn main() {
     };
     let selected = array
         .elems
-        .get(if reduced { index / 4 } else { index })
+        .get(if reduced {
+            index / 4
+        } else if bounded {
+            index / 12
+        } else {
+            index
+        })
         .expect("original case index exists");
     assert!(!reduced || index < 12, "original operation index exists");
+    assert!(!bounded || index < 84, "original bounded CPS case exists");
     let selected_tokens = selected.to_token_stream().to_string();
     cases.expr = syn::parse_quote!(&[#selected]);
     let mut declarations = Vec::new();
@@ -139,7 +213,9 @@ fn main() {
                     .to_string()
                     .contains("regexity_macros_impl") => {}
             syn::Item::Macro(item)
-                if item.mac.path.is_ident("regex") || item.mac.path.is_ident("define_case") =>
+                if item.mac.path.is_ident("regex")
+                    || item.mac.path.is_ident("define_case")
+                    || bounded && item.mac.path.is_ident("case") =>
             {
                 let matcher = item
                     .mac
@@ -162,6 +238,10 @@ fn main() {
     let statements = main.expect("original main").block.stmts;
     if reduced {
         write_reduced(&declarations, &statements, &source, target, index);
+        return;
+    }
+    if bounded {
+        write_bounded(&declarations, &statements, &source, target, index);
         return;
     }
     let start = statements

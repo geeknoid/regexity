@@ -3,12 +3,12 @@ use sha2::{Digest, Sha256};
 mod original {
     include!(concat!(env!("OUT_DIR"), "/original.rs"));
 
-    #[cfg(not(feature = "reduced"))]
+    #[cfg(any(feature = "backend", feature = "alternation"))]
     fn arguments(selector: usize, engine: &str) -> &'static [String] {
         Box::leak(vec![selector.to_string(), engine.to_owned()].into_boxed_slice())
     }
 
-    #[cfg(not(feature = "reduced"))]
+    #[cfg(any(feature = "backend", feature = "alternation"))]
     pub fn warm() -> Input {
         let index: usize = std::env::var("REGEXITY_OFFICIAL_CASE_INDEX")
             .expect("explicit original case index")
@@ -98,6 +98,48 @@ mod original {
             "input_sha256": super::input_sha256(input.haystack.as_bytes()),
             "iterations": input.repetitions,
             "regexity": ours, "reference": reference, "forced-cps": null,
+        });
+        eprintln!("ORIGINAL_OFFICIAL {parity}");
+        input
+    }
+
+    #[cfg(feature = "bounded-cps")]
+    pub fn warm() -> Input {
+        let index: usize = std::env::var("REGEXITY_OFFICIAL_CASE_INDEX")
+            .expect("explicit original case index")
+            .parse()
+            .expect("numeric original case index");
+        assert_eq!(index.to_string(), env!("REGEXITY_OFFICIAL_COMPILED_INDEX"));
+        let case = CASES.first().expect("original selected case");
+        let length = [256, 257, 4096][index % 12 / 4];
+        let regime = ["background", "sparse", "dense", "unicode"][index % 4];
+        let args = |engine: &str| -> &'static [String] {
+            Box::leak(
+                vec![
+                    case.name.to_owned(),
+                    length.to_string(),
+                    regime.to_owned(),
+                    engine.to_owned(),
+                ]
+                .into_boxed_slice(),
+            )
+        };
+        let ours = run(prepare(args("ours")));
+        let reference = run(prepare(args("regex")));
+        assert_eq!(ours, reference, "original bounded CPS Count parity");
+        let engine = std::env::var("REGEXITY_OFFICIAL_ENGINE").expect("explicit native engine");
+        assert!(
+            matches!(engine.as_str(), "ours" | "regex"),
+            "unknown original engine"
+        );
+        let input = prepare(args(&engine));
+        let parity = serde_json::json!({
+            "target": env!("REGEXITY_OFFICIAL_TARGET"),
+            "index": index, "selector": format!("{}/{length}/{regime}", case.name),
+            "pattern": case.pattern, "operation": "count",
+            "input_bytes": input.text.len(),
+            "input_sha256": super::input_sha256(input.text.as_bytes()),
+            "iterations": 1, "regexity": ours, "reference": reference, "forced-cps": null,
         });
         eprintln!("ORIGINAL_OFFICIAL {parity}");
         input
