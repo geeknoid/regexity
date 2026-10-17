@@ -385,7 +385,7 @@ fn public_setup_keeps_contract_and_legacy_parity_markers() {
     fs::write(
         &source,
         format!(
-            "include!({:?}); fn main() {{ let input = Input::setup(); \
+            "#[path = {:?}] pub mod subject; fn main() {{ let input = subject::Input::setup(); \
          assert_eq!(input.run_regexity(), 2); assert_eq!(input.run_reference(), 2); }}",
             manifest.join("src/lib.rs")
         ),
