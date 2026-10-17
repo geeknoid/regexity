@@ -422,6 +422,22 @@ class MeasuredCountEvidenceTests(PortableFixture):
         with self.assertRaisesRegex(ValueError, "legacy.*invocation"):
             summary.verify_cell(row, self.retained, self.retained)
 
+    def test_real_same_batch_empty_archive_transplant_is_not_a_modern_certificate(self):
+        original = next(row for row in self.retained["cells"]
+                        if row["expression_index"] == 0 and row["regime"] == "empty")
+        contract = next(row for row in self.retained["cells"]
+                        if row["expression_index"] == 1 and row["regime"] == "empty")
+        transplanted = copy.deepcopy(original)
+        transplanted.update({key: contract[key] for key in comparison.CONTRACT_KEYS})
+        transplanted["compile_outcome"] = copy.deepcopy(contract["compile_outcome"])
+        self.assertEqual(original["input_sha256"], contract["input_sha256"])
+        self.assertEqual(original["build_id"], contract["build_id"])
+        self.assertEqual((original[PREFIX + "regexity_ir"], contract[PREFIX + "regexity_ir"]),
+                         (122, 66))
+        self.assertFalse(comparison.measured_count_evidence(transplanted, self.retained))
+        with self.assertRaisesRegex(ValueError, "legacy.*invocation"):
+            summary.verify_cell(transplanted, self.retained, self.retained)
+
     def test_same_batch_same_input_cannot_transplant_another_expression(self):
         self.cell.update(
             id="corpus/0/tiny/count", expression_index=0, pattern="a+",
@@ -639,6 +655,18 @@ class HistoricalControllerBindingTests(unittest.TestCase):
         self.assertEqual(rows[0]["census_provenance"]["scope"], "historical_frontend_census")
         self.assertFalse(rows[0]["measured"])
         self.assertFalse(rows[0]["win"])
+
+    def test_inventory_nested_mutations_cannot_modify_source_census_or_next_inventory(self):
+        source = copy.deepcopy(self.report)
+        first = self.inventory()
+        first[0]["reference_compile"]["status"] = "changed"
+        first[0]["regexity_compile"]["status"] = "changed"
+        first[0]["census_provenance"]["corpus"]["sha256"] = "0" * 64
+        self.assertEqual(self.report, source)
+        second = self.inventory()
+        self.assertEqual(second[0]["reference_compile"]["status"], "accepted")
+        self.assertEqual(second[0]["regexity_compile"]["status"], "timeout")
+        self.assertEqual(second[0]["census_provenance"]["corpus"], source["corpus"])
 
     def test_unknown_empty_missing_and_changed_controller_hashes_are_rejected(self):
         for digest in ("", "0" * 64, "unknown", None):

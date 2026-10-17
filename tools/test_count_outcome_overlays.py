@@ -200,7 +200,7 @@ class OutcomeOverlayTests(unittest.TestCase):
             self.ledger_inventory(paths=[], census=path)
 
     def test_ledger_loss_and_tie_remain_measured_but_never_strict_wins(self):
-        for ours, reference in ((12, 11), (11, 11), (2 ** 128, 2 ** 128)):
+        for ours, reference in ((21133, 4683), (12, 11), (11, 11), (2 ** 128, 2 ** 128)):
             with self.subTest(ours=ours, reference=reference):
                 self.measured.update(
                     family_candidate_regexity_ir=ours, family_candidate_reference_ir=reference,
