@@ -79,9 +79,22 @@ def inventory(output):
     targets = []
     for target in manifest["bench"]:
         path = ROOT / "crates/regexity/benches" / (target["name"] + ".rs")
-        members = [row["id"] for row in native_rows if row["family"] == target["name"]]
+        aliases = {target["name"]}
+        if target["name"] == "cps_bound_attribution":
+            aliases.add("cps_bound_geometric")
+        members = [row["id"] for row in native_rows
+                   if row["family"] in aliases
+                   or aliases.intersection(row["id"].split("/"))
+                   or aliases.intersection((row.get("native_key") or "").split("/"))]
+        retained_source = native["sources"].get(str(path.relative_to(ROOT)), {})
+        current_source = identity(path)
         targets.append({
-            "name": target["name"], "source": identity(path), "member_ids": members,
+            "name": target["name"], "source": current_source, "member_ids": members,
+            "source_audit": "unchanged" if retained_source.get("sha256") == current_source["sha256"]
+            else "changed_reenumeration_required" if retained_source else "no_retained_source_hash",
+            "retained_source_sha256": retained_source.get("sha256"),
+            "membership_rule": "Exact family, native-key or cell-id path component; "
+                               "cps_bound_attribution uses cps_bound_geometric.sh.",
             "status": "retained_native_contracts_require_current_source_audit" if members
             else "adapter_only" if target["name"] == "command_gungraun"
             else "unresolved_native_enumeration",
@@ -253,6 +266,69 @@ def collect(args):
         print(json.dumps(summary, sort_keys=True))
 
 
+def summarize(args):
+    ledger = load(inside(args.ledger))
+    source = load(CORPUS)
+    contracts = {row["id"]: row for row in source["cells"]}
+    fingerprint = production_fingerprint()
+    rows, attempts = {}, []
+    for receipt in sorted(inside(args.evidence).glob("*/*.json")):
+        record = load(receipt)
+        if "contract" not in record:
+            continue
+        row = record["contract"]
+        if contracts.get(row["id"]) != row:
+            raise ValueError(f"receipt is not an exact declared contract: {receipt}")
+        if record["production_fingerprint"] != fingerprint:
+            raise ValueError(f"mixed production snapshots in coverage summary: {receipt}")
+        attempts.append(identity(receipt))
+        if record["status"] == "measured":
+            profiles = verify_result(receipt.parent / receipt.stem, row, fingerprint)
+            pair = profiles["regexity"]["Ir"], profiles["reference"]["Ir"]
+            if (pair != (record["regexity_ir"], record["regex_ir"])
+                    or record["comparison"] != ("win" if pair[0] < pair[1] else "loss")
+                    or record["parity"] != "matched" or record["scope"] != "warm"):
+                raise ValueError("receipt counters/verdict/scope differ from raw paired evidence")
+        previous = rows.get(row["id"])
+        if previous is not None and any(
+                previous.get(key) != record.get(key)
+                for key in ("status", "regexity_ir", "regex_ir", "parity")):
+            raise ValueError(f"conflicting duplicate cell attempts: {row['id']}")
+        rows[row["id"]] = record
+    measured = [record for record in rows.values() if record["status"] == "measured"]
+    wins = sum(record["regexity_ir"] < record["regex_ir"] for record in measured)
+    report = {
+        "schema": "regexity-coverage-summary-v1", "ledger": identity(args.ledger),
+        "production_fingerprint": fingerprint, "attempts": attempts,
+        "corpus_count": {
+            "declared": len(contracts), "unique_attempted": len(rows), "paired_measured": len(measured),
+            "strict_wins": wins, "losses_including_ties": len(measured) - wins,
+            "ties": sum(record["regexity_ir"] == record["regex_ir"] for record in measured),
+            "without_pairs": len(contracts) - len(measured),
+            "statuses": dict(Counter(record["status"] for record in rows.values())),
+            "applicability": {
+                "confirmed_by_operation_oracle": len(measured),
+                "unresolved": len(contracts) - len(measured),
+                "excluded": 0,
+            },
+        },
+        "native": {"declared_contract_records": ledger["summary"]["native_contract_records"],
+                   "fresh_pairs_in_this_collector": 0,
+                   "qualification": "Retained native aliases/non-Ir axes are not unique paired cells."},
+        "warm_measured": len(measured), "cold_measured": 0,
+        "residuals": [
+            {"id": record["contract"]["id"], "pattern": record["contract"]["pattern"],
+             "regime": record["contract"]["regime"], "regexity_ir": record["regexity_ir"],
+             "regex_ir": record["regex_ir"]}
+            for record in measured if record["regexity_ir"] >= record["regex_ir"]
+        ],
+        "qualification": "Only verified raw paired cells at this exact production fingerprint. "
+                         "No extrapolation from prior56 representative cells or historical corpus runs.",
+    }
+    save(inside(args.output), report)
+    print(json.dumps(report["corpus_count"], sort_keys=True))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     subs = parser.add_subparsers(dest="action", required=True)
@@ -265,11 +341,17 @@ def main():
     run.add_argument("--production-ref", required=True)
     run.add_argument("--expression-index", required=True, type=int, action="append")
     run.add_argument("--regime", required=True, choices=REGIMES, action="append")
+    summary = subs.add_parser("summarize")
+    summary.add_argument("--ledger", required=True, type=Path)
+    summary.add_argument("--evidence", required=True, type=Path)
+    summary.add_argument("--output", required=True, type=Path)
     args = parser.parse_args()
     if args.action == "inventory":
         inventory(args.output)
-    else:
+    elif args.action == "collect":
         collect(args)
+    else:
+        summarize(args)
 
 
 if __name__ == "__main__":
