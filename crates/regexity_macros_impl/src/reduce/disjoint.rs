@@ -234,7 +234,12 @@ pub(super) fn single_literal(cc: &CharClass) -> Option<char> {
 }
 
 pub(super) fn are_complementary(a: &Builtin, b: &Builtin) -> bool {
-    use Builtin::*;
+    use Builtin::{
+        AsciiDigit, AsciiNotDigit, AsciiNotSpace, AsciiNotWord, AsciiSpace, AsciiWord, CaseFolded,
+        CategoryMask, CharRanges, Digit, DotNetNotWord, DotNetWord, NotCategoryMask, NotCharRanges,
+        NotDigit, NotSpace, NotUnicodeCategory, NotWord, PythonNotSpace, PythonNotWord, PythonSpace,
+        PythonWord, Space, UnicodeCategory, Word,
+    };
     match (a, b) {
         (Digit, NotDigit)
         | (NotDigit, Digit)
