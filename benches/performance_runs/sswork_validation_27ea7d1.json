@@ -71,8 +71,10 @@
     },
     {
       "command": "cargo test -p regexity_macros_impl --all-features --no-fail-fast",
-      "status": "running_at_checkpoint",
-      "observed_unit_test_count": 1008
+      "status": "fail",
+      "exit_code": 101,
+      "observed_unit_test_count": 1008,
+      "failure_detail": "Accumulated tool output was truncated. Exact failed-test totals are not asserted here; the full non-fuzz workspace command is being logged separately."
     },
     {
       "command": "cargo test -p regexity --all-features --test sswork3_optimization_semantics --test xor_unicode_push_width",
@@ -85,9 +87,27 @@
     },
     {
       "command": "cargo test --workspace --exclude regexity_fuzz_tests --all-features --no-fail-fast",
-      "status": "not_started",
+      "status": "queued_behind_public_regression_build_at_checkpoint",
       "environment": {
         "REGEXITY_REQUIRE_RE2": "1"
+      },
+      {
+        "command": "python3 -m unittest discover -s tools -p 'test_*.py'",
+        "status": "pass",
+        "exit_code": 0,
+        "passed_tests": 378
+      },
+      {
+        "command": "python3 -m unittest discover -s benches/performance_runs -p 'test_*.py'",
+        "status": "pass",
+        "exit_code": 0,
+        "passed_tests": 124
+      },
+      {
+        "command": "python3 -m unittest discover -s tools/expression-bench -p 'test_*.py'",
+        "status": "pass",
+        "exit_code": 0,
+        "passed_tests": 48
       }
     },
     {
