@@ -49,10 +49,13 @@ def main():
     metadata = []
     references = []
     count_spans = []
+    snapshots = []
     for i, match in enumerate(rows()):
         axis, ty, name, pattern, flags, corpus, work, portable, expected, reps = match.groups()
         decoded_pattern = pattern[2:-1] if pattern.startswith('r"') else json.loads(pattern)
         reason = unsupported(flags, work, decoded_pattern, corpus)
+        snapshots.append(
+            f"{i} => snapshot!({ty}, {work}, FEATURES[index].corpus),")
         metadata.append(f"({json.dumps(work)}, {json.dumps(flags)}, {json.dumps(reason)})")
         if not reason:
             references.append(i)
@@ -76,6 +79,10 @@ def main():
     (out / "count_spans.rs").write_text(
         "pub(super) fn count_spans(index: usize) -> Option<Vec<(usize, usize)>> {\n"
         "match index {\n" + "\n".join(count_spans) + "\n_ => None,\n}\n}\n")
+    (out / "native_snapshots.rs").write_text(
+        "pub(super) fn native_snapshot(index: usize) -> serde_json::Value {\n"
+        "match index {\n" + "\n".join(snapshots)
+        + "\n_ => set_snapshot(index),\n}\n}\n")
 
 
 if __name__ == "__main__":
