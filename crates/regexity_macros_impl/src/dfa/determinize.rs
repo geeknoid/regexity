@@ -435,9 +435,12 @@ impl Determinizer<'_> {
             | Look::JavaWordBoundary => prev_is_word != next_is_word,
             Look::NotWordBoundary
             | Look::NotUnicodeWordBoundary
-            | Look::NotPythonWordBoundary
             | Look::NotDotNetWordBoundary
             | Look::NotJavaWordBoundary => prev_is_word == next_is_word,
+            Look::NotPythonWordBoundary | Look::NotPythonAsciiWordBoundary => {
+                (prev != Prev::Start || !matches!(next, Next::Eoi))
+                    && prev_is_word == next_is_word
+            }
             Look::WordStart | Look::UnicodeWordStart => !prev_is_word && next_is_word,
             Look::WordEnd | Look::UnicodeWordEnd => prev_is_word && !next_is_word,
             Look::StartLineCrlf

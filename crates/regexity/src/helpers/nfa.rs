@@ -156,6 +156,8 @@ pub const LOOK_NOT_JAVA_WORD_BOUNDARY: u8 = 21;
 pub const LOOK_UNICODE_WORD_START: u8 = 22;
 /// `\>` using Rust/UTS#18 Unicode word semantics.
 pub const LOOK_UNICODE_WORD_END: u8 = 23;
+/// Python 3.12 `\B` with ASCII words, excluding empty input.
+pub const LOOK_NOT_PYTHON_ASCII_WORD_BOUNDARY: u8 = 24;
 
 /// The flattened Thompson program the compiler emits, in either its
 /// capture-erased or its tagged form.
@@ -259,6 +261,9 @@ fn is_word_byte(b: u8) -> bool {
 fn look_holds(encoded: u32, terminator: u8, utf8: bool, haystack: &[u8], pos: usize) -> bool {
     let look = encoded as u8;
     let payload = encoded >> 8;
+    if look == LOOK_NOT_PYTHON_ASCII_WORD_BOUNDARY {
+        return !haystack.is_empty() && !super::unicode::is_boundary_ascii(haystack, pos);
+    }
     if look >= LOOK_START_LINE_CRLF {
         if utf8 {
             match look {
@@ -270,7 +275,8 @@ fn look_holds(encoded: u32, terminator: u8, utf8: bool, haystack: &[u8], pos: us
                     return super::unicode::is_boundary_python(haystack, pos);
                 }
                 LOOK_NOT_PYTHON_WORD_BOUNDARY => {
-                    return !super::unicode::is_boundary_python(haystack, pos);
+                    return !haystack.is_empty()
+                        && !super::unicode::is_boundary_python(haystack, pos);
                 }
                 LOOK_WORD_BOUNDARY_DOTNET => {
                     return super::unicode::is_boundary_dotnet(haystack, pos);
@@ -320,6 +326,9 @@ fn look_holds_reverse(
 ) -> bool {
     let look = encoded as u8;
     let payload = encoded >> 8;
+    if look == LOOK_NOT_PYTHON_ASCII_WORD_BOUNDARY {
+        return !haystack.is_empty() && !super::unicode::is_boundary_ascii(haystack, pos);
+    }
     if look >= LOOK_START_LINE_CRLF {
         if utf8 {
             match look {
@@ -331,7 +340,8 @@ fn look_holds_reverse(
                     return super::unicode::is_boundary_python(haystack, pos);
                 }
                 LOOK_NOT_PYTHON_WORD_BOUNDARY => {
-                    return !super::unicode::is_boundary_python(haystack, pos);
+                    return !haystack.is_empty()
+                        && !super::unicode::is_boundary_python(haystack, pos);
                 }
                 LOOK_WORD_BOUNDARY_DOTNET => {
                     return super::unicode::is_boundary_dotnet(haystack, pos);

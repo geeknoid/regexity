@@ -58,6 +58,8 @@ pub(crate) enum Look {
     NotUnicodeWordBoundary,
     /// `\B` using Python's Unicode word semantics.
     NotPythonWordBoundary,
+    /// Python 3.12 `\B` with ASCII words, excluding empty input.
+    NotPythonAsciiWordBoundary,
     /// `\B` using .NET's Unicode word semantics.
     NotDotNetWordBoundary,
     /// `\B` using Java's boundary semantics.
@@ -448,6 +450,7 @@ impl Builder {
                     BoundaryKind::NonBoundary => Look::NotUnicodeWordBoundary,
                     BoundaryKind::NonEcmaBoundary => Look::NotWordBoundary,
                     BoundaryKind::NonPythonBoundary => Look::NotPythonWordBoundary,
+                    BoundaryKind::NonPythonAsciiBoundary => Look::NotPythonAsciiWordBoundary,
                     BoundaryKind::NonDotNetBoundary => Look::NotDotNetWordBoundary,
                     BoundaryKind::NonJavaBoundary => Look::NotJavaWordBoundary,
                     BoundaryKind::WordStart => Look::UnicodeWordStart,
@@ -463,6 +466,7 @@ impl Builder {
                     k,
                     BoundaryKind::EcmaBoundary
                         | BoundaryKind::NonEcmaBoundary
+                        | BoundaryKind::NonPythonAsciiBoundary
                         | BoundaryKind::AsciiWordStart
                         | BoundaryKind::AsciiWordEnd
                 ) {

@@ -160,7 +160,10 @@ impl Emitter {
             BoundaryKind::NonEcmaBoundary => quote! { !(#ascii_expr) },
             BoundaryKind::PythonBoundary => quote! { #rt::is_boundary_python(bytes, pos) },
             BoundaryKind::NonPythonBoundary => {
-                quote! { !#rt::is_boundary_python(bytes, pos) }
+                quote! { !bytes.is_empty() && !#rt::is_boundary_python(bytes, pos) }
+            }
+            BoundaryKind::NonPythonAsciiBoundary => {
+                quote! { !bytes.is_empty() && !(#ascii_expr) }
             }
             BoundaryKind::DotNetBoundary => quote! { #rt::is_boundary_dotnet(bytes, pos) },
             BoundaryKind::NonDotNetBoundary => {

@@ -39586,7 +39586,12 @@ fn boundary_test(
         BoundaryKind::EcmaBoundary => quote! { #rt::is_boundary_ascii(#bytes, #pos) },
         BoundaryKind::NonEcmaBoundary => quote! { !#rt::is_boundary_ascii(#bytes, #pos) },
         BoundaryKind::PythonBoundary => quote! { #rt::is_boundary_python(#bytes, #pos) },
-        BoundaryKind::NonPythonBoundary => quote! { !#rt::is_boundary_python(#bytes, #pos) },
+        BoundaryKind::NonPythonBoundary => {
+            quote! { !(#bytes).is_empty() && !#rt::is_boundary_python(#bytes, #pos) }
+        }
+        BoundaryKind::NonPythonAsciiBoundary => {
+            quote! { !(#bytes).is_empty() && !#rt::is_boundary_ascii(#bytes, #pos) }
+        }
         BoundaryKind::DotNetBoundary => quote! { #rt::is_boundary_dotnet(#bytes, #pos) },
         BoundaryKind::NonDotNetBoundary => quote! { !#rt::is_boundary_dotnet(#bytes, #pos) },
         BoundaryKind::JavaBoundary => quote! { #rt::is_boundary_java(#bytes, #pos) },

@@ -42,6 +42,8 @@ pub(crate) enum BoundaryKind {
     PythonBoundary,
     /// `\B` using Python's `\w` set.
     NonPythonBoundary,
+    /// Python 3.12 `\B` with ASCII words, excluding empty input.
+    NonPythonAsciiBoundary,
     /// `\b` using .NET's `\w` set.
     DotNetBoundary,
     /// `\B` using .NET's `\w` set.

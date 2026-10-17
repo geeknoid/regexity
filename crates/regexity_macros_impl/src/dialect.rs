@@ -138,7 +138,8 @@ pub enum Dialect {
     /// Python's `re` module. Backreferences, fixed-width lookbehind,
     /// conditionals, and — since 3.11 — atomic groups and possessive
     /// quantifiers. A backreference to an unfinished group is a compile-time
-    /// error.
+    /// error. Boundary semantics target Python 3.12: `\B` does not match an
+    /// empty input (unlike Python 3.14).
     Python,
 
     /// Java's `java.util.regex`. Backreferences, variable-length lookbehind,
@@ -384,6 +385,9 @@ pub struct DialectProfile {
     pub dollar_before_final_terminator: bool,
     /// Whether `\w`, `\d`, `\s` and `\b` are Unicode-aware or ASCII-only.
     pub word_characters: WordCharacters,
+    /// Whether `\B` matches an empty input. Python 3.12 excludes it in both
+    /// Unicode and ASCII modes; Python 3.14 changed this behavior.
+    pub non_boundary_matches_empty: bool,
     /// How a backreference to a still-open group behaves.
     pub open_group_backref: OpenGroupBackref,
     /// Whether the `\A` and `\z` text anchors exist. A JavaScript `RegExp`
@@ -697,6 +701,7 @@ impl Dialect {
             supports_right_to_left: false,
             dollar_before_final_terminator: false,
             word_characters: WordCharacters::Unicode,
+            non_boundary_matches_empty: true,
             open_group_backref: OpenGroupBackref::Reject,
             text_anchors: true,
             capital_z: CapitalZAnchor::Unsupported,
@@ -844,6 +849,7 @@ impl Dialect {
                 // Python's `\Z` is the absolute end, i.e. Perl's `\z`.
                 capital_z: CapitalZAnchor::EndOfText,
                 word_characters: WordCharacters::Python,
+                non_boundary_matches_empty: false,
                 // Added in 3.11 and confirmed on a live `python3`:
                 // `re.compile(r"(?>a)")` and `re.compile(r"a++")` both succeed.
                 // They are *not* the third-party `regex` module's alone any more.

@@ -60,6 +60,8 @@ impl Parser {
                 Ok(Node::Boundary(
                     if self.profile.combining_marks_extend_words {
                         BoundaryKind::NonJavaBoundary
+                    } else if self.ascii_word() && !self.profile.non_boundary_matches_empty {
+                        BoundaryKind::NonPythonAsciiBoundary
                     } else if self.ascii_word() {
                         BoundaryKind::NonEcmaBoundary
                     } else if self.python_word() {

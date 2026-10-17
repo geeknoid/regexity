@@ -617,7 +617,12 @@ fn direct_look_holds(look: Look, rt: &TokenStream) -> TokenStream {
             (pos > 0 && (#prev_word)) == (pos < bytes.len() && (#next_word))
         },
         Look::NotUnicodeWordBoundary => quote! { !#rt::is_boundary(bytes, pos) },
-        Look::NotPythonWordBoundary => quote! { !#rt::is_boundary_python(bytes, pos) },
+        Look::NotPythonWordBoundary => {
+            quote! { !bytes.is_empty() && !#rt::is_boundary_python(bytes, pos) }
+        }
+        Look::NotPythonAsciiWordBoundary => {
+            quote! { !bytes.is_empty() && !#rt::is_boundary_ascii(bytes, pos) }
+        }
         Look::NotDotNetWordBoundary => quote! { !#rt::is_boundary_dotnet(bytes, pos) },
         Look::NotJavaWordBoundary => quote! { !#rt::is_boundary_java(bytes, pos) },
         Look::WordStart => quote! {
