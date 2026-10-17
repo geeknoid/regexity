@@ -20,13 +20,25 @@ def rows():
     return found
 
 
-def unsupported(flags, work):
+def unsupported(flags, work, pattern="", corpus=""):
     if "right_to_left" in flags:
         return "regex has no right-to-left matching API"
     if "dialect = Pcre" in flags:
-        return "regex does not support the source PCRE construct"
+        syntax = (
+            (r"\\[1-9]", "backreference"),
+            (r"\(\?(?:[=!]|<[=!])", "lookaround"),
+            (r"\(\?>", "atomic group"),
+            (r"(?:[*+?]|\{\d+(?:,\d*)?\})\+", "possessive quantifier"),
+        )
+        for expression, construct in syntax:
+            if re.search(expression, pattern):
+                return f"regex does not support the source {construct}: {pattern}"
     if "dialect = JavaScript" in flags:
-        return "regex does not implement JavaScript line-terminator semantics"
+        if pattern != "^[A-Z]" or corpus != "Prose" or flags.strip() != "multi_line, dialect = JavaScript":
+            raise ValueError("JavaScript source recipe needs an exact semantic-intersection audit")
+        prose = (ROOT / "crates/regexity/benches/sherlock.txt").read_bytes()[:65536]
+        if any(terminator in prose for terminator in (b"\r", b"\xe2\x80\xa8", b"\xe2\x80\xa9")):
+            raise ValueError("JavaScript multiline source contains non-LF line terminators")
     if work.startswith(("push_", "io_")):
         return "regex has no equivalent source streaming/chunked API"
     return ""
@@ -39,7 +51,8 @@ def main():
     count_spans = []
     for i, match in enumerate(rows()):
         axis, ty, name, pattern, flags, corpus, work, portable, expected, reps = match.groups()
-        reason = unsupported(flags, work)
+        decoded_pattern = pattern[2:-1] if pattern.startswith('r"') else json.loads(pattern)
+        reason = unsupported(flags, work, decoded_pattern, corpus)
         metadata.append(f"({json.dumps(work)}, {json.dumps(flags)}, {json.dumps(reason)})")
         if not reason:
             references.append(i)
