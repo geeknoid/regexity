@@ -1,0 +1,186 @@
+{
+  "schema_version": 1,
+  "purpose": "Durable archive of scoped exact-pin planner and native UTF-8 validation reported by parent JudgeIvy.",
+  "provenance": {
+    "observer": "JudgeIvy",
+    "observer_worker_id": "01a14b83-bef2-7185-83e1-b55ca7894c5d",
+    "evidence_basis": "Parent-observed validation supplied in the archivist task instructions.",
+    "archivist_worker_id": "01a14bd7-61f8-72d4-a072-d6207832bf9d",
+    "archivist_role": "Evidence-only transcription; did not author the tests or independently rerun the reported Rust validation.",
+    "independently_rerun_by_archivist": false,
+    "raw_logs_captured_by_archivist": false,
+    "applies_to": "All validation results, generation observations, and baseline comparisons in this document."
+  },
+  "scope_limits": {
+    "full_workspace_validation_claimed": false,
+    "performance_wins_claimed": false,
+    "cross_pin_unique_test_total_claimed": false,
+    "notes": [
+      "Counts are unique within each reported pin, not additive unique coverage across pins.",
+      "Scoped Cargo library builds and direct rustc tests are not full-workspace Cargo test or clippy results.",
+      "No production code or test source was changed by the archivist."
+    ]
+  },
+  "validation_by_pin": [
+    {
+      "pin": "7d8789441e0c2e6a801d36fa9fc4c38cd20de56f",
+      "build": "Parent-observed scoped Cargo library build.",
+      "suites": [
+        { "suite": "reduce disjoint", "passed": 22, "failed": 0 },
+        { "suite": "nodefacts", "passed": 9, "failed": 0 },
+        { "suite": "driver", "passed": 12, "failed": 0 },
+        { "suite": "charclass", "passed": 29, "failed": 0 },
+        {
+          "suite": "public outernegation",
+          "source": "Unchanged public tests",
+          "execution": "Direct rustc against same-pin libraries",
+          "passed": 5,
+          "failed": 0
+        },
+        {
+          "suite": "public nullable",
+          "source": "Unchanged public tests",
+          "execution": "Direct rustc against same-pin libraries",
+          "passed": 2,
+          "failed": 0
+        }
+      ],
+      "unique_tests": 79,
+      "passed": 79,
+      "failed": 0
+    },
+    {
+      "pin": "db970441f85850c4d36aae5de41b84d60d465f99",
+      "reported_pin": "db97044",
+      "suites": [
+        {
+          "suite": "branch_candidate_count_guard",
+          "execution": "Cargo macros tests",
+          "passed": 6,
+          "failed": 0
+        },
+        {
+          "suite": "runtime_candidate_contracts",
+          "source": "Unchanged tests",
+          "execution": "Direct rustc against same-pin Cargo-built libraries",
+          "passed": 9,
+          "failed": 0
+        },
+        {
+          "suite": "public branchguard",
+          "source": "Unchanged public tests",
+          "execution": "Direct rustc against same-pin Cargo-built libraries",
+          "passed": 7,
+          "failed": 0
+        }
+      ],
+      "unique_tests": 22,
+      "passed": 22,
+      "failed": 0
+    },
+    {
+      "pin": "9cc7a182e9efa4af710efed45ce18950d99e295d",
+      "reported_pin": "9cc7a18",
+      "suites": [
+        {
+          "suite": "branch_candidate_count_guard",
+          "execution": "Cargo macros tests",
+          "passed": 6,
+          "failed": 0
+        },
+        {
+          "suite": "DFA count contract",
+          "execution": "Cargo macros tests",
+          "passed": 4,
+          "failed": 0
+        },
+        {
+          "suite": "DFA runtime",
+          "execution": "Cargo macros tests",
+          "passed": 7,
+          "failed": 0
+        },
+        {
+          "suite": "runtime_candidate_contracts",
+          "source": "Unchanged tests",
+          "execution": "Direct rustc against same-pin Cargo-built libraries",
+          "passed": 9,
+          "failed": 0
+        },
+        {
+          "suite": "public branchguard",
+          "source": "Unchanged public tests",
+          "execution": "Direct rustc against same-pin Cargo-built libraries",
+          "passed": 7,
+          "failed": 0
+        }
+      ],
+      "unique_tests": 33,
+      "passed": 33,
+      "failed": 0
+    },
+    {
+      "pin": "fe1f5686240f21fbab4966cf313bd4b150c48244",
+      "build": "Parent-observed scoped Cargo library build before standalone generator compilation.",
+      "test_source": "crates/regexity/tests/prefilter_utf8_width.rs",
+      "source_unchanged": true,
+      "execution": "Compile the unchanged test source as a standalone generator using same-pin regexity, regexity_macros_impl, and Cargo-built regex libraries; generate exact matcher tokens; compile the same unchanged source with prefilter_native and the generated absolute matcher path; execute native tests.",
+      "generation": {
+        "selection": "Automatic .dfa(false).build_reporting()",
+        "output": "Exact generated tokens",
+        "stdout_observations_parent_reported": [
+          "Fixed BranchCandidates lead4",
+          "Homogeneous BranchCandidates lead4",
+          "RawBytes BranchCandidates lead2",
+          "Mixed LiteralSet",
+          "Negated ReverseSuffix"
+        ],
+        "stdout_is_archivist_raw_log": false
+      },
+      "command_structure": {
+        "kind": "Parent-reported command structure, not an archivist execution transcript",
+        "placeholders": {
+          "<testfile>": "crates/regexity/tests/prefilter_utf8_width.rs",
+          "<Cargo built regex rlib>": "Same-pin Cargo-built regex rlib; concrete artifact filename was not supplied.",
+          "<generated absolute rs>": "Absolute path to target/postpin_prefilter_generated.rs in the observer's checkout."
+        },
+        "steps": [
+          "rustc --edition=2024 <testfile> -L dependency=target/debug/deps --extern regexity=target/debug/libregexity.rlib --extern regexity_macros_impl=target/debug/libregexity_macros_impl.rlib --extern regex=<Cargo built regex rlib> -o target/postpin_prefilter_gen",
+          "target/postpin_prefilter_gen target/postpin_prefilter_generated.rs",
+          "REGEXITY_PREFILTER_MATCHERS=<generated absolute rs> rustc --edition=2024 --test --cfg prefilter_native <testfile> -L dependency=target/debug/deps --extern regexity=target/debug/libregexity.rlib --extern regexity_macros_impl=target/debug/libregexity_macros_impl.rlib --extern regex=<Cargo built regex rlib> -o target/postpin_prefilter_tests",
+          "target/postpin_prefilter_tests"
+        ]
+      },
+      "suites": [
+        { "suite": "Native emitted lead checks", "passed": 3, "failed": 0 },
+        { "suite": "Native semantic and route tests", "passed": 6, "failed": 0 }
+      ],
+      "unique_tests": 9,
+      "passed": 9,
+      "failed": 0
+    }
+  ],
+  "baseline_comparison": {
+    "evidence_basis": "Parent-reported independent baseline run; not rerun by the archivist.",
+    "baseline_pin": "7d8789441e0c2e6a801d36fa9fc4c38cd20de56f",
+    "reported_baseline_pin": "7d87894",
+    "test_source": "crates/regexity/tests/prefilter_utf8_width.rs",
+    "source": "Same unchanged final test source used for the fe1f568 native validation.",
+    "unique_tests": 9,
+    "passed": 5,
+    "failed": 4,
+    "failure_categories": [
+      { "category": "Lead assertions", "failed": 2 },
+      {
+        "category": "Actual Unicode missed matches",
+        "failed": 2,
+        "expected_byte_spans": [
+          { "start": 0, "end_exclusive": 13, "notation": "0..13" },
+          { "start": 1, "end_exclusive": 14, "notation": "1..14" }
+        ]
+      }
+    ],
+    "independently_rerun_by_archivist": false,
+    "note": "This separate final-source baseline comparison does not replace or contradict the 79 passing scoped tests recorded at the same baseline pin."
+  }
+}
