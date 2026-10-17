@@ -34,6 +34,9 @@ regex!(ZeroBeforeCapture, r"(?x)(a){ 0 }(b)");
 regex!(ZeroAlternative, r"(?x)(a){ 0 }|(b)");
 regex!(ZeroNested, r"(?x)((a){ 0 })");
 regex!(OptionalCapture, r"(?x)(a){ 0 , 1 }");
+regex!(ZeroNamedHole, r"(?x)(?<x>a){ 0 }(?<y>b)");
+regex!(TrailingNamedZero, r"(?x)(a)(?<x>b){ 0 }");
+regex!(OuterNamedZero, r"(?x)((?<x>a){ 0 })");
 regex!(LiteralBraces, r"(?x)a\{2\}");
 regex!(ScopedFlags, r"(?im-sx:a)(?-i:b)");
 regex!(NestedFlags, r"(?x:(a)(?-x: )(?i:b))(c)");
@@ -341,6 +344,25 @@ fn zero_repeat_does_not_renumber_later_reachable_captures() {
 fn optional_repeat_retains_its_reachable_capture() {
     check(&OptionalCapture, &["", "a", "aa", "\u{e9}"]);
     assert_eq!(OptionalCapture.captures_len(), 2);
+}
+
+#[test]
+fn zero_named_middle_capture_loses_its_name_without_renumbering() {
+    check(&ZeroNamedHole, &["", "a", "b", "ab", "\u{e9}b"]);
+    assert_eq!(
+        ZeroNamedHole.capture_names().collect::<Vec<_>>(),
+        vec![None, None, Some("y")]
+    );
+}
+
+#[test]
+fn zero_trailing_named_capture_does_not_extend_capture_layout() {
+    check(&TrailingNamedZero, &["", "a", "ab", "\u{e9}a"]);
+}
+
+#[test]
+fn zero_nested_named_capture_keeps_only_outer_slot() {
+    check(&OuterNamedZero, &["", "a", "\u{e9}"]);
 }
 
 #[test]
