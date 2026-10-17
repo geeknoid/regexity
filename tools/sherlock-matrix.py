@@ -22,6 +22,16 @@ def case_directory(base, suite, comparison, index):
     return base / comparison / f"{index:02}" if suite == "sherlock" else base / f"{index:02}"
 
 
+def verify_stress_lifecycle(record):
+    if record["schema"] != "regexity-original-stress-native-v2":
+        raise ValueError("warmed historical stress cannot stand in for original setup")
+    if record["recipe"]["lifecycle"] != (
+            "Original selected setup does not search selected; reference retains its original presearch"):
+        raise ValueError("stress lifecycle does not preserve the original setup")
+    if not record["oracle"]["artifact"] or not record["oracle"]["log_sha256"]:
+        raise ValueError("original stress requires separate-process native parity evidence")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--suite", choices=("sherlock", "stress"), default="sherlock")
@@ -56,6 +66,8 @@ def main():
             measurement = directory / "measurement.json"
             if measurement.exists():
                 record = json.loads(measurement.read_text())
+                if args.suite == "stress":
+                    verify_stress_lifecycle(record)
                 if record["source_identity"]["production_ref"] != args.production_ref:
                     raise ValueError("existing measurement has a different production pin")
                 if record["source_identity"]["production_fingerprint"] != args.expected_source_fingerprint:
@@ -93,10 +105,14 @@ def main():
         for comparison in comparisons:
             directory = case_directory(base, args.suite, comparison, index)
             row = {"case_index": index, "name": name, "comparison": comparison,
-                   "operation": "Count", "temperature": "warmed", "status": "unmeasured"}
+                   "operation": "Count",
+                   "temperature": "original_setup" if args.suite == "stress" else "warmed",
+                   "status": "unmeasured"}
             measurement = directory / "measurement.json"
             if measurement.exists():
                 record = json.loads(measurement.read_text())
+                if args.suite == "stress":
+                    verify_stress_lifecycle(record)
                 identity = record["source_identity"]
                 if (identity["production_ref"] != args.production_ref or
                         identity["production_fingerprint"] != args.expected_source_fingerprint):
@@ -131,7 +147,8 @@ def main():
             for comparison in comparisons:
                 directory = case_directory(base, args.suite, comparison, index)
                 for path in sorted(directory.rglob("*")):
-                    if path.is_file() and (path.suffix in (".json", ".log", ".out") or
+                    if path.is_file() and (args.suite == "stress" or
+                                           path.suffix in (".json", ".log", ".out") or
                                            path.name.endswith(".summary.json")):
                         archive.add(path, arcname=str(path.relative_to(ROOT)), recursive=False)
     counts = {comparison: dict(Counter(row.get("result", row["status"]) for row in rows
@@ -140,6 +157,9 @@ def main():
     contracts = {
         "original": "Unchanged official by-value bodies, including native repetitions and input destruction.",
     }
+    if args.suite == "stress":
+        contracts["original"] += (
+            " Exact original setup, no added selected warmup; native parity in a separate process.")
     if args.suite == "sherlock":
         contracts["borrowed"] = (
             "Separate borrowed-input search companion; neither input is destroyed in-region.")
@@ -150,10 +170,16 @@ def main():
         "orchestrator_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
         "batch": {"start": args.start, "end": args.end},
         "contracts": contracts,
-        "measurement": "Actual positive warmed Gungraun Callgrind Ir; no timing proxy or subtraction.",
+        "measurement": (
+            "Actual positive original-setup Gungraun Callgrind Ir; no added warmup, timing proxy or subtraction."
+            if args.suite == "stress" else
+            "Actual positive warmed Gungraun Callgrind Ir; no timing proxy or subtraction."),
         "counts": counts, "rows": rows,
         "artifacts": {path.name: sha(path.read_bytes()) for path in outputs[1:]},
-        "raw_scope": "This bounded batch; executable metadata/build logs retained, binaries omitted.",
+        "raw_scope": (
+            "This bounded batch; private native and separate-oracle executables, metadata, build logs and raw profiles."
+            if args.suite == "stress" else
+            "This bounded batch; executable metadata/build logs retained, binaries omitted."),
         "measurement_scope": "Cumulative source-identical matrix, including explicit unmeasured/failure cells.",
         "global_coverage_complete": False,
     })
