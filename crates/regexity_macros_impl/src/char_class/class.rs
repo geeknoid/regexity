@@ -231,13 +231,18 @@ impl CharClass {
     /// If this class is exactly one literal character (no negation, no builtins,
     /// no set operations), return it. Used by reductions to collapse to `One`.
     pub(crate) fn as_single_char(&self) -> Option<char> {
-        if self.negated || self.has_ops() || self.items.len() != 1 {
+        if self.negated || self.has_ops() {
             return None;
         }
-        match &self.items[0] {
-            ClassItem::Range(lo, hi) if lo == hi => Some(*lo),
-            _ => None,
+        let (ClassItem::Range(lo, hi), rest) = self.items.split_first()? else {
+            return None;
+        };
+        if lo != hi {
+            return None;
         }
+        rest.iter()
+            .all(|item| matches!(item, ClassItem::Range(a, b) if a == lo && b == lo))
+            .then_some(*lo)
     }
 
     /// Union `other` into this class, as a nested class member does: `[a[^b]]`.
