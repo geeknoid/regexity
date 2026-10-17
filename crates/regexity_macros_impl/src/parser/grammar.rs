@@ -391,6 +391,10 @@ impl Parser {
             }
             '\\' => self.parse_backslash(),
             '*' | '+' | '?' => Err(self.err("quantifier with nothing to repeat")),
+            // Valid repetitions are consumed by apply_quantifier, never as atoms.
+            '{' if self.profile.dialect == crate::dialect::Dialect::Rust => {
+                Err(self.err("invalid repetition; escape a literal opening brace as `\\{`"))
+            }
             _ => {
                 self.bump(); // consume the literal char
                 Ok(self.literal_atom(c, false))
