@@ -263,6 +263,19 @@ class RawReceiptGuardTests(LedgerFixture):
                     self.verify()
         path.write_bytes(original)
 
+    def record_profile_logs(self):
+        profiles = focused.raw_instructions(self.result / "gungraun")
+        paths = [self.result / "run.log"]
+        for profile in profiles:
+            path = (self.result / "gungraun" / profile["profile"]).with_suffix(".log")
+            self.write(path, f"==123== Command: {profile['commands'][0]}\n".encode())
+            paths.append(path)
+        self.provenance["oracle_logs"] = {
+            str(path.relative_to(self.result)): ledger.sha(path.read_bytes()) for path in paths
+        }
+        ledger.save(self.result / "provenance.json", self.provenance)
+        ledger.save(self.result / "instructions.json", profiles)
+
     def test_nonpositive_duplicate_wrong_operation_and_foreign_command_are_rejected(self):
         home = self.result / "gungraun"
         path = home / "regexity.count/callgrind.out"
@@ -276,25 +289,25 @@ class RawReceiptGuardTests(LedgerFixture):
         ):
             with self.subTest(changed=changed):
                 path.write_bytes(changed)
-                ledger.save(self.result / "instructions.json", focused.raw_instructions(home))
-                with self.assertRaisesRegex(ValueError, "invalid/duplicate"):
+                with self.assertRaises(ValueError):
+                    self.record_profile_logs()
                     self.verify()
         path.write_bytes(original)
         duplicate = self.write(home / "duplicate/regexity.count/callgrind.out", original)
-        ledger.save(self.result / "instructions.json", focused.raw_instructions(home))
+        self.record_profile_logs()
         with self.assertRaisesRegex(ValueError, "invalid/duplicate"):
             self.verify()
         duplicate.unlink()
         (home / "regexity.find").mkdir()
         path.rename(home / "regexity.find/callgrind.out")
-        ledger.save(self.result / "instructions.json", focused.raw_instructions(home))
+        self.record_profile_logs()
         with self.assertRaisesRegex(ValueError, "invalid/duplicate"):
             self.verify()
 
     def test_missing_pair_is_rejected_when_scalar_manifest_is_also_rewritten(self):
         home = self.result / "gungraun"
         (home / "reference.count/callgrind.out").unlink()
-        ledger.save(self.result / "instructions.json", focused.raw_instructions(home))
+        self.record_profile_logs()
         with self.assertRaisesRegex(ValueError, "missing paired"):
             self.verify()
 

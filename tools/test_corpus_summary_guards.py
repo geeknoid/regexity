@@ -29,6 +29,7 @@ class PortableFixture(unittest.TestCase):
             "Cargo.toml": b"root manifest",
             "tools/corpus-instructions/build.rs": b"harness",
         }
+        self.tracked_sources = set(self.bytes)
         self.bytes.update({
             str(path.relative_to(ROOT)): name.encode()
             for name, path in summary.DRIVERS.items()
@@ -38,6 +39,9 @@ class PortableFixture(unittest.TestCase):
         }))
         self.enterContext(patch.object(
             summary, "committed", side_effect=lambda reference, relative: self.bytes[str(relative)]
+        ))
+        self.enterContext(patch.object(
+            summary.subprocess, "check_output", side_effect=self.git_tree
         ))
         tools = {
             name: {"path": f"/pinned/{name}", "sha256": summary.sha(name.encode())}
@@ -74,6 +78,14 @@ class PortableFixture(unittest.TestCase):
         summary.save(self.manifest_path, self.manifest)
         summary.save(self.resources_path, self.resources)
 
+    def git_tree(self, arguments, **kwargs):
+        self.assertEqual(arguments[:4], ["git", "ls-tree", "-r", "--name-only"])
+        prefixes = arguments[arguments.index("--") + 1:]
+        return "\n".join(sorted(
+            path for path in self.tracked_sources
+            if any(path == prefix or path.startswith(prefix + "/") for prefix in prefixes)
+        ))
+
     def scope(self, report=None):
         return summary.verify_report(report or self.report, self.manifest_path, self.resources)
 
@@ -108,7 +120,11 @@ class PortableFixture(unittest.TestCase):
             "sources": copy.deepcopy(self.report["source_sha256"]),
             "drivers": copy.deepcopy(self.report["driver_sha256"]),
             "tools": copy.deepcopy(self.report["tool_sha256"]), "indexes": [index],
-            "build": ["cargo", "bench", "--locked"],
+            "build": [
+                "cargo", "bench", "--locked", "--manifest-path",
+                str(self.root / "tools/corpus-instructions/Cargo.toml"),
+                "--bench", "corpus", "--no-run", "--message-format=json",
+            ],
             "environment": dict(self.report["environment"], CORPUS_INDEXES=str(index)),
         }
         build = {
@@ -244,6 +260,14 @@ class PortableScopeTests(PortableFixture):
                 with self.assertRaises(ValueError):
                     self.scope(changed)
 
+    def test_omitted_source_file_is_rejected_even_after_recomputing_production_digest(self):
+        self.report["source_sha256"].pop("crates/regexity/src/lib.rs")
+        self.report["production_fingerprint"] = summary.production_fingerprint(
+            self.report["source_sha256"]
+        )
+        with self.assertRaisesRegex(ValueError, "source path set"):
+            self.scope()
+
     def test_cumulative_summary_rejects_mixed_rustflags(self):
         changed = copy.deepcopy(self.report)
         changed["environment"]["RUSTFLAGS"] = "-C target-cpu=native"
@@ -322,6 +346,14 @@ class PortablePairTests(PortableFixture):
         build = self.report["builds"][cell["build_id"]]
         build["identity"]["environment"]["RUSTFLAGS"] = "-C opt-level=0"
         with self.assertRaises(ValueError):
+            self.scope()
+
+    def test_rehashed_build_with_undeclared_command_is_rejected(self):
+        cell, unused = self.cell()
+        build = self.report["builds"].pop(cell["build_id"])
+        build["identity"]["build"] = ["cargo", "build", "--release"]
+        self.bind_build(cell, build)
+        with self.assertRaisesRegex(ValueError, "build command"):
             self.scope()
 
     def test_missing_original_build_identity_cannot_be_reconstructed_as_certified(self):
