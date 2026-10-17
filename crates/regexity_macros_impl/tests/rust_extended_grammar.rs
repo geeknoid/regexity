@@ -31,6 +31,7 @@ fn extended_classes_accept_trivia_without_joining_operators() {
         r"(?x:[ [ a ] && [ a b ] ])",
         r"(?x:[ a & & b ])",
         r"(?x:[ a ~ ~ b ])",
+        r"(?x:[a - - b])",
         r"(?x:[\#\ ])",
         "(?x:[\u{a0}a\u{a0}])",
         r"(?x:[a])(?-x:[ ])",
@@ -52,11 +53,10 @@ fn extended_class_comments_hide_delimiters_and_capture_openers() {
 }
 
 #[test]
-fn empty_classes_and_trivia_separated_descending_ranges_are_errors() {
+fn empty_classes_and_unterminated_ranges_are_errors() {
     for pattern in [
         r"(?x:[ ])",
         "(?x:[a- # c\n ])",
-        r"(?x:[a - - b])",
         "(?x:[a # unterminated])",
     ] {
         assert_rust_admission(pattern, false);

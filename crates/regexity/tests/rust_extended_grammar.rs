@@ -12,6 +12,7 @@ regex!(NestedInitialClose, r"(?x:[ [ ] a ] ])");
 regex!(Intersection, r"(?x:[ [ a ] && [ a b ] ])");
 regex!(SeparatedAmpersands, r"(?x:[ a & & b ])");
 regex!(SeparatedTildes, r"(?x:[ a ~ ~ b ])");
+regex!(SeparatedDashes, r"(?x:[a - - b])");
 regex!(EscapedTrivia, r"(?x:[\#\ ])");
 regex!(UnicodeTrivia, "(?x:[\u{a0}a\u{a0}])");
 regex!(DisabledExtended, r"(?x:[a])(?-x:[ ])");
@@ -213,6 +214,7 @@ fn nested_sets_and_noncontiguous_operators_match_reference() {
     check(&Intersection, CLASS_INPUTS);
     check(&SeparatedAmpersands, CLASS_INPUTS);
     check(&SeparatedTildes, CLASS_INPUTS);
+    check(&SeparatedDashes, CLASS_INPUTS);
     assert!(SeparatedAmpersands.is_match("&"));
     assert!(SeparatedTildes.is_match("~"));
     assert!(!Intersection.is_match("b"));
