@@ -3,9 +3,27 @@
   "kind": "complete_repository_validation_not_performance_evidence",
   "source_commit": "2acb19677c3fed4ea92433b32c59fc4793f3506e",
   "branch": "sswork2",
+  "scope_note": "Historical immutable source 2acb196; all listed host test commands reached terminal status. This is not validation of later production commits, performance, aarch64, MSRV, or randomized nightly campaigns.",
+  "terminal_summary": {
+    "workspace": {"passed": 4291, "failed": 7, "ignored": 4, "exit_code": 101},
+    "ordinary_fuzz_required_oracles": {"passed": 110, "failed": 1, "ignored": 1, "exit_code": 101},
+    "python_unittests": {"passed": 596, "failed": 0},
+    "isolated_no_std": {"build_exit_code": 0, "passed": 4, "failed": 0},
+    "macro_default": {"passed": 1436, "failed": 0, "ignored": 1},
+    "macro_no_default": {"passed": 1436, "failed": 0, "ignored": 1},
+    "macro_unicode_bool": {"passed": 1437, "failed": 0, "ignored": 1},
+    "macro_unicode_script": {"passed": 1439, "failed": 0, "ignored": 1},
+    "macro_unicode_age": {"passed": 1437, "failed": 0, "ignored": 1},
+    "macro_unicode_properties": {"passed": 1456, "failed": 0, "ignored": 1},
+    "clippy": {"exit_code": 101, "reported_errors": 204},
+    "clippy_ci": {"exit_code": 101, "reported_errors": 204},
+    "format": {"exit_code": 1, "affected_files": 6},
+    "cgroup_oom_kills": 0,
+    "production_or_test_changes_by_validator": false
+  },
   "qualification": {
     "all_repository_tests_pass": false,
-    "all_repository_tests_complete": false,
+    "all_repository_tests_complete": true,
     "performance_claim": false
   },
   "environment": {
