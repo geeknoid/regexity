@@ -228,6 +228,28 @@ fn naturally_selected_public_capture_operation() {
 }
 
 #[test]
+fn original_raw_forty_groups_are_not_the_contiguous_forty_byte_input() {
+    let negative = "abcdefghijklmnopqrstuvwxyzabcdefghijklmn";
+    let macro_positive = "abcdefghijklmnopqrstuvwxyz\n     abcdefghijklmn";
+    let cases_positive = "abcdefghijklmnopqrstuvwxyz\n                  abcdefghijklmn";
+    assert_eq!(negative.len(), 40);
+    assert_eq!(macro_positive.len(), 46);
+    assert_eq!(cases_positive.len(), 59);
+    for (matcher_pattern, positive) in [
+        (OriginalFortyMacro.as_str(), macro_positive),
+        (OriginalFortyCases.as_str(), cases_positive),
+    ] {
+        let oracle = regex::Regex::new(matcher_pattern).expect("original raw pattern");
+        assert!(oracle.captures(negative).is_none());
+        assert_eq!(oracle.captures(positive).expect("literal whitespace match").len(), 41);
+    }
+    let captures = OriginalFortyMacro.captures(macro_positive).expect("macro literal positive");
+    assert_eq!(captures.get(27).expect("capture after whitespace").range(), 32..33);
+    let captures = OriginalFortyCases.captures(cases_positive).expect("CASES literal positive");
+    assert_eq!(captures.get(27).expect("capture after whitespace").range(), 45..46);
+}
+
+#[test]
 fn concurrent_capture_publication_has_no_shared_slots() {
     std::thread::scope(|scope| {
         for _ in 0..4 {
