@@ -58,7 +58,7 @@ fn required_ascii_suffix_guards_precede_bounded_unicode_scans() {
             assert!(guard < scan, "{pattern}: rejection must precede scan");
             assert!(body.contains("candidate_floor >= candidate_limit"));
             assert!(body.contains("saturating_mul (4usize)"));
-            assert!(body.contains("saturating_add (1usize)"));
+            assert!(body.contains("saturating_add (1)"));
             assert!(body.contains("scan_to"));
         }
     }
@@ -92,8 +92,8 @@ fn ascii_cap_keeps_unicode_scalar_fallback_and_full_haystack_continuations() {
         .collect::<Vec<_>>();
     assert!(!capped.is_empty(), "ASCII cap path disabled");
     for (_, body) in capped {
-        assert!(body.contains("scan_end - pos <= 50usize"));
-        assert!(body.contains("pos + 50usize"));
+        assert!(body.contains("scan_end - pos <= 50"));
+        assert!(body.contains("pos + 50"));
         assert!(body.contains("let mut c = 0usize"));
         assert!(body.contains("(bytes , caps , p)"));
     }
