@@ -1,0 +1,64 @@
+{
+  "schema": "regexity-original-official-measured-summary-v1",
+  "target": "backend_attribution",
+  "production_ref": "4ab5950ae2e2e4a160f5864d8b113dd77e714796",
+  "production_fingerprint": "a7a3dfed691807507d5421db10763daacfc3d3b9686c411961832f9f266f206f",
+  "production_integration_commit": "7950034",
+  "measurement": "Actual positive paired Gungraun 0.19.4 / Valgrind 3.26.0 named-region Ir; no subtraction or timing proxy",
+  "contract": "Original case-sharded AST declarations, setup and CapturesPresence reduction; 1024 native repetitions; owned reference destruction inside native region",
+  "tool_identity": "benches/performance_runs/sswork_restored_profiler_tool_identity.json",
+  "artifact_scope": "Each archive contains original measurement.json, exact commands/source/tool/environment fingerprints, build logs, private read-only executables, native parity logs and actual paired .out profiles",
+  "counts": {"measured": 7, "win": 5, "loss": 2, "tie": 0, "failure": 0},
+  "rows": [
+    {
+      "case_index": 0, "selector": 2, "iterations": 1024, "expected_reduction": 1024,
+      "regexity_Ir": 351007, "reference_Ir": 880251, "result": "win",
+      "raw_archive": "benches/performance_runs/sswork_4ab_backend_0_raw.tar.gz",
+      "raw_archive_sha256": "78f07d5fcbe147e80284f606234063223d6074812488e08ca177de304337ac2d"
+    },
+    {
+      "case_index": 1, "selector": 4, "iterations": 1024, "expected_reduction": 1024,
+      "regexity_Ir": 479242, "reference_Ir": 998361, "result": "win",
+      "raw_archive": "benches/performance_runs/sswork_4ab_backend_1_raw.tar.gz",
+      "raw_archive_sha256": "4c35de75d42500e04205f95cefa25f7cf71e6ed77f303e371fad9fcd64f703ca"
+    },
+    {
+      "case_index": 2, "selector": 8, "iterations": 1024, "expected_reduction": 1024,
+      "regexity_Ir": 950373, "reference_Ir": 1243180, "result": "win",
+      "raw_archive": "benches/performance_runs/sswork_4ab_backend_2_raw.tar.gz",
+      "raw_archive_sha256": "1598f8381239ea8e54a2e24bc97d9bd5445f31fe0a8c5a3983834d02cf690449"
+    },
+    {
+      "case_index": 3, "selector": 12, "iterations": 1024, "expected_reduction": 1024,
+      "input_bytes": 12,
+      "input_sha256": "d682ed4ca4d989c134ec94f1551e1ec580dd6d5a6ecde9f3d35e6e4a717fbde4",
+      "regexity_Ir": 1680467, "reference_Ir": 1503176, "result": "loss",
+      "raw_archive": "benches/performance_runs/sswork_4ab_backend_3_raw.tar.gz",
+      "raw_archive_sha256": "644378944ddb7492ce8891b78a730c3223c0abd8780113d73603b9cad3b1830b"
+    },
+    {
+      "case_index": 4, "selector": 20, "iterations": 1024, "expected_reduction": 1024,
+      "regexity_Ir": 2501962, "reference_Ir": 4394630, "result": "win",
+      "raw_archive": "benches/performance_runs/sswork_4ab_backend_4_raw.tar.gz",
+      "raw_archive_sha256": "9a266119e51d147a4456026995a3d80283cec14ae50a4ba6cc58aec1ce70c28c"
+    },
+    {
+      "case_index": 5, "selector": 28, "iterations": 1024, "expected_reduction": 1024,
+      "regexity_Ir": 3350508, "reference_Ir": 5676907, "result": "win",
+      "raw_archive": "benches/performance_runs/sswork_4ab_backend_5_raw.tar.gz",
+      "raw_archive_sha256": "ffb0853c997b9ccaa5b41b5f4815842a88992f56efab37f3d8b6d171467efba7"
+    },
+    {
+      "case_index": 6, "selector": 40, "iterations": 1024, "expected_reduction": 0,
+      "input_bytes": 40,
+      "input_sha256": "78a5851af081d27601cd6494ff68cfd73562208d47c83b6306ba44b2bd4f6645",
+      "native_pattern_note": "Original raw multiline pattern retains its literal newline and spaces; parity is 0/0, not a normalized capture hit",
+      "regexity_Ir": 1865228, "reference_Ir": 366244, "result": "loss",
+      "raw_archive": "benches/performance_runs/sswork_4ab_backend_6_raw.tar.gz",
+      "raw_archive_sha256": "4c103a87580285368406bf4a19d1891783dcf5211f457459f41e5aaa4fa06913"
+    }
+  ],
+  "strict_win_all_cases": false,
+  "global_coverage_complete": false,
+  "scope_note": "Seven original cases of one official target on an explicitly pinned candidate source, not all 22 targets or all comparable expressions"
+}
