@@ -142,21 +142,12 @@ pub(super) fn relax_prefilter_atomicity(node: &Node) -> Node {
     }
 }
 
-fn fixed_prefilter_width(node: &Node) -> Option<usize> {
-    match node {
-        Node::Empty | Node::Boundary(_) | Node::Anchor(_) => Some(0),
-        Node::One(_) | Node::Notone(_) | Node::Set(_) => Some(1),
-        Node::Multi(s) => Some(s.chars().count()),
-        Node::SingleLoop { min, max, .. } if min == max => Some(*min as usize),
-        Node::Capture { child, .. } | Node::Atomic(child) => fixed_prefilter_width(child),
-        Node::Concatenate(children) => children.iter().try_fold(0usize, |width, child| {
-            width.checked_add(fixed_prefilter_width(child)?)
-        }),
-        _ => None,
-    }
+fn fixed_prefilter_width(node: &Node, bytes: bool) -> Option<usize> {
+    // Candidate recovery subtracts bytes, not the number of matched scalars.
+    usize::try_from(fixed_byte_width(node, bytes)?).ok()
 }
 
-fn fixed_offset_folded_needle(node: &Node) -> Option<(usize, String)> {
+fn fixed_offset_folded_needle(node: &Node, bytes: bool) -> Option<(usize, String)> {
     let Node::Concatenate(children) = node else {
         return None;
     };
@@ -184,13 +175,13 @@ fn fixed_offset_folded_needle(node: &Node) -> Option<(usize, String)> {
                 return Some((offset, chars.into_iter().collect()));
             }
         }
-        offset = offset.checked_add(fixed_prefilter_width(child)?)?;
+        offset = offset.checked_add(fixed_prefilter_width(child, bytes)?)?;
     }
     None
 }
 
 fn fixed_offset_scan(em: &mut Emitter, node: &Node, rt: &TokenStream) -> Option<NextStart> {
-    let (offset, needle) = fixed_offset_folded_needle(node)?;
+    let (offset, needle) = fixed_offset_folded_needle(node, em.bytes)?;
     let cell = em.fresh("offset_prefilter");
     let finder = em.fresh("offset_finder");
     let needle_len = needle.len() as u32;
@@ -707,7 +698,7 @@ fn partitioned_short_fixed_scan(
     let mut fixed_count = 0usize;
     let mut remaining = Vec::new();
     for branch in inner {
-        if let Some((offset, needle)) = fixed_offset_folded_needle(branch) {
+        if let Some((offset, needle)) = fixed_offset_folded_needle(branch, true) {
             let descriptor = (needle.clone(), offset, probe(&needle, true)?);
             if !literals.contains(&descriptor) {
                 literals.push(descriptor);
@@ -874,7 +865,7 @@ struct BranchCandidate {
     literals: Vec<String>,
     /// Fixed bytes from the branch's start -- or from the end of its leading
     /// variable-width run, when it has one -- to the literal.
-    lead: usize,
+    lead: u32,
     case_insensitive: bool,
     /// The branch begins with `\b` on a byte that must be an ASCII word byte.
     word_start: bool,
@@ -1276,14 +1267,14 @@ fn branch_candidate(bytes: bool, branch: &Node) -> Option<BranchCandidate> {
                 // leave nothing after them at a known offset.
                 break;
             };
-            offset += width;
+            offset = offset.checked_add(width)?;
             continue;
         }
-        if let Some(width) = fixed_prefilter_width(atom) {
+        if let Some(width) = fixed_prefilter_width(atom, bytes) {
             if let Some(previous) = run.take() {
                 runs.push(previous);
             }
-            offset += width;
+            offset = offset.checked_add(width)?;
             leading = false;
             continue;
         }
@@ -1317,7 +1308,7 @@ fn branch_candidate(bytes: bool, branch: &Node) -> Option<BranchCandidate> {
         });
     Some(BranchCandidate {
         literals,
-        lead,
+        lead: u32::try_from(lead).ok()?,
         case_insensitive,
         word_start,
         back,
@@ -1339,7 +1330,7 @@ fn alternation_candidate_scan(
     let candidates = &plan.candidates;
     let bytes = em.bytes;
     let specs = candidates.iter().flat_map(|candidate| {
-        let lead = candidate.lead as u32;
+        let lead = candidate.lead;
         let folded = candidate.case_insensitive;
         let word_start = candidate.word_start;
         let back = candidate
