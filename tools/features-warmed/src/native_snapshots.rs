@@ -21,7 +21,11 @@ macro_rules! snapshot {
         crate::parity::native_stream::<$ty>("push_split", $corpus.text(), 64 * 1024)
     };
     ($ty:ident, io_replace, $corpus:expr) => {
-        crate::parity::native_io::<$ty>("io_replace", $corpus.text(), regexity::io::DEFAULT_BLOCK_SIZE)
+        crate::parity::native_io::<$ty>(
+            "io_replace",
+            $corpus.text(),
+            regexity::io::DEFAULT_BLOCK_SIZE,
+        )
     };
     ($ty:ident, io_split_4k, $corpus:expr) => {
         crate::parity::native_io::<$ty>("io_split", $corpus.text(), 4 * 1024)
@@ -49,7 +53,11 @@ pub(super) struct ChunkedReader<'a>(Chunked<'a>);
 
 impl<'a> ChunkedReader<'a> {
     pub(super) fn new(bytes: &'a [u8], chunk: usize) -> Self {
-        Self(Chunked { bytes, at: 0, chunk })
+        Self(Chunked {
+            bytes,
+            at: 0,
+            chunk,
+        })
     }
 }
 

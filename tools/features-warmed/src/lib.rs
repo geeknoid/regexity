@@ -30,8 +30,14 @@ impl Input {
     pub fn setup(index: usize) -> Self {
         let input = Self::prepare(index);
         let mut certificate = input.parity_certificate();
-        certificate.as_object_mut().expect("certificate object").remove("baseline_observable");
-        certificate.as_object_mut().expect("certificate object").remove("reference_observable");
+        certificate
+            .as_object_mut()
+            .expect("certificate object")
+            .remove("baseline_observable");
+        certificate
+            .as_object_mut()
+            .expect("certificate object")
+            .remove("reference_observable");
         eprintln!("NATIVE_PARITY {certificate}");
         assert!(
             certificate["reference_status"] != "semantic-mismatch"
@@ -42,7 +48,10 @@ impl Input {
     }
 
     fn prepare(index: usize) -> Self {
-        assert!(index < METADATA.len(), "feature case index out of range: {index}");
+        assert!(
+            index < METADATA.len(),
+            "feature case index out of range: {index}"
+        );
         let input = Self {
             index,
             reference: compile_reference(index),
@@ -66,14 +75,21 @@ impl Input {
         };
         let baseline = self.baseline();
         let stream = work.starts_with("push_") || work.starts_with("io_");
-        let baseline_observable = self.reference.as_ref().ok()
+        let baseline_observable = self
+            .reference
+            .as_ref()
+            .ok()
             .map(|_| original::native_snapshot(index));
-        let reference_observable = self.reference.as_ref().ok().map(|reference| match reference {
-            Reference::Text(re) if stream => parity::reference_stream(re, work, corpus.text()),
-            Reference::Text(re) => parity::reference_text(re, work, corpus.text()),
-            Reference::Bytes(re) => parity::reference_bytes(re, corpus.bytes()),
-            Reference::Set(re) => parity::reference_set(re, corpus.text()),
-        });
+        let reference_observable = self
+            .reference
+            .as_ref()
+            .ok()
+            .map(|reference| match reference {
+                Reference::Text(re) if stream => parity::reference_stream(re, work, corpus.text()),
+                Reference::Text(re) => parity::reference_text(re, work, corpus.text()),
+                Reference::Bytes(re) => parity::reference_bytes(re, corpus.bytes()),
+                Reference::Set(re) => parity::reference_set(re, corpus.text()),
+            });
         let reference_answer = reference_observable.as_ref().map(|observable| {
             if stream {
                 if work == "push_blocks" {
@@ -87,8 +103,12 @@ impl Input {
         });
         let status = match &self.reference {
             _ if baseline != expected => "semantic-mismatch",
-            Ok(_) if reference_answer != Some(baseline)
-                || baseline_observable != reference_observable => "semantic-mismatch",
+            Ok(_)
+                if reference_answer != Some(baseline)
+                    || baseline_observable != reference_observable =>
+            {
+                "semantic-mismatch"
+            }
             Ok(_) => "parity",
             Err(_) if reason.is_empty() || stream => "compile-failure",
             Err(_) => "unsupported-semantic",

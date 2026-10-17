@@ -31,15 +31,27 @@ fn text_probes(mut probe: impl FnMut(&str, usize) -> Value, h: &str) -> Value {
     let first_line = h.lines().next().unwrap_or("");
     let final_lf = format!("{first_line}\n");
     let inputs = [
-        h, "", "a\n", "a\r\n", "ab a\n", "a\u{e9} a\n", "\nA\n",
-        first_line, final_lf.as_str(),
+        h,
+        "",
+        "a\n",
+        "a\r\n",
+        "ab a\n",
+        "a\u{e9} a\n",
+        "\nA\n",
+        first_line,
+        final_lf.as_str(),
     ];
-    json!(inputs.iter().map(|input| json!({
-        "input_sha256": digest(input.as_bytes()),
-        "starts": starts(input).into_iter().map(|at| json!({
-            "start": at, "result": probe(input, at)
-        })).collect::<Vec<_>>()
-    })).collect::<Vec<_>>())
+    json!(
+        inputs
+            .iter()
+            .map(|input| json!({
+                "input_sha256": digest(input.as_bytes()),
+                "starts": starts(input).into_iter().map(|at| json!({
+                    "start": at, "result": probe(input, at)
+                })).collect::<Vec<_>>()
+            }))
+            .collect::<Vec<_>>()
+    )
 }
 
 pub(crate) fn native_text<R: Regex>(re: &R, work: &str, h: &str) -> Value {
@@ -50,7 +62,11 @@ pub(crate) fn native_text<R: Regex>(re: &R, work: &str, h: &str) -> Value {
             "spans": re.find_iter(h).map(|m| (m.start(), m.end())).collect::<Vec<_>>()
         }),
         "is_match" => json!(re.is_match(h)),
-        "find_iter" => json!(re.find_iter(h).map(|m| (m.start(), m.end())).collect::<Vec<_>>()),
+        "find_iter" => json!(
+            re.find_iter(h)
+                .map(|m| (m.start(), m.end()))
+                .collect::<Vec<_>>()
+        ),
         "captures" | "captures_by_name" => json!({
             "names": re.capture_names().collect::<Vec<_>>(),
             "groups": re.captures_iter(h).map(|c|
@@ -82,12 +98,17 @@ pub(crate) fn native_text<R: Regex>(re: &R, work: &str, h: &str) -> Value {
         "validate" => json!(h.lines().map(|line| re.is_match(line)).collect::<Vec<_>>()),
         _ => panic!("unknown native text operation: {work}"),
     };
-    let probes = text_probes(|input, at| json!({
-        "is_match": re.is_match_at(input, at),
-        "find": re.find_at(input, at).map(|m| (m.start(), m.end())),
-        "iteration": (at == 0).then(|| re.find_iter(input)
-            .map(|m| (m.start(), m.end())).collect::<Vec<_>>())
-    }), h);
+    let probes = text_probes(
+        |input, at| {
+            json!({
+                "is_match": re.is_match_at(input, at),
+                "find": re.find_at(input, at).map(|m| (m.start(), m.end())),
+                "iteration": (at == 0).then(|| re.find_iter(input)
+                    .map(|m| (m.start(), m.end())).collect::<Vec<_>>())
+            })
+        },
+        h,
+    );
     json!({"observable": observable, "search_probes": probes})
 }
 
@@ -99,7 +120,11 @@ pub(crate) fn reference_text(re: &regex::Regex, work: &str, h: &str) -> Value {
             "spans": re.find_iter(h).map(|m| (m.start(), m.end())).collect::<Vec<_>>()
         }),
         "is_match" => json!(re.is_match(h)),
-        "find_iter" => json!(re.find_iter(h).map(|m| (m.start(), m.end())).collect::<Vec<_>>()),
+        "find_iter" => json!(
+            re.find_iter(h)
+                .map(|m| (m.start(), m.end()))
+                .collect::<Vec<_>>()
+        ),
         "captures" | "captures_by_name" => json!({
             "names": re.capture_names().collect::<Vec<_>>(),
             "groups": re.captures_iter(h).map(|c|
@@ -130,27 +155,35 @@ pub(crate) fn reference_text(re: &regex::Regex, work: &str, h: &str) -> Value {
         "validate" => json!(h.lines().map(|line| re.is_match(line)).collect::<Vec<_>>()),
         _ => panic!("unknown reference text operation: {work}"),
     };
-    let probes = text_probes(|input, at| json!({
-        "is_match": re.is_match_at(input, at),
-        "find": re.find_at(input, at).map(|m| (m.start(), m.end())),
-        "iteration": (at == 0).then(|| re.find_iter(input)
-            .map(|m| (m.start(), m.end())).collect::<Vec<_>>())
-    }), h);
+    let probes = text_probes(
+        |input, at| {
+            json!({
+                "is_match": re.is_match_at(input, at),
+                "find": re.find_at(input, at).map(|m| (m.start(), m.end())),
+                "iteration": (at == 0).then(|| re.find_iter(input)
+                    .map(|m| (m.start(), m.end())).collect::<Vec<_>>())
+            })
+        },
+        h,
+    );
     json!({"observable": observable, "search_probes": probes})
 }
 
 fn byte_probes(mut probe: impl FnMut(&[u8], usize) -> Value, h: &[u8]) -> Value {
-    [h, b"", b"\xffa\0b\x80\n", b"a\n"].iter().map(|input| {
-        let mut starts = vec![0, 1.min(input.len()), input.len() / 2, input.len()];
-        starts.sort_unstable();
-        starts.dedup();
-        json!({
-            "input_sha256": digest(input),
-            "starts": starts.into_iter().map(|at| json!({
-                "start": at, "result": probe(input, at)
-            })).collect::<Vec<_>>()
+    [h, b"", b"\xffa\0b\x80\n", b"a\n"]
+        .iter()
+        .map(|input| {
+            let mut starts = vec![0, 1.min(input.len()), input.len() / 2, input.len()];
+            starts.sort_unstable();
+            starts.dedup();
+            json!({
+                "input_sha256": digest(input),
+                "starts": starts.into_iter().map(|at| json!({
+                    "start": at, "result": probe(input, at)
+                })).collect::<Vec<_>>()
+            })
         })
-    }).collect()
+        .collect()
 }
 
 pub(crate) fn native_bytes<R: Regex<[u8]>>(re: &R, h: &[u8]) -> Value {
@@ -243,22 +276,33 @@ pub(crate) fn native_io<R: Pushable>(work: &str, h: &str, block: usize) -> Value
     let mut p = R::pusher();
     let mut out = Vec::new();
     match work {
-        "io_replace" => regexity::io::replace_all(
-            &mut p, std::io::Cursor::new(h.as_bytes()), &mut out, "<>"),
+        "io_replace" => {
+            regexity::io::replace_all(&mut p, std::io::Cursor::new(h.as_bytes()), &mut out, "<>")
+        }
         "io_split" => regexity::io::split(
-            &mut p, super::original::ChunkedReader::new(h.as_bytes(), block), &mut out),
+            &mut p,
+            super::original::ChunkedReader::new(h.as_bytes(), block),
+            &mut out,
+        ),
         _ => panic!("unknown io operation: {work}"),
-    }.expect("in-memory stream oracle cannot fail");
+    }
+    .expect("in-memory stream oracle cannot fail");
     json!(String::from_utf8(out).expect("text stream output is UTF-8"))
 }
 
 pub(crate) fn reference_stream(re: &regex::Regex, work: &str, h: &str) -> Value {
     match work {
-        "push_blocks" => json!(re.find_iter(h).map(|m| (m.start(), m.end())).collect::<Vec<_>>()),
-        "push_replace_4k" | "push_replace_64k" | "push_replace_256k" | "io_replace" =>
-            json!(re.replace_all(h, "<>")),
-        "push_split_4k" | "push_split_64k" | "io_split_4k" | "io_split_64k" =>
-            json!(re.split(h).collect::<String>()),
+        "push_blocks" => json!(
+            re.find_iter(h)
+                .map(|m| (m.start(), m.end()))
+                .collect::<Vec<_>>()
+        ),
+        "push_replace_4k" | "push_replace_64k" | "push_replace_256k" | "io_replace" => {
+            json!(re.replace_all(h, "<>"))
+        }
+        "push_split_4k" | "push_split_64k" | "io_split_4k" | "io_split_64k" => {
+            json!(re.split(h).collect::<String>())
+        }
         _ => panic!("unknown reference stream operation: {work}"),
     }
 }
