@@ -44,6 +44,20 @@ def identity_digest(value):
     return digest(json.dumps(value, sort_keys=True, separators=(",", ":")).encode())
 
 
+def frozen_environment(env):
+    keys = ("PATH", "CC", "CXX", "AR", "LD", "CFLAGS", "CXXFLAGS", "LDFLAGS",
+            "LIBRARY_PATH", "LANG", "LC_ALL", "TZ", "HOME", "TMPDIR")
+    prefixes = ("CARGO", "RUST", "REGEXITY", "FOCUSED_", "CORPUS_", "GUNGRAUN",
+                "VALGRIND", "CC_", "CXX_", "AR_", "PKG_CONFIG", "LD_")
+    return {
+        key: {"sha256": digest(value.encode())} if any(
+            secret in key.upper() for secret in
+            ("TOKEN", "PASSWORD", "SECRET", "CREDENTIAL", "AUTH", "API_KEY")
+        ) else value
+        for key, value in env.items() if key in keys or key.startswith(prefixes)
+    }
+
+
 def atomic_json(path, value):
     with tempfile.NamedTemporaryFile(mode="w", dir=path.parent, delete=False) as temporary:
         json.dump(value, temporary, indent=2)
@@ -395,12 +409,7 @@ def main():
         "gungraun_runner": command(["gungraun-runner", "--version"]),
         "platform": command(["uname", "-a"]),
         "cpu": Path("/proc/cpuinfo").read_text(),
-        "environment": {key: value for key, value in env.items()
-                        if key.startswith(("CARGO_", "RUST", "REGEXITY_", "FOCUSED_", "GUNGRAUN_",
-                                           "VALGRIND_", "CC_", "CXX_", "AR_", "PKG_CONFIG"))
-                        or key in ("PATH", "CC", "CXX", "AR", "LD", "CFLAGS", "CXXFLAGS",
-                                   "LDFLAGS", "LIBRARY_PATH", "LD_LIBRARY_PATH", "LD_PRELOAD",
-                                   "LD_AUDIT", "LANG", "LC_ALL", "HOME", "TMPDIR")},
+        "environment": frozen_environment(env),
         "measurement": "Gungraun library function Ir; warm setup excluded; no subtraction",
         "source_sha256": source_fingerprint(),
         "engine_versions": {"regex": "1.13.1", "gungraun": "0.19.4"},

@@ -35,6 +35,8 @@ def command(args):
 def fingerprints():
     paths = [ROOT / "Cargo.toml", ROOT / "Cargo.lock", ROOT / "build.rs", ROOT / ".cargo/config.toml",
              ROOT / "expressions.json", ROOT / "tools/expression-bench/loss_cases.tsv"]
+    paths.extend(path for path in (ROOT / "rust-toolchain", ROOT / "rust-toolchain.toml")
+                 if path.exists())
     paths.extend(path for path in PACKAGE.rglob("*")
                  if "target" not in path.relative_to(PACKAGE).parts
                  and path.is_file() and path.suffix in (".rs", ".toml", ".lock"))
@@ -117,6 +119,7 @@ def compile_batch(build, directory, timeout, env, target):
         if len(binaries) != 1 or len(directories) != 1:
             raise ValueError("batch build lacks unique native executable/compiler metadata")
         binary = directory / "corpus"
+        shutil.copy2(directories[0] / "generated.rs", directory / "generated.rs")
         shutil.copy2(binaries[0], binary)
         binary.chmod(0o555)
         outcomes = {record["index"]: record
@@ -271,7 +274,7 @@ def collect(args):
                         "measurement_commit", "parity", "parity_evidence", "reason", "watchdog",
                         "diagnostic_tail", "executable_attestation", "measured_executable",
                         "measured_profile_directory", "durable_raw_archive", "build_indexes",
-                        "measurement_collection_options"):
+                        "measurement_collection_options", "build_id"):
                 if key in cell:
                     cell.setdefault(f"baseline_{key}", cell[key])
                     cell.pop(key)
@@ -301,6 +304,11 @@ def collect(args):
     }
     if tools["valgrind"] != "valgrind-3.26.0" or "0.19.4" not in tools["gungraun_runner"]:
         raise ValueError("require pinned Valgrind 3.26.0 and Gungraun 0.19.4")
+    env = os.environ.copy()
+    env.update(CARGO_BUILD_JOBS="1", RUSTC_WRAPPER="", REGEXITY_MUTANTS="1",
+               CARGO_TARGET_DIR=str(args.target_dir.resolve()))
+    for key in ("CORPUS_INDEXES", "CORPUS_CASE", "CORPUS_HAYSTACK", "GUNGRAUN_HOME"):
+        env.pop(key, None)
     report = {
         "schema": "regexity-cell-results-v1", "stage": args.stage, "baseline_ref": PIN,
         "source_sha256": source_hashes, "tools": tools, "tool_sha256": tool_sha256,
@@ -319,8 +327,10 @@ def collect(args):
         "partition_index": args.partition_index, "partition_count": args.partition_count,
         "ownership": "sha256(pattern.encode('utf-8')) % shard_count",
         "measurement": "actual warmed Gungraun library named-region Ir; no subtraction",
-        "environment": {key: value for key, value in os.environ.items()
-                        if key.startswith(("CARGO_", "RUST", "VALGRIND_", "GUNGRAUN_"))},
+        "environment": focused.frozen_environment(env),
+        "environment_schema": "regexity-frozen-environment-v2",
+        "checkout_root": str(ROOT),
+        "builds": {},
         "collection_options": {
             "batch_size": args.batch_size,
             "timeout_seconds": args.timeout_seconds,
@@ -338,6 +348,7 @@ def collect(args):
         raise ValueError("attested migration requires an existing source report")
     if resume:
         previous = load(resume)
+        report["builds"] = previous.get("builds", {})
         if adopting:
             previous_drivers = dict(previous["driver_sha256"])
             current_drivers = dict(report["driver_sha256"])
@@ -403,9 +414,6 @@ def collect(args):
     for cell in selected:
         if cell["status"] == "unmeasured":
             groups[cell["expression_index"]].append(cell)
-    env = os.environ.copy()
-    env.update(CARGO_BUILD_JOBS="1", RUSTC_WRAPPER="", REGEXITY_MUTANTS="1",
-               CARGO_TARGET_DIR=str(args.target_dir.resolve()))
     run_number = 0
     durable = getattr(args, "durable_profiles", None)
     if durable:
@@ -423,12 +431,15 @@ def collect(args):
         measurement = ROOT / cell["measured_profile_directory"]
         paths = [ROOT / profile["profile"] for profile in raw.values()]
         paths.extend((measurement.parent / "haystack.txt", measurement.parent / "driver.log"))
+        build_record = report["builds"][cell["build_id"]]
+        paths.append(ROOT / build_record["generated_source"])
         binding = {
             "path": str(archive.relative_to(ROOT)),
             "stage": args.stage,
             "members": [str(path.relative_to(ROOT)) for path in paths],
             "elf_sha256": cell["executable_sha256"],
             "profile_sha256": {engine: profile["sha256"] for engine, profile in raw.items()},
+            "build_id": cell["build_id"],
         }
         if cell.get("durable_raw_archive"):
             record = cell["durable_raw_archive"]
@@ -482,14 +493,13 @@ def collect(args):
         ]
         # Preserve JSON artifact messages together with stderr in the build log.
         cache = None
+        build_environment = {key: value for key, value in focused.frozen_environment(env).items()
+                             if key not in ("CORPUS_CASE", "CORPUS_HAYSTACK", "GUNGRAUN_HOME")}
+        cache_identity = {
+            "sources": source_hashes, "drivers": driver_sha256, "tools": tool_sha256,
+            "indexes": indexes, "build": build, "environment": build_environment,
+        }
         if getattr(args, "reuse_compiled_batches", False):
-            from native_source import environment
-            build_environment = {key: value for key, value in environment(env).items()
-                                 if key not in ("CORPUS_CASE", "CORPUS_HAYSTACK", "GUNGRAUN_HOME")}
-            cache_identity = {
-                "sources": source_hashes, "drivers": driver_sha256, "tools": tool_sha256,
-                "indexes": indexes, "build": build, "environment": build_environment,
-            }
             cache = args.target_dir.resolve() / ".corpus-artifacts" / focused.identity_digest(cache_identity)
         if cache and (cache / "artifact.json").exists():
             record = load(cache / "artifact.json")
@@ -497,6 +507,9 @@ def collect(args):
                 raise ValueError("immutable batch source/tool/environment/recipe identity differs")
             binary = cache / "corpus"
             attest_binary(binary, record["sha256"])
+            shutil.copy2(cache / "generated.rs", directory / "generated.rs")
+            if sha((directory / "generated.rs").read_bytes()) != record["generated_source_sha256"]:
+                raise ValueError("cached generated batch source differs")
             outcomes = {int(index): outcome for index, outcome in record["outcomes"].items()}
             code, log = 0, "Reused attested immutable batch ELF"
         else:
@@ -507,10 +520,12 @@ def collect(args):
                 cache.mkdir(mode=0o700, parents=True)
                 cached_binary = cache / "corpus"
                 shutil.copy2(binary, cached_binary)
+                shutil.copy2(directory / "generated.rs", cache / "generated.rs")
                 cached_binary.chmod(0o555)
                 save(cache / "artifact.json", {
                     "identity": cache_identity, "sha256": sha(cached_binary.read_bytes()),
                     "outcomes": outcomes,
+                    "generated_source_sha256": sha((cache / "generated.rs").read_bytes()),
                 })
                 (cache / "artifact.json").chmod(0o444)
                 binary = cached_binary
@@ -539,10 +554,22 @@ def collect(args):
                 checkpoint()
             return
         binary_hash = sha(binary.read_bytes())
+        generated_hash = sha((directory / "generated.rs").read_bytes())
+        build_record = {
+            "identity": cache_identity, "elf_sha256": binary_hash,
+            "generated_source": str((directory / "generated.rs").relative_to(ROOT)),
+            "generated_source_sha256": generated_hash,
+        }
+        build_id = focused.identity_digest({
+            "identity": cache_identity, "elf_sha256": binary_hash,
+            "generated_source_sha256": generated_hash,
+        })
+        report["builds"][build_id] = build_record
         for index in indexes:
             outcome = outcomes[index]
             for cell in groups[index]:
                 cell["compile_outcome"] = outcome
+                cell["build_id"] = build_id
                 cell["build_indexes"] = indexes
                 cell["executable_sha256"] = binary_hash
                 cell["measured_executable"] = str(binary.relative_to(ROOT))

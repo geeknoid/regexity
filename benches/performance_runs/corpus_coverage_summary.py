@@ -45,6 +45,26 @@ def committed(reference, relative):
     )
 
 
+def tool_scope(tools):
+    return {
+        name: ({Path(path).name: digest for path, digest in value.items()}
+               if name == "callgrind" else {"sha256": value["sha256"]})
+        for name, value in tools.items()
+    }
+
+
+def environment_scope(report):
+    root = report["checkout_root"]
+    if not isinstance(root, str) or not Path(root).is_absolute() or root == "/":
+        raise ValueError("invalid frozen checkout root")
+    # Only checkout relocation is normalized; flags and relative paths stay exact.
+    return {
+        key: re.sub(re.escape(root) + r"(?=/|:|$)", "$CHECKOUT", value)
+        if isinstance(value, str) else value
+        for key, value in report["environment"].items()
+    }
+
+
 def verify_report(report, manifest_path, resources):
     if (report["manifest_sha256"] != sha(manifest_path.read_bytes())
             or report["tools"]["valgrind"] != "valgrind-3.26.0"
@@ -75,13 +95,38 @@ def verify_report(report, manifest_path, resources):
     for name, digest in report["driver_sha256"].items():
         if sha(committed(report["controller_commit"], DRIVERS[name].relative_to(ROOT))) != digest:
             raise ValueError(f"collector bytes differ from committed identity: {name}")
+    if report.get("environment_schema") != "regexity-frozen-environment-v2":
+        raise ValueError("incomplete legacy environment capture; recollection or proven supplement required")
+    if not report.get("builds"):
+        if any(cell["status"] == "measured" for cell in report["cells"]):
+            raise ValueError("measured report lacks exact generated-source/batch build identities")
+    for build_id, build in report["builds"].items():
+        identity = build["identity"]
+        expected_id = sha(json.dumps({
+            "identity": identity, "elf_sha256": build["elf_sha256"],
+            "generated_source_sha256": build["generated_source_sha256"],
+        }, sort_keys=True, separators=(",", ":")).encode())
+        indexes = identity["indexes"]
+        if (build_id != expected_id or not indexes or len(set(indexes)) != len(indexes)
+                or any(type(index) is not int or index < 0 for index in indexes)
+                or identity["sources"] != report["source_sha256"]
+                or identity["drivers"] != report["driver_sha256"]
+                or identity["tools"] != report["tool_sha256"]
+                or identity["environment"] != dict(
+                    report["environment"], CORPUS_INDEXES=",".join(map(str, indexes)))):
+            raise ValueError("batch build is not bound to the frozen source/tool/environment identities")
     return {
         "production_fingerprint": report["production_fingerprint"],
         "production_ref": report["production_ref"],
-        "harness_sources": {key: value for key, value in report["source_sha256"].items()
-                            if key.startswith("tools/corpus-instructions/")},
+        "source_sha256": report["source_sha256"],
+        "driver_sha256": report["driver_sha256"],
+        "environment": environment_scope(report),
+        "environment_schema": report["environment_schema"],
+        "stage": report["stage"],
+        "approved_combined_source_ref": report.get("approved_combined_source_ref"),
         "measurement": report["measurement"],
         "tools": report["tools"],
+        "tool_sha256": tool_scope(report["tool_sha256"]),
     }
 
 
@@ -97,6 +142,13 @@ def verify_cell(cell, report, manifest):
     if any(attestation.get(key) != expected_attestation for key in ("before", "after")):
         raise ValueError("paired executable before/after identity differs")
     record = cell["durable_raw_archive"]
+    build = report["builds"][cell["build_id"]]
+    if (build["elf_sha256"] != cell["executable_sha256"]
+            or build["identity"]["indexes"] != cell["build_indexes"]
+            or record["stage"] != report["stage"] or record["build_id"] != cell["build_id"]
+            or record["profile_sha256"] != {
+                engine: value["sha256"] for engine, value in cell[prefix + "raw_profiles"].items()}):
+        raise ValueError("cell ELF/profile/stage differs from its exact declared pattern batch")
     archive = inside(ROOT / record["path"])
     if (sha(archive.read_bytes()) != record["sha256"]
             or record["elf_sha256"] != cell["executable_sha256"]):
@@ -114,9 +166,11 @@ def verify_cell(cell, report, manifest):
     profiles = {value["profile"] for value in raw.values()}
     haystacks = [name for name in payload if name.endswith("/haystack.txt")]
     logs = [name for name in payload if name.endswith("/driver.log")]
+    generated = build["generated_source"]
     if (len(haystacks) != 1 or len(logs) != 1
-            or set(payload) != profiles | set(haystacks) | set(logs)):
-        raise ValueError("archive does not contain exactly both profiles, input and oracle log")
+            or set(payload) != profiles | set(haystacks) | set(logs) | {generated}
+            or sha(payload[generated]) != build["generated_source_sha256"]):
+        raise ValueError("archive lacks exact profiles/input/oracle/generated batch source")
     data = payload[haystacks[0]]
     if (data != materialize(manifest["inputs"][cell["input_recipe_ref"]])
             or sha(data) != cell["input_sha256"] or len(data) != cell["input_bytes"]):
@@ -148,6 +202,7 @@ def verify_cell(cell, report, manifest):
         if (not invocation or not Path(invocation[0]).is_absolute()
                 or not invocation[0].endswith("/" + cell["measured_executable"])
                 or engine not in Path(profile["profile"]).parts
+                or not re.fullmatch(r"[0-9]+", summaries[0][events[0].index("Ir")])
                 or int(summaries[0][events[0].index("Ir")]) != cell[key]
                 or type(cell[key]) is not int or cell[key] <= 0
                 or type(profile["Ir"]) is not int or profile["Ir"] != cell[key]
@@ -162,7 +217,7 @@ def summarize(paths, manifest_path, resources_path):
     manifest = load(manifest_path)
     declared = {cell["id"]: cell for cell in manifest["cells"]}
     resources = load(resources_path)
-    outcomes, scopes, reports = {}, [], []
+    outcomes, scopes, reports, batch_identities = {}, [], [], {}
     contract_keys = (
         "expression_index", "pattern", "pattern_sha256", "operation", "dialect", "regime",
         "iterations", "input_sha256", "input_bytes", "input_recipe_ref",
@@ -179,6 +234,13 @@ def summarize(paths, manifest_path, resources_path):
             if any(cell.get(key) != contract.get(key) for key in contract_keys):
                 raise ValueError(f"cell differs from declared operation contract: {cell['id']}")
             pair = verify_cell(cell, report, manifest) if cell["status"] == "measured" else None
+            if pair is not None:
+                build = report["builds"][cell["build_id"]]
+                batch = tuple(build["identity"]["indexes"])
+                identity = (build["elf_sha256"], build["generated_source_sha256"])
+                if batch in batch_identities and batch_identities[batch] != identity:
+                    raise ValueError("same declared pattern batch has conflicting ELF/generated bytes")
+                batch_identities[batch] = identity
             outcome = {"status": cell["status"], "pair": pair}
             prior = outcomes.get(cell["id"])
             if prior and prior["status"] != "unmeasured" and outcome["status"] != "unmeasured":
