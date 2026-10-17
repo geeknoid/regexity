@@ -17,19 +17,13 @@ regex!(UnicodeTrivia, "(?x:[\u{a0}a\u{a0}])");
 regex!(DisabledExtended, r"(?x:[a])(?-x:[ ])");
 regex!(CommentLf, "(?x:[ a # ] ( [\n ])(?<tail>b)");
 regex!(CommentCrLf, "(?x:[ a # ] ( [\r\n ])(?<tail>b)");
-regex!(
-    CommentCr,
-    "(?x:[ a # ] ( [\r still comment\n ])(?<tail>b)"
-);
+regex!(CommentCr, "(?x:[ a # ] ( [\r still comment\n ])(?<tail>b)");
 regex!(PlainExact, r"(a){ 2 }");
 regex!(PlainRange, r"(a){2 , 3}");
 regex!(PlainUnbounded, r"(a){2 ,}");
 regex!(JoinedDigits, r"(a){1 2}", ignore_whitespace);
 regex!(CommentDigits, "(?x)(a){1 #c\n2}");
-regex!(
-    CommentBounds,
-    "(?x)(a){ # lower\n2, # upper\n3 # close\n}"
-);
+regex!(CommentBounds, "(?x)(a){ # lower\n2, # upper\n3 # close\n}");
 regex!(ExtendedUnbounded, r"(?x)(a){2, }");
 regex!(SpacedLazy, "(?x)(a){2,3} # lazy\n ?");
 regex!(ZeroRepeat, r"(?x)(a){ 0 }");
@@ -50,7 +44,11 @@ fn check<R: Regex>(re: &R, haystacks: &[&str]) {
     );
     for &haystack in haystacks {
         let context = (re.as_str(), haystack);
-        assert_eq!(re.is_match(haystack), reference.is_match(haystack), "{context:?}");
+        assert_eq!(
+            re.is_match(haystack),
+            reference.is_match(haystack),
+            "{context:?}"
+        );
         assert_eq!(
             re.find(haystack).map(|m| m.range()),
             reference.find(haystack).map(|m| m.range()),
@@ -58,7 +56,9 @@ fn check<R: Regex>(re: &R, haystacks: &[&str]) {
         );
         let expected: Vec<_> = reference.find_iter(haystack).map(|m| m.range()).collect();
         assert_eq!(
-            re.find_iter(haystack).map(|m| m.range()).collect::<Vec<_>>(),
+            re.find_iter(haystack)
+                .map(|m| m.range())
+                .collect::<Vec<_>>(),
             expected,
             "{context:?}"
         );
@@ -90,11 +90,17 @@ fn check<R: Regex>(re: &R, haystacks: &[&str]) {
         let mut theirs = reference.capture_locations();
         assert_eq!(
             re.captures_read(&mut ours, haystack).map(|m| m.range()),
-            reference.captures_read(&mut theirs, haystack).map(|m| m.range()),
+            reference
+                .captures_read(&mut theirs, haystack)
+                .map(|m| m.range()),
             "{context:?}"
         );
         for group in 0..reference.captures_len() {
-            assert_eq!(ours.get(group), theirs.get(group), "{context:?}, group {group}");
+            assert_eq!(
+                ours.get(group),
+                theirs.get(group),
+                "{context:?}, group {group}"
+            );
         }
         for start in haystack
             .char_indices()
@@ -120,7 +126,8 @@ fn check<R: Regex>(re: &R, haystacks: &[&str]) {
                 "{context:?}, start {start}"
             );
             assert_eq!(
-                re.captures_read_at(&mut ours, haystack, start).map(|m| m.range()),
+                re.captures_read_at(&mut ours, haystack, start)
+                    .map(|m| m.range()),
                 reference
                     .captures_read_at(&mut theirs, haystack, start)
                     .map(|m| m.range()),
@@ -134,7 +141,11 @@ fn check<R: Regex>(re: &R, haystacks: &[&str]) {
                 );
             }
         }
-        assert_eq!(re.replace(haystack, "<$0>"), reference.replace(haystack, "<$0>"), "{context:?}");
+        assert_eq!(
+            re.replace(haystack, "<$0>"),
+            reference.replace(haystack, "<$0>"),
+            "{context:?}"
+        );
         assert_eq!(
             re.replace_all(haystack, "<$0>"),
             reference.replace_all(haystack, "<$0>"),
@@ -159,8 +170,21 @@ fn check<R: Regex>(re: &R, haystacks: &[&str]) {
 }
 
 const CLASS_INPUTS: &[&str] = &[
-    "", " ", "#", "-", "]", "&", "~", "a", "b", "z", "A", "\u{a0}", "\u{e9}",
-    " a#-]&~abzA\u{a0}\u{e9}\n", "aa ba a ",
+    "",
+    " ",
+    "#",
+    "-",
+    "]",
+    "&",
+    "~",
+    "a",
+    "b",
+    "z",
+    "A",
+    "\u{a0}",
+    "\u{e9}",
+    " a#-]&~abzA\u{a0}\u{e9}\n",
+    "aa ba a ",
 ];
 
 #[test]
@@ -221,7 +245,9 @@ fn extended_comments_join_decimal_digits_and_parse_boundaries() {
     let exact = "a".repeat(12);
     let long = "a".repeat(13);
     let embedded = format!("\u{e9}{exact}b{exact}");
-    let haystacks = ["", "a", "aa", "aaa", "aaaa", &short, &exact, &long, &embedded];
+    let haystacks = [
+        "", "a", "aa", "aaa", "aaaa", &short, &exact, &long, &embedded,
+    ];
     // The builder option, like (?x), must affect the original source grammar.
     let reference = regex::RegexBuilder::new(JoinedDigits.as_str())
         .ignore_whitespace(true)
@@ -254,7 +280,16 @@ fn lazy_zero_and_escaped_brace_cases_match_reference() {
 
 #[test]
 fn inline_flag_scopes_preserve_case_and_source_whitespace() {
-    let haystacks = ["", "ab", "Ab", "AB", "a Bc", "a bc", "a BC", "\u{e9}a Bc a bc"];
+    let haystacks = [
+        "",
+        "ab",
+        "Ab",
+        "AB",
+        "a Bc",
+        "a bc",
+        "a BC",
+        "\u{e9}a Bc a bc",
+    ];
     check(&ScopedFlags, &haystacks);
     check(&NestedFlags, &haystacks);
     assert!(NestedFlags.is_match("a Bc"));
