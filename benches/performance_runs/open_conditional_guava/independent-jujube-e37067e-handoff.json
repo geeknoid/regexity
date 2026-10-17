@@ -1,0 +1,215 @@
+{
+  "schema_version": 1,
+  "kind": "attributed_independent_execution_report_and_integration_metadata",
+  "production_pin": "e37067e175ab446dff22c2ac0c76d021738c22b7",
+  "provenance": {
+    "executor": {
+      "name": "Officer Jujube",
+      "worker_id": "01a14c09-7b65-7397-84e0-560826809632"
+    },
+    "source": "Shared status channel report read by the archiver",
+    "source_report_timestamp": "2026-10-17T22:57:28.820+00:00",
+    "archiver_executed_reported_commands": false,
+    "archiver_activity": "Read immutable authorized Git mirrors, preserve existing evidence, archive attributed report and integration metadata only.",
+    "raw_execution_output": {
+      "availability": "UNAVAILABLE",
+      "content": null,
+      "reason": "Executor reported raw output/status in worker tool logs. No get_sub_worker_logs tool is exposed to this archiver, and no raw output was present in the channel report. This JSON is not a raw execution transcript."
+    },
+    "command_policy": "Exact commands are copied only where fully stated in the executor report; abbreviated compilation/run descriptions remain descriptions with command null.",
+    "executor_reported_source_integrity": {
+      "attached_branch": "sswork2",
+      "full_tree_diff_command": "git diff --exit-code e37067e",
+      "full_tree_diff_exit_status": 0,
+      "authored_files": 0,
+      "authored_commits": 0,
+      "import_method": "Permitted fast-forward of frozen source"
+    }
+  },
+  "independent_results": {
+    "regular_library_build": {
+      "command": "CARGO_BUILD_JOBS=1 RUSTC_WRAPPER= cargo build --locked -j1 -p regexity --lib",
+      "exit_status": 0,
+      "result": "PASS",
+      "cold_elapsed_seconds": 267
+    },
+    "conditional_runtime": {
+      "source": "crates/regexity/tests/python_open_conditional_runtime.rs",
+      "git_blob": "908a4276bb07c2ea8ce0eb46774be224c2c0c925",
+      "compile_command": "rustc --edition=2024 --test crates/regexity/tests/python_open_conditional_runtime.rs -L dependency=target/debug/deps --extern regexity=target/debug/deps/libregexity-a5d73cbb07af7d99.rlib --extern regexity_macros_impl=target/debug/deps/libregexity_macros_impl-20342fa9d487df12.rlib -C target-cpu=x86-64-v3 -o target/independent_e370_conditional_runtime",
+      "compile_exit_status": 0,
+      "run_command": "target/independent_e370_conditional_runtime --include-ignored --test-threads=1",
+      "run_exit_status": 0,
+      "passed": 26,
+      "failed": 0,
+      "ignored": 0,
+      "skipped": 0,
+      "reported_coverage": "All 17 operation families, all UTF-8 boundary origins/reused captures, Python/PCRE/.NET controls, repetitions/rollback/reentrant recursion.",
+      "source_ignore_attributes": {
+        "count": 2,
+        "unchanged": true,
+        "execution": "Both pre-existing ignored audits executed through --include-ignored; no attributes removed or controls disabled."
+      }
+    },
+    "emitter_runtime": {
+      "source": "crates/regexity/tests/emitter_candidate_runtime.rs",
+      "git_blob": "dd050a1370d2d34bf8fa847aa4f7ec2bc968caa5",
+      "oracle_build_command": "CARGO_BUILD_JOBS=1 RUSTC_WRAPPER= cargo build --locked -j1 -p regex --lib",
+      "oracle_build_exit_status": 0,
+      "compile_command": null,
+      "compile_description_as_reported": "Same rustc flags/rlibs for native emitter39 plus --extern regex=target/debug/libregex.rlib",
+      "compile_exit_status": 0,
+      "run_command": "target/independent_e370_emitter_runtime --include-ignored --test-threads=1",
+      "run_exit_status": 0,
+      "passed": 39,
+      "failed": 0,
+      "ignored": 0,
+      "skipped": 0
+    },
+    "capture_rollback": {
+      "source": "crates/regexity/tests/conditional_capture_rollback.rs",
+      "compile_command": null,
+      "run_command": null,
+      "description_as_reported": "Rollback/features same syntax only facade extern; output paths independent_e370_conditional_rollback / independent_e370_conditional_features.",
+      "compile_exit_status": 0,
+      "run_exit_status": 0,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "skipped": 0
+    },
+    "conditional_features": {
+      "source": "crates/regexity/tests/feature_conditionals_octal.rs",
+      "compile_command": null,
+      "run_command": null,
+      "description_as_reported": "Rollback/features same syntax only facade extern; output paths independent_e370_conditional_rollback / independent_e370_conditional_features.",
+      "compile_exit_status": 0,
+      "run_exit_status": 0,
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "skipped": 0
+    },
+    "additional_emitter_units": {
+      "source": "crates/regexity_macros_impl/src/emit/tests/emitter.rs",
+      "command": "CARGO_BUILD_JOBS=1 RUSTC_WRAPPER= cargo test --locked -j1 -p regexity_macros_impl --lib emit::tests::emitter -- --include-ignored --test-threads=1",
+      "exit_status": 0,
+      "passed": 39,
+      "failed": 0,
+      "unrelated_filtered": 976
+    },
+    "totals": {
+      "requested_native_passed": 71,
+      "additional_unit_passed": 39,
+      "all_independently_executed_passed": 110,
+      "failed": 0,
+      "ignored_or_skipped": 0
+    },
+    "live_oracles": {
+      "python": {
+        "version": "3.12.15",
+        "audit_result": "PASS",
+        "standalone_command": null
+      },
+      "pcre2": {
+        "version": "10.48",
+        "audit_result": "PASS",
+        "standalone_command": null
+      },
+      "dotnet": {
+        "independent_live_execution": false,
+        "coverage": "Immutable genuine .NET snapshots exercised; no new live .NET invocation claimed."
+      }
+    },
+    "strict_immutable_fixture_lint": {
+      "command": "clippy-driver --edition=2024 --test crates/regexity/tests/python_open_conditional_runtime.rs -L dependency=target/debug/deps --extern regexity=target/debug/deps/libregexity-a5d73cbb07af7d99.rlib --extern regexity_macros_impl=target/debug/deps/libregexity_macros_impl-20342fa9d487df12.rlib -C target-cpu=x86-64-v3 --emit=metadata -o target/independent_e370_conditional_lint.rmeta -D warnings",
+      "exit_status": 0,
+      "result": "PASS"
+    },
+    "library_clippy": {
+      "independently_rerun": false,
+      "independent_result": null,
+      "owner_report_only": "Guava reports 204 inherited library diagnostics, equal to baseline; not independently rerun or claimed by Jujube."
+    },
+    "artifacts_sha256_as_reported": {
+      "facade_rlib": "1ea9bf5c929efa328b20d8c4ffcd4b421783666fc9b751d75bbc750db1d82e01",
+      "macro_implementation_rlib": "d83f7c3343abdf596e23b9be21f64d37c02f9892d61200e0787a35aa96308075",
+      "native_26_executable": "0297ff37693eb498d13eb84c27c73d27119df35633a6e874bd20852810c6da2a"
+    }
+  },
+  "immutable_integration_metadata": {
+    "authority": "Root Duke Thor alone integrates sswork3 and PR #22; this archive authors no consolidation source.",
+    "reviewed_root": "c42fcfe50fa87a77a5e1c40c496c2db1b4266bd5",
+    "guava_final_evidence_tip": "2a439773a4183f231cd4e4db05fdafeee02806df",
+    "authorized_mirror_template": "/output/tasks/$ASP_TASK_ID/workers/<worker_id>/github-com-geeknoid-regexity-bff16d3b0da0.git",
+    "source_workers": {
+      "pomelo": "01a14be6-b0f1-773f-8296-5d47fdbbfcbb",
+      "guava": "01a14bf9-747f-703d-a5a4-484a13c1a0b3",
+      "boots": "01a14bd0-93a2-721e-89b8-40287958d835"
+    },
+    "canonical_production_cherry_pick_order": [
+      "a80d3ddefc70a22c06f561bb8bfb72d693b1cbb0",
+      "c5ef79326c9a0544b5a76c5835e6857143dcdf82",
+      "732cfa08b4955d8a8c4062f8fca9bf3da6a8029a"
+    ],
+    "duplicate_import_not_to_apply": {
+      "commit": "552e5d44a3f293eb2c339d7e973d7518b0192ad1",
+      "canonical_original": "a80d3ddefc70a22c06f561bb8bfb72d693b1cbb0",
+      "matching_stable_patch_id": "63343bac8d1a8543e175a9dc58bbab974ce3d778"
+    },
+    "final_production_files_relative_to_reviewed_root": [
+      {
+        "path": "crates/regexity_macros_impl/src/emit/emitter/composites.rs",
+        "git_blob": "4a985ffe7996128574fa8579994cd4e9e22c6c1e"
+      },
+      {
+        "path": "crates/regexity_macros_impl/src/emit/emitter/state.rs",
+        "git_blob": "a868700fd938fbfc6198ac2f140fe24c8c370e2b"
+      },
+      {
+        "path": "crates/regexity_macros_impl/src/emit/regex.rs",
+        "git_blob": "278acf315ab25b79645f46b23e6b63a9c41bf8b0"
+      }
+    ],
+    "conditionals_final_unchanged_from_reviewed_root": {
+      "path": "crates/regexity_macros_impl/src/emit/emitter/conditionals.rs",
+      "git_blob": "010e77cd6a96b367a3c653fc813c6d9c9e0faac1",
+      "note": "Intermediate original commits touch this file, but final e370 and root c42 blobs are identical."
+    },
+    "conflict_resolution": {
+      "expected_conflict_path": "crates/regexity_macros_impl/src/emit/emitter/composites.rs",
+      "instruction": "Retain root leaf-capture fast path before start_slot allocation, then final checked operation-local scratch capture implementation. Root may restore exact reviewed e370 composites blob during consolidation conflict resolution.",
+      "exact_reviewed_blob": "4a985ffe7996128574fa8579994cd4e9e22c6c1e",
+      "scope_caution": "Metadata is relative to immutable c42 root only. Do not overwrite unrelated later root changes or assume conflicts on a moving root have been independently resolved."
+    },
+    "boots_original_test_only_order": [
+      "2aeffcc6383ae141b0fe4f6f6730f0f61c130d55",
+      "27eea2227256b22c794481075d9505e039cd3bd7",
+      "3acc2551042206b087f05dbd87391cdc58d68aac",
+      "7acb28d9e4388a219953ab06e230ecdd97476b4c",
+      "d730da3038c290b9bfde6cf69085175877411c1b",
+      "c950d88e5bb5bdf3c09f7725d702551740e636e2",
+      "c96392e5e3c231111da89e6212ee3af9da325fb7",
+      "ca01474d1ace7b93f306fcbf092ee1758b33623e",
+      "ab4a8ece5b50168aab9f1758f4cd4982f7b98b9a",
+      "40b61ce68c3049f2c160d48f6de870aad1b3c3b3"
+    ],
+    "boots_integration_notes": [
+      "Each listed original test-only commit changes only its respective test file; do not replay unrelated production imports or the entire Boots ancestry.",
+      "First five emitter test commits already yield the identical dd050a1370d2d34bf8fa847aa4f7ec2bc968caa5 blob present in root c42; skip already-integrated work.",
+      "The final five commits are the original conditional fixture chain ending 40b61ce and yield blob 908a4276bb07c2ea8ce0eb46774be224c2c0c925.",
+      "Intervening 3564985b91467f731e12d8cc84630fcf8bdfc9b5 is evidence-only, not a test or production prerequisite."
+    ],
+    "existing_guava_evidence_commits_preserved": [
+      "322eafa95c471d9a1e33fe9cd36e738a370adf3b",
+      "684df4ed8895cc2b7699ed1b4456aef8720b49e1",
+      "2a439773a4183f231cd4e4db05fdafeee02806df"
+    ]
+  },
+  "limitations": [
+    "This archive adds one JSON file only; existing source, tests, evidence JSON and compressed owner logs are preserved.",
+    "Independent reported commands were not rerun by the archiver; raw executor tool output is unavailable to the archiver.",
+    "No independent live .NET audit, independent library Clippy rerun, full-workspace run, benchmark-dev corpus run or heavy profiling is claimed.",
+    "No source consolidation, new branch, push or pull request was performed by the archiver."
+  ]
+}
