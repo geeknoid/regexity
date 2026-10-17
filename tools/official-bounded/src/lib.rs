@@ -1,0 +1,53 @@
+use sha2::{Digest, Sha256};
+
+mod original {
+    include!(concat!(env!("OUT_DIR"), "/original.rs"));
+
+    fn arguments(selector: usize, engine: &str) -> &'static [String] {
+        Box::leak(vec![selector.to_string(), engine.to_owned()].into_boxed_slice())
+    }
+
+    pub fn warm() -> Input {
+        let index: usize = std::env::var("REGEXITY_OFFICIAL_CASE_INDEX")
+            .expect("explicit original case index")
+            .parse()
+            .expect("numeric original case index");
+        let entry = CASES.get(index).expect("original case exists");
+        #[cfg(feature = "backend")]
+        let (selector, bytes) = (entry.groups, entry.haystack.as_bytes());
+        #[cfg(feature = "alternation")]
+        let (selector, bytes) = (entry.branches, haystack());
+        let ours = run(prepare(arguments(selector, "ours")));
+        let reference = run(prepare(arguments(selector, "regex")));
+        assert_eq!(ours, reference, "original native reduction parity");
+        #[cfg(feature = "alternation")]
+        let forced = run(prepare(arguments(selector, "forced-cps")));
+        #[cfg(feature = "alternation")]
+        assert_eq!(forced, reference, "original forced CPS reduction parity");
+        eprintln!(
+            "ORIGINAL_OFFICIAL {}",
+            serde_json::json!({
+                "target": env!("REGEXITY_OFFICIAL_TARGET"),
+                "index": index, "selector": selector,
+                "pattern": entry.pattern,
+                "input_bytes": bytes.len(),
+                "input_sha256": super::input_sha256(bytes),
+                "iterations": ITERATIONS,
+                "regexity": ours, "reference": reference,
+            })
+        );
+        let engine = std::env::var("REGEXITY_OFFICIAL_ENGINE").expect("explicit native engine");
+        assert!(
+            matches!(engine.as_str(), "ours" | "regex")
+                || cfg!(feature = "alternation") && engine == "forced-cps",
+            "unknown original engine"
+        );
+        prepare(arguments(selector, &engine))
+    }
+}
+
+fn input_sha256(bytes: &[u8]) -> String {
+    format!("{:x}", Sha256::digest(bytes))
+}
+
+pub use original::{Input, run, warm};
