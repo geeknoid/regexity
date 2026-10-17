@@ -34,12 +34,12 @@ fn count_body(pattern: &str, forced: bool) -> String {
 }
 
 fn assert_rejection_before_dfa(body: &str, guard_name: &str) {
-    let guard = body.find(guard_name).unwrap_or_else(|| {
-        panic!("the bound Count body must consult the retained literal cover: {body}")
-    });
+    let guard = body
+        .find(guard_name)
+        .expect("the bound Count body must consult the retained literal cover");
     let scan = body
         .find("find_end (")
-        .unwrap_or_else(|| panic!("the original whole-input DFA scan remains: {body}"));
+        .expect("the original whole-input DFA scan remains");
     assert!(guard < scan, "{body}");
     assert!(body.contains("return 0 ;"), "{body}");
     assert!(body.contains("let mut from = 0usize"), "{body}");
