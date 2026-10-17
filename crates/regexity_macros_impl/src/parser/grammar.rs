@@ -192,6 +192,10 @@ impl Parser {
         } else {
             kind
         };
+        // Rust's HIR drops the body only after its source has been validated.
+        if max == 0 && self.profile.elides_zero_repetitions() {
+            return Ok(Node::Empty);
+        }
         Ok(make_loop(atom, min, max, kind))
     }
 

@@ -602,6 +602,12 @@ pub struct DialectProfile {
 // matching the `regex` crate.
 
 impl DialectProfile {
+    /// Whether zero-maximum repetitions discard their captures before registration.
+    #[must_use]
+    pub const fn elides_zero_repetitions(&self) -> bool {
+        matches!(self.dialect, Dialect::Rust)
+    }
+
     /// Whether every backtracking construct is absent, which is what guarantees
     /// linear-time matching.
     #[must_use]

@@ -145,9 +145,21 @@ pub(crate) fn parse_with(
          capturing groups {pattern:?} has. This is a bug in regexity, not in the \
          pattern; please report it."
     );
+    let capture_count = if profile.elides_zero_repetitions() {
+        let mut surviving = Vec::new();
+        root.capture_numbers(&mut surviving);
+        surviving.sort_unstable();
+        // Preserve original IDs (including holes), but omit names of dropped groups.
+        parser
+            .capture_names
+            .retain(|_, number| surviving.binary_search(number).is_ok());
+        surviving.last().copied().unwrap_or(0)
+    } else {
+        parser.capture_total()
+    };
     Ok(ParsedRegex {
         root,
-        capture_count: parser.capture_total(),
-        capture_names: parser.capture_names.clone(),
+        capture_count,
+        capture_names: parser.capture_names,
     })
 }
