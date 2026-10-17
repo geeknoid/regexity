@@ -1,0 +1,8 @@
+
+running 3 tests
+test forcing_the_outer_nfa_is_not_a_nullable_wrapper_reachability_witness ... ok
+test natural_corpus_nullable_wrapper_reaches_the_nested_retained_workspace ... ok
+test nullable_count_delegation_is_structural_not_a_corpus_identity_patch ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.36s
+

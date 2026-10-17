@@ -1,0 +1,34 @@
+{
+  "source_ref": "9227a029dba9130c266d3f68e58604cbc488fb87",
+  "start_utc": "2026-10-17T06:54:22.814455+00:00",
+  "controller_pid": 18430,
+  "build_command": [
+    "rustc",
+    "--edition=2024",
+    "--test",
+    "crates/regexity_macros_impl/tests/nullable_count_workspace_binding.rs",
+    "-L",
+    "dependency=/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/structural-count-focused/release/deps",
+    "--extern",
+    "regexity_macros_impl=/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/structural-count-focused/release/deps/libregexity_macros_impl-a3c52730c6582131.rlib",
+    "--extern",
+    "proc_macro2=/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/structural-count-focused/release/deps/libproc_macro2-2f7784098e375107.rlib",
+    "--extern",
+    "regex=/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/structural-count-focused/release/deps/libregex-241c1033b15659e3.rlib",
+    "-o",
+    "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/nullable-prefix-candidate-validation/existing-codegen-retry"
+  ],
+  "source_sha256": "d07366e8396c41d0998ff05dc36dbe901905b65b0af3047228d6b136e4ada716",
+  "libraries": {
+    "libregexity_macros_impl-a3c52730c6582131.rlib": "cda4978c3b224d956951508f049cb1dd263a2d5205b83f5c522049f556c1c001",
+    "libproc_macro2-2f7784098e375107.rlib": "34b8163501daaa052dc67fba3caa78a88c16da00eeceaf91132ce6b5b1fef55f",
+    "libregex-241c1033b15659e3.rlib": "4b19817a9fc909ec3f6c9a858cc975ff1bf8509c2b2baa6cad013c840a60775c"
+  },
+  "mode": "delegated",
+  "note": "Prior candidate existing-codegen invocation omitted required regex extern; no source changed.",
+  "build_pid": 18431,
+  "build_exit": 0,
+  "test_exit": 0,
+  "elf_sha256": "33ceb24cc090f780114280da3e1cacfeab5f5cee3494a08cce39c2b47fe81d53",
+  "end_utc": "2026-10-17T06:54:28.756407+00:00"
+}
