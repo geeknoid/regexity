@@ -543,10 +543,11 @@ fn bounded_partition_ambiguity_takes_the_table() {
 
 #[test]
 fn optional_chain_uses_a_linear_strategy() {
+    // The coalesced bounded run now uses the linear class-run/suffix scanner.
     assert_compiles_to(
         r"a?a?a?a?a?a?a?a?a?a?a?a?a?a?a?a{16}b",
         Dialect::Rust,
-        SearchStrategy::ReverseSuffix,
+        SearchStrategy::Literal,
     );
 }
 

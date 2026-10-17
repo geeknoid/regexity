@@ -298,25 +298,26 @@ fn capture_storage_survives_success_failure_and_reuse() {
         }
     }
 
-    #[test]
-    fn offsets_beyond_the_haystack_return_no_match() {
-        let haystack = format!("\u{e9}{}b", "a".repeat(31));
-        for start in [haystack.len() + 1, usize::MAX] {
-            assert!(OptionalChain.find_at(&haystack, start).is_none());
-            assert!(OptionalChain.captures_at(&haystack, start).is_none());
-            assert!(!OptionalChain.is_match_at(&haystack, start));
-            let mut locations = OptionalChain.capture_locations();
-            assert!(
-                OptionalChain
-                    .captures_read_at(&mut locations, &haystack, start)
-                    .is_none()
-            );
-        }
-    }
+}
 
-    #[test]
-    #[should_panic]
-    fn mid_character_origin_rejects_invalid_utf8_boundaries() {
-        OptionalChain.find_at("\u{e9}aaaaaaaaaaaaaaaab", 1);
+#[test]
+fn offsets_beyond_the_haystack_return_no_match() {
+    let haystack = format!("\u{e9}{}b", "a".repeat(31));
+    for start in [haystack.len() + 1, usize::MAX] {
+        assert!(OptionalChain.find_at(&haystack, start).is_none());
+        assert!(OptionalChain.captures_at(&haystack, start).is_none());
+        assert!(!OptionalChain.is_match_at(&haystack, start));
+        let mut locations = OptionalChain.capture_locations();
+        assert!(
+            OptionalChain
+                .captures_read_at(&mut locations, &haystack, start)
+                .is_none()
+        );
     }
+}
+
+#[test]
+#[should_panic]
+fn mid_character_origin_rejects_invalid_utf8_boundaries() {
+    OptionalChain.find_at("\u{e9}aaaaaaaaaaaaaaaab", 1);
 }
