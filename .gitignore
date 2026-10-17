@@ -6,3 +6,5 @@
 bin/
 obj/
 tools/rebar/target/
+/benches/performance_runs/__pycache__/
+/tools/__pycache__/
