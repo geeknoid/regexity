@@ -6,7 +6,12 @@ fn original_items(source: &str) -> String {
     let mut output = String::new();
     for mut item in parsed.items {
         match &mut item {
-            syn::Item::Macro(_) => continue,
+            syn::Item::Macro(item)
+                if item.mac.path.is_ident("main")
+                    || item.mac.path.is_ident("library_benchmark_group") =>
+            {
+                continue;
+            }
             syn::Item::Use(item) if item.to_token_stream().to_string().contains("gungraun") => {
                 continue;
             }

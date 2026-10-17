@@ -20,15 +20,19 @@ from run import oracle_records
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--directory", type=Path, required=True)
+    parser.add_argument("--target-dir", type=Path)
     args = parser.parse_args()
     directory = args.directory.resolve()
     if not directory.is_relative_to(ROOT / "target") or directory.exists():
         parser.error("smoke requires a fresh directory inside checkout target/")
+    target = (args.target_dir or directory / "build").resolve()
+    if not target.is_relative_to(ROOT / "target"):
+        parser.error("smoke build cache must remain inside checkout target/")
     require_committed_source(APPROVED)
     matrix = inventory()
     directory.mkdir(parents=True)
     env = os.environ.copy()
-    env.update(CARGO_BUILD_JOBS="1", CARGO_TARGET_DIR=str(directory / "build"),
+    env.update(CARGO_BUILD_JOBS="1", CARGO_TARGET_DIR=str(target),
                RUSTC_WRAPPER="", BATCH_SUITE_KIND="literal")
     env.pop("BATCH_NATIVE_SOURCE", None)
     env.pop("BATCH_SIZE", None)
@@ -45,8 +49,8 @@ def main():
 
     build = ["cargo", "build", "--locked", "--manifest-path", str(PACKAGE / "Cargo.toml"), "-j1"]
     command([*build, "--bins", "--bench", "official_batch"], env, directory / "literal-build.log")
-    binary = directory / "build/debug/official-batch-oracle"
-    generator = directory / "build/debug/official-batch-generator"
+    binary = target / "debug/official-batch-oracle"
+    generator = target / "debug/official-batch-generator"
     generator_sha = sha(generator.read_bytes())
     records = []
     for group in ["literal", *(f"{cohort}/2/{mode}" for cohort in COHORTS for mode in MODES)]:
