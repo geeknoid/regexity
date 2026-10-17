@@ -162,8 +162,8 @@ mod original {
     }
 
     pub fn warm() -> Input {
-        // Alternation's original setup asserts all three arms; other targets start cold.
-        prepare_native(cfg!(feature = "alternation"))
+        // Original alternation assertions remain in prepare; full parity runs separately.
+        prepare_native(false)
     }
 
     pub fn check_parity() -> Input {

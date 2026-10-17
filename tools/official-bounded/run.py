@@ -181,8 +181,7 @@ def measure(args):
         "setup_excluded": (
             "Original CLI setup, reference compilation and input hashing; no engine execution"
             if cold else "Original CLI setup, reference compilation, input hashing and all native warmups"),
-        "parity_lifecycle": ("Separate native process before fresh measured processes" if cold
-                             else "Original warm setup retained"),
+        "parity_lifecycle": "Separate native process before fresh measured processes",
         "destruction": (
             "Original exported Count boundary borrows case/input; materialization/destruction excluded"
             if feature == "bounded-cps" else
@@ -194,28 +193,25 @@ def measure(args):
         "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
     }
     args.output.mkdir(parents=True, exist_ok=False)
-    parity_artifact = None
-    isolated_parity = None
-    if cold:
-        parity_invocation = [
-            "cargo", "build", "--release", "--locked", "--manifest-path", str(PACKAGE / "Cargo.toml"),
-            "--no-default-features", "--features", feature, "--bin", "native_parity",
-        ]
-        parity_binary, parity_artifact = guard.build(
-            parity_invocation, env, args.output / "parity-artifact", "native_parity", recipe)
-        parity_log = args.output / "parity.log"
-        guard.assert_frozen()
-        guard.verify_binary(parity_artifact)
-        with parity_log.open("w") as stream:
-            completed = subprocess.run(
-                [str(parity_binary)], cwd=ROOT, env=env, stdout=stream,
-                stderr=subprocess.STDOUT, check=False)
-        guard.assert_frozen()
-        guard.verify_binary(parity_artifact)
-        if completed.returncode:
-            raise ValueError(f"isolated native parity failed ({completed.returncode}): {parity_log}")
-        isolated_parity = read_parity(
-            parity_log, args.target, args.case_index, selectors[args.case_index])
+    parity_invocation = [
+        "cargo", "build", "--release", "--locked", "--manifest-path", str(PACKAGE / "Cargo.toml"),
+        "--no-default-features", "--features", feature, "--bin", "native_parity",
+    ]
+    parity_binary, parity_artifact = guard.build(
+        parity_invocation, env, args.output / "parity-artifact", "native_parity", recipe)
+    parity_log = args.output / "parity.log"
+    guard.assert_frozen()
+    guard.verify_binary(parity_artifact)
+    with parity_log.open("w") as stream:
+        completed = subprocess.run(
+            [str(parity_binary)], cwd=ROOT, env=env, stdout=stream,
+            stderr=subprocess.STDOUT, check=False)
+    guard.assert_frozen()
+    guard.verify_binary(parity_artifact)
+    if completed.returncode:
+        raise ValueError(f"isolated native parity failed ({completed.returncode}): {parity_log}")
+    isolated_parity = read_parity(
+        parity_log, args.target, args.case_index, selectors[args.case_index])
     invocation = [
         "cargo", "bench", "--locked", "--manifest-path", str(PACKAGE / "Cargo.toml"),
         "--no-default-features", "--features", feature, "--bench", "official_bounded", "--no-run",
@@ -233,18 +229,14 @@ def measure(args):
         home, log = args.output / engine, args.output / f"{engine}.log"
         commands[engine] = arm_guard.profile(
             arm_binary, arm_artifact, arm_env, home, log, "*::native")
-        if cold:
-            attestation = read_attestation(
-                log, args.target, args.case_index, selectors[args.case_index],
-                "ORIGINAL_OFFICIAL_INPUT ")
-            expected = {key: value for key, value in isolated_parity.items()
-                        if key not in ("regexity", "reference", "forced-cps")}
-            if attestation != expected:
-                raise ValueError("cold measured input differs from isolated parity input")
-            parities[engine] = isolated_parity
-        else:
-            parities[engine] = read_parity(
-                log, args.target, args.case_index, selectors[args.case_index])
+        attestation = read_attestation(
+            log, args.target, args.case_index, selectors[args.case_index],
+            "ORIGINAL_OFFICIAL_INPUT ")
+        expected = {key: value for key, value in isolated_parity.items()
+                    if key not in ("regexity", "reference", "forced-cps")}
+        if attestation != expected:
+            raise ValueError("measured input differs from isolated parity input")
+        parities[engine] = isolated_parity
         paths = sorted(home.rglob("*.out"))
         if len(paths) != 1:
             raise ValueError("expected one original named-region raw profile per engine")
