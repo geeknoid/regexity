@@ -118,47 +118,7 @@ fn check<R: Regex>(re: &R, haystacks: &[&str]) {
                 "{context:?}, group {group}"
             );
         }
-        for start in haystack
-            .char_indices()
-            .map(|(offset, _)| offset)
-            .chain(std::iter::once(haystack.len()))
-        {
-            assert_eq!(
-                re.is_match_at(haystack, start),
-                reference.is_match_at(haystack, start),
-                "{context:?}, start {start}"
-            );
-            assert_eq!(
-                re.find_at(haystack, start).map(|m| m.range()),
-                reference.find_at(haystack, start).map(|m| m.range()),
-                "{context:?}, start {start}"
-            );
-            assert_eq!(
-                re.captures_at(haystack, start)
-                    .map(|c| c.iter().map(|m| m.map(|m| m.range())).collect::<Vec<_>>()),
-                reference
-                    .captures_at(haystack, start)
-                    .map(|c| c.iter().map(|m| m.map(|m| m.range())).collect::<Vec<_>>()),
-                "{context:?}, start {start}"
-            );
-            let actual_read = re
-                .captures_read_at(&mut ours, haystack, start)
-                .map(|m| m.range());
-            let expected_read = reference
-                .captures_read_at(&mut theirs, haystack, start)
-                .map(|m| m.range());
-            assert_eq!(actual_read, expected_read, "{context:?}, start {start}");
-            // CaptureLocations documents the last successful read, not failed-read cleanup.
-            if expected_read.is_some() {
-                for group in 0..reference.captures_len() {
-                    assert_eq!(
-                        ours.get(group),
-                        theirs.get(group),
-                        "{context:?}, start {start}, group {group}"
-                    );
-                }
-            }
-        }
+        check_offsets(re, &reference, haystack);
         assert_eq!(
             re.replace(haystack, "<$0>"),
             reference.replace(haystack, "<$0>"),
@@ -184,6 +144,53 @@ fn check<R: Regex>(re: &R, haystacks: &[&str]) {
             reference.splitn(haystack, 3).collect::<Vec<_>>(),
             "{context:?}"
         );
+    }
+}
+
+fn check_offsets<R: Regex>(re: &R, reference: &regex::Regex, haystack: &str) {
+    let context = (re.as_str(), haystack);
+    let mut ours = re.capture_locations();
+    let mut theirs = reference.capture_locations();
+    for start in haystack
+        .char_indices()
+        .map(|(offset, _)| offset)
+        .chain(std::iter::once(haystack.len()))
+    {
+        assert_eq!(
+            re.is_match_at(haystack, start),
+            reference.is_match_at(haystack, start),
+            "{context:?}, start {start}"
+        );
+        assert_eq!(
+            re.find_at(haystack, start).map(|m| m.range()),
+            reference.find_at(haystack, start).map(|m| m.range()),
+            "{context:?}, start {start}"
+        );
+        assert_eq!(
+            re.captures_at(haystack, start)
+                .map(|c| c.iter().map(|m| m.map(|m| m.range())).collect::<Vec<_>>()),
+            reference
+                .captures_at(haystack, start)
+                .map(|c| c.iter().map(|m| m.map(|m| m.range())).collect::<Vec<_>>()),
+            "{context:?}, start {start}"
+        );
+        let actual_read = re
+            .captures_read_at(&mut ours, haystack, start)
+            .map(|m| m.range());
+        let expected_read = reference
+            .captures_read_at(&mut theirs, haystack, start)
+            .map(|m| m.range());
+        assert_eq!(actual_read, expected_read, "{context:?}, start {start}");
+        // CaptureLocations documents the last successful read, not failed-read cleanup.
+        if expected_read.is_some() {
+            for group in 0..reference.captures_len() {
+                assert_eq!(
+                    ours.get(group),
+                    theirs.get(group),
+                    "{context:?}, start {start}, group {group}"
+                );
+            }
+        }
     }
 }
 
