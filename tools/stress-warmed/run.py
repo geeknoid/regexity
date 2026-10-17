@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Collect the original stress bodies, repetitions and reductions in warmed regions."""
+"""Collect original stress setup, bodies, repetitions and native reductions."""
 
 import argparse
 import json
 import os
 from pathlib import Path
+import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -31,8 +32,21 @@ def read_parity(log):
     records = {line.split(prefix, 1)[1] for line in log.read_text().splitlines()
                if prefix in line}
     if len(records) != 1:
-        raise ValueError("original setup must attest exactly one warmed stress case")
+        raise ValueError("separate oracle must attest exactly one original stress case")
     return json.loads(records.pop())
+
+
+def verify_setup(log, engine, parity):
+    prefix = "ORIGINAL_STRESS_SETUP "
+    records = {line.split(prefix, 1)[1] for line in log.read_text().splitlines()
+               if prefix in line}
+    if len(records) != 1:
+        raise ValueError("native arm must attest only its own original setup")
+    observed = json.loads(records.pop())
+    expected = {key: value for key, value in parity.items()
+                if key not in ("regexity", "reference")}
+    if observed != {"engine": engine, "contract": expected}:
+        raise ValueError("original native setup differs from separate oracle contract")
 
 
 def selection(index, engine):
@@ -50,23 +64,45 @@ def measure(args):
         "suite": "stress_gungraun", "case_index": args.case_index,
         "functions": (["regexity_literal_set", "regex_crate_literal_set"]
                       if args.case_index == 29 else ["bench_regexity", "bench_regex_crate"]),
-        "setup_excluded": "Original setup, input hashing, compilation and both lazy warmups",
+        "setup_excluded": "Exact original setup plus metadata hashing; no added engine searches",
         "source_bodies": "Original AST bodies, suite macros, reps and reductions unchanged",
         "destruction": "Original by-value destruction retained for both engines",
+        "lifecycle": "Original selected setup does not search selected; reference retains its original presearch",
+        "parity": "Original repeated reductions in a separate process before either profiling arm",
     }
     args.output.mkdir(parents=True, exist_ok=True)
     invocation = ["cargo", "bench", "--locked", "--manifest-path", str(PACKAGE / "Cargo.toml"),
                   "--bench", "stress_warmed", "--no-run"]
     binary, artifact = guard.build(invocation, env, args.output / "artifact",
                                    "stress_warmed", recipe)
-    profiles, parity, commands = {}, {}, {}
+    oracle_binary, oracle_artifact = guard.build(
+        ["cargo", "build", "--release", "--locked", "--manifest-path",
+         str(PACKAGE / "Cargo.toml"), "--bin", "native_parity"],
+        env, args.output / "oracle-artifact", "native_parity",
+        recipe | {"purpose": "Separate-process exact original reduction parity"})
+    oracle_command = [str(oracle_binary)]
+    oracle_log = args.output / "oracle.log"
+    guard.assert_frozen()
+    guard.verify_binary(oracle_artifact)
+    with oracle_log.open("w") as stream:
+        subprocess.run(oracle_command, cwd=ROOT, env=env, stdout=stream,
+                       stderr=subprocess.STDOUT, check=True)
+    guard.assert_frozen()
+    guard.verify_binary(oracle_artifact)
+    parity = read_parity(oracle_log)
+    if (parity["index"] != args.case_index or
+            parity["regexity"] != parity["reference"] or
+            parity["regexity"] != parity["expected"] or
+            type(parity["iterations"]) is not int or parity["iterations"] <= 0):
+        raise ValueError("separate original native oracle failed selector or reduction parity")
+    profiles, commands = {}, {}
     for engine in ("regexity", "reference"):
         home, log = args.output / engine, args.output / f"{engine}.log"
         if home.exists():
             raise ValueError("each original stress collection requires fresh region output")
         commands[engine] = guard.profile(
             binary, artifact, env, home, log, selection(args.case_index, engine))
-        parity[engine] = read_parity(log)
+        verify_setup(log, engine, parity)
         paths = sorted(home.rglob("*.out"))
         if len(paths) != 1:
             raise ValueError("expected one actual original named-region profile per engine")
@@ -80,14 +116,15 @@ def measure(args):
         }
         if profiles[engine]["Ir"] <= 0:
             raise ValueError("actual named region must contain positive Ir")
-    if parity["regexity"] != parity["reference"]:
-        raise ValueError("paired original stress setup attestations differ")
     guard.verify_profiles(profiles, artifact)
     result = {
-        "schema": "regexity-original-stress-warmed-v1", "source_identity": guard.identity,
-        "artifact": artifact, "recipe": recipe, "parity": parity["regexity"],
+        "schema": "regexity-original-stress-native-v2", "source_identity": guard.identity,
+        "artifact": artifact, "recipe": recipe, "parity": parity,
+        "oracle": {"artifact": oracle_artifact, "command": oracle_command,
+                   "log": str(oracle_log.relative_to(ROOT)),
+                   "log_sha256": sha(oracle_log.read_bytes())},
         "profiles": profiles, "commands": commands, "source_unchanged": True,
-        "measurement": "Actual paired warmed Gungraun named-region Ir; no subtraction",
+        "measurement": "Actual paired original-setup Gungraun named-region Ir; no subtraction or added warmup",
     }
     save(args.output / "measurement.json", result)
     return result
