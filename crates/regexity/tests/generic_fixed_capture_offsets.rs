@@ -19,7 +19,7 @@ fn assert_oracle(matcher: &impl Regex, pattern: &str, haystacks: &[&str]) {
         for from in haystack
             .char_indices()
             .map(|(index, _)| index)
-            .chain([haystack.len(), haystack.len() + 1, usize::MAX])
+            .chain([haystack.len(), haystack.len() + 1])
         {
             let actual = matcher.captures_at(haystack, from);
             let expected = reference.captures_at(haystack, from);
@@ -389,6 +389,21 @@ fn deterministic_fixed_width_mutations_preserve_every_capture() {
             let appended = format!("{mutation} {valid}");
             assert_oracle(&PackedTwelve, pattern, &[&appended]);
         }
+    }
+}
+
+#[test]
+fn maximal_start_offset_is_rejected_by_the_documented_public_api() {
+    // Rust regex panics for this offset; regexity documents out-of-range rejection.
+    for haystack in ["", "abcdefghijkl", "\u{e9}\u{1f980}"] {
+        assert!(PackedTwelve.captures_at(haystack, usize::MAX).is_none());
+        assert!(EmptyCaptures.captures_at(haystack, usize::MAX).is_none());
+        let mut locations = PackedTwelve.capture_locations();
+        assert!(
+            PackedTwelve
+                .captures_read_at(&mut locations, haystack, usize::MAX)
+                .is_none()
+        );
     }
 }
 
