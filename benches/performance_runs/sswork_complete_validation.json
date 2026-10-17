@@ -5340,6 +5340,19 @@
       ],
       "python_summary": null,
       "raw_log": "benches/performance_runs/sswork_validation_macros-unicode-properties.log.gz"
+    },
+    {
+      "id": "clippy",
+      "command": "cargo clippy --workspace -- -D warnings",
+      "environment": {},
+      "status": "fail",
+      "started_at": "2026-10-17T22:39:33.613Z",
+      "exit_code": 101,
+      "signal": null,
+      "finished_at": "2026-10-17T22:40:19.028Z",
+      "suites": [],
+      "python_summary": null,
+      "raw_log": "benches/performance_runs/sswork_validation_clippy.log.gz"
     }
   ]
 }
