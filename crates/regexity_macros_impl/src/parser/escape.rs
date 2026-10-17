@@ -696,7 +696,9 @@ impl Parser {
                     // Octal: up to 3 octal digits total (first already consumed).
                     u32::from(self.read_octal(c.to_digit(8).unwrap()))
                 }
-                'x' | 'u' | 'U' if self.profile.dialect == Dialect::Rust => {
+                'x' | 'u' | 'U'
+                    if self.profile.dialect == Dialect::Rust && (c == 'U' || self.ignore_ws()) =>
+                {
                     // Rust permits x-mode whitespace/comments throughout both
                     // numeric forms, including between the prefix and `{`.
                     self.skip_ws();
