@@ -63,8 +63,10 @@
     "accepted": 78,
     "rejected": 26,
     "timeout": 4,
+    "timeout_indices": [0, 1, 22, 58],
     "not_run": 16620,
     "source_accepted_and_reference_accepted": 76,
+    "source_accepted_and_reference_syntax_rejected_indices": [33, 44],
     "generated_rust_validation": "not_run",
     "operation_oracle": "not_run"
   },
