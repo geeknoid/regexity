@@ -235,6 +235,30 @@ fn rust_uppercase_unicode_escapes_reject_malformed_and_non_scalar_values() {
 }
 
 #[test]
+fn rust_extended_mode_trivia_is_supported_in_each_numeric_escape_form() {
+    for pattern in [
+        "(?x)\\x #before digits\n4 #between digits\n1",
+        "(?x)\\x #before brace\n{4 #inside brace\n1}",
+        "(?x)\\u #before digits\n0 0 4 #between digits\n1",
+        "(?x)\\u #before brace\n{4 #inside brace\n1}",
+        "(?x)\\U #before digits\n0 0 0 0 0 0 4 #between digits\n1",
+        "(?x)\\U #before brace\n{4 #inside brace\n1}",
+    ] {
+        assert_rust_admission(pattern, true);
+    }
+    for pattern in [
+        r"\x 41",
+        r"\x{4 1}",
+        r"\u 0041",
+        r"\u{4 1}",
+        r"\U 00000041",
+        r"\U{4 1}",
+    ] {
+        assert_rust_admission(pattern, false);
+    }
+}
+
+#[test]
 fn rust_octal_is_opt_in_and_foreign_control_escapes_remain_dialect_local() {
     for pattern in [r"\0", r"\077", r"[\0]", r"[\141]"] {
         for enabled in [false, true] {
