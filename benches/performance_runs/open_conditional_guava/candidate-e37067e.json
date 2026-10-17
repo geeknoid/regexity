@@ -1,6 +1,5 @@
 {
-  "candidate": "e37067e",
-  "candidate_pin_note": "The full candidate SHA is recorded by git rev-parse in candidate-pin.txt.gz; the short pin is e37067e.",
+  "candidate": "e37067e175ab446dff22c2ac0c76d021738c22b7",
   "authorized_root": "c42fcfe50fa87a77a5e1c40c496c2db1b4266bd5",
   "production_commit": "732cfa0",
   "lint_fix_commit": "c5ef793",
@@ -34,7 +33,8 @@
     "diagnostic_count": 204,
     "count_note": "205 lines begin with error:; the final could-not-compile summary is not a separate diagnostic.",
     "new_conditional_useless_let_if_seq": false,
-    "scoped_rustfmt": "PASS"
+    "scoped_rustfmt": "PASS",
+    "unchanged_native_fixture_clippy_driver": "PASS: direct clippy-driver --edition=2024 --test against actual Cargo libraries, --emit=metadata -D warnings"
   },
   "notes": [
     "Opening positions use operation-local checked scratch slots for Python, PCRE and .NET general captures, with scoped save/restore supporting recursion and right-to-left execution.",
