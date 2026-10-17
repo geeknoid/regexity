@@ -38,6 +38,10 @@ use super::regex::{
 use crate::ast::{LoopKind, Node};
 use crate::dfa::{CompiledDfa, Dfa};
 
+#[cfg(test)]
+#[path = "tests/dfa_transitions.rs"]
+mod tests;
+
 pub(super) fn finite_start_bytes(root: &Node, opts: &EmitContext) -> Option<Vec<u8>> {
     if node_nullable(root) {
         return None;
