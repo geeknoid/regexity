@@ -33,6 +33,95 @@ OPTIONS = {
     "source_contract": "",
 }
 
+INVALID_FOCUSED_COLUMNS = (
+    ("duplicate Ir", "Dr Ir Ir", "4 7 7"),
+    ("duplicate other event", "Dr Ir Dr", "4 7 5"),
+    ("negative other counter", "Dr Ir Dw", "-4 7 5"),
+    ("nondecimal other counter", "Dr Ir Dw", "4 7 invalid"),
+    ("floating other counter", "Dr Ir Dw", "4 7 5.0"),
+    ("missing Ir", "Dr Dw", "4 5"),
+    ("unprovided Ir column", "Dr Dw Ir", "4 5"),
+    ("zero Ir", "Dr Ir Dw", "4 0 5"),
+    ("extra counter", "Dr Ir", "4 7 5"),
+    ("negative Ir", "Dr Ir Dw", "4 -7 5"),
+    ("floating Ir", "Dr Ir Dw", "4 7.0 5"),
+)
+RAW_COLUMN_ERROR = r"(?i)(raw|profile|event|counter|summary|Ir)"
+
+
+class FocusedRawColumnTests(unittest.TestCase):
+    def setUp(self):
+        (ROOT / "target").mkdir(exist_ok=True)
+        temporary = tempfile.TemporaryDirectory(prefix="focused-columns-", dir=ROOT / "target")
+        self.addCleanup(temporary.cleanup)
+        self.home = Path(temporary.name)
+
+    def profile(self, events, counters):
+        path = self.home / "regexity.count" / "callgrind.out"
+        path.parent.mkdir(exist_ok=True)
+        header = (
+            "version: 1\ncmd: /retained/focused --bench\n"
+            f"events: {events}\nsummary: {counters}\n"
+        ).encode()
+        path.write_bytes(header + b"fn=synthetic\n1 2\n")
+        return path, header
+
+    def reject(self, index):
+        _, events, counters = INVALID_FOCUSED_COLUMNS[index]
+        self.profile(events, counters)
+        with self.assertRaisesRegex(ValueError, RAW_COLUMN_ERROR):
+            focused.raw_instructions(self.home)
+
+    def test_unique_nine_events_with_seven_counters_preserve_physical_hashes(self):
+        path, header = self.profile("Dr Dw Ir I1mr D1mr D1mw ILmr DLmr DLmw", "0 0 7 0 0 0 0")
+        self.assertEqual(focused.raw_instructions(self.home), [{
+            "profile": "regexity.count/callgrind.out",
+            "commands": ["/retained/focused --bench"], "Ir": 7,
+            "sha256": ledger.sha(path.read_bytes()), "header_sha256": ledger.sha(header),
+        }])
+
+    def test_ir_at_last_provided_column_accepts_omitted_trailing_events(self):
+        self.profile("Dr Dw I1mr D1mr D1mw ILmr Ir DLmr DLmw", "0 0 0 0 0 0 7")
+        self.assertEqual(focused.raw_instructions(self.home)[0]["Ir"], 7)
+
+    def test_large_explicit_decimal_ir_is_not_truncated(self):
+        count = 2 ** 128
+        self.profile("Dr Ir Dw", f"0 {count} 0")
+        self.assertEqual(focused.raw_instructions(self.home)[0]["Ir"], count)
+
+    def test_duplicate_ir_is_rejected(self):
+        self.reject(0)
+
+    def test_duplicate_non_ir_event_is_rejected(self):
+        self.reject(1)
+
+    def test_negative_non_ir_counter_is_rejected(self):
+        self.reject(2)
+
+    def test_nondecimal_non_ir_counter_is_rejected(self):
+        self.reject(3)
+
+    def test_floating_non_ir_counter_is_rejected(self):
+        self.reject(4)
+
+    def test_missing_ir_event_is_rejected(self):
+        self.reject(5)
+
+    def test_ir_outside_provided_columns_is_rejected(self):
+        self.reject(6)
+
+    def test_zero_ir_is_rejected(self):
+        self.reject(7)
+
+    def test_extra_summary_counter_is_rejected(self):
+        self.reject(8)
+
+    def test_negative_ir_is_rejected(self):
+        self.reject(9)
+
+    def test_floating_ir_is_rejected(self):
+        self.reject(10)
+
 
 class LedgerFixture(unittest.TestCase):
     def setUp(self):
@@ -163,6 +252,47 @@ class RawReceiptGuardTests(LedgerFixture):
         pair = self.verify()
         self.assertEqual((pair["regexity"]["Ir"], pair["reference"]["Ir"]), (7, 11))
         self.assertTrue((ROOT / pair["regexity"]["profile"]).is_file())
+
+    def rewrite_retained_profile(self, events, counters):
+        relative = "regexity.count/callgrind.out"
+        path = self.result / "gungraun" / relative
+        header = (
+            f"version: 1\ncmd: {self.executable} --bench\n"
+            f"events: {events}\nsummary: {counters}\n"
+        ).encode()
+        path.write_bytes(header + b"fn=synthetic\n1 2 3 4\n")
+        manifest = ledger.load(self.result / "instructions.json")
+        for record in manifest:
+            if record["profile"] == relative:
+                record["sha256"] = ledger.sha(path.read_bytes())
+                record["header_sha256"] = ledger.sha(header)
+        ledger.save(self.result / "instructions.json", manifest)
+        for record in ledger.load(self.result / "instructions.json"):
+            retained = (self.result / "gungraun" / record["profile"]).read_bytes()
+            self.assertEqual(record["sha256"], ledger.sha(retained))
+            self.assertEqual(record["header_sha256"], ledger.sha(retained.split(b"fn=", 1)[0]))
+
+    def test_rehashed_malformed_profiles_are_rejected_with_consistent_physical_hashes(self):
+        for label, events, counters in INVALID_FOCUSED_COLUMNS:
+            with self.subTest(case=label):
+                self.rewrite_retained_profile(events, counters)
+                with self.assertRaisesRegex(ValueError, RAW_COLUMN_ERROR):
+                    self.verify()
+
+    def test_rehashed_short_counter_tail_keeps_paired_count_and_oracle_guards(self):
+        self.rewrite_retained_profile(
+            "Dr Dw Ir I1mr D1mr D1mw ILmr DLmr DLmw", "0 0 7 0 0 0 0",
+        )
+        pair = self.verify()
+        self.assertEqual((pair["regexity"]["Ir"], pair["reference"]["Ir"]), (7, 11))
+        path = self.result / "run.log"
+        original = path.read_bytes()
+        path.write_bytes(original + b"tampered oracle\n")
+        with self.assertRaisesRegex(ValueError, "oracle log"):
+            self.verify()
+        path.unlink()
+        with self.assertRaises(OSError):
+            self.verify()
 
     def test_missing_oracle_log_is_rejected_despite_recorded_success(self):
         (self.result / "run.log").unlink()
