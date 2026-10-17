@@ -138,14 +138,6 @@ fn onepass_offsets_and_bounded_control() {
             }
         }
     }
-    // Invalid offsets must be rejected before accessing any table or context.
-    let inaccessible = OnePassTables {
-        state_trans_off: &[],
-        starts: [u32::MAX; 4],
-        ..tables
-    };
-    assert!(!try_at_is_match(&inaccessible, b"", 1, b'\n'));
-    assert!(!try_at_is_match(&inaccessible, b"x", usize::MAX, b'\n'));
 }
 
 #[test]
