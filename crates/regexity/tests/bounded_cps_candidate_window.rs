@@ -32,11 +32,22 @@ matcher!(Boundary, r"!([^/]{1,4})\bX");
 matcher!(Nullable, r"([^/]{0,4})");
 matcher!(SuffixRange, r"!([^/]{0,4})[A-Z]");
 matcher!(SuffixSet, r"!([^/]{0,4})[XY]");
-regex!(Look, r"!([^/]{0,4})X(?=Q)", force_backend = Cps);
-regex!(SearchStart, r"\G([^/]{0,4})X", force_backend = Cps);
+regex!(
+    Look,
+    r"!([^/]{0,4})X(?=Q)",
+    dialect = Pcre,
+    force_backend = Cps
+);
+regex!(
+    SearchStart,
+    r"\G([^/]{0,4})X",
+    dialect = Pcre,
+    force_backend = Cps
+);
 regex!(
     PriorCapture,
     r"^(?:(a)|b){1,4}(?(1)X|Y)$",
+    dialect = Pcre,
     force_backend = Cps
 );
 regex!(
