@@ -150,7 +150,7 @@ def verify_result(directory, row, fingerprint):
                 "source_unchanged", "executable_unchanged", "profile_executable_verified"))):
         raise ValueError("cell source/input/operation/oracle provenance differs")
     sys.path.insert(0, str(DRIVER.parent))
-    from run import raw_instructions, source_fingerprint, tool_fingerprint
+    from run import raw_instructions, source_fingerprint, tool_fingerprint, verify_count_oracle
     if (provenance["source_sha256"] != source_fingerprint()
             or artifact["build_identity"]["tools"] != tool_fingerprint()):
         raise ValueError("retained source/tool identity differs")
@@ -165,6 +165,7 @@ def verify_result(directory, row, fingerprint):
     profiles = raw_instructions(directory / "gungraun")
     if profiles != load(directory / "instructions.json"):
         raise ValueError("retained raw profile/header/Ir differs")
+    verify_count_oracle(directory, profiles, provenance["oracle_logs"])
     paired = {}
     for profile in profiles:
         engine = next((engine for engine in ("regexity", "reference")
@@ -211,6 +212,8 @@ def collect(args):
                     raise ValueError("resume contract/source identity differs")
                 if previous["status"] != "measured":
                     continue
+                if identity(directory / "provenance.json") != previous["provenance"]:
+                    raise ValueError("resume oracle/source provenance receipt SHA256 differs")
             else:
                 data = materialize(source["inputs"][row["input_recipe_ref"]])
                 if sha(data) != row["input_sha256"]:
@@ -283,6 +286,8 @@ def summarize(args):
             raise ValueError(f"mixed production snapshots in coverage summary: {receipt}")
         attempts.append(identity(receipt))
         if record["status"] == "measured":
+            if identity(receipt.parent / receipt.stem / "provenance.json") != record["provenance"]:
+                raise ValueError("oracle/source provenance receipt SHA256 differs")
             profiles = verify_result(receipt.parent / receipt.stem, row, fingerprint)
             pair = profiles["regexity"]["Ir"], profiles["reference"]["Ir"]
             if (pair != (record["regexity_ir"], record["regex_ir"])

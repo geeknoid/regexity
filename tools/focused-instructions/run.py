@@ -10,12 +10,14 @@ there is no process-startup measurement or empty-process subtraction.
 """
 
 import argparse
+import ast
 import fcntl
 import hashlib
 import json
 import os
 from pathlib import Path
 import re
+import shlex
 import shutil
 import stat
 import subprocess
@@ -139,6 +141,75 @@ def raw_instructions(home):
                             "header_sha256": digest(b"".join(header)),
                             "Ir": int(summary[events.index("Ir")])})
     return records
+
+
+def oracle_log_fingerprint(directory, instructions):
+    directory = directory.resolve()
+    paths = [directory / "run.log"]
+    paths.extend(directory / "gungraun" / record["profile"] for record in instructions)
+    paths = [paths[0], *(path.with_suffix(".log") for path in paths[1:])]
+    if len(set(paths)) != len(paths):
+        raise ValueError("duplicate oracle log paths")
+    logs = {}
+    for path in paths:
+        if path.is_symlink() or not path.resolve().is_relative_to(directory):
+            raise ValueError("oracle log escapes the retained result directory")
+        logs[str(path.relative_to(directory))] = digest(path.read_bytes())
+    return logs
+
+
+def verify_count_oracle(directory, instructions, recorded_logs):
+    if oracle_log_fingerprint(directory, instructions) != recorded_logs:
+        raise ValueError("retained oracle log SHA256 scope differs")
+    text = (directory / "run.log").read_text()
+    if ("Gungraun result: Ok." not in text
+            or any(marker in text for marker in ("panicked at", "assertion `", "Gungraun result: Err"))):
+        raise ValueError("native Count oracle invocation did not complete successfully")
+    headings = list(re.finditer(
+        r"^focused::focused::(regexity|reference) count:\(setup\(Operation :: Count\)\)$",
+        text, re.MULTILINE,
+    ))
+    if len(headings) != 2 or {match[1] for match in headings} != {"regexity", "reference"}:
+        raise ValueError("native Count oracle requires independent paired engine reports")
+    haystack = (directory / "haystack.txt").read_bytes()
+    boundaries = {0}
+    offset = 0
+    for char in haystack.decode():
+        offset += len(char.encode())
+        boundaries.add(offset)
+    signatures = []
+    for index, heading in enumerate(headings):
+        end = headings[index + 1].start() if index + 1 < len(headings) else len(text)
+        section = text[heading.end():end]
+        counts = re.findall(r"^FOCUSED_PARITY Count regexity=(\d+) reference=(\d+)$",
+                            section, re.MULTILINE)
+        spans = re.findall(r"^FOCUSED_SPANS regexity=(\[.*\]) reference=(\[.*\])$",
+                           section, re.MULTILINE)
+        if len(counts) != 1 or len(spans) != 1 or counts[0][0] != counts[0][1]:
+            raise ValueError("native Count and ordered-span certificates missing/conflicting")
+        actual, expected = (ast.literal_eval(value) for value in spans[0])
+        if (actual != expected or not isinstance(actual, list)
+                or len(actual) != int(counts[0][0])):
+            raise ValueError("native Count and ordered-span totals disagree")
+        previous = None
+        for span in actual:
+            if (not isinstance(span, tuple) or len(span) != 2
+                    or any(type(value) is not int for value in span)
+                    or span[0] not in boundaries or span[1] not in boundaries
+                    or span[0] > span[1]
+                    or (previous is not None and (
+                        span[0] < previous[1] or span[0] <= previous[0]))):
+                raise ValueError("invalid native ordered UTF-8 match spans")
+            previous = span
+        signatures.append((int(counts[0][0]), actual))
+    if signatures[0] != signatures[1]:
+        raise ValueError("paired native oracle reports disagree")
+    for record in instructions:
+        path = directory / "gungraun" / Path(record["profile"]).with_suffix(".log")
+        commands = re.findall(r"^==\d+== Command: (.+)$", path.read_text(), re.MULTILINE)
+        if (len(commands) != 1 or len(record["commands"]) != 1
+                or shlex.split(commands[0]) != shlex.split(record["commands"][0])):
+            raise ValueError("Callgrind oracle log does not identify the measured invocation")
 
 
 def prepare_artifact(args, metadata, env, target, output):
@@ -429,6 +500,7 @@ def main():
         metadata["lock_sha256"] = digest(lock.read_bytes())
     metadata_path.write_text(json.dumps(metadata, indent=2) + "\n")
     instructions = raw_instructions(home)
+    metadata["oracle_logs"] = oracle_log_fingerprint(output, instructions)
     metadata["profile_executable_verified"] = bool(instructions) and all(
         record["commands"] and all(
             cmd == str(executable) or cmd.startswith(str(executable) + " ")
