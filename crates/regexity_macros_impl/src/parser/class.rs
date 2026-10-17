@@ -383,7 +383,12 @@ impl Parser {
                 Ok(Some(b))
             } else {
                 self.pos = start;
-                Err(self.err("unknown POSIX class"))
+                if self.profile.dialect == crate::dialect::Dialect::Rust {
+                    // Rust treats an unrecognized POSIX name as a nested class.
+                    Ok(None)
+                } else {
+                    Err(self.err("unknown POSIX class"))
+                }
             }
         } else {
             Ok(None)
