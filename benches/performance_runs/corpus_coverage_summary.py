@@ -50,9 +50,12 @@ def verify_report(report, manifest_path, resources):
             or report["tools"]["valgrind"] != "valgrind-3.26.0"
             or not re.search(r"\b0\.19\.4\b", report["tools"]["gungraun_runner"])):
         raise ValueError("manifest or pinned measurement tool version differs")
-    for name in ("valgrind", "gungraun-runner"):
+    for name in ("valgrind", "gungraun-runner", "cargo", "rustc"):
         if report["tool_sha256"][name]["sha256"] != resources["tools"][name]["sha256"]:
             raise ValueError(f"{name} executable hash differs from pinned tools")
+    if (sorted(report["tool_sha256"]["callgrind"].values())
+            != sorted(resources["tools"]["callgrind"].values())):
+        raise ValueError("Callgrind engine/preload hashes differ from pinned tools")
     if production_fingerprint(report["source_sha256"]) != report["production_fingerprint"]:
         raise ValueError("production fingerprint does not match source map")
     for relative, digest in report["source_sha256"].items():
