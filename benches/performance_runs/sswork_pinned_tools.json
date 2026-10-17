@@ -1,0 +1,42 @@
+{
+  "archive_branch": "benchmark-tools-cache",
+  "archive_path": "target/tools/pinned-tools-valgrind3.26.0-gungraun0.19.4.tar.gz",
+  "archive_sha256": "3466d1e23e1d31cead1da487d13d6aa7c60a5eb91520eb4f84173cb10db52087",
+  "environment": {
+    "CARGO_BUILD_JOBS": "1",
+    "PATH_prefix": "$PWD/target/tools/installed/bin",
+    "REGEXITY_MUTANTS": "1",
+    "RUSTC_WRAPPER": ""
+  },
+  "install_commands": [
+    "./configure --prefix=$PWD/target/tools/installed",
+    "make -j1",
+    "make install",
+    "cargo install gungraun-runner --version 0.19.4 --locked -j1 --root target/tools/installed"
+  ],
+  "reuse": "git show benchmark-tools-cache:target/tools/pinned-tools-valgrind3.26.0-gungraun0.19.4.tar.gz | tar -xz -C target/tools",
+  "schema": "regexity-pinned-tool-resources-v1",
+  "tools": {
+    "callgrind": {
+      "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/tools/installed/libexec/valgrind/callgrind-amd64-linux": "a8bff8f9d558586970cd689eaa953ad5f63fc5439470108025c9eb6e3e713278",
+      "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/tools/installed/libexec/valgrind/vgpreload_core-amd64-linux.so": "79442c01e5d5e64ddf9e9003f801eeb29e1af1b34e462b3748abcd16251251d3"
+    },
+    "cargo": {
+      "path": "/opt/rust-toolchain/bin/cargo",
+      "sha256": "8444c029f79f048b26ef56afdad4deb4df852d467cd7f940c8eaea61d6237c57"
+    },
+    "gungraun-runner": {
+      "path": "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/tools/installed/bin/gungraun-runner",
+      "sha256": "52a7a9326e427616513ab032695c28ea8ce034c702aa75b23f5e10c3a5c423a0"
+    },
+    "rustc": {
+      "path": "/opt/rust-toolchain/bin/rustc",
+      "sha256": "f4792cc1f456580c6c4fe71016f0184fe932941b47ef5233bf2e826d1a878c76"
+    },
+    "valgrind": {
+      "path": "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/tools/installed/bin/valgrind",
+      "sha256": "4f9844aa79930f1fad974cf650091b3969ec18c16e00896345f1b555bb356462"
+    }
+  },
+  "valgrind_source_sha256": "8d54c717029106f1644aadaf802ab9692e53d93dd015cbd19e74190eba616bd7"
+}
