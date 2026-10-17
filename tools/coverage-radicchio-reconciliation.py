@@ -155,7 +155,7 @@ def reconcile():
     for cell in report["cells"]:
         require(cell["status"] == "measured", "unexpected historical cell status")
         require(cell["id"] in canonical, "historical noncanonical cell")
-        verify_cell(cell, report, canonical)
+        verify_cell(cell, report, manifest)
         historical_groups[owner(cell)].append(cell)
         raw_bindings.append({
             "id": cell["id"],
