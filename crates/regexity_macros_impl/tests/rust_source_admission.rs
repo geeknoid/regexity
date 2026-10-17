@@ -356,12 +356,7 @@ fn rust_class_ranges_require_literal_left_endpoints_without_losing_set_operation
 
     #[test]
     fn rust_quote_named_groups_are_rejected_without_removing_supported_spellings() {
-        for pattern in [
-            "(?'a'x)",
-            "(?'a')",
-            "(?'a'\u{03b1})",
-            "(?:(?'a'x))",
-        ] {
+        for pattern in ["(?'a'x)", "(?'a')", "(?'a'\u{03b1})", "(?:(?'a'x))"] {
             assert_rust_admission(pattern, false);
         }
         for pattern in ["(?<a>x)", "(?P<a>x)"] {
