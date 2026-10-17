@@ -68,7 +68,7 @@ fn broad_ascii_suffix_uses_ranges_in_the_scalar_body() {
 }
 
 #[test]
-fn_unicode_suffix_ranges_keep_the_conservative_high_byte_superset() {
+fn unicode_suffix_ranges_keep_the_conservative_high_byte_superset() {
     for body in scalar(r"\A([\s\S]{2,6})[a-z\x{100}-\x{17f}]") {
         assert!(body.contains("p==end||bytes.get(p).is_some_and"), "{body}");
         assert!(body.contains("true&&byte>=0x80"), "{body}");
