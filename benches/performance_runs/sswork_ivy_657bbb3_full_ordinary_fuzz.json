@@ -1,0 +1,100 @@
+{
+  "schema_version": 1,
+  "evidence_kind": "parent_observed_complete_ordinary_all_oracle_fuzz",
+  "observer": "Parent Judge Ivy",
+  "archivist_reran_command": false,
+  "production_pin": "657bbb308329feb985fe7806116f47c881593a59",
+  "source_identity": {
+    "all_source_unchanged_through_command": true,
+    "scope": "Frozen production pin only; not later ff1049 or the current root's new conditional changes."
+  },
+  "command": "cargo test -p regexity_fuzz_tests --no-fail-fast",
+  "execution": {
+    "unmodified_ordinary_command": true,
+    "all_ten_suites": true,
+    "exit_code": 0,
+    "required_oracles": 1,
+    "oracle_timeout_ms": 30000,
+    "default_seed": 1,
+    "default_patterns": 120,
+    "seed_overrides": false,
+    "pattern_overrides": false,
+    "iteration_overrides": false,
+    "test_filter_overrides": false,
+    "normal_ignored_watchdog_policy_unchanged": true,
+    "watchdog_note": "The normally ignored aborting watchdog is invoked in a subprocess by another regular testcase.",
+    "compile_duration": "30m12s",
+    "main_fuzz_duration_seconds": 258.74,
+    "out_of_memory": false
+  },
+  "environment": {
+    "CARGO_BUILD_JOBS": "1",
+    "CARGO_INCREMENTAL": "0",
+    "RUSTC_WRAPPER": "",
+    "CARGO_PROFILE_DEV_DEBUG": "0",
+    "CARGO_PROFILE_TEST_DEBUG": "0",
+    "rustflags": "Repository RUSTFLAGS retained, including x86-64-v3; not overridden."
+  },
+  "oracles": {
+    "all_required_actual_oracles_exercised_not_a_subset": true,
+    "python": {
+      "version": "3.12.15",
+      "corpus_sweep_python": "PASS"
+    },
+    "node": {
+      "version": "24.21.0",
+      "ci_version_deviation": "Actual Node 24.21.0 differs from CI Node 22.",
+      "corpus": "PASS"
+    },
+    "java": {
+      "distribution": "Temurin",
+      "version": "21.0.9+10",
+      "archive_sha256": "810d3773df7e0d6c4394e4e244b264c8b30e0b05a0acf542d065fd78a6b65c2f",
+      "corpus": "PASS"
+    },
+    "dotnet": {
+      "sdk_version": "8.0.415",
+      "existing_oracle_project_built_dll_verified": true,
+      "get_property_only": false,
+      "corpus": "PASS"
+    }
+  },
+  "results": {
+    "suites": 10,
+    "passed": 111,
+    "failed": 0,
+    "ignored": 1,
+    "total_including_ignored": 112,
+    "suite_results": [
+      {"suite": "unit", "passed": 37, "failed": 0, "ignored": 0},
+      {"suite": "backendforcing", "passed": 3, "failed": 0, "ignored": 0},
+      {"suite": "complexity", "passed": 5, "failed": 0, "ignored": 0},
+      {"suite": "mainfuzz", "passed": 25, "failed": 0, "ignored": 1},
+      {"suite": "growth", "passed": 3, "failed": 0, "ignored": 0},
+      {"suite": "mirror", "passed": 2, "failed": 0, "ignored": 0},
+      {"suite": "operationmatrix", "passed": 2, "failed": 0, "ignored": 0},
+      {"suite": "oraclebridge", "passed": 10, "failed": 0, "ignored": 0},
+      {"suite": "oracleprovenance", "passed": 9, "failed": 0, "ignored": 0},
+      {"suite": "pool", "passed": 15, "failed": 0, "ignored": 0}
+    ]
+  },
+  "baseline_comparison": {
+    "previous_pin_prefix": "2acb",
+    "previous_passed": 110,
+    "previous_failed": 1,
+    "previous_ignored": 1,
+    "previous_failure": "corpus_sweep_python: empty Python B",
+    "current_corpus_sweep_python": "PASS"
+  },
+  "archive": {
+    "path": "benches/performance_runs/sswork_ivy_657bbb3_full_ordinary_fuzz.log.gz",
+    "sha256": "28e3d9e3cbec7bcf886ab34f866490102897a4aee579cbe8145df6d803906266",
+    "provenance": "Parent-captured log supplied as base64; decoded and archived, not rerun by archivist."
+  },
+  "limitations": [
+    "This is not a whole-workspace result.",
+    "This makes no instruction-wins claim.",
+    "Later ff1049 and the current root's new conditional changes are not covered.",
+    "Results are parent-observed; the archivist did not execute Rust builds or tests."
+  ]
+}
