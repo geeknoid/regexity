@@ -376,6 +376,27 @@ impl Emitter {
                     ..
                 }
             );
+        let candidate_guard = if max != INFINITE && !scan_ascii_only && kind == LoopKind::Greedy {
+            candidates.map_or_else(TokenStream::new, |candidates| {
+                let candidates = candidates.iter().map(|b| Literal::u8_suffixed(*b));
+                let min = Literal::usize_suffixed(min as usize);
+                let max_bytes = Literal::usize_suffixed((max as usize).saturating_mul(4));
+                // A suffix byte must lie within the repetition's UTF-8 byte
+                // envelope. Reject misses before scanning and counting its units.
+                quote! {
+                    let candidate_limit = bytes.len().min(pos.saturating_add(#max_bytes).saturating_add(1));
+                    let candidate_floor = pos.saturating_add(#min);
+                    if candidate_floor >= candidate_limit
+                        || #rt::scan_to(&bytes[..candidate_limit], candidate_floor, &[ #( #candidates ),* ])
+                            == candidate_limit
+                    {
+                        return ::core::option::Option::None;
+                    }
+                }
+            })
+        } else {
+            quote! {}
+        };
         let fused_forward_stops = if candidates_forward && min == 0 {
             match &scan {
                 ScanKind::All => Some(Vec::new()),
@@ -538,6 +559,8 @@ impl Emitter {
                 let scan_end = #scan_expr;
                 let end = if scan_end - pos <= #m {
                     scan_end
+                } else if bytes[pos..pos + #m].is_ascii() {
+                    pos + #m
                 } else {
                     let mut e = pos;
                     let mut c = 0usize;
@@ -719,7 +742,7 @@ impl Emitter {
                 }
             }
         };
-        self.push_fn("vloop", quote! { #initial_unit_guard #body })
+        self.push_fn("vloop", quote! { #initial_unit_guard #candidate_guard #body })
     }
 
     pub(in crate::emit) fn emit_general_loop(
