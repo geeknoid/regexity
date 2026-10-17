@@ -184,7 +184,8 @@ impl Substring {
         {
             candidates += 1;
             if candidates == 16 && previous.is_some_and(|previous| found - previous <= 8) {
-                return self.count(bytes, needle_len);
+                // Earlier starts have already been counted or ruled out by the probe.
+                return state.finish() + self.count(&bytes[found - offset..], needle_len);
             }
             previous = Some(found);
             let start = found - offset;
@@ -225,7 +226,7 @@ impl Substring {
             .map(|relative| state.from() + probe_offset + relative)
         {
             if candidates == 16 && previous.is_some_and(|previous| found - previous <= 8) {
-                return state.finish() + self.count(&bytes[state.from()..], needle_len);
+                return state.finish() + self.count(&bytes[found - probe_offset..], needle_len);
             }
             candidates += 1;
             previous = Some(found);
@@ -276,7 +277,7 @@ impl Substring {
             let found = probe_from + memchr::memchr(probe, bytes.get(probe_from..)?)?;
             candidates += 1;
             if candidates == 16 && previous.is_some_and(|previous| found - previous <= 8) {
-                return self.find(bytes, from);
+                return self.find(bytes, found - offset);
             }
             previous = Some(found);
             let start = found - offset;
