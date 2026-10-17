@@ -105,16 +105,46 @@ def inventory(actual_path=ACTUAL):
         if actual and (compiled["index"] != index or compiled["pattern_sha256"] != digest):
             raise ValueError(f"actual compile census index/hash differs: {index}")
         reference, native = compiled.get("reference"), compiled.get("regexity")
+        for engine, record in (("reference", reference), ("regexity", native)):
+            allowed = {"accepted", "process_failure", "timeout"} | (
+                {"syntax_rejected", "resource_failure"} if engine == "reference"
+                else {"source_generation_rejected"})
+            if record and record.get("status") not in allowed:
+                raise ValueError(f"invalid {engine} compile status at {index}")
         status, reason = classify(reference, native, failures.get(index))
         rows.append({
             "index": index, "pattern_sha256": digest, "status": status, "reason": reason,
             "reference_compile": reference or {"status": "not_run"},
             "regexity_compile": native or {"status": "not_run"},
             "regexity_correctness_required": True,
+            "regexity_correctness_status": (
+                "generated_rust_and_oracle_pending" if native and native["status"] == "accepted"
+                else "compile_failure" if native else "compile_evidence_pending"),
             "generated_rust_validation": "not_run", "parity": "not_run",
             "measured": False, "win": False,
         })
     return rows
+
+
+def annotate_cells(cells, comparisons=None):
+    """Retain every contract; only approved unsupported pairs leave the work queue."""
+    comparisons = inventory() if comparisons is None else comparisons
+    for cell in cells:
+        index = cell["expression_index"]
+        if type(index) is not int or not 0 <= index < len(comparisons):
+            raise ValueError(f"invalid expression index: {index}")
+        comparison = comparisons[index]
+        if sha(cell["pattern"].encode()) != comparison["pattern_sha256"]:
+            raise ValueError(f"comparison pattern differs at index {index}")
+        cell["comparison_eligibility"] = comparison["status"]
+        cell["comparison_reason"] = comparison["reason"]
+        cell["regexity_correctness_required"] = True
+        cell["regexity_correctness_status"] = comparison["regexity_correctness_status"]
+        if comparison["status"] == Status.UNSUPPORTED:
+            if cell["status"] == "measured":
+                raise ValueError("unsupported syntax cannot have a measured comparison")
+            cell.update(status=Status.UNSUPPORTED, parity="not_run", measured=False, win=False)
+    return cells
 
 
 def collect(args):
@@ -123,22 +153,24 @@ def collect(args):
     if not output.is_relative_to(ROOT):
         raise ValueError("output escapes checkout")
     expressions, _ = syntax_inventory()
-    sources = [identity(runner), identity(Path(__file__)),
+    runner_identity = identity(runner)
+    sources = [identity(Path(__file__)),
                identity(ROOT / "tools/expression-bench/src/inventory_compile.rs"),
                identity(ROOT / "tools/expression-bench/Cargo.lock")]
     for crate in ("regexity", "regexity_macros_impl"):
-        sources.extend(identity(path) for path in sorted((ROOT / "crates" / crate).rglob("*.rs"))
-                       if "target" not in path.parts)
+        sources.extend(identity(path) for path in sorted((ROOT / "crates" / crate / "src").rglob("*.rs")))
         sources.append(identity(ROOT / "crates" / crate / "Cargo.toml"))
     corpus = identity(ROOT / "expressions.json")
     if output.exists():
         report = load(output)
-        if report["sources"] != sources or report["corpus"] != corpus:
+        if (report["sources"] != sources or report["corpus"] != corpus
+                or report["runner"] != runner_identity):
             raise ValueError("cannot resume census from different sources or executable")
     else:
         report = {
             "schema": "regexity-expression-compile-census-v1",
             "corpus": corpus, "sources": sources, "authorization": AUTHORIZATION,
+            "runner": runner_identity,
             "compile_contract": {
                 "reference": "regex 1.13.1 RegexBuilder::new(pattern).build(), all defaults; "
                              "equivalent to official regex::Regex::new",
@@ -195,7 +227,8 @@ def collect(args):
             raise ValueError("successful runner omitted compile records")
         for index in missing:
             report["expressions"][index][engine] = failure
-        checkpoint()
+        if engine == "reference" or start % 32 == 31:
+            checkpoint()
 
     if any("reference" not in row for row in report["expressions"]):
         run("reference", 0, len(expressions))

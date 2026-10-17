@@ -23,6 +23,9 @@ import tomllib
 
 from all_expression_instructions import REGIMES, command, identity, inside
 from corpus_source_measure import ROOT, load, materialize, save, sha
+from expression_comparability import (
+    ACTUAL, AUTHORIZATION, SYNTAX, Status, inventory as expression_inventory,
+)
 
 sys.path.insert(0, str(ROOT / "tools"))
 from native_source import locked, require_committed_source
@@ -39,7 +42,8 @@ POLICY = {
     "semantics": "Same operation, ordered matches, captures, empty-match advancement and input bytes.",
     "applicability": "pending until syntax, flags, dialect and operation-specific oracle are checked",
     "failure": "Oracle disagreements and invalid generated code are correctness failures, never exclusions/wins.",
-    "rejection": "Syntax rejection needs both compiler diagnostics; infrastructure/build failure is not rejection.",
+    "rejection": "Human-approved 1,417 source-bound regex-syntax rejections are unsupported comparisons, "
+                 "not wins; Regexity correctness remains required. Actual compile/resource failures remain gaps.",
     "anchors": "No blanket dollar-plus-LF exclusion; every affected operation must pass its own oracle.",
     "bytes": "Byte Count requires actual Count parity; a BSnap without Count is not evidence.",
     "strict_win": "Only positive paired pinned Ir with parity and regexity Ir < regex Ir; ties are losses.",
@@ -55,13 +59,23 @@ def inventory(output):
             or corpus["regimes"] != list(REGIMES)
             or len(corpus["cells"]) != len(expressions) * len(REGIMES)):
         raise ValueError("complete Count contract source differs")
+    expressions_status = expression_inventory()
     rows = []
     for row in corpus["cells"]:
+        comparison = expressions_status[row["expression_index"]]
+        if row["pattern_sha256"] != comparison["pattern_sha256"]:
+            raise ValueError("Count contract pattern differs from compile census")
         rows.append({
             key: row[key] for key in (
                 "id", "expression_index", "pattern_sha256", "operation", "regime",
                 "dialect", "input_sha256", "input_bytes", "input_recipe_ref", "iterations")
-        } | {"scope": "corpus_count", "status": "unmeasured", "applicability": "pending",
+        } | {"scope": "corpus_count",
+             "status": (Status.UNSUPPORTED if comparison["status"] == Status.UNSUPPORTED else "unmeasured"),
+             "applicability": comparison["status"], "comparison_reason": comparison["reason"],
+             "compile_evidence_index": comparison["index"],
+             "regexity_correctness_required": True,
+             "regexity_correctness_status": comparison["regexity_correctness_status"],
+             "measured": False, "win": False,
              "contract": {"artifact": str(CORPUS.relative_to(ROOT)), "id": row["id"]}})
     native = load(NATIVE)
     native_rows = [row for row in native["cells"] if row["family"] != "corpus_losses"]
@@ -116,9 +130,13 @@ def inventory(output):
         "production_ref": command("git", "rev-parse", "HEAD"),
         "production_fingerprint": production_fingerprint(), "generator": identity(Path(__file__)),
         "sources": [identity(CORPUS), identity(NATIVE), identity(ROOT / "expressions.json"),
+                    identity(SYNTAX), identity(HERE / "expression_comparability.py"),
+                    *([identity(ACTUAL)] if ACTUAL.exists() else []),
                     identity(HERE / "p12_replay.py"), identity(HERE / "canonical_inventory.py")],
         "expression_count": len(expressions), "count_regimes": REGIMES,
         "native_targets": targets, "cells": rows,
+        "comparison_authorization": AUTHORIZATION,
+        "expression_compile_evidence": expressions_status,
         "summary": {
             "corpus_count_declared": len(corpus["cells"]), "native_contract_records": len(native_rows),
             "native_records_are_not_unique_paired_cells": True,
@@ -127,6 +145,12 @@ def inventory(output):
             "native_operation_regimes": len({(row["family"], row["operation"], row.get("regime"))
                                              for row in native_rows}),
             "measured": 0, "unmeasured_records": len(rows),
+            "corpus_comparison_statuses": dict(Counter(
+                row["applicability"] for row in rows if row["scope"] == "corpus_count")),
+            "unsupported_comparison_cells": sum(
+                row["status"] == Status.UNSUPPORTED for row in rows),
+            "regexity_correctness_required_cells": len(corpus["cells"]),
+            "confirmed_comparable_by_operation_oracle": 0,
             "cold_measured": 0,
         },
         "qualification": "Complete declared corpus Count inventory; retained native registry records "
@@ -210,6 +234,7 @@ def collect(args):
                 and row["regime"] in args.regime]
     if not selected or len(selected) > 32:
         raise ValueError("shard must contain 1..32 exact corpus cells")
+    comparisons = expression_inventory()
     output, target = inside(args.output), inside(args.target_dir)
     output.mkdir(parents=True, exist_ok=True)
     env = os.environ.copy()
@@ -217,11 +242,28 @@ def collect(args):
     with locked(output / "collection.lock"):
         summary = {"declared_corpus_count": len(source["cells"]), "selected": len(selected),
                    "measured": 0, "wins": 0, "losses_including_ties": 0, "cold_measured": 0,
-                   "failed": 0, "controller": controller,
+                   "failed": 0, "unsupported_comparisons": 0, "controller": controller,
+                   "comparison_authorization": AUTHORIZATION,
                    "denominator_scope": "This exact selected shard, not other shard directories"}
         for row in selected:
             directory = output / sha(row["id"].encode())
             receipt = output / (directory.name + ".json")
+            comparison = comparisons[row["expression_index"]]
+            if comparison["pattern_sha256"] != row["pattern_sha256"]:
+                raise ValueError("selected pattern differs from census")
+            if comparison["status"] == Status.UNSUPPORTED:
+                if receipt.exists() and load(receipt)["status"] != Status.UNSUPPORTED:
+                    raise ValueError("unsupported comparison conflicts with an existing attempt")
+                save(receipt, {
+                    "contract": row, "production_fingerprint": fingerprint,
+                    "controller": controller, "status": Status.UNSUPPORTED,
+                    "reason": comparison["reason"], "comparison_authorization": AUTHORIZATION,
+                    "regexity_correctness_required": True,
+                    "regexity_correctness_status": comparison["regexity_correctness_status"],
+                    "measured": False, "win": False,
+                })
+                summary["unsupported_comparisons"] += 1
+                continue
             if receipt.exists():
                 previous = load(receipt)
                 if (previous["contract"] != row
@@ -329,6 +371,8 @@ def summarize(args):
         rows[row["id"]] = record
     measured = [record for record in rows.values() if record["status"] == "measured"]
     wins = sum(record["regexity_ir"] < record["regex_ir"] for record in measured)
+    unsupported = sum(row.get("status") == Status.UNSUPPORTED
+                      for row in ledger["cells"] if row["scope"] == "corpus_count")
     report = {
         "schema": "regexity-coverage-summary-v1", "ledger": identity(args.ledger),
         "production_fingerprint": fingerprint, "attempts": attempts,
@@ -340,8 +384,10 @@ def summarize(args):
             "statuses": dict(Counter(record["status"] for record in rows.values())),
             "applicability": {
                 "confirmed_by_operation_oracle": len(measured),
-                "unresolved": len(contracts) - len(measured),
+                "unsupported_syntax_comparisons": unsupported,
+                "unresolved": len(contracts) - len(measured) - unsupported,
                 "excluded": 0,
+                "regexity_correctness_required": len(contracts),
             },
         },
         "native": {"declared_contract_records": ledger["summary"]["native_contract_records"],
