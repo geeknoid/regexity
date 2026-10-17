@@ -188,6 +188,12 @@ impl Parser {
 
     pub(super) fn parse_named_group_quote(&mut self) -> PResult<Node> {
         // (?'name'...)
+        if self.profile.dialect == Dialect::Rust {
+            return Err(self.err(
+                "the named capture `(?'name'...)` is not part of the Rust dialect \
+                 (use `(?<name>...)` or `(?P<name>...)`)",
+            ));
+        }
         self.bump(); // consume '\''
         let name = self.read_group_name('\'')?;
         let number = self.number_for_name(&name);
