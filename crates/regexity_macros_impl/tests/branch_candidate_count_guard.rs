@@ -2,7 +2,9 @@
 
 use proc_macro2::{Delimiter, TokenStream, TokenTree};
 use regexity::helpers::{AlternationCandidates, BranchNeedle};
-use regexity_macros_impl::{PlanBackend, RegexBuilder, SearchStrategy, dialect::Dialect};
+use regexity_macros_impl::{
+    PlanBackend, RegexBuilder, RegexOperation, SearchStrategy, dialect::Dialect,
+};
 
 #[path = "support/selected_count.rs"]
 mod selected_count;
@@ -257,16 +259,36 @@ fn actual_emitted_needles_are_a_necessary_condition_at_every_start() {
             // Repeated rejection must eventually offer the real start, not only
             // some earlier false positive.
             let mut restart = from;
+            let mut reached_match = expected.is_none();
             while let Some(candidate) = machine.find(&hay, restart) {
                 assert!(candidate >= restart && candidate <= hay.len());
                 if let Some(start) = expected {
                     assert!(candidate <= start);
                     if candidate == start {
+                        reached_match = true;
                         break;
                     }
                 }
                 restart = candidate + 1;
             }
+            assert!(reached_match, "candidate stream lost {expected:?} in {hay:?}");
+        }
+
+        #[test]
+        fn punctuation_prefix_override_keeps_the_required_literal_rejection_guard() {
+            let (tokens, _) = RegexBuilder::new(
+                "PrefixOverrideGuard",
+                r"!([a-z]{1,8}quartz|[0-9]{1,8}raven)",
+            )
+            .dialect(Dialect::Rust)
+            .force_operation_backend(RegexOperation::Count, PlanBackend::Cps)
+            .build_reporting()
+            .expect("bounded punctuation-prefix control");
+            let body = selected_count::body(tokens, "PrefixOverrideGuard");
+            assert!(body.contains("first_prefix_start"), "{body}");
+            assert!(body.contains("REQUIRED_LITERAL"), "{body}");
+            assert!(body.contains("find_byte_set"), "{body}");
+            assert!(body.contains("run_forward"), "{body}");
         }
     }
 }
