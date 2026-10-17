@@ -16,7 +16,8 @@ sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "benches/performance_runs"))
 from matrix import APPROVED, COHORTS, MODES, SIZES, SOURCES, inventory
 from native_source import (
-    FrozenSource, add_stage_arguments, configure_stage, digest, environment,
+    FrozenSource, NativeBuildFailure, NativeProfileFailure,
+    add_stage_arguments, configure_stage, digest, environment,
     instruction_count, locked, require_committed_source, save, sha, writable_output,
 )
 from native_region_artifact import profile_header_sha256
@@ -65,6 +66,24 @@ def selectors(contracts):
             for cell in contracts for engine in ("regexity", "reference")]
 
 
+def recipe_for(group, contracts, generated_sha):
+    return {
+        "group": group, "contracts": digest(contracts), "operation": "Count", "iterations": 1,
+        "generated_source_sha256": generated_sha,
+        "callbacks": ("original generated native Rust unchanged" if contracts[0]["suite"] == "batch"
+                      else "original dictionary AST"),
+        "setup": contracts[0]["temperature"], "extra_warmup": False,
+        "reference": contracts[0]["reference_status"],
+    }
+
+
+def verify_elf(guard, record, recipe):
+    guard.verify_binary(record, recipe)
+    with (ROOT / record["path"]).open("rb") as stream:
+        if stream.read(4) != b"\x7fELF":
+            raise ValueError("native artifacts must be genuine ELF executables")
+
+
 def verify(guard, result, contracts, group):
     if (result.get("schema") != "regexity-official-batch-certificate-v1"
             or result["group"] != group or result["contracts"] != contracts
@@ -72,10 +91,18 @@ def verify(guard, result, contracts, group):
                 key: value for key, value in result.items() if key != "certificate_sha256"})):
         raise ValueError("resumed certificate/ordered membership differs")
     guard.resume(result["identity"])
-    guard.verify_binary(result["artifact"], result["recipe"])
-    guard.verify_binary(result["oracle_artifact"], result["recipe"] | {"purpose": "separate_process_oracle"})
-    if result["recipe"]["contracts"] != digest(contracts):
-        raise ValueError("native recipe is not bound to original memberships")
+    expected_recipe = recipe_for(group, contracts, result["recipe"]["generated_source_sha256"])
+    if result["recipe"] != expected_recipe:
+        raise ValueError("native recipe/setup is not bound to original memberships")
+    verify_elf(guard, result["artifact"], expected_recipe)
+    verify_elf(guard, result["oracle_artifact"], expected_recipe | {"purpose": "separate_process_oracle"})
+    env = guard.env | {"BATCH_SUITE_KIND": "literal"}
+    if contracts[0]["suite"] == "batch":
+        env.update(BATCH_SUITE_KIND="batch", BATCH_SIZE=str(contracts[0]["size"]),
+                   BATCH_NATIVE_SOURCE=str(ROOT / result["generated_source"]))
+    if any(record["environment"] != environment(env)
+           for record in (result["artifact"], result["oracle_artifact"])):
+        raise ValueError("native environment differs from the original group selectors")
     for item in result["retained"]:
         if sha((ROOT / item["path"]).read_bytes()) != item["sha256"]:
             raise ValueError("changed retained source, oracle, generator, or driver log")
@@ -87,10 +114,22 @@ def verify(guard, result, contracts, group):
     if oracle_records(ROOT / result["oracle_log"], contracts) != result["oracle"]:
         raise ValueError("retained separate-process oracle differs")
     if result["generator"] is not None:
-        guard.verify_binary(result["generator"], {"group": group, "purpose": "original_codegen"})
+        verify_elf(guard, result["generator"], {"group": group, "purpose": "original_codegen"})
         source = ROOT / result["generated_source"]
-        if sha(source.read_bytes()) != result["recipe"]["generated_source_sha256"]:
+        if (source.read_bytes() != native.read_bytes()
+                or sha(source.read_bytes()) != result["recipe"]["generated_source_sha256"]):
             raise ValueError("actual generated Rust differs")
+        cell = contracts[0]
+        expected_command = [
+            str(ROOT / result["generator"]["path"]), "--emit-native", cell["cohort"],
+            str(cell["size"]), cell["mode"], "none", str(source),
+        ]
+        if (result["generator_command"] != expected_command
+                or result["generator"]["environment"] != environment(
+                    guard.env | {"BATCH_SUITE_KIND": "literal"})):
+            raise ValueError("original generator invocation/environment differs")
+    elif contracts[0]["suite"] != "literal" or result["generated_source"] is not None:
+        raise ValueError("batch memberships require the actual original generator")
     expected = selectors(contracts)
     if set(result["profiles"]) != {f"{member}/{engine}" for member, engine, _ in expected}:
         raise ValueError("missing or extra native profile memberships")
@@ -98,7 +137,8 @@ def verify(guard, result, contracts, group):
     for member, engine, selector in expected:
         key = f"{member}/{engine}"
         command = result["commands"][key]
-        if command[:3] != [str(ROOT / result["artifact"]["path"]), selector, "--nocapture"]:
+        if (len(command) != 5 or command[:4] != [
+                str(ROOT / result["artifact"]["path"]), selector, "--nocapture", "--home"]):
             raise ValueError("native invocation no longer selects the original member arm")
         profile = result["profiles"][key]
         if profile_record(ROOT / profile["profile"]) != {
@@ -149,13 +189,7 @@ def collect(args, group, contracts, guard, base_env):
     else:
         command = None
         env["BATCH_SUITE_KIND"] = "literal"
-    recipe = {
-        "group": group, "contracts": digest(contracts), "operation": "Count", "iterations": 1,
-        "generated_source_sha256": sha(native.read_bytes()) if native else None,
-        "callbacks": "original generated native Rust unchanged" if native else "original dictionary AST",
-        "setup": contracts[0]["temperature"], "extra_warmup": False,
-        "reference": contracts[0]["reference_status"],
-    }
+    recipe = recipe_for(group, contracts, sha(native.read_bytes()) if native else None)
     oracle, oracle_artifact = guard.build(
         ["cargo", "build", "--release", "--locked", "--manifest-path", str(PACKAGE / "Cargo.toml"),
          "--bin", "official-batch-oracle"],
@@ -218,6 +252,23 @@ def collect(args, group, contracts, guard, base_env):
     return result
 
 
+def report_cells(matrix, groups):
+    rows = {cell["id"]: dict(cell) for cell in matrix["cells"]}
+    for result in groups.values():
+        for cell in result["contracts"]:
+            member = cell["member"]
+            rows[cell["id"]].update(
+                status="measured" if cell["suite"] == "batch" else "measured_unpaired_missing_reference",
+                oracle_status="matched_original_reference" if cell["suite"] == "batch"
+                else "original_assertion_only_missing_reference",
+                regexity_ir=result["profiles"][f"{member}/regexity"]["Ir"],
+                reference_ir=(result["profiles"][f"{member}/reference"]["Ir"]
+                              if cell["suite"] == "batch" else None),
+                certificate_sha256=result["certificate_sha256"],
+            )
+    return rows
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     add_stage_arguments(parser)
@@ -276,29 +327,35 @@ def main():
             if (report["identity"] != guard.identity or report["selection"] != selection
                     or report["inventory"] != matrix):
                 raise ValueError("resume source/environment/selection/inventory differs")
+            if not set(report["groups"]).issubset(groups):
+                raise ValueError("resumed report has extra native group memberships")
+            for group, result in report["groups"].items():
+                verify(guard, result, groups[group], group)
+            if (report["cells"] != report_cells(matrix, report["groups"])
+                    or report.get("all_coverage_win") is not False):
+                raise ValueError("resumed coverage/Ir rows differ from verified native certificates")
         else:
             report = {"schema": "regexity-official-batch-report-v1", "identity": guard.identity,
                       "selection": selection, "inventory": matrix, "groups": {},
                       "measurement": "actual native named-region positive Ir; never compiler/wallclock proxy",
-                      "cells": {cell["id"]: dict(cell) for cell in matrix["cells"]}}
+                      "cells": report_cells(matrix, {}), "not_run_jobs": 1145,
+                      "all_coverage_win": False}
             save(output, report)
         for group, contracts in groups.items():
-            result = collect(args, group, contracts, guard, env)
+            try:
+                result = collect(args, group, contracts, guard, env)
+            except (NativeBuildFailure, NativeProfileFailure, ValueError,
+                    subprocess.CalledProcessError) as error:
+                report["rejected"] = {"group": group, "reason": str(error),
+                                      "error_type": type(error).__name__}
+                for cell in contracts:
+                    report["cells"][cell["id"]]["status"] = "rejected"
+                save(output, report)
+                raise
             if group in report["groups"] and report["groups"][group] != result:
                 raise ValueError("resumed report differs from retained native certificate")
             report["groups"][group] = result
-            for cell in contracts:
-                member = cell["member"]
-                row = report["cells"][cell["id"]]
-                row.update(
-                    status="measured" if cell["suite"] == "batch" else "measured_unpaired_missing_reference",
-                    oracle_status="matched_original_reference" if cell["suite"] == "batch"
-                    else "original_assertion_only_missing_reference",
-                    regexity_ir=result["profiles"][f"{member}/regexity"]["Ir"],
-                    reference_ir=(result["profiles"][f"{member}/reference"]["Ir"]
-                                  if cell["suite"] == "batch" else None),
-                    certificate_sha256=result["certificate_sha256"],
-                )
+            report["cells"] = report_cells(matrix, report["groups"])
             report["not_run_jobs"] = sum(cell["status"] == "not_run" for cell in report["cells"].values())
             report["all_coverage_win"] = False
             guard.assert_frozen()

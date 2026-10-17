@@ -26,8 +26,9 @@ fn literal_source(benches: &std::path::Path) -> String {
         .expect("parse original literal benchmark");
     let mut callbacks = Vec::new();
     for item in parsed.items {
-        if let syn::Item::Fn(mut function) = item {
-            if function.sig.ident == "dictionary" {
+        if let syn::Item::Fn(mut function) = item
+            && function.sig.ident == "dictionary"
+        {
                 assert_eq!(function.attrs.len(), 1, "one original benchmark attribute");
                 assert_eq!(
                     function.attrs[0].path().to_token_stream().to_string(),
@@ -37,7 +38,6 @@ fn literal_source(benches: &std::path::Path) -> String {
                     #[library_benchmark(setup = shared_literal_set_input)]
                 )];
                 callbacks.push(function.into_token_stream().to_string());
-            }
         }
     }
     assert_eq!(callbacks.len(), 1, "exactly one original unpaired dictionary arm");
@@ -119,4 +119,3 @@ fn main() {
     fs::write(out.join("oracle.rs"), parsed.into_token_stream().to_string())
         .expect("write separate-process oracle AST");
 }
-
