@@ -8,7 +8,11 @@ use regexity_macros_impl::dialect::Dialect;
 use regexity_macros_impl::{CompileError, CompileErrorKind, RegexBuilder};
 
 fn assert_parse_error(error: &CompileError, pattern: &str) {
-    assert_eq!(error.kind(), CompileErrorKind::Parse, "{pattern:?}: {error}");
+    assert_eq!(
+        error.kind(),
+        CompileErrorKind::Parse,
+        "{pattern:?}: {error}"
+    );
     let position = error.pos().expect("a source error must carry a position");
     assert!(
         position <= pattern.chars().count(),
@@ -84,11 +88,9 @@ fn rust_capture_names_accept_reference_unicode_and_punctuation_grammar() {
                 [None, Some(name)],
                 "{pattern:?}"
             );
-            for (haystack, expected) in [
-                ("", None),
-                ("x", Some((0, 1))),
-                ("\u{03b1}x", Some((2, 3))),
-            ] {
+            for (haystack, expected) in
+                [("", None), ("x", Some((0, 1))), ("\u{03b1}x", Some((2, 3)))]
+            {
                 let actual = reference.captures(haystack).map(|captures| {
                     let whole = captures.get(0).expect("whole match");
                     let named = captures.name(name).expect("named capture");
@@ -152,8 +154,8 @@ fn rust_comment_groups_are_not_extended_mode_comments() {
 #[test]
 fn rust_opening_braces_require_an_atom_and_valid_repetition() {
     let rejected = [
-        "{", "{1}", "{1,2}", "{,2}", "{name}", "a{", "a{}", "a{,}", "a{,2}",
-        "a{z}", "a{1", "a{1,", "a{1,z}", "(?:{)", "a|{",
+        "{", "{1}", "{1,2}", "{,2}", "{name}", "a{", "a{}", "a{,}", "a{,2}", "a{z}", "a{1", "a{1,",
+        "a{1,z}", "(?:{)", "a|{",
     ];
     for pattern in rejected {
         assert_rust_admission(pattern, false);
@@ -181,7 +183,9 @@ fn rust_character_escapes_reject_foreign_controls_and_default_octal() {
     for pattern in [r"[\1]", r"[\7]", r"[\8]", r"[\9]", r"[\<]", r"[\>]"] {
         assert_rust_admission(pattern, false);
     }
-    for pattern in [r"\a", r"\f", r"\n", r"\r", r"\t", r"\v", r"\#", r"\&", r"\_", r"\ "] {
+    for pattern in [
+        r"\a", r"\f", r"\n", r"\r", r"\t", r"\v", r"\#", r"\&", r"\_", r"\ ",
+    ] {
         assert_rust_admission(pattern, true);
     }
 }
