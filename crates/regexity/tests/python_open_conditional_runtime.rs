@@ -516,7 +516,7 @@ dialect_control!(
 dialect_control!(
     pcre_recursive_reentrant_reference_control,
     PcreRecursive,
-    r"(?<g>a(?(g)b|c)(?&g)?)",
+    r"(?<g>a(?(g)b|c)(?1)?)",
     Pcre,
     RECURSIVE_PCRE
 );
