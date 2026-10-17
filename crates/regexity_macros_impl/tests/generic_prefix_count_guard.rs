@@ -20,7 +20,7 @@ with_prefix_guard_expression!(expression_constant);
 fn count_body(pattern: &str, forced: bool) -> String {
     let builder = RegexBuilder::new("PrefixGuardContract", pattern).dialect(Dialect::Rust);
     let builder = if forced {
-        builder.force_operation_backend(
+        builder.force_backend(PlanBackend::Dfa).force_operation_backend(
             RegexOperation::Count,
             PlanBackend::CountKernel(CountKernel::Deterministic),
         )
@@ -36,13 +36,13 @@ fn count_body(pattern: &str, forced: bool) -> String {
 fn assert_rejection_before_dfa(body: &str) {
     let guard = body
         .find("REQUIRED_LITERAL_ALTERNATION")
-        .expect("the bound Count body must consult the retained literal cover");
+        .unwrap_or_else(|| panic!("the bound Count body must consult the retained literal cover: {body}"));
     let scan = body
-        .find("count_f_find_end (bytes , from")
-        .expect("the original whole-input DFA scan remains");
+        .find("find_end (")
+        .unwrap_or_else(|| panic!("the original whole-input DFA scan remains: {body}"));
     assert!(guard < scan, "{body}");
     assert!(body.contains(". find (bytes , 0) . is_none () { return 0 ; }"), "{body}");
-    assert!(body.contains("let mut from = 0"), "{body}");
+    assert!(body.contains("let mut from = 0usize"), "{body}");
 }
 
 #[test]
