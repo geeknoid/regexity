@@ -68,6 +68,10 @@ impl Parser {
             // would otherwise stop on it and report a malformed flag group.
             Some(c) if c.is_ascii_digit() => self.parse_subroutine_call(),
             Some('#') => {
+                self.require(
+                    |p| p.dialect != Dialect::Rust,
+                    "the inline comment group `(?#...)`",
+                )?;
                 // (?# comment )
                 while let Some(c) = self.bump() {
                     if c == ')' {
