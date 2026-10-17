@@ -199,6 +199,18 @@ fn unknown_posix_names_remain_errors_in_pcre_and_go() {
 }
 
 #[test]
+fn zero_repeats_do_not_hide_invalid_source() {
+    for pattern in [
+        r"(?<x>a){0}(?<x>b)",
+        r"(a\q){0}",
+        r"(a){0,0,0}",
+        r"(a){0,0",
+    ] {
+        assert_rust_admission(pattern, false);
+    }
+}
+
+#[test]
 fn zero_repeat_sources_codegen_with_and_without_reduction() {
     for pattern in [
         r"(a){0}",
