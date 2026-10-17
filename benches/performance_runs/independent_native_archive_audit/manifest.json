@@ -1,0 +1,51 @@
+{
+  "schema": "regexity-independent-native-archive-audit-v1",
+  "auditor_worker": "01a14bf4-3813-7571-a338-d56f349116c0",
+  "audited_root": "19a367741b047880aac8f5cf80410d199163f95f",
+  "scope": "Independent Python stdlib archive/source audit and unchanged existing unittest execution; no compilation, native execution or profiling.",
+  "status": "committed_before_test_execution",
+  "original_tests_preserved": [
+    "tools/test_fe1f_expression1_evidence.py",
+    "tools/test_original_stress_candidate_evidence.py",
+    "tools/test_original_stress_setup.py"
+  ],
+  "new_test_file": "tools/test_independent_native_archive_audit.py",
+  "stress": {
+    "historical_declared_production_ref": "213fb335eef87312cbc10ceafa4eadbed7df6544",
+    "historical_source_fingerprint": "7f85fd62c09de49c40f64a735067c7f3f2c19df1a9b05738506eafc2764add3e",
+    "cases": 30,
+    "actual_profile_arms": 60,
+    "separate_native_oracles": 30,
+    "retained_elf_files": 60,
+    "strict_wins": 29,
+    "losses": 1,
+    "loss": {"case_index": 3, "regexity_ir": 676478, "reference_ir": 648497},
+    "source_map_entries": 215,
+    "retained_source_bytes_match_recorded_digests": true,
+    "lifecycle": "Selected setup performs no selected search; reference retains original presearch. Full reduction parity runs only in a separate oracle process."
+  },
+  "dfa_expression1": {
+    "historical_declared_production_ref": "fe1f5686240f21fbab4966cf313bd4b150c48244",
+    "historical_source_fingerprint": "df379a6b41f79d3e8cc9ccbf95a0556e7fcb577741eb69b04f5ddc520cefa963",
+    "original_regimes": 13,
+    "actual_profile_arms": 26,
+    "measured_count_and_ordered_span_oracle_records": 13,
+    "retained_shared_measured_elf_files": 1,
+    "additional_prewarm_control_log": 1,
+    "strict_wins": 12,
+    "losses": 1,
+    "loss": {"regime": "pattern-text", "regexity_ir": 29829, "reference_ir": 4683}
+  },
+  "canonical_denominator": {"expressions": 16728, "regimes": 13, "cells": 217464},
+  "exhaustive_goal_met": false,
+  "final_root_performance_proof": false,
+  "independent_compiler_proof": false,
+  "limitations": [
+    "Historical report declarations and retained bytes/certificates are audited; neither historical production-ref object is available in the fetched shallow history, so exact commit-to-source attribution is not independently established.",
+    "ELF structure, hashes, command bindings, recorded oracles and positive raw Ir are inspectable; archived records are not an independent replay or an independent compiler attestation.",
+    "The 14 DFA driver logs comprise 13 measured regime oracle records and one prewarm control, not 14 measured regimes.",
+    "Full canonical 217464-cell final integrated-source coverage and strict-all-wins objective are NOT met.",
+    "No all-source, all-benchmark, all-operation or final integrated-tree success is claimed."
+  ],
+  "test_results": null
+}
