@@ -1,7 +1,7 @@
 use quote::ToTokens;
 use std::{env, fmt::Write as _, fs, path::PathBuf};
 
-fn original_items(source: &str) -> String {
+pub fn original_items(source: &str) -> String {
     let parsed = syn::parse_file(source).expect("parse original native callbacks");
     let mut output = String::new();
     for mut item in parsed.items {

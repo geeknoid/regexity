@@ -20,6 +20,8 @@ syn = { version = "2", features = ["full"] }
 
 [dev-dependencies]
 gungraun = "=0.19.4"
+quote = "1"
+syn = { version = "2", features = ["full"] }
 
 [[bin]]
 name = "official-batch-generator"

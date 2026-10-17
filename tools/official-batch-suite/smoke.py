@@ -77,12 +77,16 @@ def main():
         answers = oracle_records(log, contracts)
         native_log = case / "compiled-native.rs"
         command([str(binary), "--native-source"], current, native_log)
+        oracle_source = case / "compiled-oracle.rs"
+        command([str(binary), "--oracle-source"], current, oracle_source)
         if group != "literal" and native.read_bytes() != native_log.read_bytes():
             raise ValueError("compiled original native callbacks differ from actual codegen output")
         records.append({
             "group": group, "contracts": contracts, "oracle": answers,
             "oracle_elf_sha256": sha(elf), "native_source_sha256": sha(native_log.read_bytes()),
             "oracle_log_sha256": sha(log.read_bytes()), "status": "native_parity_compile_smoke_only",
+            "native_source": native_log.read_text(), "oracle_source": oracle_source.read_text(),
+            "oracle_stdout": log.read_text(),
         })
     proof = {
         "schema": "regexity-official-batch-smoke-v1", "production_ref": APPROVED,
@@ -94,6 +98,9 @@ def main():
                           for path in PACKAGE.rglob("*") if path.is_file()
                           and "__pycache__" not in path.parts},
     }
+    for item in commands:
+        log = ROOT / item["log"]
+        item.update(log_sha256=sha(log.read_bytes()), log_text=log.read_text())
     save(directory / "proof.json", proof)
     print(json.dumps({"groups": len(records), "batch_members": 16, "literal_unpaired": 1,
                       "performance_measurements": 0}))
