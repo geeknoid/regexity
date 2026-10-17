@@ -1,0 +1,81 @@
+{
+  "start_utc": "2026-10-17T06:45:36.498505+00:00",
+  "controller_pid": 12370,
+  "source_ref": "9227a029dba9130c266d3f68e58604cbc488fb87",
+  "source_fingerprint": "97b189017393d4985e7a4a6ca94bbad5b2270a12b74da495e8fb208685c3a4c5",
+  "regime": "a-run-4096",
+  "baseline_ref": "f8b0360a6bfc787749c22536bd1803cbef3d6b6b",
+  "command": [
+    "python",
+    "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/tools/focused-instructions/run.py",
+    "--pattern",
+    "\n                (?P<WHITESPACES>[ \\t]+)                    | # spaces and horizontal tabs\n                (?P<NUMBER>[0-9]+\\b)                       | # decimal integer\n                (?P<NAME>n\\b)                              | # only n is allowed\n                (?P<PARENTHESIS>[()])                      |\n                (?P<OPERATOR>[-*/%+?:]|[><!]=?|==|&&|\\|\\|) | # !, *, /, %, +, -, <, >,\n                                                             # <=, >=, ==, !=, &&, ||,\n                                                             # ? :\n                                                             # unary and bitwise ops\n                                                             # not allowed\n                (?P<INVALID>\\w+|.)                           # invalid token\n            ",
+    "--haystack",
+    "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/benches/performance_runs/nullable-wrapper-count/inputs/a-run-4096.txt",
+    "--regime",
+    "a-run-4096",
+    "--output",
+    "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/benches/performance_runs/nullable-prefix-recovery/candidate/a-run-4096",
+    "--iterations",
+    "1",
+    "--operations",
+    "count",
+    "--target-dir",
+    "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/structural-count-focused",
+    "--production-ref",
+    "9227a029dba9130c266d3f68e58604cbc488fb87",
+    "--expected-source-fingerprint",
+    "97b189017393d4985e7a4a6ca94bbad5b2270a12b74da495e8fb208685c3a4c5",
+    "--baseline-ref",
+    "f8b0360a6bfc787749c22536bd1803cbef3d6b6b",
+    "--compiled-artifact",
+    "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/benches/performance_runs/nullable-prefix-recovery/candidate/pattern-text/artifact.json"
+  ],
+  "child_pid": 14302,
+  "exit_code": 0,
+  "end_utc": "2026-10-17T06:45:45.704263+00:00",
+  "contract": {
+    "regime": "a-run-4096",
+    "input": "benches/performance_runs/nullable-wrapper-count/inputs/a-run-4096.txt",
+    "input_sha256": "c93eee2d0db02f10acc7460d9576e122dcf8cd53c4bf8dfcae1b3e74ebcfff5a",
+    "input_bytes": 4096,
+    "recipe": {
+      "kind": "repeat",
+      "value": {
+        "kind": "text",
+        "text": "a"
+      },
+      "count": 4096
+    },
+    "pattern": "\n                (?P<WHITESPACES>[ \\t]+)                    | # spaces and horizontal tabs\n                (?P<NUMBER>[0-9]+\\b)                       | # decimal integer\n                (?P<NAME>n\\b)                              | # only n is allowed\n                (?P<PARENTHESIS>[()])                      |\n                (?P<OPERATOR>[-*/%+?:]|[><!]=?|==|&&|\\|\\|) | # !, *, /, %, +, -, <, >,\n                                                             # <=, >=, ==, !=, &&, ||,\n                                                             # ? :\n                                                             # unary and bitwise ops\n                                                             # not allowed\n                (?P<INVALID>\\w+|.)                           # invalid token\n            ",
+    "iterations": 1
+  },
+  "baseline_Ir": 6530,
+  "candidate_Ir": 6530,
+  "reference_Ir": 3146602,
+  "reference_unchanged": true,
+  "strict_reference_win": true,
+  "native_improved": false,
+  "profiles": {
+    "reference": {
+      "profile": "benches/performance_runs/nullable-prefix-recovery/candidate/a-run-4096/gungraun/focused/focused/reference.count/callgrind.reference.count.out",
+      "commands": [
+        "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/structural-count-focused/.focused-artifacts/ba17ffbc25a886269600e627fa8d62cd8de00d284f332c32f9c1a8b9223d09a1-vqlmr_2y/focused-f6d8b9bb0affc82d --gungraun-run 00000 00001 00003"
+      ],
+      "sha256": "5cb694d13632c88e2bf47775d49336c25bb25ff0a071919573f73ba3162e6308",
+      "header_sha256": "6d084c57107e6c178299f62a4ecf7bab5e6a4b7dc6ce9e580c3d25458453f829",
+      "Ir": 3146602
+    },
+    "regexity": {
+      "profile": "benches/performance_runs/nullable-prefix-recovery/candidate/a-run-4096/gungraun/focused/focused/regexity.count/callgrind.regexity.count.out",
+      "commands": [
+        "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/structural-count-focused/.focused-artifacts/ba17ffbc25a886269600e627fa8d62cd8de00d284f332c32f9c1a8b9223d09a1-vqlmr_2y/focused-f6d8b9bb0affc82d --gungraun-run 00000 00000 00003"
+      ],
+      "sha256": "015af29542f31258827ca3479414ba6cd7fa7763b27e21cf5a04852ee2b223c4",
+      "header_sha256": "dfa6eae17c299c7bcaf141344ee6989d055bae56d29b02b013a5c2f87cc49aed",
+      "Ir": 6530
+    }
+  },
+  "physical_ordered_count_oracle": "verified",
+  "provenance_sha256": "c43d3e035bf067d98d357dae55118185d348058b0ff87a54f137cb95bbc8d96c"
+}
