@@ -9,6 +9,8 @@ from unittest.mock import patch
 import test_native_provenance as provenance
 import corpus_batch_measure as corpus
 
+REAL_COMPARISON_INVENTORY = corpus.expression_comparability.inventory
+
 
 class BatchFixture(unittest.TestCase):
     def setUp(self):
@@ -103,6 +105,87 @@ class BoundedBatchTests(BatchFixture):
                 with self.assertRaises(SystemExit):
                     corpus.main()
                 collect.assert_not_called()
+
+    def test_explicit_compile_census_cli_preserves_the_selected_path(self):
+        census = self.fixture.directory / "fresh-census.json"
+        arguments = [
+            "corpus_batch_measure.py", "--output", str(self.args.output),
+            "--work", str(self.args.work), "--target-dir", str(self.args.target_dir),
+            "--shard-index", "0", "--compile-census", str(census),
+        ]
+        with patch.object(sys, "argv", arguments), patch.object(corpus, "collect") as collect:
+            corpus.main()
+        self.assertEqual(collect.call_args.args[0].compile_census, census)
+
+
+class CompileCensusSelectionTests(BatchFixture):
+    def setUp(self):
+        super().setUp()
+        self.comparison = corpus.expression_comparability
+        self.historical_digest = corpus.sha(self.comparison.ACTUAL.read_bytes())
+        self.args.compile_census = self.fixture.directory / "fresh-census.json"
+        self.source = self.fixture.write("crates/fixture/src/lib.rs", self.fixture.production)
+        expressions = corpus.load(self.fixture.directory / "expressions.json")
+        self.census = {
+            "corpus": {
+                "path": "expressions.json",
+                "sha256": corpus.sha((self.fixture.directory / "expressions.json").read_bytes()),
+            },
+            "sources": [{
+                "path": "crates/fixture/src/lib.rs", "sha256": corpus.sha(self.fixture.production),
+            }],
+            "expressions": [{
+                "index": index, "pattern_sha256": corpus.sha(row["expression"].encode()),
+                "reference": {"status": "accepted"}, "regexity": {"status": "accepted"},
+            } for index, row in enumerate(expressions)],
+        }
+        corpus.save(self.args.compile_census, self.census)
+        self.enterContext(patch.object(self.comparison, "ROOT", self.fixture.directory))
+        self.enterContext(patch.object(
+            self.comparison, "syntax_inventory", return_value=(expressions, {}),
+        ))
+        self.enterContext(patch.object(
+            self.comparison, "inventory", side_effect=REAL_COMPARISON_INVENTORY,
+        ))
+
+    def test_fresh_source_bound_census_is_used_without_rewriting_historical_evidence(self):
+        report = self.collect()
+        self.assertEqual(report["comparison_census_source"], {
+            "path": "fresh-census.json", "sha256": corpus.sha(self.args.compile_census.read_bytes()),
+        })
+        self.assertEqual(report["summary"], {"measured": 3})
+        self.assertEqual(report["driver_sha256"]["fresh-census.json"],
+                         report["comparison_census_source"]["sha256"])
+        self.assertEqual(corpus.sha(self.comparison.ACTUAL.read_bytes()), self.historical_digest)
+        self.assertEqual(corpus.load(self.args.compile_census), self.census)
+
+    def test_missing_explicit_census_does_not_fall_back_to_historical_inventory(self):
+        self.args.compile_census.unlink()
+        with self.assertRaisesRegex(ValueError, "existing file inside checkout"):
+            self.collect()
+        self.assertEqual(self.fixture.invocations, [])
+        self.assertFalse(self.args.output.exists())
+
+    def test_census_outside_selected_checkout_is_rejected_before_build(self):
+        self.args.compile_census = provenance.ROOT / "expressions.json"
+        with self.assertRaisesRegex(ValueError, "existing file inside checkout"):
+            self.collect()
+        self.assertEqual(self.fixture.invocations, [])
+
+    def test_explicit_stale_source_census_is_not_relaxed_by_override(self):
+        self.census["sources"][0]["sha256"] = "0" * 64
+        corpus.save(self.args.compile_census, self.census)
+        with self.assertRaisesRegex(ValueError, "actual compile census source changed"):
+            self.collect()
+        self.assertEqual(self.fixture.invocations, [])
+        self.assertFalse(self.args.output.exists())
+
+    def test_explicit_census_still_requires_exact_expression_source_identity(self):
+        self.census["corpus"]["sha256"] = "0" * 64
+        corpus.save(self.args.compile_census, self.census)
+        with self.assertRaisesRegex(ValueError, "compile census corpus identity differs"):
+            self.collect()
+        self.assertEqual(self.fixture.invocations, [])
 
 
 class BatchCacheTests(BatchFixture):
