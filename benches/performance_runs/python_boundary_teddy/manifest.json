@@ -2,7 +2,7 @@
   "schema_version": 1,
   "worker": "Princess Teddy",
   "scope": "Independent generated native Python 3.12 non-boundary regressions, not a performance benchmark",
-  "capture_status": "Native runs already observed; durable gzip recapture pending",
+  "capture_status": "Complete: genuine unchanged native baseline and candidate reruns captured in gzip logs",
   "test": {
     "file": "crates/regexity/tests/python312_nonboundary_native.rs",
     "git_blob": "21d7733ddf876b1ae5a1828080963c155c7e7b85",
@@ -28,7 +28,7 @@
     "clippy": "CARGO_BUILD_JOBS=1 RUSTC_WRAPPER= cargo clippy --locked -j1 -p regexity -p regexity_macros_impl --lib -- -D warnings"
   },
   "baseline": {
-    "owner_production_commit": "db97044",
+    "owner_production_commit": "db970441f85850c4d36aae5de41b84d60d465f99",
     "prerequisite_commit": "06a12eba69a2d85d0f9afec4ea9b976cc5e30f0f",
     "prerequisite_description": "Only closed_slots type annotation Option::<usize>::None, needed to compile zero-width forced direct NFA; no boundary behavior change",
     "production_with_prerequisite_commit": "c15c718bcb59a577bca8a7239d8853447757712a",
@@ -40,7 +40,8 @@
     "passed": 2,
     "failed": 3,
     "failure": "Python empty-input is_match true versus actual Python 3.12.15 false, including mandatory original fuzz pattern",
-    "log": "baseline-native.log.gz"
+    "log": "baseline-native.log.gz",
+    "log_sha256": "143b076a14ebff7276b54ab344e41e5854c6773f048274f4143066a3caaa3365"
   },
   "candidate": {
     "semantic_commit": "335fa6b59a47d313da9c227b7f657539fb1e8112",
@@ -54,7 +55,8 @@
     "native_exit_code": 0,
     "passed": 5,
     "failed": 0,
-    "log": "candidate-native.log.gz"
+    "log": "candidate-native.log.gz",
+    "log_sha256": "597d67e34a9198ab166ab89234931f0236f91ea28a433c647c93c76f7d6f2278"
   },
   "route_facts": {
     "asserted_at_runtime_using_RegexBuilder_build_reporting": true,
