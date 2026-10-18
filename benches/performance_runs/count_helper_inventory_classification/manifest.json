@@ -1,0 +1,113 @@
+{
+  "schema_version": 1,
+  "kind": "test_only_count_helper_inventory_classification",
+  "approved_source_commit": "437003df379fb0919df3d945d0a4645c46e93b58",
+  "approved_source_tree": "a76c9cabaff6671c718bca71b8234f0f45621e28",
+  "baseline_import_commit": "46d83112c590613aea959a693b535f5fc5404f35",
+  "baseline_import_is_setup_only": true,
+  "baseline_import_tree_equals_approved_source_tree": true,
+  "candidate_test_commit": "8f32a49b862d186f3415251005f868cc8ce6bb04",
+  "candidate_source_tree": "52562f8302024bbb332848b3deb62c8bf8f07af1",
+  "delivery_source_path": "crates/regexity/src/helpers/count_kernel.rs",
+  "source_changes": {
+    "scope": "Only the existing cfg(test) module: add one exact helper to EXPECTED_HELPERS and CORE_HELPERS; increment exact CoreKernel total.",
+    "helper": "search.rs::count_spans_indexed_prefix_shortcut#1",
+    "class": "CoreKernel",
+    "rationale": "Generic indexed Pike Count preparation and structurally proven span/prefix/exhaustion handoff delegate to count_prepared_spans_indexed and count_spans, sharing workspace, validation, and non-overlap progress. No expression-specific grammar or measured exception.",
+    "classification_totals_before": [36, 126, 1],
+    "classification_totals_after": [37, 126, 1],
+    "inventory_discovery_and_failclosed_assertions_unchanged": true,
+    "production_changes": false
+  },
+  "source_sha256": {
+    "baseline_count_kernel": "e83d41ac8adb994bb011a3221d2289a055837e7da757ec9997445935c357fa1f",
+    "candidate_count_kernel": "1e8890b88667fb220ff73827bdd4de9bca909a893841a3f1bc815dfcb7b9949b",
+    "unchanged_count_kernel_before_cfg_test": "8db74cc11b601b9bd67b2f7b95e00ba5bb273837c640687e36be40b955b096f6",
+    "unchanged_search": "f7cb736145804f59cfcea7b4e3558b4e13ec925baff45d0a28294266f2c7b5f7",
+    "unchanged_runtime_lib": "1aa8e8213e83cce8b1c095e5b9790eaafa9764dd7e03f3677535f10229a75ffc"
+  },
+  "baseline": {
+    "actual_native_runtime_lib_unit_test": true,
+    "features": ["std"],
+    "filter": "helpers::count_kernel::tests::count_helper_inventory_is_exhaustive_and_classified --exact --nocapture",
+    "passed": 0,
+    "failed": 1,
+    "exit_code": 101,
+    "failure": "count helper inventory drifted; missing=[], unclassified=[\"search.rs::count_spans_indexed_prefix_shortcut#1\"]",
+    "raw_log": "baseline-inventory.log.gz",
+    "build_log_with_exact_command": "baseline-native-build.log.gz",
+    "binary_sha256": "f4ae14f1f4bafe12e0082864fc6cf604bf23d3fa9ed9c89e35edf4dc26e184c8"
+  },
+  "candidate": {
+    "actual_native_runtime_lib_unit_test": true,
+    "std_only": {
+      "inventory_and_field_state_tests": {"passed": 3, "failed": 0},
+      "existing_search_contracts": {"passed": 22, "failed": 0},
+      "all_runtime_tests": {"passed": 314, "failed": 0, "ignored": 0},
+      "negative_contract_included": "indexed_shortcut_rejects_a_reversed_span - should panic",
+      "raw_log": "candidate-runtime-tests.log.gz",
+      "build_log_with_exact_command": "candidate-native-build.log.gz",
+      "binary_sha256": "7342116d279e96bf93ef4e688a29c8a42182bd0eab80d3662f530980608be62b"
+    },
+    "all_features": {
+      "features": ["std", "macros", "codegen", "unicode-properties", "unicode-bool", "unicode-script", "unicode-age"],
+      "passed": 354,
+      "failed": 0,
+      "ignored": 0,
+      "filtered_out": 0,
+      "test_threads": 1,
+      "exit_code": 0,
+      "raw_log": "candidate-all-features-runtime-tests.log.gz",
+      "build_log_with_exact_command": "candidate-all-features-native-build.log.gz",
+      "binary_sha256": "3d01ead4760eb4d4583ff5c3d963ac475e4ae2dbd7407ccb525bea49760c5f7f"
+    }
+  },
+  "build_and_lint": {
+    "baseline_cargo_runtime_build": "PASS",
+    "existing_compiler_unit_test_dependency_build": "cargo test --locked -j 1 -p regexity_macros_impl --lib --no-run: PASS",
+    "candidate_cargo_runtime_build_std": "PASS",
+    "candidate_cargo_runtime_build_all_features": "PASS",
+    "strict_workspace_clippy": {
+      "command": "cargo clippy --locked -j 1 --workspace -- -D warnings",
+      "exit_code": 101,
+      "blocker": "204 existing regexity_macros_impl production lint errors; that crate is identical to approved source.",
+      "raw_log": "candidate-workspace-clippy.log.gz"
+    },
+    "strict_scoped_runtime_clippy": {
+      "command": "cargo clippy --locked -j 1 -p regexity --lib --no-default-features --features std -- -D warnings",
+      "exit_code": 101,
+      "blocker": "207 existing runtime production lint errors. This command does not compile cfg(test); production source is unchanged.",
+      "raw_log": "candidate-cargo-clippy.log.gz"
+    },
+    "initial_dependency_selection_probes": "Cargo build -p mutants panicked in Cargo feature resolution. Raw baseline-cargo-build and baseline-cargo-build-mutants logs retained. Building the existing compiler unit-test target --no-run correctly produced the real mutants dependency without changing manifests."
+  },
+  "original_workspace_failure": {
+    "worker": "01a14af9-78b2-737a-9be0-7b5609d110da",
+    "checkpoint_commit": "db8f11e7e7b4a6cfbea26a3566e7f50d8d1a12a4",
+    "source_commit": "130f16ca5ceb5b9064ed6a712132b4fabc7febdb",
+    "command": "cargo test --workspace --exclude regexity_fuzz_tests --all-features --no-fail-fast",
+    "runtime_lib_passed": 353,
+    "runtime_lib_failed": 1,
+    "raw_log": "original-full-run-checkpoint.log.gz",
+    "qualification": "Other worker's partial checkpoint, not this worker's full workspace result."
+  },
+  "environment": {
+    "rustc": "1.97.1 (f4154c5f17 2026-09-01)",
+    "cargo_build_jobs": 1,
+    "cargo_incremental": 0,
+    "cargo_profile_dev_debug": 0,
+    "cargo_profile_test_debug": 0,
+    "native_target_cpu": "x86-64-v3",
+    "native_debuginfo": 0,
+    "native_crate_root": "crates/regexity/src/lib.rs",
+    "native_cargo_manifest_dir": "crates/regexity",
+    "native_source_substitutions_or_stubs": false
+  },
+  "limitations": [
+    "Native rustc --test executes the actual unchanged runtime library test harness with Cargo-built real dependencies; this is not a cargo test --workspace PASS.",
+    "Unconditional regexity_bench_corpus dev-dependency avoided without editing Cargo manifests or production sources.",
+    "Strict lint failures are retained, not suppressed or repaired outside test-only scope.",
+    "No new runtime behavior tests were added; the existing exhaustive classification test and existing runtime contracts were exercised.",
+    "No performance claim."
+  ]
+}
