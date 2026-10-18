@@ -213,7 +213,8 @@ class SmokeAdmissionTests(unittest.TestCase):
         }
 
         def paused_copy(source, destination, *args, **kwargs):
-            if Path(destination).name == paused_name:
+            if (Path(destination).name == paused_name
+                    and Path(destination).is_relative_to(self.output)):
                 copy_started.set()
                 if not release_copy.wait(10):
                     raise TimeoutError("test did not release smoke executable copy")
