@@ -26,7 +26,8 @@ impl Emitter {
     }
 
     pub(in crate::emit) fn emit_set(&mut self, cc: &CharClass, cont: &Ident) -> Ident {
-        if !self.bytes
+        if self.dir == Dir::Forward
+            && !self.bytes
             && !cc.negated
             && cc.ops.is_empty()
             && (2..=8).contains(&cc.items.len())
