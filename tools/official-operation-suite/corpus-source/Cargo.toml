@@ -1,0 +1,13 @@
+[package]
+name = "corpus-source"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+regexity = { path = "../../../crates/regexity", features = ["codegen", "unicode-properties"] }
+regex-lite = "0.1"
+
+[build-dependencies]
+syn = { version = "2", features = ["full"] }
+quote = "1"

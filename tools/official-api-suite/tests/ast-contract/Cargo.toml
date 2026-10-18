@@ -1,0 +1,14 @@
+[package]
+name = "official-api-callback-contract-tests"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dependencies]
+quote = "1"
+syn = { version = "2", features = ["full", "visit"] }
+
+[lib]
+path = "callback_inputs.rs"
