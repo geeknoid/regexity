@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "kind": "full_fuzz_compilation_failure",
+  "provenance": {
+    "observer": "parent worker",
+    "archivist_reran_command": false,
+    "description": "Parent-observed unmodified full-fuzz command on exact source commit; this record archives supplied evidence only.",
+    "source_commit": "437003df379fb0919df3d945d0a4645c46e93b58",
+    "source_tree": "a76c9cabaff6671c718bca71b8234f0f45621e28",
+    "tracked_source_clean": true,
+    "archivist_checkout_is_not_observed_source_identity": true
+  },
+  "invocation": {
+    "command": "cargo test -p regexity_fuzz_tests --no-fail-fast",
+    "environment": {
+      "CARGO_BUILD_JOBS": "1",
+      "CARGO_INCREMENTAL": "0",
+      "RUSTC_WRAPPER": "",
+      "CARGO_PROFILE_DEV_DEBUG": "0",
+      "CARGO_PROFILE_TEST_DEBUG": "0",
+      "REGEXITY_FUZZ_REQUIRE_ORACLES": "1",
+      "REGEXITY_FUZZ_ORACLE_TIMEOUT_MS": "30000"
+    },
+    "all_oracles_required": true,
+    "seed_overrides": false,
+    "pattern_overrides": false,
+    "iteration_overrides": false,
+    "test_filters": [],
+    "test_changes": false,
+    "normal_ignore_behavior_unchanged": true
+  },
+  "observed_toolchains": {
+    "python": "3.12.15",
+    "node": "24.21.0",
+    "java": "21.0.9+10",
+    "dotnet": "8.0.415",
+    "rust": "1.97.1",
+    "full_identities": "Recorded in the archived identity log."
+  },
+  "outcome": {
+    "exit_code": 101,
+    "phase": "compilation",
+    "compiler_error_code": "E0308",
+    "compiler_error_count": 4,
+    "tests_executed": 0,
+    "suites_executed": 0,
+    "new_elf_result": false,
+    "full_fuzz_pass": false,
+    "prior_657111_pass_covers_this_commit": false,
+    "limitation": "Compilation failed before any tests or suites executed. The prior 657111 pass does not cover exact437; no correctness pass or new ELF result is established."
+  },
+  "failures": [
+    {
+      "wrapper": "__regexity_p21short",
+      "generated_line": 478147,
+      "pattern": "((?-i:c{3}|\\B\\p{Lu})|(?:a)+)b",
+      "run_from_capture_slots": 3,
+      "outer_capture_slots": 2,
+      "archived_source_lines_inclusive": [478120, 478152]
+    },
+    {
+      "wrapper": "__regexity_up21short",
+      "generated_line": 478729,
+      "pattern": "((?-i:c{3}|\\B\\p{Lu})|(?:a)+)b",
+      "run_from_capture_slots": 3,
+      "outer_capture_slots": 2,
+      "archived_source_lines_inclusive": [478702, 478734]
+    },
+    {
+      "wrapper": "__regexity_hp21short",
+      "generated_line": 479221,
+      "pattern": "((?-i:c{3}|\\B\\p{Lu})|(?:a)+)b",
+      "run_from_capture_slots": 3,
+      "outer_capture_slots": 2,
+      "archived_source_lines_inclusive": [479194, 479226]
+    },
+    {
+      "wrapper": "__regexity_hp34short",
+      "generated_line": 509490,
+      "pattern": "(?-i:([^a]a[^a]+|b0?))|\\p{Lu}",
+      "run_from_capture_slots": 3,
+      "outer_capture_slots": 2,
+      "archived_source_lines_inclusive": [509469, 509495]
+    }
+  ],
+  "archive": {
+    "path": "benches/performance_runs/sswork_ivy_437003d_compile_failure.tar.gz",
+    "sha256": "aaf276da4d66b866d4760e22377e4e8750270fe2671717b44da7f55d3fa4c709",
+    "origin": "Actual parent-captured archive decoded from supplied base64, not a reconstructed compiler run.",
+    "contents": [
+      "Actual full raw compiler log",
+      "Actual toolchain and source identity log",
+      "Gzip-compressed actual generated-source excerpts concatenating the four inclusive line ranges recorded above"
+    ]
+  }
+}
