@@ -115,6 +115,15 @@ class SmokeAdmissionTests(unittest.TestCase):
         self.assertFalse((self.output / "smoke.json").exists())
         self.assertFalse(self.evidence.exists())
 
+    def new_attempt(self, label):
+        self.output = self.directory / label
+        self.evidence = self.evidence.with_name(
+            f"official_api_suite_smoke_test_{self.directory.name}_{label}.json")
+        self.addCleanup(self.evidence.unlink, missing_ok=True)
+        self.argv[self.argv.index("--output") + 1] = str(self.output)
+        self.argv[self.argv.index("--evidence") + 1] = str(self.evidence)
+        self.stdout = io.StringIO()
+
     def test_selected_input_is_admitted_with_private_same_build_artifacts(self):
         self.run_smoke()
         result = json.loads(self.evidence.read_text())
@@ -149,14 +158,13 @@ class SmokeAdmissionTests(unittest.TestCase):
 
     def test_invalid_input_proof_never_records_evidence(self):
         original = dict(self.input)
-        for mutation in (
+        for index, mutation in enumerate((
             {"input_bytes": -1}, {"input_bytes": True}, {"input_sha256": "not-a-digest"},
             {"index": 0}, {"unexpected": "field"},
-        ):
+        )):
             with self.subTest(mutation=mutation):
                 self.input = original | mutation
-                self.output = self.directory / f"invalid-{len(list(self.directory.iterdir()))}"
-                self.argv[self.argv.index("--output") + 1] = str(self.output)
+                self.new_attempt(f"invalid-{index}")
                 with self.assertRaisesRegex(ValueError, "selected original recipe"):
                     self.run_smoke()
                 self.assert_not_admitted()
@@ -166,8 +174,7 @@ class SmokeAdmissionTests(unittest.TestCase):
         for index, text in enumerate(("", "ordinary output\n", certificate * 2)):
             with self.subTest(log=text):
                 self.native_log = text
-                self.output = self.directory / f"certificate-{index}"
-                self.argv[self.argv.index("--output") + 1] = str(self.output)
+                self.new_attempt(f"certificate-{index}")
                 with self.assertRaisesRegex(ValueError, "exactly one"):
                     self.run_smoke()
                 self.assert_not_admitted()
@@ -187,6 +194,12 @@ class SmokeAdmissionTests(unittest.TestCase):
         self.assert_not_admitted()
 
     def test_smoke_and_collector_share_lock_through_private_copy_and_source_capture(self):
+        self.assert_shared_snapshot("native_parity")
+
+    def test_smoke_holds_collector_lock_until_generated_source_is_retained(self):
+        self.assert_shared_snapshot("original.rs")
+
+    def assert_shared_snapshot(self, paused_name):
         copy_started = threading.Event()
         release_copy = threading.Event()
         collector_lock_attempted = threading.Event()
@@ -200,7 +213,7 @@ class SmokeAdmissionTests(unittest.TestCase):
         }
 
         def paused_copy(source, destination, *args, **kwargs):
-            if Path(destination).name == "native_parity":
+            if Path(destination).name == paused_name:
                 copy_started.set()
                 if not release_copy.wait(10):
                     raise TimeoutError("test did not release smoke executable copy")
