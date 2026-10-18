@@ -67,13 +67,15 @@ pub(super) fn reduce_loop(
             kind,
         };
     }
-    // Nested same-kind loop multiplication, when not "too lumpy".
+    // Contiguous repeat totals alone do not preserve DFS priority for an
+    // ambiguous body. A nonempty literal has one fixed, capture-free outcome.
     if let Node::Loop {
         child: inner,
         min: im,
         max: in_,
         kind: ikind,
     } = &child
+        && matches!(inner.as_ref(), Node::Multi(text) if !text.is_empty())
         && *ikind == kind
         && !too_lumpy(min, max, *im, *in_)
         && atomic_merge_preserves_commitment(kind, max, *im, *in_)
@@ -160,10 +162,10 @@ pub(super) fn too_lumpy(m: u32, n: u32, im: u32, in_: u32) -> bool {
 
 /// Whether merging a nested loop preserves a possessive quantifier's commitment.
 ///
-/// [`too_lumpy`] settles whether the merge preserves the *language*, which is
-/// enough for `Greedy` and `Lazy`: both search the totals the nested form admits,
-/// so two forms admitting the same totals find the same match. `Atomic` does not
-/// search. `X{c,d}+` takes the most it can at the position it starts from and
+/// [`too_lumpy`] settles whether repeat totals have gaps. For a body with one
+/// fixed, capture-free outcome, that is enough for `Greedy` and `Lazy`; an
+/// ambiguous body additionally requires preserving its nested DFS priority.
+/// `Atomic` does not search. `X{c,d}+` takes the most it can at the position it starts from and
 /// forbids revision, so a nested possessive loop allocates iterations greedily and
 /// locally, per outer iteration, with no way to rebalance across them. The merged
 /// form makes one commitment to one total instead, and can therefore succeed where
