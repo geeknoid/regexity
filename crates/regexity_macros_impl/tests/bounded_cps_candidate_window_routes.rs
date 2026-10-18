@@ -98,3 +98,126 @@ fn ascii_cap_keeps_unicode_scalar_fallback_and_full_haystack_continuations() {
         assert!(body.contains("(bytes , caps , p)"));
     }
 }
+
+struct Admission {
+    facts: regexity_macros_impl::CodegenFacts,
+    functions: Vec<(String, String)>,
+    source: String,
+}
+
+fn admission(pattern: &str, dialect: Dialect, heuristics: bool, bytes: bool) -> Admission {
+    let (tokens, facts) = RegexBuilder::new("BoundedAdmissionProbe", pattern)
+        .dialect(dialect)
+        .heuristics(heuristics)
+        .bytes(bytes)
+        .force_backend(PlanBackend::Cps)
+        .build_reporting()
+        .expect("admission fixture compiles");
+    assert_eq!(facts.backends.chosen, PlanBackend::Cps, "{pattern}");
+    assert!(!facts.operations.find().dispatch.banded);
+    let source = tokens.to_string();
+    let mut result = Vec::new();
+    functions(tokens, &mut result);
+    Admission {
+        facts,
+        functions: result,
+        source,
+    }
+}
+
+fn assert_primary_count_binding(report: &Admission) {
+    assert_eq!(report.facts.plans.count.backend, PlanBackend::NotGenerated);
+    // @ltr binds Count to count_matches(..., primary::run_from), not a second
+    // backend. Pin that public binding rather than inventing a CountCps plan.
+    assert!(report.source.contains(
+        "impl_regex ! (@ ltr BoundedAdmissionProbe , __regexity_boundedadmissionprobe ,"
+    ));
+}
+
+fn has_bounded_recovery(functions: &[(String, String)]) -> bool {
+    functions.iter().any(|(name, body)| {
+        name == "next_start"
+            && body.contains("let floor")
+            && body.contains("literal_at . saturating_sub")
+    })
+}
+
+#[test]
+fn forced_cps_bounded_prefix_admission_keeps_the_real_cps_verifier() {
+    for (pattern, dialect) in [
+        ("([a-z]{0,4})X", Dialect::Rust),
+        ("([a-z]{1,4})X", Dialect::Rust),
+        ("([a-z]{0,1})X", Dialect::Rust),
+        ("([a-z]{0,50})XYZ", Dialect::Rust),
+        ("([a-z]{1,50})XYZ", Dialect::Rust),
+        ("([a-z]{0,4}?)X", Dialect::Rust),
+        ("(?<prefix>[a-z]{0,4})XYX", Dialect::Rust),
+        ("(a{0,4})XYZ", Dialect::Rust),
+        ("([a-z]{0,4}+)X", Dialect::Pcre),
+    ] {
+        for bytes in [false, true] {
+            let report = admission(pattern, dialect, true, bytes);
+            assert_primary_count_binding(&report);
+            assert_eq!(
+                report.facts.strategy,
+                regexity_macros_impl::SearchStrategy::ReverseInner { precheck: false },
+                "{pattern}/{bytes}"
+            );
+            assert!(
+                has_bounded_recovery(&report.functions),
+                "{pattern}/{bytes}: bounded candidate path is disabled"
+            );
+            assert!(
+                report
+                    .functions
+                    .iter()
+                    .any(|(_, body)| body.contains("run_forward")),
+                "{pattern}: unchanged full verifier must remain"
+            );
+        }
+    }
+}
+
+#[test]
+fn explicit_heuristics_false_remains_an_unfiltered_cps_control() {
+    for pattern in ["([a-z]{0,4})X", "([a-z]{1,50})XYZ", "(a{0,4})XYZ"] {
+        let report = admission(pattern, Dialect::Rust, false, false);
+        assert_primary_count_binding(&report);
+        assert_eq!(
+            report.facts.strategy,
+            regexity_macros_impl::SearchStrategy::Disabled
+        );
+        assert!(!has_bounded_recovery(&report.functions), "{pattern}");
+        let starts = report
+            .functions
+            .iter()
+            .filter(|(name, _)| name == "next_start")
+            .collect::<Vec<_>>();
+        assert!(!starts.is_empty());
+        assert!(
+            starts.iter().all(|(_, body)| !body.contains("literal_at")),
+            "{pattern}: explicit unfiltered control acquired a literal scanner"
+        );
+    }
+}
+
+#[test]
+fn bounded_prefix_admission_declines_unsupported_roots_without_disabling_cps() {
+    for (pattern, dialect) in [
+        ("([a-zX]{0,4})X", Dialect::Rust),
+        (r"([a\u{e9}]{0,4})X", Dialect::Rust),
+        ("(?i:([a-z]{0,4})X)", Dialect::Rust),
+        ("^([a-z]{0,4})X", Dialect::Rust),
+        (r"([a-z]{0,4})X\b", Dialect::Rust),
+        ("([a-z]{0,4})X(?=Q)", Dialect::Pcre),
+        (r"\G([a-z]{0,4})X", Dialect::Pcre),
+        ("([a-z]+)X", Dialect::Rust),
+        ("([a-z]{0,0})X", Dialect::Rust),
+    ] {
+        let report = admission(pattern, dialect, true, false);
+        assert!(
+            !has_bounded_recovery(&report.functions),
+            "{pattern}: unsupported bounded admission"
+        );
+    }
+}

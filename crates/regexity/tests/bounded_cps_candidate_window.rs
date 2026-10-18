@@ -544,3 +544,183 @@ fn concurrent_native_searches_keep_capture_buffers_independent() {
         }
     });
 }
+
+matcher!(AdmitZero, r"([a-z]{0,4})X");
+matcher!(AdmitOne, r"([a-z]{1,4})X");
+matcher!(AdmitSingle, r"([a-z]{0,1})X");
+matcher!(AdmitFifty, r"([a-z]{0,50})XYZ");
+matcher!(AdmitRequiredFifty, r"([a-z]{1,50})XYZ");
+matcher!(AdmitLazy, r"([a-z]{0,4}?)X");
+matcher!(AdmitLong, r"(?<prefix>[a-z]{0,4})XYX");
+matcher!(AdmitLiteral, r"(a{0,4})XYZ");
+matcher!(AdmitReducedZero, r"([a-z]{0,0})X");
+matcher!(AdmitOverlapControl, r"([a-zX]{0,4})X");
+matcher!(AdmitUnicodeControl, r"([a\u{e9}]{0,4})X");
+matcher!(AdmitFoldedControl, r"(?i:([a-z]{0,4})X)");
+matcher!(AdmitBoundaryControl, r"([a-z]{0,4})X\b");
+matcher!(AdmitAnchoredControl, r"^([a-z]{0,4})X");
+regex!(
+    AdmitAtomic,
+    r"([a-z]{0,4}+)X",
+    dialect = Pcre,
+    force_backend = Cps
+);
+regex!(
+    AdmitLookControl,
+    r"([a-z]{0,4})X(?=Q)",
+    dialect = Pcre,
+    force_backend = Cps
+);
+regex!(
+    AdmitGControl,
+    r"\G([a-z]{0,4})X",
+    dialect = Pcre,
+    force_backend = Cps
+);
+regex!(
+    AdmitBytes,
+    r"([a-z]{0,4})XYZ",
+    bytes,
+    dialect = Rust,
+    force_backend = Cps
+);
+
+#[test]
+fn bounded_start_admission_keeps_earliest_prefix_and_incoming_floor() {
+    hard(&AdmitZero, "aaaaaX", &[Some((1, 6)), Some((1, 5))]);
+    hard(&AdmitOne, "X/aaaaaX", &[Some((3, 8)), Some((3, 7))]);
+    hard(&AdmitZero, "X", &[Some((0, 1)), Some((0, 0))]);
+    hard(&AdmitLazy, "aaaaaX", &[Some((1, 6)), Some((1, 5))]);
+    hard(&AdmitLong, "XYXYX", &[Some((0, 3)), Some((0, 0))]);
+    hard(&AdmitLong, "aaaaaXYX", &[Some((1, 8)), Some((1, 5))]);
+    hard(&AdmitLiteral, "baaaaXYZ", &[Some((1, 8)), Some((1, 5))]);
+    let text = "aaaaX/aaX";
+    for (at, expected) in [
+        (0, Some(vec![Some((0, 5)), Some((0, 4))])),
+        (1, Some(vec![Some((1, 5)), Some((1, 4))])),
+        (3, Some(vec![Some((3, 5)), Some((3, 4))])),
+        (4, Some(vec![Some((4, 5)), Some((4, 4))])),
+        (5, Some(vec![Some((6, 9)), Some((6, 8))])),
+        (7, Some(vec![Some((7, 9)), Some((7, 8))])),
+        (8, Some(vec![Some((8, 9)), Some((8, 8))])),
+        (9, None),
+        (usize::MAX, None),
+    ] {
+        assert_eq!(AdmitZero.captures_at(text, at).map(spans), expected);
+    }
+    assert!(AdmitOne.find("X/XYZ").is_none());
+    assert_eq!(AdmitLong.find_at("XYXYX", 1).unwrap().range(), 2..5);
+}
+
+#[test]
+fn bounded_start_admission_public_operations_match_real_regex_at_every_offset() {
+    for count in [0, 1, 2, 3, 4, 5, 49, 50, 51] {
+        for text in [
+            format!("{}XYZ", "a".repeat(count)),
+            format!("\u{e9}{}XYX/abcXYZ", "a".repeat(count)),
+            format!("\u{1f603}{}X/XYZ/aaXYZ", "a".repeat(count)),
+            format!("{}Q/aaaaaX/XYXYX", "a".repeat(count)),
+        ] {
+            parity(&AdmitZero, &text);
+            parity(&AdmitOne, &text);
+            parity(&AdmitSingle, &text);
+            parity(&AdmitFifty, &text);
+            parity(&AdmitRequiredFifty, &text);
+            parity(&AdmitLazy, &text);
+            parity(&AdmitLong, &text);
+            parity(&AdmitLiteral, &text);
+            parity(&AdmitReducedZero, &text);
+        }
+    }
+    for text in [
+        "",
+        "X",
+        "XYZ",
+        "XYXYX",
+        "abc",
+        "XXX",
+        "aXaX",
+        "aaaXYZaaaXYZ",
+    ] {
+        parity(&AdmitZero, text);
+        parity(&AdmitOne, text);
+        parity(&AdmitLong, text);
+    }
+    let missing = "~".repeat(4096);
+    parity(&AdmitZero, &missing);
+    parity(&AdmitOne, &missing);
+}
+
+#[test]
+fn bounded_start_admission_atomic_and_context_controls_have_hard_capture_spans() {
+    let mut locs = AdmitAtomic.capture_locations();
+    for (text, expected) in [
+        ("aaaaaX", Some(vec![Some((1, 6)), Some((1, 5))])),
+        ("X", Some(vec![Some((0, 1)), Some((0, 0))])),
+        ("\u{e9}aaaX", Some(vec![Some((2, 6)), Some((2, 5))])),
+        ("aaaaZ", None),
+        ("aaaX", Some(vec![Some((0, 4)), Some((0, 3))])),
+    ] {
+        assert_eq!(AdmitAtomic.captures(text).map(spans), expected);
+        assert_eq!(AdmitAtomic.count(text), usize::from(expected.is_some()));
+        let found = AdmitAtomic.captures_read(&mut locs, text);
+        assert_eq!(found.is_some(), expected.is_some());
+        if let Some(expected) = expected {
+            assert_eq!((0..2).map(|i| locs.get(i)).collect::<Vec<_>>(), expected);
+        }
+    }
+    assert_eq!(AdmitAtomic.replace_all("aaaaaX/aX", "<$1>"), "a<aaaa>/<a>");
+    assert_eq!(
+        AdmitLookControl.captures("aaaaXR/aaXQ").map(spans),
+        Some(vec![Some((7, 10)), Some((7, 9))])
+    );
+    let text = "\u{e9}/aaaaaX/aaX";
+    assert!(AdmitGControl.find_at(text, 3).is_none());
+    assert_eq!(
+        AdmitGControl.captures_at(text, 4).map(spans),
+        Some(vec![Some((4, 9)), Some((4, 8))])
+    );
+    assert_eq!(
+        AdmitGControl.captures_at(text, 8).map(spans),
+        Some(vec![Some((8, 9)), Some((8, 8))])
+    );
+}
+
+#[test]
+fn bounded_start_admission_byte_mode_never_recovers_across_invalid_utf8() {
+    for text in [
+        b"".as_slice(),
+        b"\xffaaaaaXYZ/\x80aaXYZ",
+        b"aaaaa\xffXYZ",
+        b"\xc3\xa9aaaXYZ/XYZ",
+        b"aaaaXYZaaaaXYZ",
+        b"XYXYZ",
+    ] {
+        byte_parity(&AdmitBytes, text);
+    }
+    assert_eq!(AdmitBytes.find(b"aaaaa\xffXYZ").unwrap().range(), 6..9);
+    assert!(AdmitBytes.find_at(b"XYZ", usize::MAX).is_none());
+}
+
+#[test]
+fn bounded_start_admission_decline_controls_preserve_full_verification() {
+    for text in [
+        "",
+        "X",
+        "XX",
+        "aaaaaX",
+        "aaaaXQ",
+        "aaaaXa",
+        "AAAAx",
+        "\u{e9}aaX",
+        "aa\u{e9}X",
+        "aXaXaX",
+        "\u{1f603}X",
+    ] {
+        parity(&AdmitOverlapControl, text);
+        parity(&AdmitUnicodeControl, text);
+        parity(&AdmitFoldedControl, text);
+        parity(&AdmitBoundaryControl, text);
+        parity(&AdmitAnchoredControl, text);
+    }
+}
