@@ -19,6 +19,7 @@ use crate::{Haystack, Match, SubCaptureMatches};
 /// [`bytes::Captures`](crate::bytes::Captures).
 pub struct Captures<'h, H: ?Sized + Haystack = str> {
     groups: Groups,
+    static_captures_len: Option<usize>,
     /// Resolve a group name to its index. The matcher generates this as a `match`
     /// over string literals, which rustc lowers to a switch on length and a
     /// `memcmp` per surviving candidate.
@@ -38,6 +39,7 @@ impl<H: ?Sized + Haystack> Clone for Captures<'_, H> {
     fn clone(&self) -> Self {
         Captures {
             groups: self.groups.clone(),
+            static_captures_len: self.static_captures_len,
             lookup: self.lookup,
             text: self.text,
         }
@@ -68,9 +70,18 @@ impl<'h, H: ?Sized + Haystack> Captures<'h, H> {
         }
         Captures {
             groups,
+            static_captures_len: None,
             lookup,
             text,
         }
+    }
+
+    /// Attach the participating capture count computed by the generated matcher.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn with_static_captures_len(mut self, len: Option<usize>) -> Self {
+        self.static_captures_len = len;
+        self
     }
 
     /// The overall match (group 0).
@@ -191,28 +202,35 @@ impl<'h, H: ?Sized + Haystack> Captures<'h, H> {
         expand_template(template, self, dst);
     }
 
-    /// Returns the overall match text plus the text of the `N` explicit capture
-    /// groups, for ergonomic destructuring. Mirrors `regex::Captures::extract`.
+    /// Returns the overall match text plus the text of the `N` participating
+    /// capture groups in index order, for ergonomic destructuring.
+    /// Mirrors `regex::Captures::extract`.
     ///
     /// # Panics
     ///
-    /// Panics if `N` is not the number of explicit groups (`len() - 1`), or if any
-    /// of those `N` groups did not participate in the match.
+    /// Panics if the number of participating capture groups can vary between
+    /// matches, or if `N` is not the fixed number of participating explicit
+    /// groups (`Regex::static_captures_len() - 1`).
     #[must_use]
     pub fn extract<const N: usize>(&self) -> (&'h H, [&'h H; N]) {
+        let explicit = self
+            .static_captures_len
+            .expect("Captures::extract: pattern does not have a static capture count")
+            .checked_sub(1)
+            .expect("Captures::extract: static capture count must include group 0");
         assert_eq!(
-            self.len(),
-            N + 1,
-            "Captures::extract: pattern has {} explicit groups, but {} were requested",
-            self.len() - 1,
-            N
+            explicit, N,
+            "Captures::extract: pattern has {explicit} participating explicit groups, but {N} were requested",
         );
         let full = self
             .text(0)
             .expect("group 0 is always set on a successful match");
-        let groups: [&'h H; N] = from_fn(|i| {
-            self.text(i + 1)
+        let mut participating = self.iter().skip(1).flatten();
+        let groups: [&'h H; N] = from_fn(|_| {
+            participating
+                .next()
                 .expect("Captures::extract: a requested capture group did not participate")
+                .as_haystack()
         });
         (full, groups)
     }

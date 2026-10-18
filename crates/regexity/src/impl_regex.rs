@@ -204,7 +204,7 @@ macro_rules! impl_regex {
                 let (s, e, caps) = $capture_run($crate::Haystack::as_bytes(haystack), start)?;
                 ::core::option::Option::Some($crate::build_captures(
                     s, e, &caps, $m::NGROUPS, $names, haystack,
-                ))
+                ).with_static_captures_len($m::STATIC_NGROUPS))
             }
             fn captures_read_at<'h>(
                 &self,
@@ -370,7 +370,7 @@ macro_rules! impl_regex {
                     $m::NGROUPS,
                     $names,
                     haystack,
-                ))
+                ).with_static_captures_len($m::STATIC_NGROUPS))
             }
 
             fn captures_read_at<'h>(
