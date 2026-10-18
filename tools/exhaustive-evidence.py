@@ -95,6 +95,8 @@ def official_inventory():
         "applicable_pair_denominator": None,
         "mixed_grain_memberships_not_comparable_pairs": sum(
             row["declared_memberships"] for row in targets),
+        "runtime_memberships_not_comparable_pairs": sum(
+            row["declared_memberships"] for row in targets if row["axis"] == "runtime"),
         "measurement": "not_run",
         "historical_inventory_sha256": sha(RUNS / "native_source_inventory.json"),
         "qualification": (
@@ -112,11 +114,15 @@ def prepare(args):
     corpus = output / "expressions.json.gz"
     expression_inventory(corpus)
     manifest = load(corpus)
-    paths = [ROOT / "Cargo.toml", ROOT / "Cargo.lock", ROOT / ".cargo/config.toml"]
-    paths += list((ROOT / "crates").glob("*/Cargo.toml"))
-    paths += list((ROOT / "tools").glob("*/Cargo.toml"))
-    paths += list((ROOT / "crates/regexity/benches").glob("*.rs"))
-    paths += list((ROOT / "crates/regexity/benches").glob("*.sh"))
+    paths = {ROOT / "Cargo.toml", ROOT / "Cargo.lock", ROOT / ".cargo/config.toml"}
+    paths.update((ROOT / "crates").glob("*/Cargo.toml"))
+    paths.update((ROOT / "crates").glob("*/build.rs"))
+    for directory in (ROOT / "crates/regexity/benches", ROOT / "tools",
+                      ROOT / "crates/regexity_bench_corpus"):
+        paths.update(path for path in directory.rglob("*")
+                     if path.is_file()
+                     and not {"target", "__pycache__", "results"}.intersection(
+                         path.relative_to(directory).parts))
     report = {
         "schema": "regexity-exhaustive-evidence-v1", "stage": args.stage,
         "source_ref": command(["git", "rev-parse", args.source_ref]),
@@ -184,6 +190,8 @@ def run_validation(args):
         })
         save(directory / "campaign.json", report)
     print(json.dumps(report["validation"]))
+    if any(row["returncode"] != 0 for row in report["validation"]):
+        raise RuntimeError("baseline validation failed; retained logs identify each failure")
 
 
 def collect(args):
