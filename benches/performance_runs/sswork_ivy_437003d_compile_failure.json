@@ -18,8 +18,8 @@
       "RUSTC_WRAPPER": "",
       "CARGO_PROFILE_DEV_DEBUG": "0",
       "CARGO_PROFILE_TEST_DEBUG": "0",
-      "REGEXITY_FUZZ_REQUIRE_ORACLES": "1",
-      "REGEXITY_FUZZ_ORACLE_TIMEOUT_MS": "30000"
+      "REGEXITY_REQUIRE_ORACLES": "1",
+      "REGEXITY_FUZZ_CASE_TIMEOUT_MS": "30000"
     },
     "all_oracles_required": true,
     "seed_overrides": false,
@@ -46,14 +46,26 @@
     "suites_executed": 0,
     "new_elf_result": false,
     "full_fuzz_pass": false,
-    "prior_657111_pass_covers_this_commit": false,
-    "limitation": "Compilation failed before any tests or suites executed. The prior 657111 pass does not cover exact437; no correctness pass or new ELF result is established."
+    "prior_source_commit": "657bbb308329feb985fe7806116f47c881593a59",
+    "prior_657bbb3_pass_covers_this_commit": false,
+    "limitation": "Compilation failed before any tests or suites executed. The prior 657bbb3 full-fuzz pass (111 passed, 0 failed, 1 ignored) does not cover exact437; no correctness pass or new ELF result is established."
   },
   "failures": [
     {
       "wrapper": "__regexity_p21short",
       "generated_line": 478147,
       "pattern": "((?-i:c{3}|\\B\\p{Lu})|(?:a)+)b",
+      "flags": {
+        "dialect": "Python",
+        "unicode": true,
+        "case_insensitive": true,
+        "dotall": false,
+        "swap_greed": false,
+        "multiline": false,
+        "reduce": true,
+        "heuristics": true,
+        "force_nfa": false
+      },
       "run_from_capture_slots": 3,
       "outer_capture_slots": 2,
       "archived_source_lines_inclusive": [478120, 478152]
@@ -62,6 +74,17 @@
       "wrapper": "__regexity_up21short",
       "generated_line": 478729,
       "pattern": "((?-i:c{3}|\\B\\p{Lu})|(?:a)+)b",
+      "flags": {
+        "dialect": "Python",
+        "unicode": true,
+        "case_insensitive": true,
+        "dotall": false,
+        "swap_greed": false,
+        "multiline": false,
+        "reduce": false,
+        "heuristics": true,
+        "force_nfa": false
+      },
       "run_from_capture_slots": 3,
       "outer_capture_slots": 2,
       "archived_source_lines_inclusive": [478702, 478734]
@@ -70,6 +93,17 @@
       "wrapper": "__regexity_hp21short",
       "generated_line": 479221,
       "pattern": "((?-i:c{3}|\\B\\p{Lu})|(?:a)+)b",
+      "flags": {
+        "dialect": "Python",
+        "unicode": true,
+        "case_insensitive": true,
+        "dotall": false,
+        "swap_greed": false,
+        "multiline": false,
+        "reduce": true,
+        "heuristics": false,
+        "force_nfa": false
+      },
       "run_from_capture_slots": 3,
       "outer_capture_slots": 2,
       "archived_source_lines_inclusive": [479194, 479226]
@@ -78,6 +112,17 @@
       "wrapper": "__regexity_hp34short",
       "generated_line": 509490,
       "pattern": "(?-i:([^a]a[^a]+|b0?))|\\p{Lu}",
+      "flags": {
+        "dialect": "Python",
+        "unicode": true,
+        "case_insensitive": true,
+        "dotall": false,
+        "swap_greed": false,
+        "multiline": true,
+        "reduce": true,
+        "heuristics": false,
+        "force_nfa": false
+      },
       "run_from_capture_slots": 3,
       "outer_capture_slots": 2,
       "archived_source_lines_inclusive": [509469, 509495]
