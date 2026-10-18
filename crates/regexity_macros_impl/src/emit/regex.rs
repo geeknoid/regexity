@@ -49598,8 +49598,15 @@ fn emit_banded_primary(
                 #required_pair_guard
                 if bytes.len() <= #max || #dense {
                     #short_module::run_from(bytes, from)
+                        .map(|(start, end, caps)| {
+                            // Each arm owns its scratch layout; only public captures cross this boundary.
+                            (start, end, ::core::array::from_fn(|index| caps[index]))
+                        })
                 } else {
                     #long_module::run_from(bytes, from)
+                        .map(|(start, end, caps)| {
+                            (start, end, ::core::array::from_fn(|index| caps[index]))
+                        })
                 }
             }
 
