@@ -150,6 +150,13 @@ class SmokeAdmissionTests(unittest.TestCase):
             self.run_smoke()
         self.assert_not_admitted()
 
+    def test_empty_selected_input_certificate_is_valid(self):
+        self.input.update(input_bytes=0, input_sha256=collector.sha(b""))
+        self.run_smoke()
+        case = json.loads(self.evidence.read_text())["cases"][0]
+        self.assertEqual(case["parity"]["input"], self.input)
+        self.assertIn("native parity PASS", self.stdout.getvalue())
+
     def test_wrong_index_input_never_prints_pass_or_records_evidence(self):
         self.input["index"] = "1"
         with self.assertRaisesRegex(ValueError, "selected original recipe"):
@@ -198,6 +205,17 @@ class SmokeAdmissionTests(unittest.TestCase):
 
     def test_smoke_holds_collector_lock_until_generated_source_is_retained(self):
         self.assert_shared_snapshot("original.rs")
+
+    def test_smoke_holds_shared_snapshot_lock_while_compiler_runs(self):
+        def compiler_under_lock(invocation, **kwargs):
+            if invocation[0] == "cargo":
+                with (self.target_dir / ".native-source-snapshot.lock").open("a") as lock:
+                    with self.assertRaises(BlockingIOError):
+                        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return self.compiler(invocation, **kwargs)
+
+        with patch.object(smoke.subprocess, "run", side_effect=compiler_under_lock):
+            self.run_smoke()
 
     def assert_shared_snapshot(self, paused_name):
         copy_started = threading.Event()
