@@ -1,0 +1,17 @@
+{
+  "collector_ref": "checkout",
+  "errors": 0,
+  "expectation_met": true,
+  "failed_assertions_including_subtests": 0,
+  "failure_expected": false,
+  "passed": 3,
+  "raw_test_log": "test_concurrent_builds_cannot_mix_source_and_private_executable (admission_regression_tests.AtomicSnapshotTests.test_concurrent_builds_cannot_mix_source_and_private_executable) ... ok\ntest_mutable_retained_source_is_rejected_even_with_unchanged_bytes (admission_regression_tests.AtomicSnapshotTests.test_mutable_retained_source_is_rejected_even_with_unchanged_bytes) ... ok\ntest_retained_source_tamper_or_deletion_is_rejected (admission_regression_tests.AtomicSnapshotTests.test_retained_source_tamper_or_deletion_is_rejected) ... ok\n\n----------------------------------------------------------------------\nRan 3 tests in 0.014s\n\nOK\n",
+  "schema": "collector-admission-regression-tests-v1",
+  "scope": "admission contract tests; synthetic evidence is not native regex or performance proof",
+  "skipped": 0,
+  "suite": "snapshot",
+  "test_file": "tools/official-api-suite/test_snapshot_lock.py",
+  "test_payload_commit": "65467c3e19964f1f91bfe6b892482a8a4e1b1dc6",
+  "test_process_status": 0,
+  "tests": 3
+}

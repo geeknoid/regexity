@@ -1,0 +1,53 @@
+{
+  "commands": [
+    {
+      "command": [
+        "cargo",
+        "build",
+        "--locked",
+        "--manifest-path",
+        "tools/official-api-suite/tests/ast-contract/Cargo.toml",
+        "-j",
+        "1"
+      ],
+      "exit_status": 0,
+      "raw_log": "    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.10s\n"
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "--manifest-path",
+        "tools/official-api-suite/tests/ast-contract/Cargo.toml",
+        "-j",
+        "1"
+      ],
+      "exit_status": 0,
+      "raw_log": "    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s\n     Running unittests callback_inputs.rs (target/collector-ast-contract/debug/deps/official_api_callback_contract_tests-2a4fb8cd54bc13ed)\n\nrunning 7 tests\ntest contract::computed_haystack_fails_closed - should panic ... ok\ntest contract::absent_black_box_wrapper_fails_closed - should panic ... ok\ntest contract::named_haystack_is_preserved_without_modifying_callback_ast ... ok\ntest contract::substituted_input_wrapper_fails_closed - should panic ... ok\ntest contract::push_chunks_remain_ordered_original_literals ... ok\ntest contract::unknown_haystack_identifier_fails_closed - should panic ... ok\ntest contract::original_handwritten_callbacks_keep_their_actual_literal_input ... ok\n\ntest result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s\n\n   Doc-tests official_api_callback_contract_tests\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n"
+    },
+    {
+      "command": [
+        "cargo",
+        "clippy",
+        "--locked",
+        "--manifest-path",
+        "tools/official-api-suite/tests/ast-contract/Cargo.toml",
+        "--workspace",
+        "--all-targets",
+        "-j",
+        "1",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_status": 0,
+      "raw_log": "    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.11s\n"
+    }
+  ],
+  "expectation_met": true,
+  "passed": 7,
+  "schema": "collector-rust-ast-regression-tests-v1",
+  "scope": "actual original callback AST extraction; no native performance claim",
+  "tests": 7
+}

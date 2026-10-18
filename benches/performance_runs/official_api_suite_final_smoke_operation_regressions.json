@@ -1,0 +1,17 @@
+{
+  "collector_ref": "checkout",
+  "errors": 0,
+  "expectation_met": true,
+  "failed_assertions_including_subtests": 0,
+  "failure_expected": false,
+  "passed": 4,
+  "raw_test_log": "test_added_corpus_member_is_rejected (admission_regression_tests.OriginalSourceAdmissionTests.test_added_corpus_member_is_rejected) ... ok\ntest_declared_source_is_exact_approved_original_not_current_head (admission_regression_tests.OriginalSourceAdmissionTests.test_declared_source_is_exact_approved_original_not_current_head) ... ok\ntest_removed_corpus_member_is_rejected (admission_regression_tests.OriginalSourceAdmissionTests.test_removed_corpus_member_is_rejected) ... ok\ntest_selected_callback_setup_and_corpus_edits_are_rejected (admission_regression_tests.OriginalSourceAdmissionTests.test_selected_callback_setup_and_corpus_edits_are_rejected) ... ok\n\n----------------------------------------------------------------------\nRan 4 tests in 0.024s\n\nOK\n",
+  "schema": "collector-admission-regression-tests-v1",
+  "scope": "admission contract tests; synthetic evidence is not native regex or performance proof",
+  "skipped": 0,
+  "suite": "operation",
+  "test_file": "tools/official-operation-suite/test_admission_regressions.py",
+  "test_payload_commit": "65467c3e19964f1f91bfe6b892482a8a4e1b1dc6",
+  "test_process_status": 0,
+  "tests": 4
+}

@@ -1,0 +1,17 @@
+{
+  "collector_ref": "checkout",
+  "errors": 0,
+  "expectation_met": true,
+  "failed_assertions_including_subtests": 0,
+  "failure_expected": false,
+  "passed": 15,
+  "raw_test_log": "test_exact_original_48_members_and_two_calibration_members_are_admitted (admission_regression_tests.LiteralMissInventoryTests.test_exact_original_48_members_and_two_calibration_members_are_admitted) ... ok\ntest_partitions_cannot_be_swapped_while_retaining_two_and_46_totals (admission_regression_tests.LiteralMissInventoryTests.test_partitions_cannot_be_swapped_while_retaining_two_and_46_totals) ... ok\ntest_wrong_length_with_same_total_is_rejected (admission_regression_tests.LiteralMissInventoryTests.test_wrong_length_with_same_total_is_rejected) ... ok\ntest_wrong_literal_member_with_same_total_is_rejected (admission_regression_tests.LiteralMissInventoryTests.test_wrong_literal_member_with_same_total_is_rejected) ... ok\ntest_equal_absent_find_is_admitted (admission_regression_tests.ObservableCertificateTests.test_equal_absent_find_is_admitted) ... ok\ntest_equal_full_find_spans_are_admitted (admission_regression_tests.ObservableCertificateTests.test_equal_full_find_spans_are_admitted) ... ok\ntest_equal_malformed_find_spans_are_not_full_observations (admission_regression_tests.ObservableCertificateTests.test_equal_malformed_find_spans_are_not_full_observations) ... ok\ntest_equal_nine_slot_optional_captures_including_group_zero_are_admitted (admission_regression_tests.ObservableCertificateTests.test_equal_nine_slot_optional_captures_including_group_zero_are_admitted) ... ok\ntest_measured_process_is_not_a_separate_oracle (admission_regression_tests.ObservableCertificateTests.test_measured_process_is_not_a_separate_oracle) ... ok\ntest_missing_full_observation_cannot_admit_matching_reduced_answers (admission_regression_tests.ObservableCertificateTests.test_missing_full_observation_cannot_admit_matching_reduced_answers) ... ok\ntest_missing_group_zero_is_not_an_indexed_capture_certificate (admission_regression_tests.ObservableCertificateTests.test_missing_group_zero_is_not_an_indexed_capture_certificate) ... ok\ntest_nine_capture_slots_with_changed_boundaries_are_rejected (admission_regression_tests.ObservableCertificateTests.test_nine_capture_slots_with_changed_boundaries_are_rejected) ... ok\ntest_observable_operation_must_match_selected_job (admission_regression_tests.ObservableCertificateTests.test_observable_operation_must_match_selected_job) ... ok\ntest_rebound_input_certificate_is_rejected (admission_regression_tests.ObservableCertificateTests.test_rebound_input_certificate_is_rejected) ... ok\ntest_same_end_checksum_but_wrong_start_is_rejected_for_either_route (admission_regression_tests.ObservableCertificateTests.test_same_end_checksum_but_wrong_start_is_rejected_for_either_route) ... ok\n\n----------------------------------------------------------------------\nRan 15 tests in 0.206s\n\nOK\n",
+  "schema": "collector-admission-regression-tests-v1",
+  "scope": "admission contract tests; synthetic evidence is not native regex or performance proof",
+  "skipped": 0,
+  "suite": "family",
+  "test_file": "tools/official-family-suite/test_admission_regressions.py",
+  "test_payload_commit": "65467c3e19964f1f91bfe6b892482a8a4e1b1dc6",
+  "test_process_status": 0,
+  "tests": 15
+}
