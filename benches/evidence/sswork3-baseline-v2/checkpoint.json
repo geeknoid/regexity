@@ -1,0 +1,73 @@
+{
+  "schema": "regexity-exhaustive-evidence-checkpoint-v1",
+  "baseline_source_ref": "7f49c1359f73515365bd610b413066066819a3b5",
+  "branch": "sswork3",
+  "authoritative_campaign": "benches/evidence/sswork3-baseline-v2/campaign.json",
+  "earlier_inventory": "benches/evidence/sswork3-baseline/campaign.json",
+  "production_fingerprint": "c7a6a2d4745e16779f04ba9c7a4f90cac64110ed46f22952ccd95ff74ed8759d",
+  "inventory": {
+    "official_targets": 22,
+    "official_target_sources_match_declared_sha256": 22,
+    "bound_source_and_fixture_files": 306,
+    "official_mixed_grain_memberships_not_pairs": 5459,
+    "official_runtime_memberships_not_pairs": 5391,
+    "official_applicable_pair_denominator": null,
+    "expressions": 16728,
+    "count_regimes_per_expression": 13,
+    "declared_count_cells": 217464,
+    "unique_count_cell_ids": 217464,
+    "other_expression_operations_covered": false
+  },
+  "current_measurements": {
+    "paired_instructions": 0,
+    "wins": 0,
+    "ties": 0,
+    "losses": 0,
+    "unmeasured_expression_count_cells": 217464,
+    "unmeasured_official_targets": 22,
+    "fresh_semantic_exclusions": [],
+    "fresh_correctness_results": [],
+    "historical_counters_imported": false,
+    "all_win": false,
+    "global_coverage_complete": false
+  },
+  "validation": {
+    "cargo_build": "blocked before compilation: offline dependency resolution lacks aho-corasick",
+    "cargo_test": "blocked before test execution: offline dependency resolution lacks aho-corasick",
+    "cargo_clippy": "blocked before lint execution: offline dependency resolution lacks aho-corasick",
+    "existing_python_corpus_contracts": {
+      "command": "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tools -p test_corpus_*.py -q",
+      "passed": 120,
+      "failed": 0
+    }
+  },
+  "blockers": [
+    {
+      "kind": "dependency_network_access",
+      "diagnostic": "Online Cargo dependency downloads returned CONNECT tunnel failed, response 403; cargo registry caches are empty",
+      "requested_hosts": ["index.crates.io", "static.crates.io"],
+      "authorization_state_at_checkpoint": "awaiting human decision"
+    },
+    {
+      "kind": "measurement_tools",
+      "missing": ["valgrind", "gungraun-runner"],
+      "diagnostic": "Nonroot Azure Linux image; no apt-get or sudo; tdnf system cache refresh requires root and no matching Valgrind package was available",
+      "requested_host": "sourceware.org",
+      "authorization_state_at_checkpoint": "awaiting human decision"
+    }
+  ],
+  "candidate": {
+    "source_branch": "sswork4",
+    "owner": "supervisor",
+    "status": "not_run",
+    "source_ref": null,
+    "paired_instructions": 0,
+    "comparison_with_baseline": "unavailable: neither current baseline nor candidate instruction pairs have been collected"
+  },
+  "resume": {
+    "validation": "CARGO_BUILD_JOBS=1 python3 tools/exhaustive-evidence.py validate --output benches/evidence/sswork3-baseline-v2",
+    "corpus_collection": "CARGO_BUILD_JOBS=1 python3 tools/exhaustive-evidence.py collect --output benches/evidence/sswork3-baseline-v2 --work target/sswork3-baseline-count",
+    "candidate_inventory": "python3 tools/exhaustive-evidence.py prepare --source-ref <full-committed-candidate-ref> --stage candidate --output benches/evidence/sswork4-candidate",
+    "qualification": "Keep baseline and candidate outputs separate. Existing official collectors retain their original operation, temperature, boundary, scope and repetition contracts. Some official collectors require explicit source-pin adaptation before use in shallow checkouts; missing collectors and absent equivalent references are unmeasured obligations, not exclusions. One Valgrind process maximum."
+  }
+}
