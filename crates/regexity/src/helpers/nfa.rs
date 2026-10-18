@@ -997,12 +997,19 @@ fn close_tagged<const INDEXED: bool>(
         }
         stamps[idx] = c.epoch;
         if INDEXED && prog.tags[idx] == PIKE_BYTE_SPLIT {
-            for &target in byte_split_targets(prog, idx, byte).iter().rev() {
-                c.stack.push(if revisit {
-                    Frame::Revisit(target)
+            // The index contains only byte states matching this byte, in
+            // priority order. None writes captures or expands a closure.
+            for &target in byte_split_targets(prog, idx, byte) {
+                let target_idx = target as usize;
+                if stamps[target_idx] == c.epoch {
+                    continue;
+                }
+                stamps[target_idx] = c.epoch;
+                if revisit {
+                    next.replace_or_push(target, &c.work);
                 } else {
-                    Frame::Visit(target)
-                });
+                    next.push(target, &c.work);
+                }
             }
             continue;
         }
