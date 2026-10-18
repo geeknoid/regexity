@@ -1,0 +1,47 @@
+{
+  "schema": "official-operation-original-fixture-blocker-v1",
+  "status": "blocked-original-fixture-divergence",
+  "fixture": "crates/regexity_bench_corpus/fixtures/haystacks/rust-src-tools-3b0d4813.txt",
+  "original_ref": "657bbb308329feb985fe7806116f47c881593a59",
+  "checkout_head": "3b6fe947ded877a0c3e783872ddace3dcb53d6cc",
+  "head_and_working": {
+    "bytes": 7384449,
+    "sha256": "f63629848347fd8a9ad083551884e7d3242bf4ea31411a3c90223f49ee694d4c"
+  },
+  "original": {
+    "git_blob": "29b584bb5addb18a7c0eeb252c394dd9e59ea755",
+    "bytes": 7384531,
+    "sha256": "7d43cc8dfd053b083b809bd7ce7d4a074f2fd24a6b7ec38908b3966f3324fa36"
+  },
+  "raw_observations": [
+    {
+      "command": "git --git-dir=<authorized-root-worker-mirror> cat-file -s 29b584bb5addb18a7c0eeb252c394dd9e59ea755",
+      "stdout": "7384531\n"
+    },
+    {
+      "command": "git show HEAD:crates/regexity_bench_corpus/fixtures/haystacks/rust-src-tools-3b0d4813.txt | wc -c",
+      "stdout": "7384449\n"
+    },
+    {
+      "command": "wc -c crates/regexity_bench_corpus/fixtures/haystacks/rust-src-tools-3b0d4813.txt",
+      "stdout": "7384449 crates/regexity_bench_corpus/fixtures/haystacks/rust-src-tools-3b0d4813.txt\n"
+    },
+    {
+      "command": "git show HEAD:crates/regexity_bench_corpus/fixtures/haystacks/rust-src-tools-3b0d4813.txt | sha256sum",
+      "stdout": "f63629848347fd8a9ad083551884e7d3242bf4ea31411a3c90223f49ee694d4c  -\n"
+    },
+    {
+      "command": "sha256sum crates/regexity_bench_corpus/fixtures/haystacks/rust-src-tools-3b0d4813.txt",
+      "stdout": "f63629848347fd8a9ad083551884e7d3242bf4ea31411a3c90223f49ee694d4c  crates/regexity_bench_corpus/fixtures/haystacks/rust-src-tools-3b0d4813.txt\n"
+    },
+    {
+      "command": "git --git-dir=<authorized-root-worker-mirror> show 657bbb308329feb985fe7806116f47c881593a59:crates/regexity_bench_corpus/fixtures/haystacks/rust-src-tools-3b0d4813.txt | sha256sum",
+      "stdout": "7d43cc8dfd053b083b809bd7ce7d4a074f2fd24a6b7ec38908b3966f3324fa36  -\n"
+    }
+  ],
+  "fixture_modified": false,
+  "original_source_guard_bypassed": false,
+  "native_operation_measurement_run": false,
+  "performance_claim": false,
+  "notes": "HEAD and working fixture agree; divergence is preexisting committed content. Exact original bytes were read only from the authorized root mirror. No fixture replacement or source-guard relaxation was performed."
+}
