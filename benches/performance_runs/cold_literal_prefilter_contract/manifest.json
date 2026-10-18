@@ -1,0 +1,90 @@
+{
+  "schema": 1,
+  "scope": "Independent native correctness contracts; not Cargo Test PASS, benchmark results, timing comparisons, or instruction-count evidence.",
+  "worker": "01a14c1e-36f4-7346-8923-63dafcecadd9",
+  "branch": "sswork2",
+  "approved_baseline": "ff104975073b50c68895c931f9eb2ca141513d16",
+  "snapshot_import_excluded_from_delivery": "91465f8",
+  "frozen_test_commit": "288ab47",
+  "test_file": "crates/regexity/tests/cold_literal_prefilter_optimization.rs",
+  "test_sha256": "d80ee3c4abd8c251ceafc2f9b2544e02e805a0d28de33aecc2a9ac23f141acae",
+  "candidate_owner_commit": "f2a8c7bebddcd91f6993f832f7a17098f36503f3",
+  "candidate_imports_excluded_from_test_delivery": ["efe7985", "2050cef48c4c9a273177ce6faf7c9a76c7f471ab"],
+  "candidate_owner_chain": ["7d36d62", "f2a8c7bebddcd91f6993f832f7a17098f36503f3"],
+  "production_delta": {
+    "only_changed_file": "crates/regexity/src/helpers/literal/prefilter.rs",
+    "baseline_git_blob": "08bbc1f32dd46e11d60f0556e75d5f2b5cce082c",
+    "candidate_git_blob": "2a736a976fccb6beb4419fd2d9155ef5b2a0ada4",
+    "literal_set_unchanged_git_blob": "b20e0e5e743e1410da5e5f2ee090d0260ec8b1f2",
+    "conditional_compiler_changes_preserved": true,
+    "full_source_tree_ledgers": ["baseline-source-tree.txt", "candidate-source-tree.txt"]
+  },
+  "toolchain": {
+    "rustc": "rustc 1.97.1 (f4154c5f17 2026-09-01) (1.97.1-ms-20260901.3+f4154c5f17)",
+    "cargo": "cargo 1.97.1 (1.97.1-ms-20260901.3+f4154c5f17)",
+    "clippy": "clippy 0.1.97",
+    "target_cpu": "x86-64-v3",
+    "cargo_jobs": 1
+  },
+  "commands": {
+    "baseline_builds": [
+      "cargo build -j1 -p regexity --lib --features codegen",
+      "cargo build -j1 -p regex --lib",
+      "cargo build -j1 -p regexity_macros_impl --lib",
+      "cargo build -j1 -p proc-macro2 --lib",
+      "cargo build -j1 -p aho-corasick --lib"
+    ],
+    "candidate_build": "cargo build -j1 -p regexity --lib --features codegen",
+    "native_compile_template": "rustc --edition=2024 --test crates/regexity/tests/cold_literal_prefilter_optimization.rs -L dependency=target/debug/deps --extern regexity=target/debug/libregexity.rlib --extern regex=target/debug/libregex.rlib --extern regexity_macros_impl=target/debug/libregexity_macros_impl.rlib --extern proc_macro2=target/debug/libproc_macro2.rlib --extern aho_corasick=target/debug/libaho_corasick.rlib -C target-cpu=x86-64-v3 -o target/cold-literal-{phase}",
+    "native_run_template": "target/cold-literal-{phase} --test-threads=1",
+    "native_inventory_template": "target/cold-literal-{phase} --list",
+    "native_test_lint_template": "clippy-driver --edition=2024 --test crates/regexity/tests/cold_literal_prefilter_optimization.rs -L dependency=target/debug/deps --extern regexity=target/debug/libregexity.rlib --extern regex=target/debug/libregex.rlib --extern regexity_macros_impl=target/debug/libregexity_macros_impl.rlib --extern proc_macro2=target/debug/libproc_macro2.rlib --extern aho_corasick=target/debug/libaho_corasick.rlib -C target-cpu=x86-64-v3 --emit=metadata -o target/cold-literal-{phase}-clippy.rmeta -D warnings",
+    "scoped_cargo_lint": "cargo clippy -j1 -p regexity -p regexity_macros_impl --lib --features regexity/codegen -- -D warnings"
+  },
+  "baseline": {
+    "native_tests": {"total": 17, "passed": 17, "failed": 0, "ignored": 0, "exit": 0},
+    "build_exit": 0,
+    "native_compile_exit": 0,
+    "native_test_lint_exit": 0,
+    "scoped_cargo_lint_exit": 101,
+    "scoped_cargo_lint_preexisting_macros_impl_errors": 204,
+    "hash_ledger": "baseline-hashes.txt",
+    "run_log": "baseline-native-run.log.gz",
+    "run_log_sha256": "4e09173b12dafb798970422c3e5457b90152e8fe07de43e05ae2f07f0a8344f1"
+  },
+  "candidate": {
+    "native_tests": {"total": 17, "passed": 17, "failed": 0, "ignored": 0, "exit": 0},
+    "build_exit": 0,
+    "native_compile_exit": 0,
+    "native_test_lint_exit": 0,
+    "scoped_cargo_lint_exit": 101,
+    "scoped_cargo_lint_preexisting_macros_impl_errors": 204,
+    "hash_ledger": "candidate-hashes.txt",
+    "run_log": "candidate-native-run.log.gz",
+    "run_log_sha256": "a1ad7612dbc912225f74246b6cf3afebfd00931c83deedd81193dbd6564c7e6d"
+  },
+  "coverage": [
+    "Direct public Prefilter exact two-long-literal candidates against a separately written start-by-start byte oracle.",
+    "Earliest start, earlier-start later-completing needles, duplicate literals, prefixes, suffixes, unequal lengths and probe offsets, dense false probes and absent tails.",
+    "Empty collections, empty needles, short-set fallbacks, empty haystacks, all byte offsets through past-end and usize::MAX.",
+    "Two-, three-, four-byte UTF-8 needles and text, NUL, malformed UTF-8 haystacks and interior-byte helper offsets.",
+    "LiteralSet ordered span, pattern ID, and non-overlapping count against a start-then-pattern-priority oracle.",
+    "Real native generated DFA, forced CPS, byte matcher, capture locations only after successful searches, greedy/backtracking parity with Rust regex.",
+    "Original haystack word/line/absolute/terminal context, string interior UTF-8 panic contract, concurrent shared prefilter readers.",
+    "Actual canonical expression 1 public Count binding asserts the exact original two-long-literal Prefilter call and executes the same pattern natively against Rust regex.",
+    "A separate canonical matcher has Count as its first search operation; no warm search precedes it.",
+    "Exact original credential-alternation pattern near misses and synthetic positives retain native Rust-regex parity; no optimization or performance claim for it."
+  ],
+  "oracle_notes": {
+    "nonempty_exact_needles": "Independent start-by-start byte comparison, never production-helper output.",
+    "empty_needle_compatibility": "Explicit documented upstream Aho-Corasick LeftmostFirst compatibility oracle; preserves preexisting delayed empty-candidate behavior instead of assuming Rust regex semantics.",
+    "generated_apis": "Real regex crate compiled from the existing workspace dependency.",
+    "failed_fixture_development_logs": "Seven initial native runs are retained, not ignored tests. Strict route assertions exposed Record/Substring/byte-set fixtures, which were replaced by the actual canonical two-literal binding; the naive empty-needle expectation was corrected to preserve upstream compatibility. Neither final gate contains failing or ignored tests."
+  },
+  "limitations": [
+    "No full cargo test, workspace build, or workspace Clippy PASS is claimed. The authorized scoped native path avoids the unrelated unconditional benchmark-corpus dev-dependency build.",
+    "Scoped Cargo Clippy fails on 204 preexisting macros_impl errors in both phases; compiler source and linked codegen library hashes are identical between phases. Production code was not edited to suppress them.",
+    "No Valgrind, Gungraun, instruction counts, performance timings, benchmark setup, warmup, repetition, or fixture modifications.",
+    "Full source-tree ledgers and direct native library/test/ELF hashes accompany raw gzip build/run/lint/inventory logs."
+  ]
+}
