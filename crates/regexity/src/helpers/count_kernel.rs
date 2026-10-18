@@ -274,6 +274,7 @@ mod tests {
         "search.rs::count_spans#1",
         "search.rs::count_spans_indexed#1",
         "search.rs::count_spans_indexed_shortcut#1",
+        "search.rs::count_spans_indexed_prefix_shortcut#1",
         "search.rs::count_prepared_spans_indexed#1",
         "search.rs::count_matches_rtl#1",
         "simd/ascii_pair_set.rs::count#1",
@@ -314,6 +315,7 @@ mod tests {
         "search.rs::count_spans#1",
         "search.rs::count_spans_indexed#1",
         "search.rs::count_spans_indexed_shortcut#1",
+        "search.rs::count_spans_indexed_prefix_shortcut#1",
         "search.rs::count_prepared_spans_indexed#1",
         "search.rs::count_matches_rtl#1",
         "simd/ascii_pair_set.rs::count#1",
@@ -433,7 +435,7 @@ mod tests {
                 HelperClass::MeasuredException => 2,
             }] += 1;
         }
-        assert_eq!(totals, [36, 126, 1]);
+        assert_eq!(totals, [37, 126, 1]);
     }
 
     #[test]
