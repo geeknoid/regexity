@@ -788,12 +788,7 @@ impl AlternationCandidates {
 
 /// The branch start a needle hit at `at` recovers, when it recovers one at or
 /// after `from`.
-fn recover(
-    needle: &Needle,
-    hay: &[u8],
-    at: usize,
-    recovery: &mut Recovery,
-) -> Option<usize> {
+fn recover(needle: &Needle, hay: &[u8], at: usize, recovery: &mut Recovery) -> Option<usize> {
     let from = recovery.origin;
     let anchor = at.checked_sub(needle.recovery())?;
     if anchor < from {
