@@ -492,6 +492,9 @@ impl RangeScanner {
     #[inline]
     #[must_use]
     pub fn find_pair(&self, second: &Self, haystack: &[u8], from: usize) -> Option<usize> {
+        if from >= haystack.len().saturating_sub(1) {
+            return None;
+        }
         #[cfg(target_arch = "x86_64")]
         if self.path == Path::Avx2Nibble
             && second.path == Path::Avx2Nibble
@@ -512,7 +515,21 @@ impl RangeScanner {
                 // range slices for every vector.
                 return unsafe { Self::find_pair_avx2_single(*first, *next, haystack, from) };
             }
-            return unsafe { self.find_pair_avx2_ranges(second, haystack, from) };
+            return unsafe { self.find_pair_avx2::<false, false>(second, haystack, from) };
+        }
+        #[cfg(target_arch = "x86_64")]
+        match (self.path, second.path) {
+            // SAFETY: both classifier paths require detected AVX2 support.
+            (Path::Avx2Ranges, Path::Avx2Nibble) => {
+                return unsafe { self.find_pair_avx2::<false, true>(second, haystack, from) };
+            }
+            (Path::Avx2Nibble, Path::Avx2Ranges) => {
+                return unsafe { self.find_pair_avx2::<true, false>(second, haystack, from) };
+            }
+            (Path::Avx2Nibble, Path::Avx2Nibble) => {
+                return unsafe { self.find_pair_avx2::<true, true>(second, haystack, from) };
+            }
+            _ => {}
         }
         let mut at = from;
         while let Some(candidate) = self.find(haystack, at) {
@@ -621,53 +638,102 @@ impl RangeScanner {
 
     #[cfg(target_arch = "x86_64")]
     #[target_feature(enable = "avx2")]
-    fn find_pair_avx2_ranges(&self, second: &Self, haystack: &[u8], from: usize) -> Option<usize> {
+    fn find_pair_avx2<const FIRST_NIBBLE: bool, const SECOND_NIBBLE: bool>(
+        &self,
+        second: &Self,
+        haystack: &[u8],
+        from: usize,
+    ) -> Option<usize> {
         use core::arch::x86_64::*;
 
         const LANES: usize = 32;
+        let tables = |scanner: &Self, nibble| {
+            if nibble {
+                (
+                    _mm256_broadcastsi128_si256(load128(&scanner.nibble_lo)),
+                    _mm256_broadcastsi128_si256(load128(&scanner.nibble_hi)),
+                )
+            } else {
+                (_mm256_setzero_si256(), _mm256_setzero_si256())
+            }
+        };
+        let (first_lo, first_hi) = tables(self, FIRST_NIBBLE);
+        let (second_lo, second_hi) = tables(second, SECOND_NIBBLE);
         let mut at = from;
         while haystack.len().saturating_sub(at) > LANES {
             // SAFETY: the loop condition proves that both overlapping
             // 32-byte loads are within the haystack.
             let first_bytes = unsafe { _mm256_loadu_si256(haystack.as_ptr().add(at).cast()) };
             let second_bytes = unsafe { _mm256_loadu_si256(haystack.as_ptr().add(at + 1).cast()) };
-            let mut first_members = _mm256_setzero_si256();
-            for &(lo, hi) in &self.ranges {
-                let ge = _mm256_cmpeq_epi8(
-                    _mm256_max_epu8(first_bytes, _mm256_set1_epi8(lo as i8)),
-                    first_bytes,
-                );
-                let le = _mm256_cmpeq_epi8(
-                    _mm256_min_epu8(first_bytes, _mm256_set1_epi8(hi as i8)),
-                    first_bytes,
-                );
-                first_members = _mm256_or_si256(first_members, _mm256_and_si256(ge, le));
-            }
-            let mut second_members = _mm256_setzero_si256();
-            for &(lo, hi) in &second.ranges {
-                let ge = _mm256_cmpeq_epi8(
-                    _mm256_max_epu8(second_bytes, _mm256_set1_epi8(lo as i8)),
-                    second_bytes,
-                );
-                let le = _mm256_cmpeq_epi8(
-                    _mm256_min_epu8(second_bytes, _mm256_set1_epi8(hi as i8)),
-                    second_bytes,
-                );
-                second_members = _mm256_or_si256(second_members, _mm256_and_si256(ge, le));
-            }
+            let first_members =
+                self.pair_members_avx2::<FIRST_NIBBLE>(first_bytes, first_lo, first_hi);
+            let second_members =
+                second.pair_members_avx2::<SECOND_NIBBLE>(second_bytes, second_lo, second_hi);
             let mask = _mm256_movemask_epi8(_mm256_and_si256(first_members, second_members)) as u32;
             if mask != 0 {
                 return Some(at + mask.trailing_zeros() as usize);
             }
             at += LANES;
         }
-        while at + 1 < haystack.len() {
+        while at < haystack.len().saturating_sub(1) {
             if self.member(haystack[at]) && second.member(haystack[at + 1]) {
                 return Some(at);
             }
             at += 1;
         }
         None
+    }
+
+    #[cfg(target_arch = "x86_64")]
+    #[target_feature(enable = "avx2")]
+    #[inline]
+    fn pair_members_avx2<const NIBBLE: bool>(
+        &self,
+        bytes: core::arch::x86_64::__m256i,
+        lo_table: core::arch::x86_64::__m256i,
+        hi_table: core::arch::x86_64::__m256i,
+    ) -> core::arch::x86_64::__m256i {
+        use core::arch::x86_64::*;
+
+        // Specialize the two classifiers independently, outside the scan loop.
+        let mut members = if NIBBLE {
+            let low_nibble = _mm256_set1_epi8(0x0F);
+            let selected = _mm256_and_si256(
+                _mm256_shuffle_epi8(lo_table, _mm256_and_si256(bytes, low_nibble)),
+                _mm256_shuffle_epi8(
+                    hi_table,
+                    _mm256_and_si256(_mm256_srli_epi16(bytes, 4), low_nibble),
+                ),
+            );
+            _mm256_xor_si256(
+                _mm256_cmpeq_epi8(selected, _mm256_setzero_si256()),
+                _mm256_set1_epi8(-1),
+            )
+        } else {
+            let mut members = _mm256_setzero_si256();
+            for &(lo, hi) in &self.ranges {
+                let ge = _mm256_cmpeq_epi8(
+                    _mm256_max_epu8(bytes, _mm256_set1_epi8(lo as i8)),
+                    bytes,
+                );
+                let le = _mm256_cmpeq_epi8(
+                    _mm256_min_epu8(bytes, _mm256_set1_epi8(hi as i8)),
+                    bytes,
+                );
+                members = _mm256_or_si256(members, _mm256_and_si256(ge, le));
+            }
+            members
+        };
+        if self.include_high {
+            members = _mm256_or_si256(
+                members,
+                _mm256_cmpeq_epi8(
+                    _mm256_max_epu8(bytes, _mm256_set1_epi8(0x80u8 as i8)),
+                    bytes,
+                ),
+            );
+        }
+        members
     }
 
     /// The byte offset of the first **non**-member at or after `from`, if any.
