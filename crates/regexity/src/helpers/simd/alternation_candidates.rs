@@ -141,6 +141,18 @@ impl Needle {
     }
 }
 
+#[derive(Clone, Copy, Default)]
+struct RunBoundary {
+    start: usize,
+    end: usize,
+}
+
+/// Recovery state belongs to one search, never to a haystack reused by a caller.
+struct Recovery {
+    origin: usize,
+    runs: Vec<RunBoundary>,
+}
+
 /// Whether `byte` is an ASCII word byte, which is what every `\b` dialect this
 /// filter is used for agrees is a word byte.
 fn is_word_byte(byte: u8) -> bool {
@@ -395,18 +407,26 @@ impl AlternationCandidates {
             return None;
         }
         let mut best: Option<usize> = None;
+        let mut recovery = Recovery {
+            origin: from,
+            runs: if self.back_union.is_empty() {
+                Vec::new()
+            } else {
+                vec![RunBoundary::default(); self.needles.len()]
+            },
+        };
         let mut probe = from;
         // Once a start is in hand the scan is bounded: no needle far enough
         // ahead can recover anything earlier, so the traversal stops instead of
         // running on to the next needle occurrence somewhere in the haystack.
         let mut stop = hay.len();
-        while let Some((at, start)) = self.next_hit(hay, probe, stop, from) {
-            best = Some(best.map_or(start, |current: usize| current.min(start)));
-            if best == Some(from) {
-                break;
-            }
-            if let Some(found) = best {
-                stop = stop.min(self.stop_after(hay, found));
+        while let Some((at, start)) = self.next_hit(hay, probe, stop, &mut recovery) {
+            if best.is_none_or(|current| start < current) {
+                best = Some(start);
+                if start == from {
+                    break;
+                }
+                stop = stop.min(self.stop_after(hay, start));
             }
             probe = at + 1;
         }
@@ -465,9 +485,9 @@ impl AlternationCandidates {
         hay: &[u8],
         from: usize,
         stop: usize,
-        origin: usize,
+        recovery: &mut Recovery,
     ) -> Option<(usize, usize)> {
-        let hit = self.dispatch_hit(hay, from, stop, origin);
+        let hit = self.dispatch_hit(hay, from, stop, recovery);
         #[cfg(test)]
         {
             let end = hit.map_or(stop.min(hay.len()), |(at, _)| at + 1);
@@ -484,7 +504,7 @@ impl AlternationCandidates {
         hay: &[u8],
         from: usize,
         stop: usize,
-        origin: usize,
+        recovery: &mut Recovery,
     ) -> Option<(usize, usize)> {
         if from >= stop {
             return None;
@@ -494,11 +514,11 @@ impl AlternationCandidates {
             // SAFETY: `Backend::Avx2` is only reachable when AVX2 was confirmed
             // present, by `select_backend` in production and by the backend
             // tests (which filter through that same detection) in tests.
-            Backend::Avx2 => unsafe { self.hit_avx2(hay, from, stop, origin) },
+            Backend::Avx2 => unsafe { self.hit_avx2(hay, from, stop, recovery) },
             #[cfg(target_arch = "aarch64")]
             // SAFETY: NEON is part of the AArch64 baseline.
-            Backend::Neon => unsafe { self.hit_neon(hay, from, stop, origin) },
-            _ => self.hit_scalar(hay, from, stop, origin),
+            Backend::Neon => unsafe { self.hit_neon(hay, from, stop, recovery) },
+            _ => self.hit_scalar(hay, from, stop, recovery),
         }
     }
 
@@ -507,20 +527,20 @@ impl AlternationCandidates {
         hay: &[u8],
         from: usize,
         stop: usize,
-        origin: usize,
+        recovery: &mut Recovery,
     ) -> Option<(usize, usize)> {
         let windowed = hay.len().saturating_sub(FP - 1).min(stop);
         let mut at = from;
         while at < windowed {
             let mask = self.fingerprint(hay, at);
             if mask != 0
-                && let Some(start) = self.recover_mask(hay, at, mask, origin)
+                && let Some(start) = self.recover_mask(hay, at, mask, recovery)
             {
                 return Some((at, start));
             }
             at += 1;
         }
-        self.hit_tail(hay, at.max(from), stop, origin)
+        self.hit_tail(hay, at.max(from), stop, recovery)
     }
 
     /// The last `FP - 1` positions, which the fixed-width fingerprint window
@@ -530,7 +550,7 @@ impl AlternationCandidates {
         hay: &[u8],
         from: usize,
         stop: usize,
-        origin: usize,
+        recovery: &mut Recovery,
     ) -> Option<(usize, usize)> {
         if self.tail_needles.is_empty() {
             return None;
@@ -540,7 +560,7 @@ impl AlternationCandidates {
             for &index in &self.tail_needles {
                 let needle = &self.needles[index as usize];
                 if needle.matches(hay, at)
-                    && let Some(start) = recover(needle, hay, at, origin)
+                    && let Some(start) = recover(needle, index as usize, hay, at, recovery)
                 {
                     best = Some(best.map_or(start, |current: usize| current.min(start)));
                 }
@@ -554,7 +574,13 @@ impl AlternationCandidates {
 
     /// Verify every needle named by `mask` once and return the earliest start
     /// any of them recovers.
-    fn recover_mask(&self, hay: &[u8], at: usize, mask: u32, origin: usize) -> Option<usize> {
+    fn recover_mask(
+        &self,
+        hay: &[u8],
+        at: usize,
+        mask: u32,
+        recovery: &mut Recovery,
+    ) -> Option<usize> {
         let mut best = None;
         let fingerprint =
             u32::from_ne_bytes(hay[at..at + FP].try_into().expect("checked fingerprint"));
@@ -574,7 +600,7 @@ impl AlternationCandidates {
                     continue;
                 }
                 if needle.matches_at(hay, needle_at)
-                    && let Some(start) = recover(needle, hay, at, origin)
+                    && let Some(start) = recover(needle, index as usize, hay, at, recovery)
                 {
                     best = Some(best.map_or(start, |current: usize| current.min(start)));
                 }
@@ -590,7 +616,7 @@ impl AlternationCandidates {
         hay: &[u8],
         from: usize,
         stop: usize,
-        origin: usize,
+        recovery: &mut Recovery,
     ) -> Option<(usize, usize)> {
         use core::arch::x86_64::*;
         const LANES: usize = 32;
@@ -645,7 +671,7 @@ impl AlternationCandidates {
                         mask |= u32::from(lanes[group][lane]) << (group * 8);
                     }
                     let at = base + lane;
-                    if let Some(start) = self.recover_mask(hay, at, mask, origin) {
+                    if let Some(start) = self.recover_mask(hay, at, mask, recovery) {
                         return Some((at, start));
                     }
                     bits &= bits - 1;
@@ -653,7 +679,7 @@ impl AlternationCandidates {
             }
             base += LANES;
         }
-        self.hit_scalar(hay, base, stop, origin)
+        self.hit_scalar(hay, base, stop, recovery)
     }
 
     #[cfg(target_arch = "aarch64")]
@@ -663,7 +689,7 @@ impl AlternationCandidates {
         hay: &[u8],
         from: usize,
         stop: usize,
-        origin: usize,
+        recovery: &mut Recovery,
     ) -> Option<(usize, usize)> {
         use core::arch::aarch64::*;
         const LANES: usize = 16;
@@ -719,20 +745,27 @@ impl AlternationCandidates {
                         mask |= u32::from(lanes[group][lane]) << (group * 8);
                     }
                     let at = base + lane;
-                    if let Some(start) = self.recover_mask(hay, at, mask, origin) {
+                    if let Some(start) = self.recover_mask(hay, at, mask, recovery) {
                         return Some((at, start));
                     }
                 }
             }
             base += LANES;
         }
-        self.hit_scalar(hay, base, stop, origin)
+        self.hit_scalar(hay, base, stop, recovery)
     }
 }
 
 /// The branch start a needle hit at `at` recovers, when it recovers one at or
 /// after `from`.
-fn recover(needle: &Needle, hay: &[u8], at: usize, from: usize) -> Option<usize> {
+fn recover(
+    needle: &Needle,
+    index: usize,
+    hay: &[u8],
+    at: usize,
+    recovery: &mut Recovery,
+) -> Option<usize> {
+    let from = recovery.origin;
     let anchor = at.checked_sub(needle.recovery())?;
     if anchor < from {
         return None;
@@ -743,13 +776,24 @@ fn recover(needle: &Needle, hay: &[u8], at: usize, from: usize) -> Option<usize>
         }
         return Some(anchor);
     };
+    if run.is_empty() {
+        return Some(anchor);
+    }
     // The branch's leading run is a contiguous class run ending at `anchor`, so
     // its leftmost start is the one this call must report; clamping at `from`
     // keeps a later re-entry able to report the positions after it.
+    let cached = &mut recovery.runs[index];
+    // Each needle's anchors advance monotonically. Reuse the proven interval
+    // when this backward walk reaches it, so no run prefix is scanned twice.
+    debug_assert!(anchor >= cached.end);
     let mut start = anchor;
-    while start > from && run.contains(hay[start - 1]) {
+    while start > from && start > cached.end && run.contains(hay[start - 1]) {
         start -= 1;
     }
+    if start == cached.end {
+        start = cached.start.max(from);
+    }
+    *cached = RunBoundary { start, end: anchor };
     Some(start)
 }
 
