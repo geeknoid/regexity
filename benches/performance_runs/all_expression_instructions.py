@@ -157,6 +157,7 @@ def strict_gate(manifest_path, report_paths, source_ref):
     manifest_path = inside(manifest_path)
     manifest = load(manifest_path)
     expected = validate_manifest(manifest)
+    _, unsupported = collector.expression_comparability.syntax_inventory()
     source_hashes = fingerprints()
     fingerprint = production_fingerprint(source_hashes)
     manifest_hash = sha(manifest_path.read_bytes())
@@ -208,6 +209,9 @@ def strict_gate(manifest_path, report_paths, source_ref):
             if identifier in results:
                 raise ValueError(f"overlapping expression reports: {identifier}")
             original = expected[identifier]
+            if (original["expression_index"] in unsupported
+                    and (row.get("status") == "measured" or counters(row, "candidate"))):
+                raise ValueError(f"unsupported syntax cannot claim a comparison: {identifier}")
             if any(row.get(key) != original.get(key) for key in contract):
                 raise ValueError(f"report changed the original workload: {identifier}")
             recipe_ref = original["input_recipe_ref"]
@@ -236,6 +240,7 @@ def strict_gate(manifest_path, report_paths, source_ref):
             result.update(
                 status=outcome(ours, other), regexity_ir=ours, regex_ir=other,
                 strict_win=ours < other, retained_evidence_verified=True,
+                native_correctness="matched_count_and_ordered_spans",
                 runtime_invocation=row["runtime_invocation"],
                 raw_profiles=row["family_candidate_raw_profiles"],
             )
@@ -244,16 +249,45 @@ def strict_gate(manifest_path, report_paths, source_ref):
         "regime": row["regime"], "status": "unmeasured",
         "regexity_ir": None, "regex_ir": None, "strict_win": False,
     }) for identifier, row in expected.items()]
+    for cell in cells:
+        cell.setdefault("native_correctness", "pending")
+        failure = unsupported.get(cell["expression_index"])
+        if failure is not None:
+            cell.update(
+                status="unsupported_syntax_comparison", strict_win=False,
+                comparison_reason=failure["error"], native_correctness="pending",
+            )
     counts = Counter(row["status"] for row in cells)
     wins = sum(row["strict_win"] for row in cells)
+    comparison_denominator = sum(
+        cell["expression_index"] not in unsupported for cell in cells)
+    native_complete = all(
+        cell["native_correctness"] == "matched_count_and_ordered_spans" for cell in cells)
     return {
         "schema": "regexity-strict-expression-gate-v1", "metric": "Gungraun Ir",
         "source_ref": reference, "production_fingerprint": fingerprint,
         "manifest": identity(manifest_path), "reports": artifacts,
         "denominator": len(cells), "strict_wins": wins, "statuses": dict(counts),
-        "all_win": wins == len(cells) and bool(cells), "cells": cells,
+        "comparison_denominator": comparison_denominator,
+        "unsupported_noncomparisons": len(cells) - comparison_denominator,
+        "comparison_coverage_complete": (
+            sum(bool(row.get("retained_evidence_verified")) for row in cells)
+            == comparison_denominator),
+        "native_correctness_complete": native_complete,
+        "all_win": wins == comparison_denominator and bool(comparison_denominator)
+                   and native_complete,
+        "cells": cells,
         "scope": "All exact Rust-dialect Count contracts; not an all-official-benchmark certificate",
-        "semantic_exclusions": [],
+        "semantic_exclusions": [
+            {"expression_index": index, "reason": row["error"],
+             "status": "unsupported_syntax_comparison", "native_correctness": "pending"}
+            for index, row in sorted(unsupported.items())
+        ],
+        "qualification": (
+            "Only source-bound regex syntax rejections are non-comparisons. Missing evidence, "
+            "resource failures and supported mismatches remain blocking obligations. Native "
+            "correctness is required for unsupported expressions; unsupported never wins."
+        ),
     }
 
 

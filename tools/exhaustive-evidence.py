@@ -270,7 +270,9 @@ def gate(args):
         "metric": "Gungraun Ir", "strict_comparison": "regexity_Ir < regex_Ir",
         "expressions": {
             key: expressions[key] for key in
-            ("denominator", "strict_wins", "statuses", "all_win", "semantic_exclusions")
+            ("denominator", "comparison_denominator", "unsupported_noncomparisons",
+             "strict_wins", "statuses", "all_win", "semantic_exclusions",
+             "comparison_coverage_complete", "native_correctness_complete")
         },
         "expression_evidence": {
             "path": str(expression_path.relative_to(ROOT)), "sha256": sha(expression_path),
@@ -282,8 +284,10 @@ def gate(args):
             "Official applicable-pair denominator is unresolved; mixed grains are not summed.",
             "Original native per-target certificates lack an exhaustive aggregate validator; "
             "warm Rust Count reports cannot substitute for cold, forced, bytes, output or set jobs.",
-            "Missing collectors/references, semantic failures, unsupported syntax and tool failures "
-            "are retained obligations, never inferred exclusions or wins.",
+            "Missing collectors/references, supported semantic failures and tool failures "
+            "are blocking obligations, never inferred exclusions or wins.",
+            "Source-bound unsupported syntax is a visible noncomparison, never a win; "
+            "its native correctness coverage remains required.",
         ],
     }
     save(directory / "gate.json", result)

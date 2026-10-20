@@ -1,6 +1,8 @@
 {
   "schema": "regexity-native-source-inventory-v1",
-  "source_commit": "d88227f955680a13076b43e48a9b9c8c008b6ff5",
+  "source_commit": "ba72478a0fcf48bcefc33047c7ef9994788f7ebc",
+  "previous_source_inventory_commit": "d88227f955680a13076b43e48a9b9c8c008b6ff5",
+  "source_identity_note": "Target and companion hashes describe the sswork4 baseline checkout; the stale stress-warmed companion hash is corrected without changing historical measurements.",
   "authority": {
     "path": "crates/regexity/Cargo.toml",
     "sha256": "a7abbdfcad1258e8894ffd8f11f150ac23811698e55f8dfc3631405e29d1ecd9",
@@ -31,7 +33,7 @@
     "tools/features-warmed/generate.py": "77464e607712de39a744abbfff55708005b481aface0f98e8f5be8511fb8af44",
     "tools/features-warmed/src/lib.rs": "74aa8c9df616b75d9830a753991f24aa284366c7b850f5bc9be0a729ac9adb05",
     "tools/sherlock-warmed/src/lib.rs": "ccfe843dd9ea38c1ad79cf077ac2f1c751a3a48f908ad6a15da61292c544970c",
-    "tools/stress-warmed/src/lib.rs": "8bb7ee2250927c97e8781d4968c344f95b23ff2a57319bc04bf34cc3853bca3d",
+    "tools/stress-warmed/src/lib.rs": "d2794600b62cad682b6b2ce3b3c671a7519e6397e9bf2d33e1e968567b21166e",
     "tools/p12-instructions/src/lib.rs": "3e844e5feb76c420fc1ce82e207b43a520de7aac4375532dcf8500b58e1708a5",
     "tools/pike-instructions/src/lib.rs": "74373bad5b8869bfe092fd77309adc76717a7cc4bceda500cf7f22c816d6a70b",
     "tools/pike-instructions/benches/attribution.rs": "8ed66e1e5a094b4d557d24ebef5f524fd84fa3241f42570c0468edc47ec502ab"
