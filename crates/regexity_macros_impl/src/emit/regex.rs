@@ -10277,10 +10277,10 @@ fn lower_guarded_dfa(required: Option<u8>, cx: &mut RegexCountContext<'_>) -> To
                     });
                 (
                     quote! {
+                        #prefix_required_guard
                         let count_start = if bytes.starts_with(#prefix) {
                             0usize
                         } else {
-                            #prefix_required_guard
                             static COUNT_PREFIX: #rt::OnceLock<#rt::Substring> =
                                 #rt::OnceLock::new();
                             let ::core::option::Option::Some(start) = COUNT_PREFIX
