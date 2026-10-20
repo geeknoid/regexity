@@ -149,34 +149,21 @@ def read_parity(log, target, index, selector):
     return parity
 
 
-def measure(args):
-    feature, _, engines = TARGETS[args.target]
+def recipe_for(target, case_index):
+    feature = TARGETS[target][0]
     cold = feature != "alternation"
-    selectors = registry(args.target)
-    env = os.environ.copy()
-    env.update(CARGO_TARGET_DIR=str(args.target_dir), CARGO_BUILD_JOBS="1",
-               CARGO_PROFILE_RELEASE_DEBUG="0", CARGO_PROFILE_RELEASE_BUILD_OVERRIDE_DEBUG="0",
-               RUSTC_WRAPPER="", REGEXITY_MUTANTS="1",
-               REGEXITY_OFFICIAL_CASE_INDEX=str(args.case_index),
-               REGEXITY_OFFICIAL_ENGINE="ours")
-    guard = FrozenSource(args, args.production_ref, PACKAGE, env, extra=(
-        source(args.target), ROOT / "crates/regexity/benches/instruction_baseline.json",
-        ROOT / "benches/performance_runs/native_source_inventory.json",
-        ROOT / "crates/regexity/Cargo.toml",
-        ROOT / "benches/performance_runs/native_region_artifact.py",
-    ))
-    recipe = {
-        "suite": args.target, "case_index": args.case_index,
-        "selector": selectors[args.case_index], "engines": engines,
+    selector = registry(target)[case_index]
+    return {
+        "suite": target, "case_index": case_index,
+        "selector": selector, "engines": TARGETS[target][2],
         "operation": ("CapturesPresence" if feature == "backend" else
-                      selectors[args.case_index].rsplit("/", 1)[1] if feature == "reduced"
-                      else "Count"),
+                      selector.rsplit("/", 1)[1] if feature == "reduced" else "Count"),
         "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
         "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
         "original_case_mapping": {
-            "fixture_index": (args.case_index // 4 if feature == "reduced" else
-                              args.case_index // 12 if feature == "bounded-cps" else args.case_index),
-            "selector": selectors[args.case_index],
+            "fixture_index": (case_index // 4 if feature == "reduced" else
+                              case_index // 12 if feature == "bounded-cps" else case_index),
+            "selector": selector,
         },
         "setup_excluded": (
             "Original CLI setup, reference compilation and input hashing; no engine execution"
@@ -192,6 +179,24 @@ def measure(args):
         "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
         "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
     }
+
+
+def measure(args):
+    feature, _, engines = TARGETS[args.target]
+    selectors = registry(args.target)
+    env = os.environ.copy()
+    env.update(CARGO_TARGET_DIR=str(args.target_dir), CARGO_BUILD_JOBS="1",
+               CARGO_PROFILE_RELEASE_DEBUG="0", CARGO_PROFILE_RELEASE_BUILD_OVERRIDE_DEBUG="0",
+               RUSTC_WRAPPER="", REGEXITY_MUTANTS="1",
+               REGEXITY_OFFICIAL_CASE_INDEX=str(args.case_index),
+               REGEXITY_OFFICIAL_ENGINE="ours")
+    guard = FrozenSource(args, args.production_ref, PACKAGE, env, extra=(
+        source(args.target), ROOT / "crates/regexity/benches/instruction_baseline.json",
+        ROOT / "benches/performance_runs/native_source_inventory.json",
+        ROOT / "crates/regexity/Cargo.toml",
+        ROOT / "benches/performance_runs/native_region_artifact.py",
+    ))
+    recipe = recipe_for(args.target, args.case_index)
     args.output.mkdir(parents=True, exist_ok=False)
     parity_invocation = [
         "cargo", "build", "--release", "--locked", "--manifest-path", str(PACKAGE / "Cargo.toml"),
