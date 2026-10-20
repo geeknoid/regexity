@@ -68,15 +68,15 @@ mod dfa_search;
 // program (`dfa::pike`) and its tests run it through this loop, so a drifted
 // second copy would let the tests agree with a loop the generated code does
 // not use.
-#[path = "../../regexity/src/helpers/nfa.rs"]
-mod nfa_search;
-#[allow(
+#[expect(
     dead_code,
     unreachable_pub,
     reason = "shared anchor decoder for the Pike runtime kernel"
 )]
 #[path = "../../regexity/src/helpers/anchor.rs"]
 mod anchor;
+#[path = "../../regexity/src/helpers/nfa.rs"]
+mod nfa_search;
 #[allow(
     dead_code,
     unused_imports,
