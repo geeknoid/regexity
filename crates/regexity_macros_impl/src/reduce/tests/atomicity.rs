@@ -6,6 +6,106 @@ use crate::follow::Follow;
 use crate::reduce::atomicity::*;
 use core::slice;
 
+fn nested_single_loop(min: u32, max: u32, kind: LoopKind, outer_min: u32) -> Node {
+    Node::Loop {
+        child: Box::new(Node::SingleLoop {
+            unit: crate::ast::SingleUnit::One('a'),
+            min,
+            max,
+            kind,
+        }),
+        min: outer_min,
+        max: u32::MAX,
+        kind: LoopKind::Greedy,
+    }
+}
+
+fn assert_nested_atomicity(node: &Node, expected: LoopKind) {
+    use crate::reduce::budget::Budget;
+
+    for dir in [Dir::Forward, Dir::Backward] {
+        let following = [Node::One('b')];
+        let promoted = try_make_atomic(node, &Follow::new(&following), false, dir);
+        assert_eq!(
+            promoted.is_some(),
+            expected == LoopKind::Atomic,
+            "{dir:?}: {node:?}"
+        );
+        let terminal = eliminate_ending_backtracking(node.clone(), dir, &mut Budget::new());
+        assert!(
+            matches!(terminal, Node::Loop { kind, .. } if kind == expected),
+            "{dir:?}: terminal {terminal:?}"
+        );
+    }
+}
+
+#[test]
+fn nested_bounded_or_lazy_runs_cannot_prove_a_unique_endpoint() {
+    for (min, max, kind, outer_min) in [
+        (2, 3, LoopKind::Greedy, 1),
+        (2, 3, LoopKind::Atomic, 1),
+        (1, u32::MAX, LoopKind::Lazy, 1),
+        (2, u32::MAX, LoopKind::Greedy, 1),
+        (2, u32::MAX, LoopKind::Atomic, 1),
+        (1, u32::MAX, LoopKind::Greedy, 2),
+    ] {
+        assert_nested_atomicity(
+            &nested_single_loop(min, max, kind, outer_min),
+            LoopKind::Greedy,
+        );
+    }
+    let mut bounded_outer = nested_single_loop(1, u32::MAX, LoopKind::Lazy, 1);
+    if let Node::Loop { max, .. } = &mut bounded_outer {
+        *max = 2;
+    }
+    assert_nested_atomicity(&bounded_outer, LoopKind::Greedy);
+}
+
+#[test]
+fn fixed_width_and_maximal_run_bodies_retain_atomicity() {
+    for outer_min in [0, 1, 2, 3] {
+        assert_nested_atomicity(
+            &nested_single_loop(2, 2, LoopKind::Greedy, outer_min),
+            LoopKind::Atomic,
+        );
+    }
+    for outer_min in [0, 1] {
+        for inner_min in [0, 1] {
+            for kind in [LoopKind::Greedy, LoopKind::Atomic] {
+                assert_nested_atomicity(
+                    &nested_single_loop(inner_min, u32::MAX, kind, outer_min),
+                    LoopKind::Atomic,
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn captured_and_atomic_wrappers_preserve_the_maximal_run_proof() {
+    for kind in [LoopKind::Greedy, LoopKind::Atomic] {
+        let mut node = nested_single_loop(1, u32::MAX, kind, 1);
+        if let Node::Loop { child, .. } = &mut node {
+            *child = Box::new(Node::Capture {
+                number: 1,
+                name: None,
+                child: child.clone(),
+            });
+        }
+        assert_nested_atomicity(&node, LoopKind::Atomic);
+        for dir in [Dir::Forward, Dir::Backward] {
+            assert!(
+                try_make_atomic(&node, &Follow::new(&[Node::One('b')]), true, dir).is_none(),
+                "backreferences can observe the repeated capture"
+            );
+        }
+        if let Node::Loop { child, .. } = &mut node {
+            *child = Box::new(Node::Atomic(child.clone()));
+        }
+        assert_nested_atomicity(&node, LoopKind::Atomic);
+    }
+}
+
 #[test]
 fn contains_backref_recurses() {
     let br = Node::Backreference {
