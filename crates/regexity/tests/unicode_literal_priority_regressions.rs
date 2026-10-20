@@ -1,4 +1,9 @@
-#![allow(missing_docs, reason = "integration test code")]
+#![allow(
+    missing_docs,
+    clippy::unwrap_used,
+    clippy::regex_creation_in_loops,
+    reason = "integration test assertions and independently constructed reference engines"
+)]
 
 use regexity::helpers::{CiFoldedLiteralSet, Prefilter};
 use regexity::{Regex, regex};
@@ -19,8 +24,31 @@ regex!(
     r"(?i:k000|k001|k002|k003|k004|k005|k006|k007|k008|k009|k010|k011|k012|k013|k014|k015|k016|k017|k018|k019|k020|k021|k022|k023|k024|k025|k026|k027|k028|k029|k030|k031|k032)",
     dialect = Rust
 );
-regex!(OriginalUnicode, r"(?i:\u{017f}000|\u{212a}000)", dialect = Rust);
+regex!(
+    OriginalUnicode,
+    r"(?i:\u{017f}000|\u{212a}000)",
+    dialect = Rust
+);
 regex!(BytePriority, r"(?i:ss|s)", bytes, dialect = Rust);
+
+#[cfg(regexity_backend)]
+#[test]
+fn requested_simd_backend_is_selected() {
+    let selected = regexity::helpers::selected_backend_name();
+    #[cfg(regexity_backend = "scalar")]
+    assert_eq!(selected, "scalar");
+    #[cfg(regexity_backend = "sse2")]
+    assert_eq!(selected, "sse2");
+    #[cfg(all(regexity_backend = "native", target_arch = "x86_64"))]
+    assert_eq!(
+        selected,
+        if std::is_x86_feature_detected!("avx2") {
+            "avx2"
+        } else {
+            "sse2"
+        }
+    );
+}
 
 fn literal_pattern(patterns: &[&str]) -> String {
     format!(
@@ -57,7 +85,11 @@ fn assert_helper_parity(set: &CiFoldedLiteralSet, reference: &regex::Regex, text
             .then(|| reference.find_at(text, from))
             .flatten()
             .map(|matched| (matched.start(), matched.end()));
-        assert_eq!(set.find(text.as_bytes(), from), expected, "{text:?} at {from}");
+        assert_eq!(
+            set.find(text.as_bytes(), from),
+            expected,
+            "{text:?} at {from}"
+        );
     }
 }
 
@@ -69,7 +101,8 @@ fn assert_public_parity<R: Regex>(ours: &R, pattern: &str, text: &str) {
         .map(|matched| (matched.start(), matched.end()))
         .collect::<Vec<_>>();
     assert_eq!(
-        ours.find(text).map(|matched| (matched.start(), matched.end())),
+        ours.find(text)
+            .map(|matched| (matched.start(), matched.end())),
         expected.first().copied(),
         "{pattern:?} on {text:?}"
     );
@@ -86,10 +119,7 @@ fn assert_public_parity<R: Regex>(ours: &R, pattern: &str, text: &str) {
 #[test]
 fn same_start_unicode_recovery_preserves_original_branch_priority() {
     for prefer_teddy in [false, true] {
-        for (patterns, span, count) in [
-            (["ss", "s"], (0, 3, 0), 1),
-            (["s", "ss"], (0, 1, 0), 2),
-        ] {
+        for (patterns, span, count) in [(["ss", "s"], (0, 3, 0), 1), (["s", "ss"], (0, 1, 0), 2)] {
             let set = CiFoldedLiteralSet::new(&patterns, prefer_teddy);
             assert_eq!(
                 set.find_pattern_for_count("s\u{017f}".as_bytes(), 0),
@@ -97,7 +127,14 @@ fn same_start_unicode_recovery_preserves_original_branch_priority() {
             );
             assert_eq!(set.count("s\u{017f}".as_bytes()), count);
             let reference = regex::Regex::new(&literal_pattern(&patterns)).unwrap();
-            for text in ["", "x", "s\u{017f}", "\u{017f}s", "s\u{017f} ss s", "xss\u{017f}"] {
+            for text in [
+                "",
+                "x",
+                "s\u{017f}",
+                "\u{017f}s",
+                "s\u{017f} ss s",
+                "xss\u{017f}",
+            ] {
                 assert_helper_parity(&set, &reference, text);
             }
         }
@@ -126,11 +163,7 @@ fn unicode_after_fast_fingerprint_does_not_hide_the_longer_branch() {
 
 #[test]
 fn rare_recovery_handles_multiple_widened_scalars_without_a_widened_bound() {
-    for patterns in [
-        ["sssss", "ssss"],
-        ["kkkkk", "kkkk"],
-        ["sskkss", "sskk"],
-    ] {
+    for patterns in [["sssss", "ssss"], ["kkkkk", "kkkk"], ["sskkss", "sskk"]] {
         let reference = regex::Regex::new(&literal_pattern(&patterns)).unwrap();
         for prefer_teddy in [false, true] {
             let set = CiFoldedLiteralSet::new(&patterns, prefer_teddy);
@@ -207,8 +240,12 @@ fn public_priority_and_boundary_operations_match_regex() {
 
 #[test]
 fn public_wide_and_original_unicode_literals_match_regex() {
-    let long_s = (0..33).map(|index| format!("s{index:03}")).collect::<Vec<_>>();
-    let kelvin = (0..33).map(|index| format!("k{index:03}")).collect::<Vec<_>>();
+    let long_s = (0..33)
+        .map(|index| format!("s{index:03}"))
+        .collect::<Vec<_>>();
+    let kelvin = (0..33)
+        .map(|index| format!("k{index:03}"))
+        .collect::<Vec<_>>();
     let long_s_refs = long_s.iter().map(String::as_str).collect::<Vec<_>>();
     let kelvin_refs = kelvin.iter().map(String::as_str).collect::<Vec<_>>();
     for text in [
@@ -243,11 +280,14 @@ fn byte_mode_keeps_ascii_folding_and_malformed_input_semantics() {
             .map(|matched| (matched.start(), matched.end()))
             .collect::<Vec<_>>();
         assert_eq!(
-            BytePriority.find(text).map(|matched| (matched.start(), matched.end())),
+            BytePriority
+                .find(text)
+                .map(|matched| (matched.start(), matched.end())),
             expected.first().copied()
         );
         assert_eq!(
-            BytePriority.find_iter(text)
+            BytePriority
+                .find_iter(text)
                 .map(|matched| (matched.start(), matched.end()))
                 .collect::<Vec<_>>(),
             expected
