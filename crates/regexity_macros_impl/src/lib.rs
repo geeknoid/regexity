@@ -72,6 +72,13 @@ mod dfa_search;
 mod nfa_search;
 #[allow(
     dead_code,
+    unreachable_pub,
+    reason = "shared anchor decoder for the Pike runtime kernel"
+)]
+#[path = "../../regexity/src/helpers/anchor.rs"]
+mod anchor;
+#[allow(
+    dead_code,
     unused_imports,
     unreachable_pub,
     reason = "shared boundary implementation for Pike codegen tests"
