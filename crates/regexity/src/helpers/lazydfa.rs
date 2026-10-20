@@ -821,7 +821,7 @@ mod tests {
     use super::{
         Cache, LOOK_END, LOOK_START, LazyDirTables, LazyOutcome, LazyTables, MAX_LAZY_CACHE_STATES,
         PREV_START, PREV_WORD, Scratch, TAG_BYTE, TAG_MATCH, TAG_SPLIT, Target, closure,
-        decode_u32s, eoi_matched, find_any_start, find_span, find_start, transition,
+        decode_u32s, eoi_matched, find_any_start, find_span, find_start, step, transition,
     };
 
     /// `a+`, unanchored: the driver-level restart is baked into the program
