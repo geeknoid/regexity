@@ -209,6 +209,7 @@ def collect(args):
         "--manifest", str(ROOT / report["expressions"]["manifest"]),
         "--output", str(work / "measurements.json.gz"),
         "--work", str(work / "profiles"), "--target-dir", str(work / "build"),
+        "--production-ref", report["source_ref"],
         "--shard-index", str(args.shard_index), "--shard-count", str(args.shard_count),
     ]
     # The existing collector's candidate columns describe this run's counters.

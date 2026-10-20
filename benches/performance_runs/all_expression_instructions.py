@@ -402,7 +402,8 @@ def collect(args):
     corpus = load(ROOT / "expressions.json")
     if args.shard_count < 1 or not 0 <= args.shard_index < args.shard_count:
         raise ValueError("shard index must be within a positive shard count")
-    pin = command("git", "rev-parse", "HEAD")
+    pin = command("git", "rev-parse", "--verify", "--end-of-options",
+                  args.production_ref + "^{commit}")
     invocation = [
         sys.executable, str(Path(__file__).with_name("corpus_batch_measure.py")),
         "--manifest", str(inside(args.manifest)), "--output", str(inside(args.output)),
@@ -428,6 +429,8 @@ def main():
     run.add_argument("--output", type=Path, required=True)
     run.add_argument("--work", type=Path, required=True)
     run.add_argument("--target-dir", type=Path, required=True)
+    run.add_argument("--production-ref", default="HEAD",
+                     help="committed engine source pin; evidence-only commits may differ")
     run.add_argument("--shard-index", type=int, default=0)
     run.add_argument("--shard-count", type=int, default=1)
     run.add_argument("--expression-index", type=int, action="append", default=[],
