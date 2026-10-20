@@ -10260,11 +10260,27 @@ fn lower_guarded_dfa(required: Option<u8>, cx: &mut RegexCountContext<'_>) -> To
                 });
             let (required_count_guard, count_start) = if let Some(prefix) = prefix {
                 let short_max = Literal::u64_unsuffixed(SHORT_BAND_MAX_LEN);
+                let prefix_required_guard = cx
+                    .opts
+                    .required_facts
+                    .ascii_bytes
+                    .iter()
+                    .copied()
+                    .min_by_key(|&byte| (byte_rank(byte), byte))
+                    .map(|byte| {
+                        let byte = Literal::u8_suffixed(byte);
+                        quote! {
+                            if !#rt::contains_byte(bytes, 0, #byte) {
+                                return 0;
+                            }
+                        }
+                    });
                 (
                     quote! {
                         let count_start = if bytes.starts_with(#prefix) {
                             0usize
                         } else {
+                            #prefix_required_guard
                             static COUNT_PREFIX: #rt::OnceLock<#rt::Substring> =
                                 #rt::OnceLock::new();
                             let ::core::option::Option::Some(start) = COUNT_PREFIX
@@ -10277,6 +10293,8 @@ fn lower_guarded_dfa(required: Option<u8>, cx: &mut RegexCountContext<'_>) -> To
                         };
                         // The prefix is necessary, not sufficient. The DFA still
                         // validates it in the original haystack and assertion context.
+                        // The existing short band is setup-dominated; retain the
+                        // whole-haystack rejection probes only for longer searches.
                         if bytes.len() > #short_max {
                             #required_count_guard
                         }
