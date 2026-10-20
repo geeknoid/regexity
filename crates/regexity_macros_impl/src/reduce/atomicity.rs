@@ -12,9 +12,7 @@ use crate::dir::Dir;
 use super::budget::Budget;
 use crate::follow::Follow;
 
-use super::disjoint::{
-    content_disjoint_from_following, node_chars_within, node_edge_class, unit_to_class,
-};
+use super::disjoint::{content_disjoint_from_following, node_edge_class, unit_to_class};
 
 /// Make greedy loops atomic when following nodes cannot match characters consumed
 /// by the loop, so backtracking could not help.
@@ -352,11 +350,9 @@ pub(crate) fn contains_capture(node: &Node) -> bool {
 ///
 /// - **One width.** Every path of `k` iterations ends at `start + k*w`, and
 ///   greedy finds the largest feasible `k`, so the end is unique.
-/// - **Every character the body matches is one it could start with**, *and* the
-///   loop needs at most one iteration. The loop's language is then a subset of
-///   `C*` for that class `C`, so a blocked path has consumed the whole maximal
-///   run of `C` and there is nowhere else to be. This is what keeps `(a+)+b`
-///   atomic.
+/// - **The body's first answer consumes a maximal character run**, *and* the
+///   loop needs at most one iteration. There is then no remaining character
+///   from that class to consume. This is what keeps `(a+)+b` atomic.
 ///
 /// A body with neither has a third degree of freedom: it can re-match the same
 /// iteration at a different length and end somewhere else without giving
@@ -364,14 +360,14 @@ pub(crate) fn contains_capture(node: &Node) -> bool {
 /// meets `b` and fails, and the answer needs that iteration retried as `ab`,
 /// which atomicity forbids.
 ///
-/// `min` is the reason the second condition carries a rider. Consuming the whole
-/// run says where the loop *ends*, and says nothing about how many iterations it
-/// took to get there -- but `min` is a count, so a variable-width body has a
-/// second answer that ends in the same place and merely divides the run
-/// differently. `(?:aa|a){2,}x` on "aax" is the case: greedy takes `aa` as one
-/// iteration, `x` is reached with a count of 1, and the match needs the run
-/// re-divided as `a`+`a`, which atomicity forbids. Requiring `min <= 1` removes
-/// the count as something that can fail; a fixed-width body does not need the
+/// Class containment alone does not establish the second condition:
+/// `(?:a{2,3})+b` on "aaaab" needs to repartition the run as `aa` + `aa`,
+/// and `(?:a+?){1,2}b` on "aaab" needs an inner match to expand. Neither
+/// body's first answer consumes the whole run.
+///
+/// `min` is the reason the second condition carries a rider. Even a maximal
+/// first iteration can leave later mandatory iterations starved: `(a+){2}b`
+/// on "aab" needs to give back an `a`. A fixed-width body does not need the
 /// rider, because there the count is determined by the end position.
 ///
 /// Captures are held back when the pattern has a backreference, because their
@@ -388,7 +384,22 @@ fn general_loop_ends_uniquely(
     let content = node_edge_class(child, dir)?;
     let (lo, hi) = child.width();
     let one_width = lo == hi && hi != INFINITE;
-    (one_width || (min <= 1 && node_chars_within(child, &content))).then_some(content)
+    (one_width || (min <= 1 && consumes_maximal_run(child))).then_some(content)
+}
+
+/// A successful first answer consumes the entire run, without a minimum that
+/// could leave a nonempty remainder too short for another iteration.
+fn consumes_maximal_run(node: &Node) -> bool {
+    match node {
+        Node::SingleLoop {
+            min,
+            max: INFINITE,
+            kind: LoopKind::Greedy | LoopKind::Atomic,
+            ..
+        } => *min <= 1,
+        Node::Capture { child, .. } | Node::Atomic(child) => consumes_maximal_run(child),
+        _ => false,
+    }
 }
 
 /// Return an atomic version of a greedy loop when it is safe given following nodes.
