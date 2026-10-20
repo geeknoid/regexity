@@ -8,7 +8,10 @@ macro_rules! operations_snapshot {
             format!("{:?}", matcher.find(text).map(|m| m.range())),
             format!(
                 "{:?}",
-                matcher.find_iter(text).map(|m| m.range()).collect::<Vec<_>>()
+                matcher
+                    .find_iter(text)
+                    .map(|m| m.range())
+                    .collect::<Vec<_>>()
             ),
             format!(
                 "{:?}",
@@ -18,9 +21,12 @@ macro_rules! operations_snapshot {
             ),
             format!(
                 "{:?}",
-                matcher.captures_iter(text).map(|c| (0..c.len())
-                    .map(|i| c.get(i).map(|m| m.range()))
-                    .collect::<Vec<_>>()).collect::<Vec<_>>()
+                matcher
+                    .captures_iter(text)
+                    .map(|c| (0..c.len())
+                        .map(|i| c.get(i).map(|m| m.range()))
+                        .collect::<Vec<_>>())
+                    .collect::<Vec<_>>()
             ),
             format!("{:?}", matcher.replace(text, "<$0:$1>")),
             format!("{:?}", matcher.replace_all(text, "<$0:$1>")),
@@ -32,8 +38,12 @@ macro_rules! operations_snapshot {
         snapshot.push(format!(
             "{:?}",
             (
-                matcher.captures_read(&mut locations, text).map(|m| m.range()),
-                (0..locations.len()).map(|i| locations.get(i)).collect::<Vec<_>>()
+                matcher
+                    .captures_read(&mut locations, text)
+                    .map(|m| m.range()),
+                (0..locations.len())
+                    .map(|i| locations.get(i))
+                    .collect::<Vec<_>>()
             )
         ));
         for at in text.char_indices().map(|(at, _)| at).chain([text.len()]) {
@@ -50,8 +60,12 @@ macro_rules! operations_snapshot {
             snapshot.push(format!(
                 "{:?}",
                 (
-                    matcher.captures_read_at(&mut locations, text, at).map(|m| m.range()),
-                    (0..locations.len()).map(|i| locations.get(i)).collect::<Vec<_>>()
+                    matcher
+                        .captures_read_at(&mut locations, text, at)
+                        .map(|m| m.range()),
+                    (0..locations.len())
+                        .map(|i| locations.get(i))
+                        .collect::<Vec<_>>()
                 )
             ));
         }

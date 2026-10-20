@@ -69,11 +69,17 @@ fn lazy_inner_expands_within_the_bounded_outer_loop() {
 #[test]
 fn maximal_runs_keep_captures_and_mandatory_iteration_counts() {
     assert_eq!(
-        MandatoryIterations.captures("aab").and_then(|c| c.get(1)).map(|m| m.range()),
+        MandatoryIterations
+            .captures("aab")
+            .and_then(|c| c.get(1))
+            .map(|m| m.range()),
         Some(1..2)
     );
     assert_eq!(
-        SafeCapturedRun.captures("aaaab").and_then(|c| c.get(1)).map(|m| m.range()),
+        SafeCapturedRun
+            .captures("aaaab")
+            .and_then(|c| c.get(1))
+            .map(|m| m.range()),
         Some(0..4)
     );
     for count in 0..=12 {
@@ -101,8 +107,15 @@ fn commitment_contract<R: Regex>(matcher: &R) {
     ] {
         assert_eq!(matcher.find(text).map(|m| m.range()), expected, "{text:?}");
         assert_eq!(matcher.is_match(text), expected.is_some(), "{text:?}");
-        assert_eq!(matcher.count(text), usize::from(expected.is_some()), "{text:?}");
-        assert_eq!(matcher.captures(text).map(|c| c.overall().range()), expected);
+        assert_eq!(
+            matcher.count(text),
+            usize::from(expected.is_some()),
+            "{text:?}"
+        );
+        assert_eq!(
+            matcher.captures(text).map(|c| c.overall().range()),
+            expected
+        );
     }
 }
 
@@ -159,7 +172,8 @@ fn generated_optimized_and_unreduced_matchers_agree_on_all_operations() {
             for text in [\"!aaaab\", \"\\u{{e9}}aaaab\", \"aaaabaaaab\"] {{
                 check(&Matcher{id}Optimized, &Matcher{id}Raw, text);
             }}"
-        ).expect("source string");
+        )
+        .expect("source string");
     }
     source.push_str("}\n");
     let executable = std::env::current_exe().expect("test executable");
@@ -173,12 +187,17 @@ fn generated_optimized_and_unreduced_matchers_agree_on_all_operations() {
         .expect("dependencies")
         .map(|entry| entry.expect("dependency entry").path())
         .filter(|path| {
-            path.file_name().and_then(|name| name.to_str())
+            path.file_name()
+                .and_then(|name| name.to_str())
                 .is_some_and(|name| name.starts_with("libregexity-") && name.ends_with(".rlib"))
         })
         .collect::<Vec<_>>();
     libraries.sort();
-    assert_eq!(libraries.len(), 1, "ambiguous regexity libraries: {libraries:?}");
+    assert_eq!(
+        libraries.len(),
+        1,
+        "ambiguous regexity libraries: {libraries:?}"
+    );
     compile_and_run(&input, &binary, deps, &libraries[0]);
     std::fs::remove_dir_all(output).expect("remove generated test artifacts");
 }
@@ -187,11 +206,25 @@ fn compile_and_run(input: &Path, binary: &Path, deps: &Path, library: &Path) {
     let compile = Command::new("rustc")
         .args(["--edition=2024", "--crate-name", "nested_repeat_control"])
         .arg(input)
-        .arg("--extern").arg(format!("regexity={}", library.display()))
-        .arg("-L").arg(format!("dependency={}", deps.display()))
-        .arg("-o").arg(binary)
-        .output().expect("compile reduce(false) control");
-    assert!(compile.status.success(), "{}", String::from_utf8_lossy(&compile.stderr));
-    let run = Command::new(binary).output().expect("run reduce(false) control");
-    assert!(run.status.success(), "{}", String::from_utf8_lossy(&run.stderr));
+        .arg("--extern")
+        .arg(format!("regexity={}", library.display()))
+        .arg("-L")
+        .arg(format!("dependency={}", deps.display()))
+        .arg("-o")
+        .arg(binary)
+        .output()
+        .expect("compile reduce(false) control");
+    assert!(
+        compile.status.success(),
+        "{}",
+        String::from_utf8_lossy(&compile.stderr)
+    );
+    let run = Command::new(binary)
+        .output()
+        .expect("run reduce(false) control");
+    assert!(
+        run.status.success(),
+        "{}",
+        String::from_utf8_lossy(&run.stderr)
+    );
 }
