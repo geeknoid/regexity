@@ -295,7 +295,7 @@ fn look_holds(encoded: u32, terminator: u8, utf8: bool, haystack: &[u8], pos: us
                 _ => {}
             }
         }
-        return positional_look_holds(look, payload, terminator, haystack, pos, false);
+        return positional_look_holds(look, payload, terminator, utf8, haystack, pos, false);
     }
     let prev = if pos == 0 {
         None
@@ -360,7 +360,7 @@ fn look_holds_reverse(
                 _ => {}
             }
         }
-        return positional_look_holds(look, payload, terminator, haystack, pos, true);
+        return positional_look_holds(look, payload, terminator, utf8, haystack, pos, true);
     }
     let prev = haystack.get(pos).copied();
     let next = if pos == 0 {
@@ -376,6 +376,7 @@ fn positional_look_holds(
     look: u8,
     payload: u32,
     terminator: u8,
+    utf8: bool,
     haystack: &[u8],
     pos: usize,
     reverse: bool,
@@ -400,7 +401,7 @@ fn positional_look_holds(
     };
     let eol_any = || {
         (pos == haystack.len()
-            || next_char(haystack, pos).is_some_and(|c| terminator_mask_contains(mask, c)))
+            || next_char(haystack, pos, utf8).is_some_and(|c| terminator_mask_contains(mask, c)))
             && (!pair_crlf || !in_crlf_pair(haystack, pos))
     };
     match (look, reverse) {
@@ -413,7 +414,7 @@ fn positional_look_holds(
         (LOOK_END_Z, _) => {
             pos == haystack.len() || (pos + 1 == haystack.len() && haystack[pos] == terminator)
         }
-        (LOOK_END_Z_ANY, _) => is_end_z_any_mask(haystack, pos, mask),
+        (LOOK_END_Z_ANY, _) => is_end_z_any_mask(haystack, pos, mask, utf8),
         _ => false,
     }
 }
@@ -437,8 +438,13 @@ fn in_crlf_pair(bytes: &[u8], pos: usize) -> bool {
 }
 
 #[inline]
-fn next_char(bytes: &[u8], pos: usize) -> Option<char> {
-    core::str::from_utf8(bytes.get(pos..)?).ok()?.chars().next()
+fn next_char(bytes: &[u8], pos: usize, utf8: bool) -> Option<char> {
+    if utf8 {
+        super::anchor::next_char(bytes, pos)
+    } else {
+        // Byte-mode assertions historically reject an invalid remaining suffix.
+        core::str::from_utf8(bytes.get(pos..)?).ok()?.chars().next()
+    }
 }
 
 #[inline]
@@ -459,14 +465,14 @@ fn prev_char(bytes: &[u8], pos: usize) -> Option<char> {
 }
 
 #[inline]
-fn is_end_z_any_mask(bytes: &[u8], pos: usize, mask: u8) -> bool {
+fn is_end_z_any_mask(bytes: &[u8], pos: usize, mask: u8, utf8: bool) -> bool {
     if pos == bytes.len() {
         return true;
     }
     if terminator_mask_contains(mask, '\r') && in_crlf_pair(bytes, pos) {
         return false;
     }
-    let Some(c) = next_char(bytes, pos) else {
+    let Some(c) = next_char(bytes, pos, utf8) else {
         return false;
     };
     if !terminator_mask_contains(mask, c) {

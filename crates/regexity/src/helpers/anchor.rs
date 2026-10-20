@@ -169,7 +169,7 @@ fn prev_char(bytes: &[u8], pos: usize) -> Option<char> {
 /// Decode the character starting at `pos`, or `None` if the bytes there are not
 /// a complete, valid encoding.
 #[inline]
-fn next_char(bytes: &[u8], pos: usize) -> Option<char> {
+pub(super) fn next_char(bytes: &[u8], pos: usize) -> Option<char> {
     let lead = *bytes.get(pos)?;
     if let Some(c) = ascii_char(lead) {
         return Some(c);
