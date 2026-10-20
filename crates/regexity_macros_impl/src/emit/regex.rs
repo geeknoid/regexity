@@ -10250,6 +10250,42 @@ fn lower_guarded_dfa(required: Option<u8>, cx: &mut RegexCountContext<'_>) -> To
             cx.uses_dfa_count_tables = true;
             let guard = emit_search_limit(cx.reverse_count_root, cx.opts, quote!(return 0;))
                 .unwrap_or(guard);
+            let prefix = (!cx.opts.right_to_left && !anchored_to_start(cx.reverse_count_root))
+                .then(|| extract_lit(cx.reverse_count_root))
+                .flatten()
+                .filter(|(prefix, case_insensitive)| !case_insensitive && prefix.len() >= 2)
+                .map(|(prefix, _)| {
+                    let prefix: String = prefix.into_iter().collect();
+                    Literal::byte_string(&literal_needle(cx.opts.bytes, &prefix))
+                });
+            let (required_count_guard, count_start) = if let Some(prefix) = prefix {
+                let short_max = Literal::u64_unsuffixed(SHORT_BAND_MAX_LEN);
+                (
+                    quote! {
+                        let count_start = if bytes.starts_with(#prefix) {
+                            0usize
+                        } else {
+                            static COUNT_PREFIX: #rt::OnceLock<#rt::Substring> =
+                                #rt::OnceLock::new();
+                            let ::core::option::Option::Some(start) = COUNT_PREFIX
+                                .get_or_init(|| #rt::Substring::new(#prefix))
+                                .find(bytes, 0)
+                            else {
+                                return 0;
+                            };
+                            start
+                        };
+                        // The prefix is necessary, not sufficient. The DFA still
+                        // validates it in the original haystack and assertion context.
+                        if bytes.len() > #short_max {
+                            #required_count_guard
+                        }
+                    },
+                    quote!(count_start),
+                )
+            } else {
+                (required_count_guard.clone(), quote!(0usize))
+            };
             let next_end = emit_start_search(
                 count_search_root(cx.reverse_count_root),
                 cx.opts,
@@ -10262,7 +10298,7 @@ fn lower_guarded_dfa(required: Option<u8>, cx: &mut RegexCountContext<'_>) -> To
                     #guard
                     #required_count_guard
                     let mut count = 0usize;
-                    let mut from = 0usize;
+                    let mut from = #count_start;
                     while bytes.len() - from >= MIN_LEN {
                         // Nonempty matches need only their preferred end; start
                         // recovery and capture replay cannot change the next search.
