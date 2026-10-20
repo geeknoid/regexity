@@ -20,14 +20,12 @@
 //! This is the middle ground: a DFA state (an ordered, deduplicated set of
 //! pending program positions, paired with the left-context class the search
 //! is in) is interned when reached. Each byte-class transition is computed
-//! only when used, then reused for as long as the cache has room. Unvisited
-//! classes neither run a closure nor consume cache entries. The cache is
-//! sized once *per search call* -- there is no
-//! cross-call persistence, no warmup, and no eviction policy to reason about --
-//! and once its ceiling is reached, a newly discovered state is simply not
-//! remembered: its one needed transition is still computed directly, at the
-//! same per-byte cost [`super::nfa`] already pays, rather than the search
-//! failing or hanging. See [`MAX_LAZY_CACHE_STATES`].
+//! only when used, then reused while their cache entries remain live. Unvisited
+//! classes neither run a closure nor consume cache entries. When the cache
+//! reaches its ceiling, discovering a new state clears the old entries and
+//! admits that successor. No transition retains an ID from before the clear,
+//! so hot states reached after a long prefix can still acquire cached rows.
+//! See [`MAX_LAZY_CACHE_STATES`].
 //!
 //! # Two passes, not one, exactly as the eager tier
 //!
@@ -164,8 +162,7 @@ pub struct LazyTables<'a> {
     pub quit_non_ascii: bool,
 }
 
-/// The most on-demand states one direction of one search call may discover
-/// before the cache stops growing.
+/// The most on-demand states one direction's cache may retain at once.
 ///
 /// This is a code-size-and-memory judgement, not a proof, exactly like
 /// `regexity_macros_impl::dfa::MAX_TABLE_BYTES` and
@@ -174,9 +171,8 @@ pub struct LazyTables<'a> {
 /// for one direction of one call is bounded by
 /// `MAX_LAZY_CACHE_STATES * class_count * (average target-set length + 1)`
 /// words. A pattern whose search visits more distinct states than this within
-/// one call does not fail -- see the module docs -- it simply stops being
-/// cached past this point and pays the linear-scan cost the tier beneath it
-/// already pays for every state.
+/// one call does not fail: a miss at capacity clears the old entries before
+/// admitting the new state.
 pub const MAX_LAZY_CACHE_STATES: usize = 256;
 
 /// What a pass concluded. Mirrors `super::dfa::DfaOutcome` exactly.
@@ -206,7 +202,7 @@ pub enum LazySpanOutcome {
 enum Target {
     /// A state held by [`Cache::states`].
     Cached(usize),
-    /// A state discovered after the cache reached its bound.
+    /// A pending state discovered after the cache reached its bound.
     Uncached { raw: Vec<u32>, prev_ctx: u8 },
     /// No NFA state remains active.
     Dead,
@@ -269,6 +265,20 @@ impl Cache {
         });
         Target::Cached(id)
     }
+
+    /// Admit the successor, reporting whether every previous ID was invalidated.
+    fn admit(&mut self, raw: impl AsRef<[u32]>, prev_ctx: u8) -> (Target, bool) {
+        match self.intern(raw, prev_ctx) {
+            Target::Uncached { raw, prev_ctx } => {
+                for ids in &mut self.ids {
+                    ids.clear();
+                }
+                self.states.clear();
+                (self.intern(raw, prev_ctx), true)
+            }
+            target => (target, false),
+        }
+    }
 }
 
 /// Scratch buffers reused across every step of one search call, so a wide
@@ -294,6 +304,15 @@ impl Scratch {
             next: Vec::with_capacity(n),
             reps: first_byte_per_class(dir.classes, dir.class_count as usize),
         }
+    }
+
+    fn next_epoch(&mut self) -> u32 {
+        self.epoch = self.epoch.wrapping_add(1);
+        if self.epoch == 0 {
+            self.visited.fill(0);
+            self.epoch = 1;
+        }
+        self.epoch
     }
 }
 
@@ -340,8 +359,7 @@ fn closure(
     truncate_on_match: bool,
     scratch: &mut Scratch,
 ) -> bool {
-    scratch.epoch += 1;
-    let epoch = scratch.epoch;
+    let epoch = scratch.next_epoch();
     scratch.stack.clear();
     scratch.closed.clear();
     scratch.stack.extend(raw.iter().rev().copied());
@@ -396,8 +414,7 @@ fn closure(
 /// Consume `byte` from `scratch.closed`, leaving the deduplicated, priority-
 /// ordered set of next pending states in `scratch.next`.
 fn step(dir: &LazyDirTables<'_>, byte: u8, scratch: &mut Scratch) {
-    scratch.epoch += 1;
-    let epoch = scratch.epoch;
+    let epoch = scratch.next_epoch();
     scratch.next.clear();
     // `scratch.closed` cannot be borrowed immutably while `scratch.next`/
     // `scratch.visited` are borrowed mutably from the same struct, so it is
@@ -479,12 +496,16 @@ fn transition(
                 scratch,
             );
             step(dir, representative, scratch);
-            let next = cache.intern(&scratch.next, next_prev_ctx(representative, terminator));
-            cache.states[*id]
-                .row
-                .as_mut()
-                .expect("row initialized above")
-                .class[class] = Some((next.clone(), matched));
+            let (next, cleared) =
+                cache.admit(&scratch.next, next_prev_ctx(representative, terminator));
+            // Clearing invalidates the source ID as well as all its old edges.
+            if !cleared {
+                cache.states[*id]
+                    .row
+                    .as_mut()
+                    .expect("row initialized above")
+                    .class[class] = Some((next.clone(), matched));
+            }
             (next, matched)
         }
         Target::Uncached { raw, prev_ctx } => {
@@ -500,7 +521,7 @@ fn transition(
             );
             step(dir, byte, scratch);
             (
-                cache.intern(&scratch.next, next_prev_ctx(byte, terminator)),
+                cache.admit(&scratch.next, next_prev_ctx(byte, terminator)).0,
                 matched,
             )
         }
@@ -579,7 +600,7 @@ fn find_end_cached(
     if at > haystack.len() {
         return LazyOutcome::NoMatch;
     }
-    let mut state = cache.intern([dir.start], prev_ctx_at(haystack, at, terminator));
+    let mut state = cache.admit([dir.start], prev_ctx_at(haystack, at, terminator)).0;
     let mut last = LazyOutcome::NoMatch;
     let mut pos = at;
     loop {
@@ -680,7 +701,7 @@ fn find_start_cached<const STOP_ON_MATCH: bool>(
             PREV_OTHER
         }
     };
-    let mut state = cache.intern([dir.start], initial_prev_ctx);
+    let mut state = cache.admit([dir.start], initial_prev_ctx).0;
     let mut last = LazyOutcome::NoMatch;
     let mut i = end;
     loop {
@@ -1103,7 +1124,7 @@ mod tests {
     }
 
     #[test]
-    fn on_demand_transitions_preserve_uncached_fallback_at_the_ceiling() {
+    fn on_demand_transitions_admit_successors_at_the_ceiling() {
         let mut tags = vec![TAG_BYTE; MAX_LAZY_CACHE_STATES];
         tags.push(TAG_MATCH);
         let arg_a = vec![u32::from(b'a'); tags.len()];
@@ -1141,11 +1162,85 @@ mod tests {
             &mut scratch,
         );
         assert!(!matched);
-        assert!(matches!(next, Target::Uncached { .. }));
+        assert!(matches!(next, Target::Cached(0)));
         assert!(eoi_matched(&dir, &mut cache, &next, false, &mut scratch));
-        assert_eq!(cache.states.len(), MAX_LAZY_CACHE_STATES);
+        assert_eq!(cache.states.len(), 1);
         assert!(cache.states.iter().all(|state| state.row.is_none()));
-        assert!(cache.states.iter().all(|state| state.eoi_matched.is_none()));
+        assert_eq!(cache.states[0].eoi_matched, Some(true));
+    }
+
+    #[test]
+    fn saturated_prefix_still_caches_the_hot_loop() {
+        for prefix in [254usize, 255, 256, 300, 768] {
+            let mut tags = vec![TAG_BYTE; prefix + 3];
+            tags[prefix] = TAG_SPLIT;
+            tags[prefix + 2] = TAG_MATCH;
+            let mut arg_a = vec![u32::from(b'a'); tags.len()];
+            let mut arg_b = arg_a.clone();
+            let mut arg_c: Vec<u32> = (1..=tags.len())
+                .map(|id| u32::try_from(id).unwrap())
+                .collect();
+            arg_a[prefix] = 0;
+            arg_b[prefix] = 2;
+            arg_a[prefix + 1] = u32::from(b'b');
+            arg_b[prefix + 1] = u32::from(b'b');
+            arg_c[prefix + 1] = u32::try_from(prefix).unwrap();
+            let splits = [
+                u32::try_from(prefix + 1).unwrap(),
+                u32::try_from(prefix + 2).unwrap(),
+            ];
+            let classes = classes_identity();
+            let dir = LazyDirTables {
+                tags: &tags,
+                arg_a: &arg_a,
+                arg_b: &arg_b,
+                arg_c: &arg_c,
+                splits: &splits,
+                start: 0,
+                classes: &classes,
+                class_count: 256,
+            };
+            let mut cache = Cache::new();
+            let mut scratch = Scratch::new(&dir);
+            let mut state = cache.intern([0], PREV_START);
+            for byte in core::iter::repeat_n(b'a', prefix).chain([b'b'; 2]) {
+                (state, _) = transition(
+                    &dir, &mut cache, &state, usize::from(byte), byte, b'\n', true,
+                    &mut scratch,
+                );
+                assert!(cache.states.len() <= MAX_LAZY_CACHE_STATES);
+            }
+            let epoch = scratch.epoch;
+            for _ in 0..4096 {
+                let (next, matched) = transition(
+                    &dir, &mut cache, &state, usize::from(b'b'), b'b', b'\n', true,
+                    &mut scratch,
+                );
+                assert!(matched);
+                state = next;
+            }
+            assert_eq!(scratch.epoch, epoch, "prefix length {prefix}");
+            assert!(eoi_matched(&dir, &mut cache, &state, true, &mut scratch));
+        }
+    }
+
+    #[test]
+    fn scratch_epoch_wrap_clears_old_visits() {
+        let (tags, arg_a, arg_b, arg_c, splits, start) = a_plus_anchored();
+        let classes = classes_identity();
+        let dir = LazyDirTables {
+            tags: &tags, arg_a: &arg_a, arg_b: &arg_b, arg_c: &arg_c,
+            splits: &splits, start, classes: &classes, class_count: 256,
+        };
+        let mut scratch = Scratch::new(&dir);
+        scratch.visited.fill(1);
+        scratch.epoch = u32::MAX;
+        assert!(!closure(
+            &dir, &[start], PREV_START, true, false, false, true, &mut scratch,
+        ));
+        assert_eq!(scratch.closed, [start]);
+        step(&dir, b'a', &mut scratch);
+        assert_eq!(scratch.next, [1]);
     }
 
     #[test]
