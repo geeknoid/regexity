@@ -271,11 +271,11 @@ def gate(args):
         if valid:
             passed.add(invocation)
         validations.append(record)
-    official = official_inventory()
-    for target in official["targets"]:
-        target["gate_status"] = (
-            "separate_metric_not_matching_Ir" if target["axis"] != "runtime" else
-            "unmeasured_no_aggregate_native_certificate_validator")
+    official_validator = module("tools/official-evidence.py", "official_evidence")
+    official = official_validator.aggregate(args.official_report, campaign["source_ref"])
+    complete = expressions["comparison_coverage_complete"] and (
+        expressions["native_correctness_complete"] and official["coverage_complete"])
+    accepted = complete and expressions["all_win"] and official["all_win"] and required <= passed
     result = {
         "schema": "regexity-exhaustive-instruction-gate-v1",
         "source_ref": campaign["source_ref"],
@@ -292,10 +292,10 @@ def gate(args):
         },
         "official": official, "validation": validations,
         "validation_complete": required <= passed,
-        "global_coverage_complete": False, "all_win": False,
+        "global_coverage_complete": complete, "all_win": accepted,
         "blockers": [
             "Official applicable-pair denominator is unresolved; mixed grains are not summed.",
-            "Original native per-target certificates lack an exhaustive aggregate validator; "
+            "Original native aggregate adapters retain unresolved registries/reference gaps; "
             "warm Rust Count reports cannot substitute for cold, forced, bytes, output or set jobs.",
             "Missing collectors/references, supported semantic failures and tool failures "
             "are blocking obligations, never inferred exclusions or wins.",
@@ -309,9 +309,10 @@ def gate(args):
         "official_applicable_pair_denominator": official["applicable_pair_denominator"],
         "expression_denominator": expressions["denominator"],
         "expression_strict_wins": expressions["strict_wins"],
-        "validation_complete": result["validation_complete"], "all_win": False,
+        "validation_complete": result["validation_complete"], "all_win": accepted,
     }, sort_keys=True))
-    raise SystemExit(1)
+    if not accepted:
+        raise SystemExit(1)
 
 
 def main():
@@ -337,6 +338,7 @@ def main():
     acceptance = subs.add_parser(
         "gate", help="write exhaustive acceptance checkpoint; unresolved official coverage fails")
     acceptance.add_argument("--expression-report", type=Path, action="append", default=[])
+    acceptance.add_argument("--official-report", type=Path, action="append", default=[])
     for sub in (prepare_parser, validation, collection, acceptance):
         sub.add_argument("--output", required=True)
     args = parser.parse_args()

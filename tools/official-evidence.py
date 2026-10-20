@@ -7,6 +7,7 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -151,7 +152,34 @@ def bounded_pairs(path, report, source_ref):
     ]
 
 
+def resumed_pairs(path, report, source_ref, directory):
+    collector = module(directory)
+    identity = report["source_identity"]
+    if identity["production_ref"] != source_ref:
+        raise ValueError("official report engine pin differs")
+    recipe = report["recipe"]
+    target = recipe["target"]
+    index = recipe["case_index"] if directory == "official-api-suite" else recipe["index"]
+    args = argparse.Namespace(
+        target=target, case_index=index, output=path.parent,
+        target_dir=inside(identity["environment"]["CARGO_TARGET_DIR"]),
+        stage=identity["stage"], production_ref=source_ref,
+        expected_source_fingerprint=identity["expected_source_fingerprint"],
+        approved_combined_source_ref=identity["approved_combined_source_ref"],
+        resume=True, parity_only=report.get("status") == "native-parity-only", smoke=False)
+    verified = collector.collect(args)
+    if verified != report:
+        raise ValueError("official retained report changed while validating")
+    if not {"ours", "regex"} <= set(verified["profiles"]):
+        return []
+    return [(f"{target}/{index}/ours", verified["profiles"]["ours"]["Ir"],
+             verified["profiles"]["regex"]["Ir"])]
+
+
 def aggregate(report_paths, source_ref):
+    source_ref = subprocess.check_output(
+        ["git", "rev-parse", "--verify", "--end-of-options", source_ref + "^{commit}"],
+        cwd=ROOT, text=True).strip()
     require_committed_source(source_ref)
     targets = inventory()
     expected = {pair["id"]: pair for target in targets for pair in (target["pairs"] or [])}
@@ -159,9 +187,15 @@ def aggregate(report_paths, source_ref):
     for argument in report_paths:
         path = inside(argument)
         report = load(path)
-        if report.get("schema") != "regexity-original-official-bounded-v1":
+        schema = report.get("schema")
+        if schema == "regexity-original-official-bounded-v1":
+            pairs = bounded_pairs(path, report, source_ref)
+        elif schema == "regexity-original-api-suite-v1":
+            pairs = resumed_pairs(path, report, source_ref, "official-api-suite")
+        elif schema == "regexity-official-operation-suite-v1":
+            pairs = resumed_pairs(path, report, source_ref, "official-operation-suite")
+        else:
             raise ValueError(f"no original-native certificate adapter for {path}")
-        pairs = bounded_pairs(path, report, source_ref)
         artifacts.append({"path": str(path.relative_to(ROOT)), "sha256": sha(path.read_bytes())})
         for identifier, ours, reference in pairs:
             if identifier not in expected or identifier in results:
