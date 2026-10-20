@@ -9076,10 +9076,17 @@ pub fn count_alternate_prefix_class_runs(
         return 0;
     }
     let mut count = 0;
-    let mut next = finders
-        .iter()
-        .map(|finder| finder.find(bytes, 0))
-        .collect::<Vec<_>>();
+    let mut inline = [None; 4];
+    let mut overflow;
+    let next = if finders.len() <= inline.len() {
+        &mut inline[..finders.len()]
+    } else {
+        overflow = vec![None; finders.len()];
+        overflow.as_mut_slice()
+    };
+    for (finder, candidate) in finders.iter().zip(next.iter_mut()) {
+        *candidate = finder.find(bytes, 0);
+    }
     loop {
         let Some((branch, start)) = next
             .iter()
@@ -9103,7 +9110,7 @@ pub fn count_alternate_prefix_class_runs(
         }
         if end > field_start {
             count += 1;
-            for (finder, candidate) in finders.iter().zip(&mut next) {
+            for (finder, candidate) in finders.iter().zip(next.iter_mut()) {
                 // Future hits remain valid, and exhausted streams stay exhausted.
                 if candidate.is_some_and(|start| start < end) {
                     *candidate = finder.find(bytes, end);
@@ -11866,6 +11873,23 @@ mod tests {
         assert_eq!(
             count_alternate_prefix_class_runs(b"12x34", &[b""], &[&empty], digits),
             2,
+        );
+        let prefixes: &[&[u8]] = &[b"alpha", b"omega", b"delta", b"gamma", b"theta"];
+        let finders = [
+            Substring::new(b"alpha"),
+            Substring::new(b"omega"),
+            Substring::new(b"delta"),
+            Substring::new(b"gamma"),
+            Substring::new(b"theta"),
+        ];
+        assert_eq!(
+            count_alternate_prefix_class_runs(
+                b"alpha1omega2delta3gamma4",
+                prefixes,
+                &finders.each_ref(),
+                digits,
+            ),
+            4,
         );
     }
 
