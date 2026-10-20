@@ -5478,7 +5478,10 @@ pub fn count_deterministic_phrases<const N: usize>(
             ) {
                 count += 1;
                 for index in 0..N {
-                    next[index] = finders[index].find(bytes, end);
+                    // Future hits remain valid, and exhausted streams stay exhausted.
+                    if next[index].is_some_and(|candidate| candidate < end) {
+                        next[index] = finders[index].find(bytes, end);
+                    }
                 }
             } else {
                 next[opener_index] = finders[opener_index].find(bytes, start + 1);
@@ -9069,17 +9072,26 @@ pub fn count_alternate_prefix_class_runs(
     class_mask: u128,
 ) -> usize {
     debug_assert_eq!(prefixes.len(), finders.len());
+    if bytes.is_empty() {
+        return 0;
+    }
     let mut count = 0;
-    let mut from = 0;
-    while from < bytes.len() {
-        let Some((branch, start)) = finders
+    let mut next = finders
+        .iter()
+        .map(|finder| finder.find(bytes, 0))
+        .collect::<Vec<_>>();
+    loop {
+        let Some((branch, start)) = next
             .iter()
             .enumerate()
-            .filter_map(|(branch, finder)| finder.find(bytes, from).map(|start| (branch, start)))
+            .filter_map(|(branch, &start)| start.map(|start| (branch, start)))
             .min_by_key(|&(branch, start)| (start, branch))
         else {
             break;
         };
+        if start == bytes.len() {
+            break;
+        }
         let prefix = prefixes[branch];
         let mut end = start + prefix.len();
         let field_start = end;
@@ -9091,9 +9103,15 @@ pub fn count_alternate_prefix_class_runs(
         }
         if end > field_start {
             count += 1;
-            from = end;
+            for (finder, candidate) in finders.iter().zip(&mut next) {
+                // Future hits remain valid, and exhausted streams stay exhausted.
+                if candidate.is_some_and(|start| start < end) {
+                    *candidate = finder.find(bytes, end);
+                }
+            }
         } else {
-            from = start + 1;
+            // Other alternatives can still accept this same start.
+            next[branch] = finders[branch].find(bytes, start + 1);
         }
     }
     count
@@ -11774,10 +11792,175 @@ pub fn scan_back_to(bytes: &[u8], floor: usize, before: usize, candidates: &[u8]
 #[cfg(test)]
 mod tests {
     use super::{
-        Substring, contains_byte, count_capitalized_token_sequences, count_delimited,
-        sampled_probe, scan_back_to, scan_to,
+        DeterministicPhraseBranch, DeterministicPhraseSet, Substring, contains_byte,
+        count_alternate_prefix_class_runs, count_capitalized_token_sequences, count_delimited,
+        count_deterministic_phrases, sampled_probe, scan_back_to, scan_to,
     };
     use crate::helpers::RangeScanner;
+
+    #[test]
+    fn alternate_prefix_streams_preserve_misses_and_future_hits() {
+        let prefixes: &[&[u8]] = &[b"alpha", b"omega"];
+        let alpha = Substring::new(b"alpha");
+        let omega = Substring::new(b"omega");
+        let digits = (b'0'..=b'9').fold(0u128, |mask, byte| mask | (1u128 << byte));
+        let reference = regex::Regex::new(r"(?:alpha|omega)[0-9]+").unwrap();
+        for repetitions in [0, 1, 16, 256, 4_096] {
+            let haystack = format!("{}omega2 alpha omega alpha3", "alpha1".repeat(repetitions));
+            assert_eq!(
+                count_alternate_prefix_class_runs(
+                    haystack.as_bytes(),
+                    prefixes,
+                    &[&alpha, &omega],
+                    digits,
+                ),
+                reference.find_iter(&haystack).count(),
+            );
+        }
+        for haystack in ["", "missing", "alpha", "omega", "éalpha1ωomega22", "alphaωomega3"] {
+            assert_eq!(
+                count_alternate_prefix_class_runs(
+                    haystack.as_bytes(),
+                    prefixes,
+                    &[&alpha, &omega],
+                    digits,
+                ),
+                reference.find_iter(haystack).count(),
+            );
+        }
+    }
+
+    #[test]
+    fn alternate_prefix_streams_preserve_overlap_and_priority() {
+        let digits = (b'0'..=b'9').fold(0u128, |mask, byte| mask | (1u128 << byte));
+        for (prefixes, pattern) in [
+            ([b"a".as_slice(), b"aa"], r"(?:a|aa)[0-9]+"),
+            ([b"a1a".as_slice(), b"a"], r"(?:a1a|a)[0-9]+"),
+            ([b"a".as_slice(), b"a1a"], r"(?:a|a1a)[0-9]+"),
+            ([b"aa".as_slice(), b"a"], r"(?:aa|a)[0-9]+"),
+        ] {
+            let first = Substring::new(prefixes[0]);
+            let second = Substring::new(prefixes[1]);
+            let reference = regex::Regex::new(pattern).unwrap();
+            for haystack in ["", "aa1", "aaa1aa2", "a1a1a1", "a1aaa2a", "éaaa1"] {
+                assert_eq!(
+                    count_alternate_prefix_class_runs(
+                        haystack.as_bytes(),
+                        &prefixes,
+                        &[&first, &second],
+                        digits,
+                    ),
+                    reference.find_iter(haystack).count(),
+                    "{pattern}: {haystack}",
+                );
+            }
+        }
+        let empty = Substring::new(b"");
+        assert_eq!(
+            count_alternate_prefix_class_runs(b"12x34", &[b""], &[&empty], digits),
+            2,
+        );
+    }
+
+    #[test]
+    fn deterministic_phrase_streams_preserve_boundaries_and_whitespace() {
+        let set = DeterministicPhraseSet::new(
+            [b'a', b'o'],
+            &[
+                DeterministicPhraseBranch {
+                    literal: b"alpha!",
+                    whitespace_min: 1,
+                    whitespace_unbounded: true,
+                },
+                DeterministicPhraseBranch {
+                    literal: b"omega!",
+                    whitespace_min: 0,
+                    whitespace_unbounded: false,
+                },
+            ],
+        );
+        assert!(set.common_finders.is_some());
+        let reference = regex::Regex::new(r"\balpha!\s+|\bomega!").unwrap();
+        for repetitions in [0, 1, 16, 256, 4_096] {
+            let haystack = format!(
+                "{}xalpha! omega! alpha! omega! alpha!\u{2003} omega! alpha!",
+                "alpha!  ".repeat(repetitions),
+            );
+            assert_eq!(
+                count_deterministic_phrases(
+                    haystack.as_bytes(),
+                    &set,
+                    char::is_whitespace,
+                    |bytes, at| {
+                        at == 0
+                            || (!bytes[at - 1].is_ascii_alphanumeric() && bytes[at - 1] != b'_')
+                    },
+                    |_, _| true,
+                ),
+                reference.find_iter(&haystack).count(),
+            );
+        }
+        for haystack in ["", "missing", "alpha!", "omega!", "xalpha! ", "alpha!\u{2003}"] {
+            assert_eq!(
+                count_deterministic_phrases(
+                    haystack.as_bytes(),
+                    &set,
+                    char::is_whitespace,
+                    |bytes, at| {
+                        at == 0
+                            || (!bytes[at - 1].is_ascii_alphanumeric() && bytes[at - 1] != b'_')
+                    },
+                    |_, _| true,
+                ),
+                reference.find_iter(haystack).count(),
+            );
+        }
+        assert_eq!(
+            count_deterministic_phrases(
+                b"alpha! omega! omega!",
+                &set,
+                char::is_whitespace,
+                |_, _| true,
+                |bytes, at| at == bytes.len(),
+            ),
+            1,
+        );
+    }
+
+    #[test]
+    fn deterministic_phrase_streams_invalidate_overlapping_hits() {
+        for literals in [
+            [b"alpha!omega!".as_slice(), b"alpha!", b"omega!"],
+            [b"alpha!".as_slice(), b"alpha!omega!", b"omega!"],
+        ] {
+            let branches = literals.map(|literal| DeterministicPhraseBranch {
+                literal,
+                whitespace_min: 0,
+                whitespace_unbounded: false,
+            });
+            let set = DeterministicPhraseSet::new([b'a', b'o'], &branches);
+            assert!(set.common_finders.is_some());
+            let pattern = literals
+                .iter()
+                .map(|literal| core::str::from_utf8(literal).unwrap())
+                .collect::<Vec<_>>()
+                .join("|");
+            let reference = regex::Regex::new(&pattern).unwrap();
+            for haystack in ["alpha!omega!", "alpha!omega!omega!", "omega!alpha!omega!"] {
+                assert_eq!(
+                    count_deterministic_phrases(
+                        haystack.as_bytes(),
+                        &set,
+                        char::is_whitespace,
+                        |_, _| true,
+                        |_, _| true,
+                    ),
+                    reference.find_iter(haystack).count(),
+                    "{pattern}: {haystack}",
+                );
+            }
+        }
+    }
 
     #[test]
     fn capitalized_token_sequences_preserve_bounded_greedy_counts() {
