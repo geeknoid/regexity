@@ -99,6 +99,7 @@ struct Needle {
     ignore_case: bool,
     word_start: bool,
     back: Option<ByteSet>,
+    run_index: u16,
     fingerprint_value: u32,
     fingerprint_mask: u32,
     discriminator_at: u32,
@@ -150,7 +151,26 @@ struct RunBoundary {
 /// Recovery state belongs to one search, never to a haystack reused by a caller.
 struct Recovery {
     origin: usize,
+    inline: Option<(usize, RunBoundary)>,
     runs: Vec<RunBoundary>,
+    run_count: usize,
+}
+
+impl Recovery {
+    fn run(&mut self, index: usize) -> &mut RunBoundary {
+        if !self.runs.is_empty() {
+            return &mut self.runs[index];
+        }
+        let (inline_index, boundary) = self.inline.get_or_insert((index, RunBoundary::default()));
+        if *inline_index == index {
+            return boundary;
+        }
+        // One run-backed needle needs no heap storage, even across repeated hits.
+        // Preserve its proven interval when another needle first needs a slot.
+        self.runs = vec![RunBoundary::default(); self.run_count];
+        self.runs[*inline_index] = *boundary;
+        &mut self.runs[index]
+    }
 }
 
 /// Whether `byte` is an ASCII word byte, which is what every `\b` dialect this
@@ -265,6 +285,7 @@ pub struct AlternationCandidates {
     /// The union of every branch's leading-run byte set; empty when no branch
     /// has one, which is what lets the scan stop early.
     back_union: ByteSet,
+    run_count: usize,
     backend: Backend,
     /// Haystack positions the scan has advanced over, summed across calls.
     ///
@@ -293,6 +314,7 @@ impl AlternationCandidates {
             branches.len()
         );
         let mut needles = Vec::with_capacity(branches.len());
+        let mut run_count = 0;
         for branch in branches {
             assert!(
                 !branch.needle.is_empty(),
@@ -316,6 +338,8 @@ impl AlternationCandidates {
             }
             let (discriminator_at, discriminator) =
                 discriminator(branch.needle, fingerprint_at, branch.ignore_case);
+            let run_index = run_count as u16;
+            run_count += usize::from(back.is_some_and(|set| !set.is_empty()));
             needles.push(Needle {
                 fingerprint_at,
                 bytes: branch.needle.into(),
@@ -323,6 +347,7 @@ impl AlternationCandidates {
                 ignore_case: branch.ignore_case,
                 word_start: branch.word_start && back.is_none(),
                 back,
+                run_index,
                 fingerprint_value: u32::from_ne_bytes(value),
                 fingerprint_mask: u32::from_ne_bytes(mask),
                 discriminator_at,
@@ -390,6 +415,7 @@ impl AlternationCandidates {
             max_recovery,
             max_back_recovery,
             back_union,
+            run_count,
             backend: select_backend(),
             #[cfg(test)]
             scanned: core::sync::atomic::AtomicUsize::new(0),
@@ -403,17 +429,15 @@ impl AlternationCandidates {
     /// still verifies; what it may never do is skip one.
     #[must_use]
     pub fn find(&self, hay: &[u8], from: usize) -> Option<usize> {
-        if from > hay.len() {
+        if from >= hay.len() {
             return None;
         }
         let mut best: Option<usize> = None;
         let mut recovery = Recovery {
             origin: from,
-            runs: if self.back_union.is_empty() {
-                Vec::new()
-            } else {
-                vec![RunBoundary::default(); self.needles.len()]
-            },
+            inline: None,
+            runs: Vec::new(),
+            run_count: self.run_count,
         };
         let mut probe = from;
         // Once a start is in hand the scan is bounded: no needle far enough
@@ -560,8 +584,11 @@ impl AlternationCandidates {
             for &index in &self.tail_needles {
                 let needle = &self.needles[index as usize];
                 if needle.matches(hay, at)
-                    && let Some(start) = recover(needle, index as usize, hay, at, recovery)
+                    && let Some(start) = recover(needle, hay, at, recovery)
                 {
+                    if start == recovery.origin {
+                        return Some((at, start));
+                    }
                     best = Some(best.map_or(start, |current: usize| current.min(start)));
                 }
             }
@@ -600,8 +627,11 @@ impl AlternationCandidates {
                     continue;
                 }
                 if needle.matches_at(hay, needle_at)
-                    && let Some(start) = recover(needle, index as usize, hay, at, recovery)
+                    && let Some(start) = recover(needle, hay, at, recovery)
                 {
+                    if start == recovery.origin {
+                        return Some(start);
+                    }
                     best = Some(best.map_or(start, |current: usize| current.min(start)));
                 }
             }
@@ -760,7 +790,6 @@ impl AlternationCandidates {
 /// after `from`.
 fn recover(
     needle: &Needle,
-    index: usize,
     hay: &[u8],
     at: usize,
     recovery: &mut Recovery,
@@ -776,13 +805,13 @@ fn recover(
         }
         return Some(anchor);
     };
-    if run.is_empty() {
+    if run.is_empty() || anchor == from {
         return Some(anchor);
     }
     // The branch's leading run is a contiguous class run ending at `anchor`, so
     // its leftmost start is the one this call must report; clamping at `from`
     // keeps a later re-entry able to report the positions after it.
-    let cached = &mut recovery.runs[index];
+    let cached = recovery.run(needle.run_index as usize);
     // Each needle's anchors advance monotonically. Reuse the proven interval
     // when this backward walk reaches it, so no run prefix is scanned twice.
     debug_assert!(anchor >= cached.end);
