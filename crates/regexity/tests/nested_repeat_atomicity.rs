@@ -193,12 +193,12 @@ fn generated_optimized_and_unreduced_matchers_agree_on_all_operations() {
         })
         .collect::<Vec<_>>();
     libraries.sort();
-    assert_eq!(
-        libraries.len(),
-        1,
-        "ambiguous regexity libraries: {libraries:?}"
-    );
-    compile_and_run(&input, &binary, deps, &libraries[0]);
+    assert!(!libraries.is_empty(), "regexity runtime library exists");
+    // Cargo can retain multiple feature builds; exercise every available variant
+    // rather than guess which one the test executable linked.
+    for library in &libraries {
+        compile_and_run(&input, &binary, deps, library);
+    }
     std::fs::remove_dir_all(output).expect("remove generated test artifacts");
 }
 

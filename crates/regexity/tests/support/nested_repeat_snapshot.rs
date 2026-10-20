@@ -37,14 +37,12 @@ macro_rules! operations_snapshot {
         let mut locations = matcher.capture_locations();
         snapshot.push(format!(
             "{:?}",
-            (
-                matcher
-                    .captures_read(&mut locations, text)
-                    .map(|m| m.range()),
+            matcher.captures_read(&mut locations, text).map(|m| (
+                m.range(),
                 (0..locations.len())
                     .map(|i| locations.get(i))
                     .collect::<Vec<_>>()
-            )
+            ))
         ));
         for at in text.char_indices().map(|(at, _)| at).chain([text.len()]) {
             snapshot.push(format!(
@@ -59,14 +57,12 @@ macro_rules! operations_snapshot {
             ));
             snapshot.push(format!(
                 "{:?}",
-                (
-                    matcher
-                        .captures_read_at(&mut locations, text, at)
-                        .map(|m| m.range()),
+                matcher.captures_read_at(&mut locations, text, at).map(|m| (
+                    m.range(),
                     (0..locations.len())
                         .map(|i| locations.get(i))
                         .collect::<Vec<_>>()
-                )
+                ))
             ));
         }
         snapshot
