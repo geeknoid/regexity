@@ -478,14 +478,21 @@ impl Prefilter {
             }
         }
 
-        // Fallback: case-insensitive automaton (no Teddy).
+        // A single-scalar prefix stays linear in the set size and includes every
+        // Unicode fold. An ASCII-only full-literal fallback would miss candidates.
+        let mut variants = Vec::new();
+        for pattern in patterns {
+            let prefix: String = pattern.chars().take(1).collect();
+            expand_case_variants(&prefix, &mut variants);
+        }
+        variants.sort();
+        variants.dedup();
         let ac = built(
             aho_corasick::AhoCorasick::builder()
-                .ascii_case_insensitive(true)
-                .match_kind(aho_corasick::MatchKind::LeftmostLongest)
-                .build(patterns),
-            patterns.len(),
-            "case-insensitive prefilter literals",
+                .match_kind(aho_corasick::MatchKind::LeftmostFirst)
+                .build(&variants),
+            variants.len(),
+            "prefilter leading case variants",
         );
         Self {
             matcher: PrefilterMatcher::Aho(ac),

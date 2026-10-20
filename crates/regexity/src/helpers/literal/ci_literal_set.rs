@@ -604,7 +604,18 @@ impl CiFoldedLiteralSet {
                     .collect(),
                 max_prefix_bytes: patterns
                     .iter()
-                    .map(|pattern| pattern.len())
+                    .map(|pattern| {
+                        pattern
+                            .chars()
+                            .map(|character| {
+                                case_variants(character)
+                                    .into_iter()
+                                    .map(char::len_utf8)
+                                    .max()
+                                    .unwrap_or(0)
+                            })
+                            .sum()
+                    })
                     .max()
                     .unwrap_or(0),
             }
@@ -1034,12 +1045,19 @@ impl CiFoldedLiteralSet {
         from: usize,
     ) -> Option<(usize, usize, usize)> {
         let (mut best, saw_non_ascii) = self.fast_find_pattern_with_unicode_hint(bytes, from);
-        if !saw_non_ascii {
-            return best;
-        }
         let Some(rare) = &self.rare else {
             return best;
         };
+        // A shorter ASCII branch can hide a higher-priority folded branch whose
+        // first non-ASCII scalar lies beyond the fast finder's fingerprint.
+        let saw_non_ascii = saw_non_ascii
+            || best.is_some_and(|(start, _, _)| {
+                let end = start.saturating_add(rare.max_prefix_bytes).min(bytes.len());
+                Self::contains_non_ascii(&bytes[start..end])
+            });
+        if !saw_non_ascii {
+            return best;
+        }
         let mut at = from;
         while let Some((candidate, _, pattern)) = rare.finder.find_pattern(bytes, at) {
             if best.is_some_and(|(start, _, _)| {
@@ -1058,10 +1076,12 @@ impl CiFoldedLiteralSet {
                 if start < from {
                     continue;
                 }
-                if let Some((end, _)) = self.folded_at(bytes, start)
-                    && best.is_none_or(|(best_start, _, _)| start < best_start)
+                if let Some((end, pattern)) = self.folded_at(bytes, start)
+                    && best.is_none_or(|(best_start, _, best_pattern)| {
+                        (start, pattern) < (best_start, best_pattern)
+                    })
                 {
-                    best = Some((start, end, usize::MAX));
+                    best = Some((start, end, pattern));
                 }
             }
             at = advance_index(candidate);
