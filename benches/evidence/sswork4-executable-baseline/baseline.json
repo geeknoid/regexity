@@ -1,0 +1,106 @@
+{
+  "schema": "regexity-sswork4-executable-baseline-handoff-v1",
+  "scope": "Bounded executable baseline, not exhaustive acceptance",
+  "production_ref": "ba72478a0fcf48bcefc33047c7ef9994788f7ebc",
+  "stage_mapping": {
+    "campaign": "baseline",
+    "native_collectors": "candidate",
+    "reason": "Candidate selects fresh counters at the explicit sswork4 engine pin; historical collector baseline constants and historical counters are not rewritten."
+  },
+  "tools": {
+    "setup": "tools/setup-instruction-tools.sh",
+    "valgrind": "3.26.0",
+    "valgrind_official_archive_sha256": "8d54c717029106f1644aadaf802ab9692e53d93dd015cbd19e74190eba616bd7",
+    "gungraun_runner": "0.19.4",
+    "rustc": "1.97.1 f4154c5f17429a9c48723f12ee941e42b410204d",
+    "installation_and_build_root": "target/",
+    "compiler_wrapper": "",
+    "status": "installed_and_executed"
+  },
+  "official": {
+    "declared_targets": 22,
+    "applicable_pair_denominator": null,
+    "measured_equivalent_pairs_retained_separately": 1,
+    "aggregate_validator_complete": false,
+    "target": "backend_attribution",
+    "case_index": 0,
+    "selector": 2,
+    "pattern": "\\A(a)(b)",
+    "input": "ab",
+    "operation": "CapturesPresence",
+    "iterations": 1024,
+    "lifecycle": "Original cold first call followed by remaining iterations; original reduction and owned reference destruction remain inside the named boundary.",
+    "regexity_Ir": 320050,
+    "regex_Ir": 877056,
+    "parity": "1024 == 1024",
+    "measurement": "Positive Gungraun named-region Ir; no subtraction",
+    "report": "official-backend-0.json",
+    "report_sha256": "5737206ba8da8812dc39ec2aaba8532d75de8987aae38204c7e423e6c8eb20a0",
+    "proof": "official-backend-0.tar.gz",
+    "proof_sha256": "e9ab0c62807a674fa2764d8b2014187fb8df26125655b627e1af43f00f419bcd",
+    "qualification": "One native pair is retained outside the unfinished aggregate validator. Its counters cannot certify the other official targets, scopes, variants, operations or lifecycles."
+  },
+  "corpus": {
+    "expressions": 16728,
+    "regimes": 13,
+    "total_obligations": 217464,
+    "source_bound_syntax_rejected_expressions": 1417,
+    "unsupported_noncomparison_cells": 18421,
+    "comparison_obligations_including_unresolved": 199043,
+    "unmeasured_comparison_cells": 199030,
+    "measured_pairs": 13,
+    "strict_wins": 11,
+    "ties": 0,
+    "losses": 2,
+    "expression_index": 85,
+    "pattern": "  (.*direct_url.json)",
+    "dialect": "Rust",
+    "operation": "Count",
+    "lifecycle": "Existing warmed paired corpus recipe, not a substitute for native official cold workloads",
+    "parity": "Count and ordered spans matched in all 13 measured regimes",
+    "retained_losses": [
+      {"regime": "pattern-text", "regexity_Ir": 987, "regex_Ir": 767},
+      {"regime": "ascii-prose", "regexity_Ir": 8637, "regex_Ir": 5808}
+    ],
+    "report": "corpus-85.json.gz",
+    "report_sha256": "dc9ab5573a1579eb90ba420d577ed07e33d6aa1693aff4b9b7adbf9bcab2e352",
+    "proof": "corpus-85-proof.tar.gz",
+    "proof_sha256": "708cd33584dbb321e05aea0f8407503b883b028d256a20f6dd7217d40ba7ccb2",
+    "gate_exit_code": 1,
+    "native_unsupported_correctness": "pending",
+    "qualification": "1417 is the verified syntax-rejection census, not the older mixed not-applicable counts of 1420 or 1421. Additional compile/resource outcomes remain unresolved comparison obligations. Original-language semantic equivalence is not certified by the Rust-only corpus contracts."
+  },
+  "validation": {
+    "official_native_parity_build": "passed",
+    "corpus_generated_rust_build": "passed",
+    "workspace_cargo_build_locked": "interrupted_for_supervisor_integration_handoff",
+    "workspace_cargo_test_locked": "not_reached",
+    "workspace_cargo_clippy_strict": "not_reached",
+    "workspace_partial_build_log": "validation-build-interrupted.log.gz",
+    "workspace_warning": "Optional RE2 comparison arm disabled because system RE2 headers are absent; not an exclusion from regex comparisons.",
+    "repository_tests_all_pass_claimed": false
+  },
+  "proof_restoration": {
+    "directory": "repository root",
+    "command": "tar -xzf benches/evidence/sswork4-executable-baseline/official-backend-0.tar.gz && tar -xzf benches/evidence/sswork4-executable-baseline/corpus-85-proof.tar.gz",
+    "contents": "Exact private unstripped measured ELF files, executable metadata, generated corpus source, invocation certificates, raw profiles, oracle logs and frozen corpus campaign contracts. Tool installations and build trees are not archived.",
+    "qualification": "Original absolute checkout/tool paths and compiler identities are retained, not rewritten to match a different machine."
+  },
+  "reproduction": {
+    "setup": "tools/setup-instruction-tools.sh; export PATH=\"$PWD/target/tools/valgrind/bin:$PWD/target/tools/gungraun/bin:$PATH\"",
+    "prepare_new_campaign": "python3 tools/exhaustive-evidence.py prepare --source-ref ba72478a0fcf48bcefc33047c7ef9994788f7ebc --stage baseline --output target/sswork4-next-baseline",
+    "fresh_pending_census": "python3 benches/performance_runs/expression_comparability.py --pending-inventory --output target/sswork4-next-census.json.gz",
+    "corpus_diagnostic": "python3 benches/performance_runs/all_expression_instructions.py collect --manifest target/sswork4-next-baseline/expressions.json.gz --output target/sswork4-next-corpus.json.gz --work target/sswork4-next-profiles --target-dir target/sswork4-next-build --production-ref ba72478a0fcf48bcefc33047c7ef9994788f7ebc --compile-census target/sswork4-next-census.json.gz --expression-index 85",
+    "complete_corpus_scope": "Omit --expression-index for every declared expression/regime; keep explicit fresh --compile-census. This campaign has not been run.",
+    "qualification": "The existing high-level campaign collect command does not yet forward an explicit census; use the demonstrated all-expression collector directly. Never rewrite the stale historical actual compile census."
+  },
+  "global_coverage_complete": false,
+  "all_win": false,
+  "remaining": [
+    "Complete official aggregate native certificate validation and equivalent-pair denominator without substituting warmed Count.",
+    "Collect all remaining compatible-or-unresolved corpus obligations and retain every supported mismatch, resource failure, tie and loss.",
+    "Supply independent native correctness evidence for unsupported original-language expressions.",
+    "Finish complete workspace build, tests and strict clippy after integration.",
+    "Dedicated Test Coder owns evidence regression authoring; no tests or engine implementation were changed in this wave."
+  ]
+}
