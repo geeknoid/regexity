@@ -11817,7 +11817,14 @@ mod tests {
                 reference.find_iter(&haystack).count(),
             );
         }
-        for haystack in ["", "missing", "alpha", "omega", "éalpha1ωomega22", "alphaωomega3"] {
+        for haystack in [
+            "",
+            "missing",
+            "alpha",
+            "omega",
+            "éalpha1ωomega22",
+            "alphaωomega3",
+        ] {
             assert_eq!(
                 count_alternate_prefix_class_runs(
                     haystack.as_bytes(),
@@ -11892,23 +11899,28 @@ mod tests {
                     &set,
                     char::is_whitespace,
                     |bytes, at| {
-                        at == 0
-                            || (!bytes[at - 1].is_ascii_alphanumeric() && bytes[at - 1] != b'_')
+                        at == 0 || (!bytes[at - 1].is_ascii_alphanumeric() && bytes[at - 1] != b'_')
                     },
                     |_, _| true,
                 ),
                 reference.find_iter(&haystack).count(),
             );
         }
-        for haystack in ["", "missing", "alpha!", "omega!", "xalpha! ", "alpha!\u{2003}"] {
+        for haystack in [
+            "",
+            "missing",
+            "alpha!",
+            "omega!",
+            "xalpha! ",
+            "alpha!\u{2003}",
+        ] {
             assert_eq!(
                 count_deterministic_phrases(
                     haystack.as_bytes(),
                     &set,
                     char::is_whitespace,
                     |bytes, at| {
-                        at == 0
-                            || (!bytes[at - 1].is_ascii_alphanumeric() && bytes[at - 1] != b'_')
+                        at == 0 || (!bytes[at - 1].is_ascii_alphanumeric() && bytes[at - 1] != b'_')
                     },
                     |_, _| true,
                 ),
