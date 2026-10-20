@@ -287,7 +287,7 @@ where
             };
         } else {
             at = e;
-            if at > n {
+            if at >= n {
                 break;
             }
         }
@@ -327,7 +327,7 @@ where
             at = step_forward(bytes, e, utf8);
         } else {
             at = e;
-            if at > n {
+            if at >= n {
                 break;
             }
         }
@@ -570,7 +570,7 @@ where
             };
         } else {
             at = e;
-            if at > n {
+            if at >= n {
                 break;
             }
         }
