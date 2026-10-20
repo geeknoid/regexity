@@ -412,6 +412,8 @@ def collect(args):
         "--expected-source-fingerprint", production_fingerprint(fingerprints()),
         "--shard-index", str(args.shard_index), "--shard-count", str(args.shard_count),
     ]
+    if args.compile_census is not None:
+        invocation.extend(("--compile-census", str(inside(args.compile_census))))
     for index in args.expression_index:
         if not 0 <= index < len(corpus):
             raise ValueError(f"expression index outside corpus: {index}")
@@ -431,6 +433,8 @@ def main():
     run.add_argument("--target-dir", type=Path, required=True)
     run.add_argument("--production-ref", default="HEAD",
                      help="committed engine source pin; evidence-only commits may differ")
+    run.add_argument("--compile-census", type=Path,
+                     help="explicit source-bound census; preserve historical censuses unchanged")
     run.add_argument("--shard-index", type=int, default=0)
     run.add_argument("--shard-count", type=int, default=1)
     run.add_argument("--expression-index", type=int, action="append", default=[],
