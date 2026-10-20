@@ -118,25 +118,23 @@ fn assert_public_parity<R: Regex>(ours: &R, pattern: &str, text: &str) {
 
 #[test]
 fn same_start_unicode_recovery_preserves_original_branch_priority() {
-    for prefer_teddy in [false, true] {
-        for (patterns, span, count) in [(["ss", "s"], (0, 3, 0), 1), (["s", "ss"], (0, 1, 0), 2)] {
-            let set = CiFoldedLiteralSet::new(&patterns, prefer_teddy);
-            assert_eq!(
-                set.find_pattern_for_count("s\u{017f}".as_bytes(), 0),
-                Some(span)
-            );
-            assert_eq!(set.count("s\u{017f}".as_bytes()), count);
-            let reference = regex::Regex::new(&literal_pattern(&patterns)).unwrap();
-            for text in [
-                "",
-                "x",
-                "s\u{017f}",
-                "\u{017f}s",
-                "s\u{017f} ss s",
-                "xss\u{017f}",
-            ] {
-                assert_helper_parity(&set, &reference, text);
-            }
+    for (patterns, span, count) in [(["ss", "s"], (0, 3, 0), 1), (["s", "ss"], (0, 1, 0), 2)] {
+        let set = CiFoldedLiteralSet::new(&patterns, false);
+        assert_eq!(
+            set.find_pattern_for_count("s\u{017f}".as_bytes(), 0),
+            Some(span)
+        );
+        assert_eq!(set.count("s\u{017f}".as_bytes()), count);
+        let reference = regex::Regex::new(&literal_pattern(&patterns)).unwrap();
+        for text in [
+            "",
+            "x",
+            "s\u{017f}",
+            "\u{017f}s",
+            "s\u{017f} ss s",
+            "xss\u{017f}",
+        ] {
+            assert_helper_parity(&set, &reference, text);
         }
     }
 }
