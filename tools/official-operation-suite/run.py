@@ -208,7 +208,7 @@ def smoke_identity(env):
 
 def collect(args):
     verify_original_sources()
-    require_committed_source(APPROVED)
+    require_committed_source(args.production_ref)
     feature, _ = TARGETS[args.target]
     names = selectors(args.target)
     env = os.environ | {
@@ -226,7 +226,8 @@ def collect(args):
         "oracle": "dedicated separate process; full ordered spans/captures/count, not a measured warmup",
         "dialect_equivalence": "Pcre/Java EndZ reference uses same end anchor on terminal-newline-trimmed view; Java line assertions include Java line terminators",
     }
-    guard = None if args.smoke else OperationSource(args, APPROVED, PACKAGE, env, extra=sources())
+    guard = None if args.smoke else OperationSource(
+        args, args.production_ref, PACKAGE, env, extra=sources())
     smoke_frozen = smoke_identity(env) if args.smoke else None
     if args.resume:
         if args.smoke:
@@ -252,7 +253,7 @@ def collect(args):
             if arm["engine"] != engine or attestation(args.output / f"{engine}.log") != identity:
                 raise ValueError("resume original arm/setup identity differs")
             arm_env = env | {"REGEXITY_OPERATION_ENGINE": arm["engine"]}
-            arm_guard = OperationSource(args, APPROVED, PACKAGE, arm_env, extra=sources())
+            arm_guard = OperationSource(args, args.production_ref, PACKAGE, arm_env, extra=sources())
             arm_guard.resume(arm["source_identity"])
             arm_guard.verify_binary(arm["artifact"], recipe)
             arm_guard.verify_profiles({"native": arm}, arm["artifact"])
@@ -309,7 +310,7 @@ def collect(args):
     else:
         for engine in (("ours",) if feature == "reverse" else ("ours", "regex")):
             arm_env = env | {"REGEXITY_OPERATION_ENGINE": engine}
-            arm_guard = OperationSource(args, APPROVED, PACKAGE, arm_env, extra=sources())
+            arm_guard = OperationSource(args, args.production_ref, PACKAGE, arm_env, extra=sources())
             invocation = ["cargo", "bench", "--locked", "--manifest-path", str(PACKAGE / "Cargo.toml"),
                           "--no-default-features", "--features", feature,
                           "--bench", "operations", "--no-run"]

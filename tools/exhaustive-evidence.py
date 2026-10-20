@@ -214,10 +214,20 @@ def collect(args):
         "--production-ref", report["source_ref"],
         "--shard-index", str(args.shard_index), "--shard-count", str(args.shard_count),
     ]
+    if args.compile_census is not None:
+        invocation.extend(("--compile-census", str(inside(args.compile_census))))
+    for name in ("batch_size", "timeout_seconds", "build_timeout_seconds",
+                 "expression_start", "expression_end"):
+        value = getattr(args, name)
+        if value is not None:
+            invocation.extend(("--" + name.replace("_", "-"), str(value)))
+    if args.reuse_compiled_batches:
+        invocation.append("--reuse-compiled-batches")
     # The existing collector's candidate columns describe this run's counters.
     # Campaign stage remains explicit; historical baseline pins are not rewritten.
     env = os.environ.copy()
-    env["CARGO_BUILD_JOBS"] = "1"
+    env["CARGO_BUILD_JOBS"] = os.environ.get("CARGO_BUILD_JOBS", "2")
+    env["RUSTC_WRAPPER"] = ""
     completed = subprocess.run(invocation, cwd=ROOT, env=env, check=False)
     report["collections"].append({
         "command": invocation, "returncode": completed.returncode,
@@ -316,6 +326,14 @@ def main():
     collection.add_argument("--work", required=True)
     collection.add_argument("--shard-index", type=int, default=0)
     collection.add_argument("--shard-count", type=int, default=1)
+    collection.add_argument("--compile-census", type=Path,
+                            help="explicit fresh source-bound census; historical guards remain active")
+    collection.add_argument("--batch-size", type=int, choices=(8, 16, 32), default=16)
+    collection.add_argument("--timeout-seconds", type=int, default=300)
+    collection.add_argument("--build-timeout-seconds", type=int, default=900)
+    collection.add_argument("--expression-start", type=int)
+    collection.add_argument("--expression-end", type=int)
+    collection.add_argument("--reuse-compiled-batches", action="store_true")
     acceptance = subs.add_parser(
         "gate", help="write exhaustive acceptance checkpoint; unresolved official coverage fails")
     acceptance.add_argument("--expression-report", type=Path, action="append", default=[])

@@ -414,6 +414,13 @@ def collect(args):
     ]
     if args.compile_census is not None:
         invocation.extend(("--compile-census", str(inside(args.compile_census))))
+    for name in ("batch_size", "timeout_seconds", "build_timeout_seconds",
+                 "expression_start", "expression_end"):
+        value = getattr(args, name, None)
+        if value is not None:
+            invocation.extend(("--" + name.replace("_", "-"), str(value)))
+    if getattr(args, "reuse_compiled_batches", False):
+        invocation.append("--reuse-compiled-batches")
     for index in args.expression_index:
         if not 0 <= index < len(corpus):
             raise ValueError(f"expression index outside corpus: {index}")
@@ -437,6 +444,12 @@ def main():
                      help="explicit source-bound census; preserve historical censuses unchanged")
     run.add_argument("--shard-index", type=int, default=0)
     run.add_argument("--shard-count", type=int, default=1)
+    run.add_argument("--batch-size", type=int, choices=(8, 16, 32), default=16)
+    run.add_argument("--timeout-seconds", type=int, default=300)
+    run.add_argument("--build-timeout-seconds", type=int, default=900)
+    run.add_argument("--expression-start", type=int)
+    run.add_argument("--expression-end", type=int)
+    run.add_argument("--reuse-compiled-batches", action="store_true")
     run.add_argument("--expression-index", type=int, action="append", default=[],
                      help="diagnostic subset only; omit for the full declared scope")
     summary = subs.add_parser("summarize")
