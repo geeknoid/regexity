@@ -519,14 +519,16 @@ impl RangeScanner {
         }
         #[cfg(target_arch = "x86_64")]
         match (self.path, second.path) {
-            // SAFETY: both classifier paths require detected AVX2 support.
             (Path::Avx2Ranges, Path::Avx2Nibble) => {
+                // SAFETY: both classifier paths require detected AVX2 support.
                 return unsafe { self.find_pair_avx2::<false, true>(second, haystack, from) };
             }
             (Path::Avx2Nibble, Path::Avx2Ranges) => {
+                // SAFETY: both classifier paths require detected AVX2 support.
                 return unsafe { self.find_pair_avx2::<true, false>(second, haystack, from) };
             }
             (Path::Avx2Nibble, Path::Avx2Nibble) => {
+                // SAFETY: both classifier paths require detected AVX2 support.
                 return unsafe { self.find_pair_avx2::<true, true>(second, haystack, from) };
             }
             _ => {}
@@ -712,14 +714,10 @@ impl RangeScanner {
         } else {
             let mut members = _mm256_setzero_si256();
             for &(lo, hi) in &self.ranges {
-                let ge = _mm256_cmpeq_epi8(
-                    _mm256_max_epu8(bytes, _mm256_set1_epi8(lo as i8)),
-                    bytes,
-                );
-                let le = _mm256_cmpeq_epi8(
-                    _mm256_min_epu8(bytes, _mm256_set1_epi8(hi as i8)),
-                    bytes,
-                );
+                let ge =
+                    _mm256_cmpeq_epi8(_mm256_max_epu8(bytes, _mm256_set1_epi8(lo as i8)), bytes);
+                let le =
+                    _mm256_cmpeq_epi8(_mm256_min_epu8(bytes, _mm256_set1_epi8(hi as i8)), bytes);
                 members = _mm256_or_si256(members, _mm256_and_si256(ge, le));
             }
             members
