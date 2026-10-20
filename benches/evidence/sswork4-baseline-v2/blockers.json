@@ -1,0 +1,105 @@
+{
+  "schema": "regexity-baseline-blockers-v1",
+  "source_ref": "ba72478a0fcf48bcefc33047c7ef9994788f7ebc",
+  "measurement_status": "not_run",
+  "current_instruction_pairs": 0,
+  "expression_obligations": 217464,
+  "official_targets": 22,
+  "official_applicable_pair_denominator": null,
+  "all_win": false,
+  "environment": {
+    "os": "Linux 6.1.148.1-microsoft-standard x86_64 GNU/Linux",
+    "reported_cpus": 4,
+    "rustc": "1.97.1 (f4154c5f17 2026-09-01)",
+    "cargo": "1.97.1",
+    "build_jobs": 2,
+    "uid": 65532,
+    "package_managers": [],
+    "valgrind": "not_found",
+    "gungraun-runner": "not_found",
+    "cargo_dependency_cache": "empty; only registry/CACHEDIR.TAG"
+  },
+  "dependency_failure": {
+    "online": "CONNECT tunnel failed, response 403; stopped repeated retries",
+    "offline_exit_code": 101,
+    "offline_error": "no matching package named `aho-corasick` found",
+    "commands": [
+      "CARGO_BUILD_JOBS=2 cargo test --workspace --locked",
+      "CARGO_BUILD_JOBS=2 cargo test --workspace --locked --offline",
+      "CARGO_BUILD_JOBS=2 cargo build --locked --offline",
+      "CARGO_BUILD_JOBS=2 cargo clippy --workspace --locked --offline -- -D warnings"
+    ]
+  },
+  "tool_download_failure": {
+    "command": "curl --fail --location --max-time 30 https://sourceware.org/pub/valgrind/valgrind-3.26.0.tar.bz2 --output target/tools/valgrind-3.26.0.tar.bz2",
+    "exit_code": 22,
+    "error": "HTTP 403",
+    "exact_host_authorization_requests": {
+      "sourceware.org": "awaiting_human_decision",
+      "index.crates.io": "awaiting_human_decision",
+      "static.crates.io": "awaiting_human_decision"
+    }
+  },
+  "missing_historical_collector_commits": [
+    "657bbb308329feb985fe7806116f47c881593a59",
+    "1f46101dcaaa9fbea8a93d346768ffc6838b0c8c"
+  ],
+  "existing_python_suite": {
+    "command": "python3 -m unittest discover -s benches/performance_runs -p 'test_*.py'",
+    "tests": 164,
+    "passes": 163,
+    "failures": 1,
+    "preexisting_failure": {
+      "test": "test_native_source_inventory.NativeSourceInventoryTests.test_companion_recipe_and_shared_case_sources_are_hash_bound",
+      "path": "tools/stress-warmed/src/lib.rs",
+      "expected_sha256": "8bb7ee2250927c97e8781d4968c344f95b23ff2a57319bc04bf34cc3853bca3d",
+      "baseline_and_current_sha256": "d2794600b62cad682b6b2ce3b3c671a7519e6397e9bf2d33e1e968567b21166e"
+    },
+    "corpus_guard_command": "python3 -m unittest discover -s tools -p 'test_corpus*.py'",
+    "corpus_guard_passes": 120
+  },
+  "semantic_witness_provenance": {
+    "scope": "Archived parser diagnostics and native-compile metadata, not fresh engine compilation or equivalence proof",
+    "artifact": "benches/performance_runs/sswork_rust_syntax_rejection_census.json.gz",
+    "parser": "regex-syntax 0.8.11, Parser::new defaults, UTF-8 and Unicode",
+    "corpus_sha256": "414057bb61082145638a755c3f54d2b49352b1d64ac583eb63251078043ac031"
+  },
+  "semantic_witnesses": [
+    {
+      "expression_index": 630,
+      "expression": "(.)\\1{2,}",
+      "engine": "Python regex",
+      "native_dialect": "Python",
+      "archived_native_status": "accepted",
+      "archived_reference_error": "backreferences are not supported"
+    },
+    {
+      "expression_index": 1266,
+      "expression": "(?<=\\n)\\s+",
+      "engine": "Python re",
+      "native_dialect": "Python",
+      "archived_native_status": "accepted",
+      "archived_reference_error": "look-around, including look-ahead and look-behind, is not supported"
+    },
+    {
+      "expression_index": 1390,
+      "expression": "(?>[^()\\\\]+)",
+      "engine": "Perl Regexp",
+      "native_dialect": "Pcre",
+      "archived_native_status": "accepted",
+      "archived_reference_error": "unrecognized flag"
+    },
+    {
+      "expression_index": 9464,
+      "expression": "^(?=.+$)",
+      "engine": "ECMAScript RegExp",
+      "native_dialect": "JavaScript",
+      "archived_native_status": "accepted",
+      "archived_reference_error": "look-around, including look-ahead and look-behind, is not supported"
+    }
+  ],
+  "official_gate_blocker": "Original native per-target certificates lack an exhaustive aggregate validator; mixed-grain memberships are not independent regex comparison pairs",
+  "human_decision_required": "The regex crate cannot execute every exact native-dialect expression. Decide whether to authorize explicit unsupported noncomparisons or change the reference objective; until then retain every obligation and fail closed.",
+  "semantic_exclusions": [],
+  "qualification": "No wall-clock evidence, historical counter, selected/forced agreement or unsupported syntax is accepted as a strict instruction win."
+}

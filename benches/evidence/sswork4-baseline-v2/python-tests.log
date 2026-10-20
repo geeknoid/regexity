@@ -1,0 +1,16 @@
+.................................................................................................................................F..................................
+======================================================================
+FAIL: test_companion_recipe_and_shared_case_sources_are_hash_bound (test_native_source_inventory.NativeSourceInventoryTests.test_companion_recipe_and_shared_case_sources_are_hash_bound)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/benches/performance_runs/test_native_source_inventory.py", line 47, in test_companion_recipe_and_shared_case_sources_are_hash_bound
+    self.assertEqual(hashlib.sha256((ROOT / path).read_bytes()).hexdigest(), expected, path)
+AssertionError: 'd2794600b62cad682b6b2ce3b3c671a7519e6397e9bf2d33e1e968567b21166e' != '8bb7ee2250927c97e8781d4968c344f95b23ff2a57319bc04bf34cc3853bca3d'
+- d2794600b62cad682b6b2ce3b3c671a7519e6397e9bf2d33e1e968567b21166e
++ 8bb7ee2250927c97e8781d4968c344f95b23ff2a57319bc04bf34cc3853bca3d
+ : tools/stress-warmed/src/lib.rs
+
+----------------------------------------------------------------------
+Ran 164 tests in 49.798s
+
+FAILED (failures=1)
