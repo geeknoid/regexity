@@ -604,18 +604,7 @@ impl CiFoldedLiteralSet {
                     .collect(),
                 max_prefix_bytes: patterns
                     .iter()
-                    .map(|pattern| {
-                        pattern
-                            .chars()
-                            .map(|character| {
-                                case_variants(character)
-                                    .into_iter()
-                                    .map(char::len_utf8)
-                                    .max()
-                                    .unwrap_or(0)
-                            })
-                            .sum()
-                    })
+                    .map(|pattern| pattern.len())
                     .max()
                     .unwrap_or(0),
             }
