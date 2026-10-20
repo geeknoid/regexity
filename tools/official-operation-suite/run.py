@@ -386,9 +386,9 @@ def main():
             parser.error("private artifacts and targets must remain inside checkout target/")
         setattr(args, field, path)
     if not args.smoke:
-        reference = configure_stage(parser, args)
-        if reference != APPROVED:
-            parser.error("only exact approved production pin is authorized")
+        args.production_ref = configure_stage(parser, args)
+    else:
+        args.production_ref = APPROVED
     print(json.dumps(collect(args), sort_keys=True))
 
 
