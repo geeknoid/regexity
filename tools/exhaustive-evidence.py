@@ -171,6 +171,7 @@ def run_validation(args):
     report = checked_campaign(directory)
     env = os.environ.copy()
     env["CARGO_BUILD_JOBS"] = "1"
+    env["RUSTC_WRAPPER"] = ""
     commands = [["cargo", "build", "--locked"],
                 ["cargo", "test", "--locked"],
                 ["cargo", "clippy", "--workspace", "--locked", "--", "-D", "warnings"]]
@@ -187,6 +188,7 @@ def run_validation(args):
         report["validation"].append({
             "command": invocation, "returncode": completed.returncode,
             "duration_seconds": time.monotonic() - start,
+            "environment": {key: env[key] for key in ("CARGO_BUILD_JOBS", "RUSTC_WRAPPER")},
             "log": str(path.relative_to(ROOT)), "sha256": sha(path),
             "status": "passed" if completed.returncode == 0 else "failed",
         })
