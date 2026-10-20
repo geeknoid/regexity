@@ -197,6 +197,102 @@ pub enum LazySpanOutcome {
     Quit,
 }
 
+/// Repeated searches with input-bound eligibility and direction-bound workspaces.
+///
+/// Both determinization caches stay bounded and are allocated only when their
+/// direction is searched. The full input is retained for assertion context.
+pub struct LazySession<'tables, 'haystack> {
+    tables: LazyTables<'tables>,
+    haystack: &'haystack [u8],
+    ascii: Option<bool>,
+    forward: Option<(Cache, Scratch)>,
+    reverse: Option<(Cache, Scratch)>,
+}
+
+impl core::fmt::Debug for LazySession<'_, '_> {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.debug_struct("LazySession")
+            .field("tables", &self.tables)
+            .field("haystack", &self.haystack)
+            .finish_non_exhaustive()
+    }
+}
+
+impl<'tables, 'haystack> LazySession<'tables, 'haystack> {
+    /// Bind the program and original input without scanning or allocating.
+    #[must_use]
+    pub fn new(tables: LazyTables<'tables>, haystack: &'haystack [u8]) -> Self {
+        Self {
+            tables,
+            haystack,
+            ascii: None,
+            forward: None,
+            reverse: None,
+        }
+    }
+
+    fn eligible(&mut self) -> bool {
+        !self.tables.quit_non_ascii
+            || *self.ascii.get_or_insert_with(|| self.haystack.is_ascii())
+    }
+
+    /// Find a forward end, retaining its bounded cache for the next search.
+    #[must_use]
+    pub fn find_end(&mut self, at: usize) -> LazyOutcome {
+        if !self.eligible() {
+            return LazyOutcome::Quit;
+        }
+        if at > self.haystack.len() {
+            return LazyOutcome::NoMatch;
+        }
+        let dir = &self.tables.forward;
+        let (cache, scratch) = self
+            .forward
+            .get_or_insert_with(|| (Cache::new(), Scratch::new(dir)));
+        find_end_cached(dir, self.haystack, at, self.tables.terminator, cache, scratch)
+    }
+
+    /// Find the earliest reverse start, retaining the reverse cache.
+    #[must_use]
+    pub fn find_start(&mut self, end: usize, floor: usize) -> LazyOutcome {
+        self.reverse_start::<false>(end, floor)
+    }
+
+    /// Find any reverse start without changing the reverse cache's match policy.
+    #[must_use]
+    pub fn find_any_start(&mut self, end: usize, floor: usize) -> LazyOutcome {
+        self.reverse_start::<true>(end, floor)
+    }
+
+    fn reverse_start<const EARLY: bool>(&mut self, end: usize, floor: usize) -> LazyOutcome {
+        if !self.eligible() {
+            return LazyOutcome::Quit;
+        }
+        let dir = &self.tables.reverse;
+        let (cache, scratch) = self
+            .reverse
+            .get_or_insert_with(|| (Cache::new(), Scratch::new(dir)));
+        find_start_cached::<EARLY>(
+            dir, self.haystack, end, floor, self.tables.terminator, cache, scratch,
+        )
+    }
+
+    /// Find the next span while sharing eligibility and both bounded workspaces.
+    #[must_use]
+    pub fn try_find_span(&mut self, at: usize) -> LazySpanOutcome {
+        let end = match self.find_end(at) {
+            LazyOutcome::Found(end) => end,
+            LazyOutcome::NoMatch => return LazySpanOutcome::NoMatch,
+            LazyOutcome::Quit => return LazySpanOutcome::Quit,
+        };
+        match self.find_start(end, at) {
+            LazyOutcome::Found(start) => LazySpanOutcome::Found(start, end),
+            LazyOutcome::NoMatch => LazySpanOutcome::NoMatch,
+            LazyOutcome::Quit => LazySpanOutcome::Quit,
+        }
+    }
+}
+
 /// One transition from an interned lazy-DFA state.
 #[derive(Clone)]
 enum Target {
@@ -738,40 +834,16 @@ fn find_start_cached<const STOP_ON_MATCH: bool>(
 /// walk uses.
 #[must_use]
 pub fn find_span(tables: &LazyTables<'_>, haystack: &[u8], at: usize) -> Option<(usize, usize)> {
-    if tables.quit_non_ascii && !haystack.is_ascii() {
-        return None;
+    match try_find_span(tables, haystack, at) {
+        LazySpanOutcome::Found(start, end) => Some((start, end)),
+        LazySpanOutcome::NoMatch | LazySpanOutcome::Quit => None,
     }
-    let LazyOutcome::Found(end) = find_end(&tables.forward, haystack, at, tables.terminator) else {
-        return None;
-    };
-    let LazyOutcome::Found(start) =
-        find_start(&tables.reverse, haystack, end, at, tables.terminator)
-    else {
-        // A forward match ending at `end` was reached from some start at or
-        // after `at`, and the reverse pass explores every path the forward
-        // pass could have taken; there is no input for which this branch is
-        // correct.
-        return None;
-    };
-    Some((start, end))
 }
 
 /// Run both passes while preserving whether the search declined the haystack.
 #[must_use]
 pub fn try_find_span(tables: &LazyTables<'_>, haystack: &[u8], at: usize) -> LazySpanOutcome {
-    if tables.quit_non_ascii && !haystack.is_ascii() {
-        return LazySpanOutcome::Quit;
-    }
-    let end = match find_end(&tables.forward, haystack, at, tables.terminator) {
-        LazyOutcome::Found(end) => end,
-        LazyOutcome::NoMatch => return LazySpanOutcome::NoMatch,
-        LazyOutcome::Quit => return LazySpanOutcome::Quit,
-    };
-    match find_start(&tables.reverse, haystack, end, at, tables.terminator) {
-        LazyOutcome::Found(start) => LazySpanOutcome::Found(start, end),
-        LazyOutcome::NoMatch => LazySpanOutcome::NoMatch,
-        LazyOutcome::Quit => LazySpanOutcome::Quit,
-    }
+    LazySession::new(*tables, haystack).try_find_span(at)
 }
 
 /// Decode `N` `u32`s from the little-endian bytes the compiler emitted. See

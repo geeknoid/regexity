@@ -44,14 +44,14 @@ pub use backref::{
     backref_forward_ci, backref_forward_ci_ascii,
 };
 pub use dfa::{
-    DFA_DEAD, DFA_MATCH_FLAG, DfaOutcome, DfaSpanOutcome, DfaTables, decode_classes, decode_flags,
+    DFA_DEAD, DFA_MATCH_FLAG, DfaOutcome, DfaSession, DfaSpanOutcome, DfaTables, decode_classes, decode_flags,
     decode_u16s, find_any_end, find_any_start as dfa_find_any_start, find_end,
     find_end_accelerated, find_end_dispatched, find_end_prefiltered, find_span, find_start, is_match as dfa_is_match,
     try_find_span,
 };
 pub use frames::Frames;
 pub use lazydfa::{
-    LazyDirTables, LazyOutcome, LazySpanOutcome, LazyTables, MAX_LAZY_CACHE_STATES,
+    LazyDirTables, LazyOutcome, LazySession, LazySpanOutcome, LazyTables, MAX_LAZY_CACHE_STATES,
     decode_classes as lazydfa_decode_classes, decode_u32s as lazydfa_decode_u32s,
     find_any_start as lazydfa_find_any_start, find_end as lazydfa_find_end,
     find_span as lazydfa_find_span, find_start as lazydfa_find_start,

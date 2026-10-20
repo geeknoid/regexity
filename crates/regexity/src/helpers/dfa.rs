@@ -90,6 +90,115 @@ pub enum DfaSpanOutcome {
     Quit,
 }
 
+/// Repeated searches of one immutable input with a shared ASCII eligibility proof.
+///
+/// Tables and the original haystack remain bound to the session, so a proof
+/// cannot accidentally be reused for another input or a sliced assertion origin.
+#[derive(Debug)]
+pub struct DfaSession<'tables, 'haystack> {
+    forward: DfaTables<'tables>,
+    reverse: DfaTables<'tables>,
+    haystack: &'haystack [u8],
+    terminator: u8,
+    ascii: core::cell::Cell<Option<bool>>,
+}
+
+impl<'tables, 'haystack> DfaSession<'tables, 'haystack> {
+    /// Bind both directions without inspecting the input until a search needs it.
+    #[must_use]
+    pub fn new(
+        forward: DfaTables<'tables>,
+        reverse: DfaTables<'tables>,
+        haystack: &'haystack [u8],
+        terminator: u8,
+    ) -> Self {
+        Self {
+            forward,
+            reverse,
+            haystack,
+            terminator,
+            ascii: core::cell::Cell::new(None),
+        }
+    }
+
+    fn validated(&self, mut tables: DfaTables<'tables>) -> Option<DfaTables<'tables>> {
+        if tables.quit_non_ascii {
+            let ascii = self.ascii.get().unwrap_or_else(|| {
+                let ascii = self.haystack.is_ascii();
+                self.ascii.set(Some(ascii));
+                ascii
+            });
+            if !ascii {
+                return None;
+            }
+            tables.quit_non_ascii = false;
+        }
+        Some(tables)
+    }
+
+    /// Find the preferred forward end, checking ASCII eligibility at most once.
+    #[must_use]
+    #[inline]
+    pub fn find_end(&self, at: usize) -> DfaOutcome {
+        if at > self.haystack.len() {
+            return DfaOutcome::NoMatch;
+        }
+        let Some(tables) = self.validated(self.forward) else {
+            return DfaOutcome::Quit;
+        };
+        find_end(&tables, self.haystack, at, self.terminator)
+    }
+
+    /// Find any accepting forward end rather than completing a greedy match.
+    #[must_use]
+    #[inline]
+    pub fn find_any_end(&self, at: usize) -> DfaOutcome {
+        if at > self.haystack.len() {
+            return DfaOutcome::NoMatch;
+        }
+        let Some(tables) = self.validated(self.forward) else {
+            return DfaOutcome::Quit;
+        };
+        find_any_end(&tables, self.haystack, at, self.terminator)
+    }
+
+    /// Find the earliest reverse start using the original input's context.
+    #[must_use]
+    #[inline]
+    pub fn find_start(&self, end: usize, floor: usize) -> DfaOutcome {
+        let Some(tables) = self.validated(self.reverse) else {
+            return DfaOutcome::Quit;
+        };
+        find_start(&tables, self.haystack, end, floor, self.terminator)
+    }
+
+    /// Find any reverse start for an operation that does not publish a span.
+    #[must_use]
+    #[inline]
+    pub fn find_any_start(&self, end: usize, floor: usize) -> DfaOutcome {
+        let Some(tables) = self.validated(self.reverse) else {
+            return DfaOutcome::Quit;
+        };
+        find_any_start(&tables, self.haystack, end, floor, self.terminator)
+    }
+
+    /// Run both directions while sharing the input eligibility proof.
+    #[must_use]
+    #[inline]
+    pub fn try_find_span(&self, at: usize) -> DfaSpanOutcome {
+        let end = match self.find_end(at) {
+            DfaOutcome::Found(end) => end,
+            DfaOutcome::NoMatch => return DfaSpanOutcome::NoMatch,
+            DfaOutcome::Quit => return DfaSpanOutcome::Quit,
+        };
+        match self.find_start(end, at) {
+            DfaOutcome::Found(start) => DfaSpanOutcome::Found(start, end),
+            DfaOutcome::NoMatch => DfaSpanOutcome::NoMatch,
+            DfaOutcome::Quit => DfaSpanOutcome::Quit,
+        }
+    }
+}
+
 /// The context index for "there is no previous byte".
 const PREV_START: usize = 0;
 /// The context index for a previous ASCII word byte.
@@ -500,16 +609,7 @@ pub fn try_find_span(
     at: usize,
     terminator: u8,
 ) -> DfaSpanOutcome {
-    let end = match find_end(forward, haystack, at, terminator) {
-        DfaOutcome::Found(end) => end,
-        DfaOutcome::NoMatch => return DfaSpanOutcome::NoMatch,
-        DfaOutcome::Quit => return DfaSpanOutcome::Quit,
-    };
-    match find_start(reverse, haystack, end, at, terminator) {
-        DfaOutcome::Found(start) => DfaSpanOutcome::Found(start, end),
-        DfaOutcome::NoMatch => DfaSpanOutcome::NoMatch,
-        DfaOutcome::Quit => DfaSpanOutcome::Quit,
-    }
+    DfaSession::new(*forward, *reverse, haystack, terminator).try_find_span(at)
 }
 
 /// Decode `N` transition entries from the little-endian bytes the compiler
