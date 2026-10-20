@@ -506,15 +506,16 @@ impl RangeScanner {
         }
         #[cfg(target_arch = "x86_64")]
         if self.path == Path::Avx2Ranges && second.path == Path::Avx2Ranges {
-            // SAFETY: both paths are selected only after AVX2 detection.
             if !self.include_high
                 && !second.include_high
                 && let ([first], [next]) = (&*self.ranges, &*second.ranges)
             {
                 // Keep the bounds in registers instead of walking two boxed
                 // range slices for every vector.
+                // SAFETY: both paths are selected only after AVX2 detection.
                 return unsafe { Self::find_pair_avx2_single(*first, *next, haystack, from) };
             }
+            // SAFETY: both paths are selected only after AVX2 detection.
             return unsafe { self.find_pair_avx2::<false, false>(second, haystack, from) };
         }
         #[cfg(target_arch = "x86_64")]
@@ -665,8 +666,11 @@ impl RangeScanner {
         while haystack.len().saturating_sub(at) > LANES {
             // SAFETY: the loop condition proves that both overlapping
             // 32-byte loads are within the haystack.
-            let first_bytes = unsafe { _mm256_loadu_si256(haystack.as_ptr().add(at).cast()) };
-            let second_bytes = unsafe { _mm256_loadu_si256(haystack.as_ptr().add(at + 1).cast()) };
+            let first_bytes =
+                unsafe { _mm256_loadu_si256(haystack.as_ptr().wrapping_add(at).cast()) };
+            // SAFETY: the extra byte required by the loop bounds covers this shift.
+            let second_bytes =
+                unsafe { _mm256_loadu_si256(haystack.as_ptr().wrapping_add(at + 1).cast()) };
             let first_members =
                 self.pair_members_avx2::<FIRST_NIBBLE>(first_bytes, first_lo, first_hi);
             let second_members =
