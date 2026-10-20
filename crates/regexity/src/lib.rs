@@ -640,16 +640,11 @@
 //!   `Rust`, `Go` and `Pcre`; in `DotNet`, `JavaScript`, `Python` and `Java` it
 //!   is the ordinary set `[:alph]` followed by a literal `]`. Rather than
 //!   compile that silently, those dialects reject it.
-//! - **A dialect names the language, not a byte-for-byte oracle.** Selecting a
-//!   dialect fixes which constructs exist and what the shared ones mean; it
-//!   does not promise that every pattern divides every haystack exactly where
-//!   the modelled engine does, because a modelled engine is sometimes not
-//!   self-consistent. The known instance is `Rust`: on `"bbaa"` the `regex`
-//!   crate matches `(?:[ab]??){1,10}a` at `(0, 3)` but `(?:[ab]??)+a` at
-//!   `(0, 4)`, though four characters cannot reach a bound of ten and the two
-//!   forms therefore differ only in how they compile. `regexity` answers
-//!   `(0, 3)` for both, agreeing with Perl and Python. It takes an unbounded
-//!   repeat of an empty-able body to reach this; see [`Dialect::Rust`].
+//! - **A dialect fixes language and matching priority.** The Rust dialect
+//!   targets the `regex` crate's behavior, including its distinction between
+//!   bounded and unbounded repetitions of bodies that can match empty. On
+//!   `"bbaa"`, both engines match `(?:[ab]??){1,10}a` at `(0, 3)` and
+//!   `(?:[ab]??)+a` at `(0, 4)`; see [`Dialect::Rust`].
 //!
 //! A construct that the selected dialect does not offer is a compile error that
 //! names the dialects which do:

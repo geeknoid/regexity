@@ -93,22 +93,14 @@ pub enum Dialect {
     ///
     /// # What the compatibility claim covers
     ///
-    /// It is a claim about the *language*: which constructs exist, and what the
-    /// shared ones mean. It is not a claim that every pattern divides a haystack
-    /// at exactly the byte the `regex` crate would, because on at least one
-    /// shape the `regex` crate does not agree with itself.
+    /// The `regex` crate is the behavioral target, including match spans and
+    /// capture priority, not just the accepted pattern language.
     ///
-    /// On `"bbaa"`, `(?:[ab]??){1,10}a` matches `(0, 3)` there — as it does in
-    /// `regexity`, Perl and Python — while `(?:[ab]??){1,}a` and `(?:[ab]??)+a`
-    /// match `(0, 4)`. Four characters cannot reach a bound of ten, so those
-    /// forms differ only in how they compile and not in what they mean.
-    /// `regexity` answers `(0, 3)` for all of them, which is what Perl and
-    /// Python do and is the only self-consistent reading available.
-    ///
-    /// The divergence needs an unbounded repeat whose body can match empty. Ten
-    /// other empty-able shapes — `(?:a?)+b`, `(?:a*)+b`, `(?:|a)+b`,
-    /// `(?:a??)*b` and the rest — were measured against all four engines and
-    /// found in unanimous agreement.
+    /// Bounded and unbounded repetitions of a body that can match empty can
+    /// have different priorities in that engine. On `"bbaa"`, both engines
+    /// match `(?:[ab]??){1,10}a` at `(0, 3)`, but `(?:[ab]??){1,}a` and
+    /// `(?:[ab]??)+a` at `(0, 4)`. Preserve that distinction rather than
+    /// substituting a bounded repetition or another dialect's empty-loop rules.
     #[default]
     Rust,
 
