@@ -148,9 +148,11 @@ def validate_manifest(manifest):
 
 def strict_gate(manifest_path, report_paths, source_ref):
     """Revalidate retained paired profiles; missing or rejected cells never win."""
+    import corpus_batch_measure as collector
     from pike_native import require_source
 
-    reference = command("git", "rev-parse", "--verify", source_ref + "^{commit}")
+    reference = command("git", "rev-parse", "--verify", "--end-of-options",
+                        source_ref + "^{commit}")
     require_source(reference)
     manifest_path = inside(manifest_path)
     manifest = load(manifest_path)
@@ -159,6 +161,16 @@ def strict_gate(manifest_path, report_paths, source_ref):
     fingerprint = production_fingerprint(source_hashes)
     manifest_hash = sha(manifest_path.read_bytes())
     results, artifacts = {}, []
+    tool_identity = collector.focused.tool_fingerprint() if report_paths else None
+    drivers = (
+        Path(collector.__file__), ROOT / "benches/performance_runs/corpus_source_measure.py",
+        ROOT / "benches/performance_runs/family_replay.py",
+        ROOT / "benches/performance_runs/native_region_artifact.py",
+        Path(collector.focused.__file__), ROOT / "tools/native_source.py",
+        ROOT / "benches/performance_runs/pike_native.py",
+        Path(collector.expression_comparability.__file__),
+        collector.expression_comparability.SYNTAX,
+    )
     contract = CONTRACT + (
         "family", "coverage", "grain", "expression_engine", "pattern",
         "input_recipe_ref", "input_recipe_sha256", "flags", "bytes", "macro_flags",
@@ -168,12 +180,21 @@ def strict_gate(manifest_path, report_paths, source_ref):
         path = inside(path)
         report = load(path)
         artifacts.append(identity(path))
+        report_drivers = {path.name: sha(path.read_bytes()) for path in drivers}
+        census = report.get("comparison_census_source")
+        if census is not None:
+            census_path = inside(ROOT / census["path"])
+            if identity(census_path) != census:
+                raise ValueError("changed comparison census")
+            report_drivers[census_path.name] = census["sha256"]
         if (report.get("schema") != "regexity-cell-results-v1"
                 or report.get("stage") != "candidate"
                 or report.get("production_ref") != reference
                 or report.get("production_fingerprint") != fingerprint
                 or report.get("expected_source_fingerprint") != fingerprint
                 or report.get("source_sha256") != source_hashes
+                or report.get("driver_sha256") != report_drivers
+                or report.get("tool_sha256") != tool_identity
                 or report.get("manifest_sha256") != manifest_hash
                 or report.get("measurement") !=
                 "actual warmed Gungraun library named-region Ir; no subtraction"

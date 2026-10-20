@@ -16,7 +16,9 @@ import tomllib
 ROOT = Path(__file__).resolve().parents[1]
 RUNS = ROOT / "benches/performance_runs"
 sys.path.insert(0, str(RUNS))
-from all_expression_instructions import inventory as expression_inventory, summarize
+from all_expression_instructions import (
+    inventory as expression_inventory, strict_gate as expression_gate, summarize,
+)
 from family_replay import load, save
 from pike_native import production_fingerprint, require_source
 
@@ -230,6 +232,71 @@ def collect(args):
         raise RuntimeError(f"collection failed with exit {completed.returncode}")
 
 
+def gate(args):
+    """Keep unresolved official contracts visible instead of certifying a subset."""
+    directory = inside(args.output)
+    campaign = checked_campaign(directory)
+    manifest = inside(ROOT / campaign["expressions"]["manifest"])
+    if sha(manifest) != campaign["expressions"]["sha256"]:
+        raise ValueError("frozen expression manifest changed")
+    expressions = expression_gate(manifest, args.expression_report, campaign["source_ref"])
+    expression_path = directory / "expression-gate.json.gz"
+    save(expression_path, expressions)
+    validations = []
+    required = {
+        ("cargo", "build", "--locked"),
+        ("cargo", "test", "--locked"),
+        ("cargo", "clippy", "--workspace", "--locked", "--", "-D", "warnings"),
+    }
+    passed = set()
+    for record in campaign["validation"]:
+        path = inside(ROOT / record["log"])
+        if sha(path) != record["sha256"]:
+            raise ValueError(f"validation log changed: {path}")
+        invocation = tuple(arg for arg in record["command"] if arg != "--offline")
+        valid = record["returncode"] == 0 and record["status"] == "passed"
+        if valid:
+            passed.add(invocation)
+        validations.append(record)
+    official = official_inventory()
+    for target in official["targets"]:
+        target["gate_status"] = (
+            "separate_metric_not_matching_Ir" if target["axis"] != "runtime" else
+            "unmeasured_no_aggregate_native_certificate_validator")
+    result = {
+        "schema": "regexity-exhaustive-instruction-gate-v1",
+        "source_ref": campaign["source_ref"],
+        "production_fingerprint": campaign["production_fingerprint"],
+        "metric": "Gungraun Ir", "strict_comparison": "regexity_Ir < regex_Ir",
+        "expressions": {
+            key: expressions[key] for key in
+            ("denominator", "strict_wins", "statuses", "all_win", "semantic_exclusions")
+        },
+        "expression_evidence": {
+            "path": str(expression_path.relative_to(ROOT)), "sha256": sha(expression_path),
+        },
+        "official": official, "validation": validations,
+        "validation_complete": required <= passed,
+        "global_coverage_complete": False, "all_win": False,
+        "blockers": [
+            "Official applicable-pair denominator is unresolved; mixed grains are not summed.",
+            "Original native per-target certificates lack an exhaustive aggregate validator; "
+            "warm Rust Count reports cannot substitute for cold, forced, bytes, output or set jobs.",
+            "Missing collectors/references, semantic failures, unsupported syntax and tool failures "
+            "are retained obligations, never inferred exclusions or wins.",
+        ],
+    }
+    save(directory / "gate.json", result)
+    print(json.dumps({
+        "official_targets": official["target_count"],
+        "official_applicable_pair_denominator": official["applicable_pair_denominator"],
+        "expression_denominator": expressions["denominator"],
+        "expression_strict_wins": expressions["strict_wins"],
+        "validation_complete": result["validation_complete"], "all_win": False,
+    }, sort_keys=True))
+    raise SystemExit(1)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     subs = parser.add_subparsers(dest="action", required=True)
@@ -242,13 +309,18 @@ def main():
     collection.add_argument("--work", required=True)
     collection.add_argument("--shard-index", type=int, default=0)
     collection.add_argument("--shard-count", type=int, default=1)
-    for sub in (prepare_parser, validation, collection):
+    acceptance = subs.add_parser(
+        "gate", help="write exhaustive acceptance checkpoint; unresolved official coverage fails")
+    acceptance.add_argument("--expression-report", type=Path, action="append", default=[])
+    for sub in (prepare_parser, validation, collection, acceptance):
         sub.add_argument("--output", required=True)
     args = parser.parse_args()
     if args.action == "prepare":
         prepare(args)
     elif args.action == "validate":
         run_validation(args)
+    elif args.action == "gate":
+        gate(args)
     else:
         collect(args)
 
