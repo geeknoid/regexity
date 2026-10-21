@@ -1,0 +1,12 @@
+   Compiling regexity_macros_impl v0.1.0 (/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.63s
+     Running tests/shared_run_prefix_phase31.rs (target/debug/deps/shared_run_prefix_phase31-3ad57db75fb470bd)
+
+running 4 tests
+test compact_prefix_is_present_in_actual_generated_vm ... ok
+test finite_shared_runs_really_emit_the_cps_guard ... ok
+test unsafe_shared_run_shapes_decline_the_guard ... ok
+test compact_prefix_declines_nullable_folded_and_forced_controls ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
