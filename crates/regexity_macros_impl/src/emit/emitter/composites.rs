@@ -267,7 +267,7 @@ impl Emitter {
         )
     }
 
-    fn shared_run_prefix_guard(branches: &[&Node]) -> Option<proc_macro2::TokenStream> {
+    fn shared_run_prefix_guard(&self, branches: &[&Node]) -> Option<proc_macro2::TokenStream> {
         fn marker(node: &Node) -> Option<u8> {
             match node {
                 Node::One(c) if c.is_ascii() => Some(*c as u8),
@@ -309,14 +309,22 @@ impl Emitter {
         let min = Literal::usize_unsuffixed(*min as usize);
         let max = Literal::usize_unsuffixed(*max as usize);
         let marker_byte = Literal::u8_unsuffixed(marker_byte);
-        // Every successful prefix places the marker at an offset in min..=max.
-        // Only reject its absence here: the original branches still validate
-        // the run and suffix, in order, without duplicating the run's class scan.
+        let test = self.unit_test(unit, &quote! { ch });
+        // A marker outside the run's class has only one possible endpoint,
+        // regardless of greediness. Reject the whole group on a prefix miss;
+        // successful prefixes still enter every original branch in order.
         Some(quote! {
-            let prefix_limit = bytes.len().min(pos.saturating_add(#max + 1));
-            if !bytes
-                .get(pos.saturating_add(#min)..prefix_limit)
-                .is_some_and(|prefix| prefix.contains(&#marker_byte))
+            let prefix_limit = bytes.len().min(pos.saturating_add(#max));
+            let mut prefix_end = pos;
+            while prefix_end < prefix_limit {
+                let ch = bytes[prefix_end] as char;
+                if !(#test) {
+                    break;
+                }
+                prefix_end += 1;
+            }
+            if prefix_end - pos < #min
+                || bytes.get(prefix_end) != ::core::option::Option::Some(&#marker_byte)
             {
                 return ::core::option::Option::None;
             }
@@ -543,7 +551,7 @@ impl Emitter {
                     .map(|branch| branch_prefix_bytes(branch))
                     .collect();
                 let body = second_byte_dispatch(&fns, &prefixes).unwrap_or_else(|| call_list(&fns));
-                let prefix_guard = Self::shared_run_prefix_guard(group);
+                let prefix_guard = self.shared_run_prefix_guard(group);
                 arms.push(quote! {
                     #lit => { #prefix_guard #body }
                 });

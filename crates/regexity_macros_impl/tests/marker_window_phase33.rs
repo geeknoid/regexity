@@ -1,4 +1,4 @@
-//! Source-bound contracts for the rejection-only CPS marker window.
+//! Source-bound contracts retaining marker-window holdouts for the stronger CPS guard.
 
 use proc_macro2::{Delimiter, TokenStream, TokenTree};
 use regexity_macros_impl::{PlanBackend, RegexBuilder, dialect::Dialect};
@@ -34,12 +34,19 @@ fn guarded_groups(tokens: TokenStream, found: &mut Vec<Vec<TokenTree>>) {
 }
 
 fn guard_end(items: &[TokenTree]) -> usize {
+    let rejection = items
+        .iter()
+        .position(|token| token.to_string() == "if")
+        .expect("shared prefix rejection condition");
     items
         .iter()
-        .position(|token| {
+        .enumerate()
+        .skip(rejection)
+        .find_map(|(index, token)| {
             matches!(token, TokenTree::Group(group) if group.delimiter() == Delimiter::Brace)
+                .then_some(index)
         })
-        .expect("marker absence rejection block")
+        .expect("shared prefix rejection block")
         + 1
 }
 
@@ -71,10 +78,16 @@ fn marker_rejection_precedes_original_ordered_full_context_branch_calls() {
         let end = guard_end(&items);
         let guard: TokenStream = items[..end].iter().cloned().collect();
         let guard = guard.to_string();
-        assert!(guard.contains("bytes . len () . min (pos . saturating_add (6 + 1))"));
-        assert!(guard.contains("get (pos . saturating_add (2) .. prefix_limit)"));
-        assert!(guard.contains("! bytes"));
-        assert!(guard.contains("is_some_and (| prefix | prefix . contains (& 45))"));
+        assert!(guard.contains("bytes . len () . min (pos . saturating_add (6))"));
+        assert!(guard.contains("let mut prefix_end = pos"));
+        assert!(guard.contains("while prefix_end < prefix_limit"));
+        assert!(guard.contains("let ch = bytes [prefix_end] as char"));
+        assert!(guard.contains("if ! ("));
+        assert!(guard.contains("break"));
+        assert!(guard.contains("prefix_end += 1"));
+        assert!(guard.contains("if prefix_end - pos < 2"));
+        assert!(guard.contains("bytes . get (prefix_end) != :: core :: option :: Option :: Some (& 45)"));
+        assert!(!guard.contains("prefix . contains"));
         assert!(guard.contains("return :: core :: option :: Option :: None"));
         assert!(
             !guard.contains("caps"),
@@ -137,7 +150,9 @@ fn execute_actual_guard_at_bounds_offsets_eof_and_malformed_prefixes() {
                   let mut bytes = vec![255;offset];
                   bytes.extend(vec![b'7';length]); bytes.extend(suffix);
                   let expected = (min..=max).any(|n|
-                    offset.checked_add(n).and_then(|i|bytes.get(i)) == Some(&b'-'));
+                    bytes.get(offset..offset+n).is_some_and(|run|
+                      run.iter().all(u8::is_ascii_digit))
+                    && bytes.get(offset+n) == Some(&b'-'));
                   assert_eq!(guard(&bytes,offset).is_some(),expected);
                   if (min..=max).contains(&length) && suffix.first()==Some(&b'-') {
                     assert!(guard(&bytes,offset).is_some(), \"valid prefix rejected\");
@@ -149,10 +164,10 @@ fn execute_actual_guard_at_bounds_offsets_eof_and_malformed_prefixes() {
               assert!(guard(&[],pos).is_none());
             }
           }
-          assert!(guard_2_6(b\"12x-A\",0).is_some(), \"presence is not validity\");
+          assert!(guard_2_6(b\"12x-A\",0).is_none(), \"malformed in-window run must reject once\");
           assert!(guard_2_6(b\"12xA\",0).is_none());
           assert!(guard_2_6(b\"1234567-A\",0).is_none());
-          assert!(guard_2_6(b\"1--A\",0).is_some());
+          assert!(guard_2_6(b\"1--A\",0).is_none());
         }",
     );
     let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))

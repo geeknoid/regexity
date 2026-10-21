@@ -20,8 +20,12 @@ fn finite_shared_runs_really_emit_the_cps_guard() {
             assert!(source.contains("let prefix_limit"), "{pattern}: {source}");
             assert!(
                 source.contains("bytes . len () . min (pos . saturating_add (")
-                    && source.contains(". get (pos . saturating_add (2) .. prefix_limit)")
-                    && source.contains(". is_some_and (| prefix | prefix . contains (& 45))"),
+                    && source.contains("let mut prefix_end = pos")
+                    && source.contains("while prefix_end < prefix_limit")
+                    && source.contains("let ch = bytes [prefix_end] as char")
+                    && source.contains("prefix_end += 1")
+                    && source.contains("if prefix_end - pos < 2")
+                    && source.contains("bytes . get (prefix_end) != :: core :: option :: Option :: Some (& 45)"),
                 "{pattern}: {source}"
             );
         }
