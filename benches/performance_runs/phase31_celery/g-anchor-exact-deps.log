@@ -1,0 +1,46 @@
+
+running 6 tests
+test prefix_record_verifier_keeps_origin_across_candidate_retries ... ok
+test boundary_literal_verifier_keeps_origin_across_candidate_retries ... ok
+test nested_g_and_changing_origins_keep_count_memos_separate ... ok
+test record_count_keeps_origin_across_failed_candidates ... ok
+test reverse_count_seeds_forward_origin_for_end_and_end_z ... FAILED
+test reverse_count_checks_dialect_terminal_positions_without_truncation ... ok
+
+failures:
+
+---- reverse_count_seeds_forward_origin_for_end_and_end_z stdout ----
+
+thread 'reverse_count_seeds_forward_origin_for_end_and_end_z' (11877) panicked at crates/regexity/tests/g_anchor_count_context.rs:127:5:
+"\\G[a-z]+\\z": error: linking with `cc` failed: exit status: 1
+  |
+  = note:  "cc" "-m64" "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/phase31_celery/g-native-deps/g-count-11717-CountKernel(Reverse)/rustcMf4Q93/symbols.o" "<2 object files omitted>" "-Wl,--as-needed" "-Wl,-Bstatic" "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/debug/deps/libregexity-d6eeba78e0d79af2.rlib" "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/phase31_celery/g-native-deps/{libaho_corasick-a11a78aef45fe1da,libmemchr-84c633a83e0c8151,libunicode_general_category-30e3c7b0dbc376df}.rlib" "<sysroot>/lib/rustlib/x86_64-unknown-linux-gnu/lib/{libstd-*,libpanic_unwind-*,libobject-*,libmemchr-*,libaddr2line-*,libgimli-*,libcfg_if-*,librustc_demangle-*,libstd_detect-*,libhashbrown-*,librustc_std_workspace_alloc-*,libminiz_oxide-*,libadler2-*,libunwind-*,liblibc-*,librustc_std_workspace_core-*,liballoc-*,libcore-*,libcompiler_builtins-*}.rlib" "-Wl,-Bdynamic" "-lgcc_s" "-lutil" "-lrt" "-lpthread" "-lm" "-ldl" "-lc" "-L" "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/phase31_celery/g-native-deps/g-count-11717-CountKernel(Reverse)/rustcMf4Q93/raw-dylibs" "-B<sysroot>/lib/rustlib/x86_64-unknown-linux-gnu/bin/gcc-ld" "-fuse-ld=lld" "-Wl,--eh-frame-hdr" "-Wl,-z,noexecstack" "-L" "<sysroot>/lib/rustlib/x86_64-unknown-linux-gnu/lib" "-o" "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/phase31_celery/g-native-deps/g-count-11717-CountKernel(Reverse)/matcher" "-Wl,--gc-sections" "-pie" "-Wl,-z,relro,-z,now" "-nodefaultlibs"
+  = note: some arguments are omitted. use `--verbose` to show all linker arguments
+  = note: PLEASE submit a bug report to https://github.com/llvm/llvm-project/issues/ and include the crash backtrace and instructions to reproduce the bug.
+          Stack dump without symbol names (ensure you have llvm-symbolizer in your PATH or set the environment var `LLVM_SYMBOLIZER_PATH` to point to it):
+          0  rust-lld       0x000055e5d8dc870e
+          1  rust-lld       0x000055e5d8dc54a2
+          2  libc.so.6      0x00007f0167054c90
+          3  libc.so.6      0x00007f0167180826
+          4  rust-lld       0x000055e5d902ca0e
+          5  rust-lld       0x000055e5d8ff379a
+          6  rust-lld       0x000055e5dcaf7f86
+          7  rust-lld       0x000055e5dcaf83ff
+          8  libstdc++.so.6 0x00007f0167453013
+          9  libc.so.6      0x00007f01670a2ca7
+          10 libc.so.6      0x00007f0167126b1c
+          collect2: fatal error: ld terminated with signal 7 [Bus error]
+          compilation terminated.
+          
+
+error: aborting due to 1 previous error
+
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    reverse_count_seeds_forward_origin_for_end_and_end_z
+
+test result: FAILED. 5 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.28s
+
