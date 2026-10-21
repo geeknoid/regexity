@@ -89,7 +89,7 @@ macro_rules! rust_case {
 }
 
 const HAYSTACKS: &[&str] = &[
-    "", "a", "b", "aa", "ab", "ba", "\0", "\n", "\r\n", "\na", "a\nb",
+    "", "a", "b", "aa", "ab", "ba", "\0", "\n", "\r\n", "\r\na", "\na", "a\nb",
     "\u{3bb}", "a\u{3bb}\n", "\n\t\t\twarning", "warning warning", "error",
 ];
 
@@ -216,7 +216,7 @@ fn callable_capture_definitions_survive_an_impossible_branch() {
     // PCRE calls the group's body, not its containing impossible alternative.
     regex!(CallEarlierGroup, r"(a)^|(?1)", dialect = Pcre);
     regex!(CallLaterGroup, r"a^(b)|(?1)", dialect = Pcre);
-    regex!(CallNamedGroup, r"(?<body>a)\A|(?&body)", dialect = Pcre);
+    regex!(CallNamedGroup, r"(?<body>a)\A|\g<body>", dialect = Pcre);
     check_known(&CallEarlierGroup, "aa", &[(0, 1), (1, 2)]);
     check_known(&CallLaterGroup, "bb", &[(0, 1), (1, 2)]);
     check_known(&CallNamedGroup, "aa", &[(0, 1), (1, 2)]);
