@@ -128,25 +128,55 @@ fn exact_expression_one_naturally_selects_the_guarded_dfa_count() {
     let body = count_body(EXPRESSION_ONE, false);
     assert_rejection_before_dfa(
         &body,
-        "REQUIRED_LITERAL_FIRST_BYTES",
+        "REQUIRED_LITERAL",
         "| bytes , start | { pf . find (bytes , start) }",
     );
+    // Both literal branches require '#', 'M', and sixteen consecutive spaces.
+    // These independent rejection conditions must dominate the actual scanner.
+    let cover = quote::quote! {
+        if !::regexity::contains_byte(bytes, 0, 35) { return 0; }
+        if !::regexity::contains_byte(bytes, 0, 35u8) { return 0; }
+        if !::regexity::contains_byte(bytes, 0, 77u8) { return 0; }
+        static REQUIRED_LITERAL: ::regexity::OnceLock<::regexity::Substring> =
+            ::regexity::OnceLock::new();
+        if REQUIRED_LITERAL
+            .get_or_init(|| ::regexity::Substring::new(b"                "))
+            .find(bytes, 0)
+            .is_none()
+        {
+            return 0;
+        }
+        if bytes.len() < MIN_LEN { return 0; }
+    }
+    .to_string();
+    let scanner = quote::quote! {
+        let next_end = {
+            static PREFILTER: ::regexity::OnceLock<::regexity::Prefilter> =
+                ::regexity::OnceLock::new();
+            let pf = PREFILTER.get_or_init(|| ::regexity::Prefilter::new(
+                &[
+                    "\n                    # Match colors\n                    ",
+                    " # Match numbers\n                    \n                        "
+                ],
+                false
+            ));
+            move |bytes: &[u8], from: usize| {
+                ::regexity::helpers::find_end_prefiltered(
+                    &count_f_tables(), bytes, from, COUNT_TERMINATOR,
+                    |bytes, start| { pf.find(bytes, start) },
+                )
+            }
+        };
+    }
+    .to_string();
+    assert!(body.starts_with(&cover), "full mandatory cover: {body}");
     assert!(
-        body.starts_with("{ static REQUIRED_LITERAL_FIRST_BYTES"),
-        "{body}"
+        body[cover.len()..].trim_start().starts_with(&scanner),
+        "exact two-prefix scanner must follow the complete cover: {body}"
     );
-    assert!(
-        body.contains("if ! required_found { return 0 ; }"),
-        "{body}"
-    );
-    assert!(
-        body.contains(r#"b"\n                    # Match colors\n                    ""#),
-        "{body}"
-    );
-    assert!(
-        body.contains(r#"b" # Match numbers\n                    \n                        ""#),
-        "{body}"
-    );
+    assert_eq!(body.matches("Prefilter :: new").count(), 1, "{body}");
+    assert_eq!(body.matches("find_end_prefiltered").count(), 1, "{body}");
+    assert!(!body.contains("REQUIRED_LITERAL_FIRST_BYTES"), "{body}");
 }
 
 #[test]
