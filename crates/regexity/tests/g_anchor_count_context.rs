@@ -12,6 +12,65 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 type Case<'a> = (&'a str, &'a [(usize, usize)]);
 
+fn runtime_fingerprint(metadata: &str) -> u64 {
+    let dependency = regex::Regex::new(
+        r#"\[\s*(\d+)\s*,\s*"regexity"\s*,\s*(true|false)\s*,\s*(\d+)\s*\]"#,
+    )
+    .expect("Cargo dependency fingerprint syntax");
+    let mut dependencies: Vec<_> = dependency
+        .captures_iter(metadata)
+        .map(|record| {
+            (
+                record[1].parse::<u64>().expect("Cargo dependency package ID"),
+                record[2].parse::<bool>().expect("Cargo dependency flag"),
+                record[3].parse::<u64>().expect("Cargo dependency fingerprint"),
+            )
+        })
+        .collect();
+    // Cargo can record the normal and self dev-dependency as identical edges.
+    dependencies.sort_unstable();
+    dependencies.dedup();
+    assert_eq!(
+        dependencies.len(),
+        1,
+        "expected one distinct runtime dependency: {dependencies:?}"
+    );
+    dependencies[0].2
+}
+
+#[test]
+fn identical_cargo_self_dependency_edges_bind_the_same_runtime() {
+    assert_eq!(
+        runtime_fingerprint(
+            r#"{"deps":[[17359692378444952829,"regexity",false,16110273981863936776],
+                       [17359692378444952829,"regexity",false,16110273981863936776]]}"#
+        ),
+        16110273981863936776
+    );
+    assert_eq!(
+        format!("{:016x}", 16110273981863936776_u64.swap_bytes()),
+        "08c337a3d43093df"
+    );
+}
+
+#[test]
+#[should_panic(expected = "expected one distinct runtime dependency")]
+fn differing_cargo_runtime_fingerprints_are_not_silently_selected() {
+    runtime_fingerprint(r#"{"deps":[[1,"regexity",false,2],[1,"regexity",false,3]]}"#);
+}
+
+#[test]
+#[should_panic(expected = "expected one distinct runtime dependency")]
+fn differing_cargo_package_ids_are_not_deduplicated() {
+    runtime_fingerprint(r#"{"deps":[[1,"regexity",false,2],[3,"regexity",false,2]]}"#);
+}
+
+#[test]
+#[should_panic(expected = "expected one distinct runtime dependency")]
+fn missing_cargo_runtime_dependency_is_not_a_fallback() {
+    runtime_fingerprint(r#"{"deps":[[1,"regexity_macros",false,2]]}"#);
+}
+
 fn library(executable: &Path) -> PathBuf {
     let deps = executable.parent().expect("test executable directory");
     let test_hash = executable
@@ -28,18 +87,7 @@ fn library(executable: &Path) -> PathBuf {
         .join("test-integration-test-g_anchor_count_context.json");
     let metadata = std::fs::read_to_string(&test_metadata)
         .unwrap_or_else(|error| panic!("read {}: {error}", test_metadata.display()));
-    let dependency = regex::Regex::new(
-        r#"\[\s*\d+\s*,\s*"regexity"\s*,\s*(?:true|false)\s*,\s*(\d+)\s*\]"#,
-    )
-    .expect("Cargo dependency fingerprint syntax");
-    let hashes: Vec<_> = dependency.captures_iter(&metadata).collect();
-    assert_eq!(
-        hashes.len(),
-        1,
-        "expected one runtime dependency in {}",
-        test_metadata.display()
-    );
-    let hash: u64 = hashes[0][1].parse().expect("Cargo dependency fingerprint");
+    let hash = runtime_fingerprint(&metadata);
     // Cargo writes the dependency's u64 fingerprint as little-endian hex.
     let expected = format!("{:016x}", hash.swap_bytes());
     let mut paths = Vec::new();
