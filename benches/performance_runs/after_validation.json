@@ -354,8 +354,36 @@
       "unique_elfs": 2
     }
   },
-  "remaining_official_targets": 20,
-  "cold_net_evidence": "Original reduced-regression cold/raw jobs: 12 strict paired wins. Other cold surfaces and net/empty-region dimensions remain pending; warmed Sherlock/corpus raw wins do not populate those obligations",
+  "current_official_backend": {
+    "report": "benches/performance_runs/current_official_backend.json.gz",
+    "source_ref": "b9cac537755e00dc4f3556f1183fd814b221ef6b",
+    "native_frozen_source_fingerprint": "f5297333b3323ee44f2d3400f82a83e88eb78288f4ea8f1b97bdb4dd92deddff",
+    "case_denominator": 7,
+    "native_arm_denominator": 14,
+    "strict_wins": 7,
+    "losses": 0,
+    "ties": 0,
+    "failures": 0,
+    "unmeasured": 0,
+    "all_cases_measured": true,
+    "all_strict_wins": true,
+    "verified_archive_members": 126,
+    "distinct_retained_elf_hashes": 14,
+    "compressed_archive_bytes": 13598545,
+    "audit": "All seven source-authority bindings, separate-process parity records, raw profile/header/ELF identities and all 126 archived members independently checked",
+    "contract": "Original CapturesPresence cold native raw Gungraun named regions; original 1024 repetitions and by-value reference/input destruction; no subtraction or fixture changes",
+    "cases": [
+      {"selector": 2, "regexity_ir": 320076, "reference_ir": 877080},
+      {"selector": 4, "regexity_ir": 439020, "reference_ir": 998056},
+      {"selector": 8, "regexity_ir": 840627, "reference_ir": 1243031},
+      {"selector": 12, "regexity_ir": 1212799, "reference_ir": 1498835},
+      {"selector": 20, "regexity_ir": 1698909, "reference_ir": 4394717},
+      {"selector": 28, "regexity_ir": 2199957, "reference_ir": 5669445},
+      {"selector": 40, "regexity_ir": 75129, "reference_ir": 368513}
+    ]
+  },
+  "remaining_official_targets": 19,
+  "cold_net_evidence": "Original reduced-regression 12 and backend-attribution 7 cold/raw jobs are strict paired wins. Other cold surfaces and net/empty-region dimensions remain pending; warmed Sherlock/corpus raw wins do not populate those obligations",
   "universal_acceptance": false,
   "owner_state": "active; continuing across campaign phases, not complete"
 }
