@@ -5631,14 +5631,28 @@ fn nested_optional_literals_expand_in_regex_priority_order() {
         "</think>".to_owned(),
         "</thought>".to_owned(),
         "</reasoning>".to_owned(),
-        "</internal_thought>".to_owned(),
+        // Class members have canonical code-point order, not alternation priority.
         "</internal-thought>".to_owned(),
+        "</internal_thought>".to_owned(),
         "</internalthought>".to_owned(),
     ];
     assert_eq!(
         pure_set_parts(&reduced),
         Some((expected, false)),
         "{reduced:#?}"
+    );
+    let reordered_class = pattern.replace("[_-]", "[-_]");
+    let reordered = crate::parser::parse_with(
+        &reordered_class,
+        RegexOptions::NONE,
+        b'\n',
+        crate::dialect::Dialect::Python.profile(),
+    )
+    .unwrap();
+    assert_eq!(
+        reduce(reordered.root, Dir::Forward),
+        reduced,
+        "reordering disjoint class members must not alter regex priority"
     );
     let out = crate::RegexBuilder::new("ClosingThoughtTag", pattern)
         .dialect(crate::dialect::Dialect::Python)
@@ -7633,7 +7647,9 @@ fn fixed_opener_field_sequences_emit_compact_parser() {
             assert!(facts.operations.find().dispatch.banded);
             assert_eq!(facts.operations.find().dispatch.density_probe, None);
             let threshold = facts.operations.find().dispatch.thresholds().next().unwrap();
-            assert_eq!(run, format!("if bytes . len () <= {threshold} || false {{ __regexity_jwtshort :: run_from (bytes , from) }} else {{ __regexity_jwtlong :: run_from (bytes , from) }}"));
+            // Backend scratch layouts differ; both arms publish the common Caps array.
+            let publish_caps = ". map (| (start , end , caps) | { (start , end , :: core :: array :: from_fn (| index | caps [index])) })";
+            assert_eq!(run, format!("if bytes . len () <= {threshold} || false {{ __regexity_jwtshort :: run_from (bytes , from) {publish_caps} }} else {{ __regexity_jwtlong :: run_from (bytes , from) {publish_caps} }}"));
             let scope = public_module_source(&source, name);
             let short = direct_item_body(&scope, "mod", "__regexity_jwtshort");
             let short_run = direct_item_body(&short, "fn", "run_from");
@@ -11790,13 +11806,22 @@ fn an_ambiguous_end_count_carries_the_runtime_matchers_bound() {
         .bytes(true)
         .unicode(false);
     let analyzed = builder.analyze().expect("pattern compiles");
-    let expected = CpsWorkBound::of(&analyzed.root).complexity();
+    let unfloored = CpsWorkBound::of(&analyzed.root).complexity();
     assert!(
-        !expected.per_byte_worst_case_is_proven(),
-        "the ordinary runtime matcher does not prove a linear end-count bound"
+        !unfloored.per_byte_worst_case_is_proven(),
+        "the unfloored CPS matcher does not prove a linear end-count bound"
     );
+    let states = u32::try_from(analyzed.ctx.nfa().expect("bounded Pike floor").insts.len())
+        .expect("Pike state count fits in u32");
+    assert!(states > 1, "the state-width factor must not disappear");
+    let expected = ComplexityBound::LinearBytesTimesStates { states };
 
-    let facts = builder.codegen_facts().expect("pattern compiles");
+    let (tokens, facts) = builder.build_reporting().expect("pattern compiles");
+    assert_eq!(facts.backends.chosen, PlanBackend::Nfa);
+    assert_eq!(
+        facts.operations.count().backends.chosen,
+        PlanBackend::CountKernel(CountKernel::EndAnchored)
+    );
     let attempt = facts
         .operations
         .count()
@@ -11806,6 +11831,18 @@ fn an_ambiguous_end_count_carries_the_runtime_matchers_bound() {
         .expect("the matcher-backed end-count lowering is compared");
     assert_eq!(attempt.complexity, expected);
     assert_ne!(attempt.complexity, ComplexityBound::LinearBytes);
+    assert!(attempt.complexity.per_byte_worst_case_is_proven());
+
+    // End-count's direct call (or DFA Quit fallback) now enters the bounded floor.
+    let source = tokens.to_string();
+    let count = public_count_body(&source, "AmbiguousEndCount");
+    assert!(count.contains("run_from (bytes , 0) . is_some ()"), "{count}");
+    let run = public_module_function_body(&source, "AmbiguousEndCount", "run_from");
+    assert!(
+        run.contains("find_span_captures (bytes , from , & mut slots)"),
+        "{run}"
+    );
+    assert!(!run.contains("run_forward"), "{run}");
 }
 
 #[test]

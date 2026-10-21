@@ -427,10 +427,14 @@ fn hoisting_declines_when_the_assertions_disagree() {
     ]);
     assert!(matches!(mixed, Node::Alternate(_)), "got {mixed:?}");
 
-    // So does a differing assertion kind.
-    let differing = alt(vec![
+    // Both branches are viable, but only the first requires the start:
+    // `\bb` can also match after a space, unlike the impossible `$b`.
+    let differing = vec![
         Node::Concatenate(vec![Node::Anchor(AnchorKind::Start), Node::One('a')]),
-        Node::Concatenate(vec![Node::Anchor(AnchorKind::End), Node::One('b')]),
-    ]);
-    assert!(matches!(differing, Node::Alternate(_)), "got {differing:?}");
+        Node::Concatenate(vec![
+            Node::Boundary(BoundaryKind::Boundary),
+            Node::One('b'),
+        ]),
+    ];
+    assert_eq!(alt(differing.clone()), Node::Alternate(differing));
 }
