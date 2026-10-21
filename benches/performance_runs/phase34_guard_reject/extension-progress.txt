@@ -1,0 +1,48 @@
+Supervisor-authorized live-cache extension after original4 boundary126b134.
+Original4 final-manifest.json/progress.txt remain immutable boundary evidence;
+this extension adds coverage without altering source or reinterpreting old data.
+
+Same source15cf6649a5de08ab540e8d08f3332376b72c655a, fingerprint
+2b60dc737165bd044cdeb134f75c8af824fe71158e3fa4771be7d1507aa34bd5.
+Same pinned Valgrind3.26/gungraun0.19.4/cache, jobs1 one awaited command at a time.
+No production/benchmark/peer integration, fullsuite/fuzz/code-size/new tooling.
+
+LIGHT actual exclusive-function attribution16/64/96 committed, no new profiling.
+Native debug0 symbols only, no invented Rust-line/basic-block attribution.
+Existing original callback AST drivers retained before backend build overwrote
+OUT_DIR/original.rs; these are macro inputs, NOT actual expanded CPS bodies.
+
+All22 original source hashes match declared inventory. Existing collector mappings
+retained in extended-collector-inventory.json; collector registration is not
+execution, cold-contract completeness or fresh measurement.
+Original657bbb source object was initially absent; supervisor authorized exact
+fullSHA depth1 fetch at next safe boundary. After backend7 completed, exact
+git fetch origin 657bbb308329feb985fe7806116f47c881593a59 --depth=1 succeeded.
+No broad history/other ref fetch, guard bypass or source modification.
+
+Backend_attribution: ALL7selectors2/4/8/12/20/28/40 ALL2arms EXIT0.
+Every case archive/log/hash immediately committed. backend-final-manifest.json
+crosschecks14 raw profiles/header/ELF/command/identity/parity against archives.
+Strict7W0L0T selected vs same-source regex, original CapturesPresence reduction.
+Original reps1024 each. Parity1024 each for2..28; selector40 original parity0
+each because original pattern includes escaped newline/spaces, retained/no
+exclusion/benchmark fix.
+
+Reduced_regressions: ALL12selectors ALL2arms EXIT0 after explicit next approval.
+Every case archive/log/hash immediately committed. reduced-final-manifest.json
+crosschecks24 raw profiles/header/ELF/command/identity/parity against archives.
+Strict12W0L0T selected vs same-source regex. All original IsMatch/Find/Captures/
+Count operations/reductions retained; no Count proxy. Dense-is-match128 reps;
+all other original cases1 repetition. Original input65536 bytes with full hash.
+All zero-result cases retained, not semantic exclusions.
+
+Combined THIS exact-source original coverage:3 complete targets23cases50arms.
+Selected23W0L0T; forced0W4L0T;27 strict engine/reference pairs.
+NOT all22 targets and NOT corpus coverage. Corpus217464 pending except explicit
+historical sourcecoverage; universal acceptance FALSE. No historical mixed delta
+or wallclock performance claim.
+
+Clean reduced manifest checkpoint0649c4d. All commands exited. HOLD live cache
+for supervisor's next bounded reply; do not terminate or start further heavy
+without authorization. Research lead independently found generated-source
+retention gap; no existing production dump facility or new instrumentation used.
