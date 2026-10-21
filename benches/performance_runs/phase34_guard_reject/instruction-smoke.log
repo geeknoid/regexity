@@ -1,0 +1,17 @@
+COMMAND: pinned root-local valgrind --tool=callgrind /usr/bin/true
+==25465== Callgrind, a call-graph generating cache profiler
+==25465== Copyright (C) 2002-2017, and GNU GPL'd, by Josef Weidendorfer et al.
+==25465== Using Valgrind-3.26.0 and LibVEX; rerun with -h for copyright info
+==25465== Command: /usr/bin/true
+==25465== 
+==25465== For interactive control, run 'callgrind_control -h'.
+==25465== 
+==25465== Events    : Ir
+==25465== Collected : 195913
+==25465== 
+==25465== I   refs:      195,913
+EXIT_STATUS=0
+Production fingerprint:
+2b60dc737165bd044cdeb134f75c8af824fe71158e3fa4771be7d1507aa34bd5
+52a7a9326e427616513ab032695c28ea8ce034c702aa75b23f5e10c3a5c423a0  target/tools/gungraun/bin/gungraun-runner
+4652774bd116cb49951ef74115ad4237cad5021b2bd4d80002f09d986ec438b9  target/tools/valgrind-package/usr/bin/valgrind
