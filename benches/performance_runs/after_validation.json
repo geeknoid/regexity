@@ -151,7 +151,9 @@
           "bound_64": 11863
         },
         "cases_outside_original_two_percent_gate": 18,
-        "baseline_attribution": "Same-tool emitted-source comparison against 617eaa6216324bfc48df2c0c144943fc912b381d pending; unchanged test/budget is not proof the failures predate this task",
+        "baseline_attribution": "Same-tool execution against immutable 617eaa6216324bfc48df2c0c144943fc912b381d reproduces both failures: identical 10208/11863 bounded-repeat sizes and identical values for all 18 reported absolute-two-percent gate failures. Current control and baseline each pass 2 and fail 2 unchanged tests. These failures predate the integrated optimization; they remain failures, not waived passes.",
+        "baseline_comparison": "benches/performance_runs/current_codegen_baseline_comparison.json.gz",
+        "baseline_raw_artifacts": "benches/performance_runs/current_codegen_baseline_artifacts.tar.gz",
         "budget_or_threshold_changes": false
       },
       "g_anchor_count_context": {
