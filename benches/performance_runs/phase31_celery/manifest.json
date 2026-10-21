@@ -1,6 +1,6 @@
 {
   "source_revision": "8eb18fe2bdcf4767ba98574628be3d1161f0fe89",
-  "phase": "focused-regressions-and-priority-measurements-complete",
+  "phase": "terminal-current-source-validation-complete-with-explicit-blockers",
   "test_files": [
     "crates/regexity_macros_impl/tests/shared_run_prefix_phase31.rs",
     "crates/regexity/tests/shared_run_prefix_phase31.rs",
@@ -38,9 +38,24 @@
       "executed_tests": 0,
       "pools_oracles_features_changed": false
     },
-    "codegen_size": "running with codegen feature, no result yet; existing budgets unchanged",
+    "codegen_size": {
+      "exit_code": 101,
+      "passed": 2,
+      "failed": 2,
+      "total": 4,
+      "log": "codegen-size.log",
+      "size_tolerance_exceeded_cases": 18,
+      "flat_repeat_bytes": [10208, 11863],
+      "budgets_regenerated": false
+    },
     "environment_gap": "RE2 comparison arm disabled because system RE2 headers are absent; not counted as passed."
   },
   "strict_acceptance": false,
+  "handoff": {
+    "scope": "Only three new regression files and phase31_celery evidence changed; production, tooling, existing tests and budgets unchanged.",
+    "full_workspace_test": "not executed as one command; compiler and runtime packages completed separately, fuzz package blocked during compilation",
+    "remaining": "Compiler fixtures, extract panic fixture, strict Clippy, code-size budgets, fuzz resource failures, remaining official targets and corpus cells; no universal acceptance.",
+    "cache": "Retained in this checkout; approximately 3.9 GiB filesystem space available at handoff."
+  },
   "historical_evidence": "Retained prior counts remain source-bound; not relabeled as this revision."
 }
