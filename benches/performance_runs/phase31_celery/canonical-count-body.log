@@ -1,0 +1,9 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.21s
+     Running tests/dfa_prefiltered_count_contract.rs (target/debug/deps/dfa_prefiltered_count_contract-c60a19dd6948fb63)
+
+running 1 test
+SCANNER_LITERALS actual bound Count body: if ! :: regexity :: contains_byte (bytes , 0 , 35) { return 0 ; } if ! :: regexity :: contains_byte (bytes , 0 , 35u8) { return 0 ; } if ! :: regexity :: contains_byte (bytes , 0 , 77u8) { return 0 ; } static REQUIRED_LITERAL : :: regexity :: OnceLock < :: regexity :: Substring > = :: regexity :: OnceLock :: new () ; if REQUIRED_LITERAL . get_or_init (|| :: regexity :: Substring :: new (b"                ")) . find (bytes , 0) . is_none () { return 0 ; } if bytes . len () < MIN_LEN { return 0 ; } let next_end = { static PREFILTER : :: regexity :: OnceLock < :: regexity :: Prefilter > = :: regexity :: OnceLock :: new () ; let pf = PREFILTER . get_or_init (|| :: regexity :: Prefilter :: new (& ["\n                    # Match colors\n                    " , " # Match numbers\n                    \n                        "] , false)) ; move | bytes : & [u8] , from : usize | { :: regexity :: helpers :: find_end_prefiltered (& count_f_tables () , bytes , from , COUNT_TERMINATOR , | bytes , start | { pf . find (bytes , start) } ,) } } ; let mut count = 0usize ; let mut from = 0usize ; while from < bytes . len () { let end = match next_end (bytes , from) { :: regexity :: DfaOutcome :: Found (end) => end , :: regexity :: DfaOutcome :: NoMatch => break , :: regexity :: DfaOutcome :: Quit => { let :: core :: option :: Option :: Some ((_ , end , _)) = run_from (bytes , from) else { break ; } ; end } } ; debug_assert ! (end > from) ; count += 1 ; from = end ; } count
+test canonical_expression_one_inspects_actual_scanner_literals ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 3.15s
+
