@@ -10,9 +10,32 @@
   },
   "focused_runtime": {
     "command": "cargo test --locked -p regexity --test dfa_strategy --test token_alternation_count -- --test-threads=1",
-    "status": "compiling",
+    "status": "passed",
     "log": "target/integrated-validation/focused-runtime.log",
-    "confirmed_passes": 0
+    "confirmed_passes": 40,
+    "failed": 0,
+    "ignored": 0,
+    "suites": {
+      "dfa_strategy": 36,
+      "token_alternation_count": 4
+    },
+    "scope": "Integrated e801131 production; follow-up item 17 is not included"
+  },
+  "python_contracts": {
+    "command": "PYTHONPATH=benches/performance_runs:tools python3 -m unittest test_native_source_inventory test_expression_comparability test_p12_replay_inventory test_p12_inventory_consumers test_expression_dispatch",
+    "status": "passed",
+    "confirmed_passes": 76,
+    "log": "target/integrated-validation/python-contracts.log"
+  },
+  "tool_qualification": {
+    "valgrind": "3.26.0",
+    "callgrind_true_smoke": "passed",
+    "scope": "Tool qualification only, not benchmark evidence",
+    "gungraun_runner": {
+      "version": "0.19.4",
+      "status": "installing",
+      "log": "target/integrated-validation/runner-install.log"
+    }
   },
   "remaining_validation": [
     "Compiler token admission regressions",
