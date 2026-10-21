@@ -267,6 +267,70 @@ impl Emitter {
         )
     }
 
+    fn shared_run_prefix_guard(&self, branches: &[&Node]) -> Option<proc_macro2::TokenStream> {
+        fn marker(node: &Node) -> Option<u8> {
+            match node {
+                Node::One(c) if c.is_ascii() => Some(*c as u8),
+                Node::Multi(text) => text.as_bytes().first().copied().filter(u8::is_ascii),
+                _ => None,
+            }
+        }
+
+        if branches.len() < 2 {
+            return None;
+        }
+        let Node::Concatenate(children) = branches.first()? else {
+            return None;
+        };
+        let prefix = children.first()?;
+        let Node::SingleLoop { unit, min, max, .. } = prefix else {
+            return None;
+        };
+        // Bound the extra work to one vector's worth of ASCII units. Prefix
+        // wrappers are deliberately not peeled: the guard publishes no state.
+        if *min == 0 || min > max || *max > 32 {
+            return None;
+        }
+        let marker_byte = marker(children.get(1)?)?;
+        let class = unit_to_class(unit);
+        if !class_ascii_membership_exact(&class)
+            || !class_matches_no_non_ascii(&class)
+            || class.contains(char::from(marker_byte))
+        {
+            return None;
+        }
+        if !branches.iter().all(|branch| {
+            matches!(branch, Node::Concatenate(children)
+                if children.first() == Some(prefix)
+                    && children.get(1).and_then(marker) == Some(marker_byte))
+        }) {
+            return None;
+        }
+        let min = Literal::usize_unsuffixed(*min as usize);
+        let max = Literal::usize_unsuffixed(*max as usize);
+        let marker_byte = Literal::u8_unsuffixed(marker_byte);
+        let test = self.unit_test(unit, &quote! { ch });
+        // A marker outside the run's class has only one possible endpoint,
+        // regardless of greediness. Reject the whole group on a prefix miss;
+        // successful prefixes still enter every original branch in order.
+        Some(quote! {
+            let prefix_limit = bytes.len().min(pos.saturating_add(#max));
+            let mut prefix_end = pos;
+            while prefix_end < prefix_limit {
+                let ch = bytes[prefix_end] as char;
+                if !(#test) {
+                    break;
+                }
+                prefix_end += 1;
+            }
+            if prefix_end - pos < #min
+                || bytes.get(prefix_end) != ::core::option::Option::Some(&#marker_byte)
+            {
+                return ::core::option::Option::None;
+            }
+        })
+    }
+
     /// When forward branches have useful ASCII start sets, dispatch with a `match`.
     ///
     /// Branches sharing a first byte are grouped rather than rejected: the
@@ -487,8 +551,9 @@ impl Emitter {
                     .map(|branch| branch_prefix_bytes(branch))
                     .collect();
                 let body = second_byte_dispatch(&fns, &prefixes).unwrap_or_else(|| call_list(&fns));
+                let prefix_guard = self.shared_run_prefix_guard(group);
                 arms.push(quote! {
-                    #lit => { #body }
+                    #lit => { #prefix_guard #body }
                 });
             }
         }
