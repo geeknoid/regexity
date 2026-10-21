@@ -743,13 +743,18 @@ impl FewLiterals {
         if patterns.len() > 4 && packed.is_none() {
             return None;
         }
+        // A single-byte prefix can trigger every suffix probe at every byte.
+        // Reuse the packed searcher's multi-byte filtering when available.
+        let common_prefix_count = CommonPrefixSet::new(patterns)
+            .filter(|prefix| packed.is_none() || prefix.single_prefix.is_none())
+            .map(Box::new);
         Some(Self {
             packed,
             finders: patterns
                 .iter()
                 .map(|pattern| memchr::memmem::Finder::new(pattern.as_bytes()).into_owned())
                 .collect(),
-            common_prefix_count: CommonPrefixSet::new(patterns).map(Box::new),
+            common_prefix_count,
         })
     }
 
