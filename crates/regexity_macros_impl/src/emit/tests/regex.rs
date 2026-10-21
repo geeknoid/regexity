@@ -4473,19 +4473,27 @@ fn forced_generic_prefiltered_count_reaches_its_bound_forward_tables() {
 fn compact_literal_preparation_preserves_restart_spans_and_absolute_offsets() {
     use crate::emit::analysis::{StartOpt, compute_start_opt};
 
-    for (pattern, candidate, valid) in [
+    let fixtures: [(&str, &str, &str, &'static [u8]); 3] = [
         (
             r"--from-literal=([^=]+)=(\S+)",
             "--from-literal==",
             "--from-literal=k=v",
+            b"--from-literal=",
         ),
-        (r#"href\s*=\s*['"]?([^'"> ]+)"#, "href=>", "href='ok'"),
+        (
+            r#"href\s*=\s*['"]?([^'"> ]+)"#,
+            "href=>",
+            "href='ok'",
+            b"href",
+        ),
         (
             r#"dofile\s*\(\s*['"]([^'"]+)['"]\s*\)"#,
             "dofile()",
             "dofile('ok')",
+            b"dofile",
         ),
-    ] {
+    ];
+    for (pattern, candidate, valid, needle) in fixtures {
         let builder = crate::RegexBuilder::new("CompactRestartOffsets", pattern)
             .dialect(crate::dialect::Dialect::Rust);
         let analyzed = builder.analyze().unwrap();
@@ -4493,7 +4501,8 @@ fn compact_literal_preparation_preserves_restart_spans_and_absolute_offsets() {
             panic!("fixture requires an exact leading literal");
         };
         let prefix: String = prefix.iter().collect();
-        let finder = regexity::Substring::new(prefix.as_bytes());
+        assert_eq!(prefix.as_bytes(), needle);
+        let finder = regexity::Substring::new(needle);
         let program = analyzed.ctx.nfa().expect("compact Pike program");
         let (tags, arg_a, arg_b, arg_c) = program.flat_arrays();
         let tables = crate::nfa_search::PikeTables {
