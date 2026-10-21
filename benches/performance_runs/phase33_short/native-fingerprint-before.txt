@@ -1,0 +1,11 @@
+Actual runtime fingerprint files:
+target/debug/.fingerprint/regexity-159cf0d6bd7d7aa6/lib-regexity 591ee9bfdc353004
+target/debug/.fingerprint/regexity-a5d73cbb07af7d99/lib-regexity a9278fa2276ee5a5
+target/debug/.fingerprint/regexity-c03f599beec7e840/lib-regexity 3948191c05b9e0ec
+target/debug/.fingerprint/regexity-d6eeba78e0d79af2/lib-regexity 08c337a3d43093df
+Current test fingerprint:
+{"rustc":10566965713396576850,"features":"[\"default\", \"macros\", \"std\", \"unicode-age\", \"unicode-bool\", \"unicode-properties\", \"unicode-script\"]","declared_features":"[\"codegen\", \"default\", \"macros\", \"std\", \"unicode-age\", \"unicode-bool\", \"unicode-properties\", \"unicode-script\"]","target":17300691859078303795,"profile":4716802985730783745,"path":11901246315194710785,"deps":[[310359321821557790,"regex",false,16095462059026434859],[2567988505369065627,"unicode_general_category",false,1239604668653944991],[3643665571631006594,"mutants",false,12849213569440172085],[4189493034880349429,"regexity_bench_corpus",false,11401552865197084181],[4731684314820769801,"regexity_macros_impl",false,14510273410813923090],[5506733249071950869,"gungraun",false,1584371686697627347],[5855319743879205494,"once_cell",false,4085799414184119160],[6164656202659608538,"aho_corasick",false,7190302778719806758],[10305900813657806507,"metabench",false,9372042217990650532],[12613788554453945248,"memchr",false,12933265507097219188],[16099793143354685391,"regexity_macros",false,17344152054565977054],[16321741466644061277,"criterion",false,17838656837909395206],[16346726298725429545,"proc_macro2",false,16440940626742113210],[17359692378444952829,"regexity",false,16110273981863936776],[17359692378444952829,"regexity",false,16110273981863936776]],"local":[{"CheckDepInfo":{"dep_info":"debug/.fingerprint/regexity-e22af16ae7621912/dep-test-integration-test-g_anchor_count_context","checksum":false}}],"rustflags":["-C","target-cpu=x86-64-v3"],"config":9396254390672932401,"compile_kind":0}
+target/debug/deps/libregexity-159cf0d6bd7d7aa6.rlib
+target/debug/deps/libregexity-a5d73cbb07af7d99.rlib
+target/debug/deps/libregexity-c03f599beec7e840.rlib
+target/debug/deps/libregexity-d6eeba78e0d79af2.rlib
