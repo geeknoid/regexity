@@ -1,0 +1,11 @@
+
+running 6 tests
+test boundary_literal_verifier_keeps_origin_across_candidate_retries ... ok
+test nested_g_and_changing_origins_keep_count_memos_separate ... ok
+test prefix_record_verifier_keeps_origin_across_candidate_retries ... ok
+test record_count_keeps_origin_across_failed_candidates ... ok
+test reverse_count_checks_dialect_terminal_positions_without_truncation ... ok
+test reverse_count_seeds_forward_origin_for_end_and_end_z ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.81s
+
