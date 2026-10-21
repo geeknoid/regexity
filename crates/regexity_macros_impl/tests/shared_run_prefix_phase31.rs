@@ -73,9 +73,15 @@ fn compact_prefix_declines_nullable_folded_and_forced_controls() {
     for (index, builder) in [
         RegexBuilder::new("CompactForced", r"long-prefix-(a|aa)+z").heuristics(false),
         RegexBuilder::new("CompactForced", r"long-prefix-(a|aa)+z")
-            .force_backend(PlanBackend::Cps),
+            .force_backend(PlanBackend::Nfa),
     ].into_iter().enumerate() {
         let source = builder.build().expect("forced control").to_string();
         assert!(!source.contains("fn literal_entry_start"), "forcing control {index}");
     }
+    let (tokens, facts) = RegexBuilder::new("BoundedForced", r"long-prefix-(a|aa){1,3}z")
+        .force_backend(PlanBackend::Cps)
+        .build_reporting()
+        .expect("eligible forced CPS control");
+    assert_eq!(facts.operations.find().backends.chosen, PlanBackend::Cps);
+    assert!(!tokens.to_string().contains("fn literal_entry_start"));
 }
