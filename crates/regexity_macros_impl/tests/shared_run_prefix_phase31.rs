@@ -4,12 +4,13 @@ use regexity_macros_impl::{PlanBackend, RegexBuilder, dialect::Dialect};
 
 #[test]
 fn finite_shared_runs_really_emit_the_cps_guard() {
-    for quantifier in ["{2,6}", "{2,6}?", "{2,32}"] {
+    for quantifier in ["{2,6}", "{2,6}?", "{2,6}+", "{2,32}"] {
         let pattern = format!(
             "[0-9]{quantifier}-hs33|[0-9]{quantifier}-ir34|[0-9]{quantifier}-jq35"
         );
         let (tokens, facts) = RegexBuilder::new("SharedRunAdmission", &pattern)
             .bytes(true)
+            .dialect(Dialect::Pcre)
             .heuristics(false)
             .force_backend(PlanBackend::Cps)
             .build_reporting()
