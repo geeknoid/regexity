@@ -1,0 +1,60 @@
+{
+  "schema": "regexity-integrated-after-validation-v1",
+  "branch": "sswork6",
+  "production_ref": "49cbcceee405335d05c66d656f8cc8a279c9bbe7",
+  "corpus_scoped_production_fingerprint": "a6b6a16b5ffd781351c8ea9d406d4f89f3486386d820a4b728ae45c8ac3563dc",
+  "fingerprint_scope_note": "The corpus production fingerprint is not the native FrozenSource fingerprint.",
+  "resources": {
+    "cargo_build_jobs": 1,
+    "rustc_wrapper": "",
+    "concurrent_heavy_jobs": 1,
+    "prior_target_cache_transferred": false
+  },
+  "expression_0": {
+    "report": "benches/performance_runs/after_expression_0.json.gz",
+    "raw_archives": "benches/performance_runs/after_expression_0_profiles",
+    "regimes": 13,
+    "strict_instruction_wins": 13,
+    "losses": 0,
+    "ties": 0,
+    "count_and_ordered_span_parity_matches": 13,
+    "operation_oracle_confirmed": 13,
+    "measurement": "Actual paired warmed Gungraun named-region raw Ir; no subtraction"
+  },
+  "full_expression_gate": {
+    "report": "benches/performance_runs/after_expression_gate.json.gz",
+    "denominator": 217464,
+    "strict_wins": 13,
+    "unmeasured": 199030,
+    "unsupported_syntax_comparison": 18421,
+    "unsupported_correctness_obligations": "Still required separately; never counted as wins",
+    "all_win": false
+  },
+  "validation": {
+    "compiler_reducer_focused": {
+      "command": "cargo test --locked -p regexity_macros_impl --lib reduce::tests::concatenate -- --test-threads=1",
+      "status": "compile_failed",
+      "exit_code": 101,
+      "diagnostic": "reduce/tests/concatenate.rs:47: no rules expected #; new test items are inside an unfinished assert_eq! macro",
+      "log": "target/integrated-after/logs/reducer-focused.log",
+      "repair": "Requested Test Coder structural repair; no new tests authored by validation owner"
+    },
+    "compiler_token_admission_focused": {
+      "status": "not_run_due_to_compiler_test_syntax_failure"
+    },
+    "runtime_focused": {
+      "command": "cargo test --locked -p regexity --test absolute_anchor_contradictions --test token_alternation_count --test dfa_strategy -- --test-threads=1",
+      "status": "compilation_in_progress",
+      "log": "target/integrated-after/logs/runtime-focused.log"
+    },
+    "full_package_tests": "pending",
+    "workspace_build": "pending",
+    "strict_workspace_clippy": "pending; baseline had 204 diagnostics, none suppressed"
+  },
+  "after_sherlock_all_39": "pending; previous integrated_sherlock_all.json.gz is preopt evidence only",
+  "actual_current_source_compile_census": "pending; after_pending_compile_inventory.json.gz makes no compilation claims",
+  "remaining_official_targets": 21,
+  "cold_net_evidence": "pending; warm/raw wins do not populate cold/net obligations",
+  "universal_acceptance": false,
+  "owner_state": "active; continuing across campaign phases, not complete"
+}
