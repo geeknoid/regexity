@@ -13,8 +13,8 @@ Runtime differential oracle: regex; all spans, full capture vectors, offsets,
 Count/IsMatch/Split/Replace, malformed in-window marker12x-A, EOF, UTF8/bytes,
 min/max/max+1, late suffix failure and concurrency.
 
-Pending: focused compiler/runtime execution; build; lint; original official
-selector16 all3arms with pinned tools and raw/source/ELF/count parity evidence.
+Initially pending: focused compiler/runtime execution; build; lint; original
+official selector16 all3arms with raw/source/ELF/count parity evidence.
 Full suite/fuzz/code-size/other official cases deliberately not scheduled.
 Build-only never counts as test pass. Source proof is not execution.
 Historical8eb selected1514594/forced10904943/regex4130459 are NOT candidate data.
@@ -27,3 +27,56 @@ failure, not a semantic failure. Repaired emitted execution matrix to min1/max2;
 added explicit exact-one normalization control; runtime exact-one remains.
 Initial failure retained in compiler-focused-initial.log. Shared fixture not
 executed in that fail-fast invocation. New compiler test count now3.
+
+COMPLETED SHORT PHASE
+Production remains byte-identical to required integrated19bdb28; only tests and
+this evidence directory changed. LedgerCAS54 adds exact native fixture ownership
+after supervisor authorization; no other production/test claims widened.
+
+Latest focused compiler:20/20 PASS (pair2,fixed8,generic3,newguard3,shared4).
+Latest focused runtime:42/42 PASS (pair4,newguard4,panic23,native11).
+New tests added:11 (compiler3,runtime4,native metadata4).
+Original native7 retained, including same-backend concurrent native compilation,
+with default test parallelism and no dependency override or serialization.
+Initial native0P7F is retained in runtime-focused-initial.log, NOT hidden.
+Actual Cargo own integration metadata contained two IDENTICAL normal+self-dev
+dependency edges. Authorized fixture repair deduplicates exact parsed triples
+(packageID,flag,fingerprint), still rejects distinct IDs/fingerprints/no edge,
+and still requires exactly one actual Cargo lib-regexity match. Captured u64
+16110273981863936776 -> littleendian08c337a3d43093df matched ONLY d6eeba78 runtime
+among FOUR default-cache rlibs; no arbitrary/latest fallback.
+Scoped cargo build -p regexity -p regexity_macros_impl PASS.
+Strict scoped Clippy FAILED:204 errors in unchanged production macros_impl lib;
+full log clippy-focused.log. New test lint completion is blocked by that lib.
+Workspace build/test/lint/fuzz/code-size deliberately not executed in this short
+scope. Cold runtime compile had RE2 headers missing warning; its optional corpus
+comparison arm was disabled, not used as an oracle here. PCRE2 oracle present and
+native tests executed successfully.
+
+FIRST ORIGINAL OFFICIAL MEASUREMENT
+Unmodified tools/official-bounded/run.py, alternation_candidate_attribution
+case-index0/selector16/all3 original arms, stage=candidate production19bdb28.
+Production fingerprint91621429b57868282c59e3eb69735eb9600db40d6551de83886ee7ee4bdbb58e.
+Selected1514513 Ir; forced-CPS12560045 Ir; regex4130266 Ir.
+All exact raw Callgrind summary first events cross-checked. Forced arm still
+loses against the SAME-CANDIDATE independent regex arm; no strict/full win.
+Count parity24 for all3 engines, original repetitions8, input65538 bytes,
+inputSHA25655483a1839ef0247afdba26da00938a9b77b255aa62f3da3bacddda97d829c20.
+Pinned local tools Valgrind3.26.0/gungraun-runner0.19.4; functional Callgrind smoke
+passed. Official measurement uses original warmups, starts, count policies and
+by-value destruction; no benchmark or adapter edits, no repetitions overrides.
+No historical8eb numerical delta attributed to these changes; source/tool sets
+differ and no exact paired parent rerun was made.
+
+Durable complete raw/source/input/tool/ELF/profile/parity bundle:
+official-case16.tar.gz SHA256d7ef0edec6a0c889d864c7d1b477c74f177ae1cab70d923bd80aa8fdb52f3f60.
+Measurement JSON in archive SHA256b2b2fa8be639879ca9e72d92edac4186ba8f169510486575a5d931027a8f1e50.
+Compact actual profile/source/tool schema:measurement-summary.json.
+Earlier official-summary.json.txt is a derived exploratory projection; its null
+optional fields are NOT missing artifacts. Authoritative complete record is the
+archived measurement.json and its actual-schema compact summary.
+
+Remaining: exact paired candidate/parent malformed-in-window/match-heavy/late
+suffix diagnostics (not substituted for official), other selectors, full broad
+correctness/lint/size/fuzz/gates. No universal acceptance or wallclock claims.
+All launched commands finished; no heavy job left running.
