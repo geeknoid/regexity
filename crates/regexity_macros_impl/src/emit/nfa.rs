@@ -995,6 +995,7 @@ fn emit_literal_entry_start_scan(
 
     if !opts.heuristics
         || opts.forced_backend.is_some()
+        || opts.forced_operation.is_some()
         || opts.right_to_left
         || node_nullable(root)
     {
