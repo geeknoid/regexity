@@ -179,6 +179,9 @@ pub(super) fn emit_nfa(
         emit_entry_start_scan(program, rt)
     };
     let deterministic_span = nfa_deterministic_repetition_span(root, opts);
+    let class_entry_points = nfa_class_run_entry_points(root, opts);
+    let span_shortcut = nfa_class_run_span_shortcut(root, opts)
+        .or_else(|| nfa_nullable_prefix_count_shortcut(root, opts));
     let mut program_defs = if direct_erased {
         emit_pike_direct_walk(program, opts)
     } else if direct_tagged {
@@ -198,9 +201,7 @@ pub(super) fn emit_nfa(
             rt,
             opts.line_terminator,
             !opts.bytes,
-            nfa_class_run_span_shortcut(root, opts)
-                .or_else(|| nfa_nullable_prefix_count_shortcut(root, opts))
-                .as_ref(),
+            span_shortcut.as_ref(),
         )
     };
     program_defs.extend(positional_defs);
@@ -225,6 +226,16 @@ pub(super) fn emit_nfa(
                 }
             });
             entry_scan = quote! { let from = positional_start(bytes, from)?; };
+        } else if !direct_erased
+            && !direct_tagged
+            && delimited_span.is_none()
+            && deterministic_span.is_none()
+            && class_entry_points.is_none()
+            && span_shortcut.is_none()
+            && let Some((defs, scan)) = emit_literal_entry_start_scan(root, opts)
+        {
+            program_defs.extend(defs);
+            entry_scan = scan;
         }
     }
 
@@ -245,7 +256,6 @@ pub(super) fn emit_nfa(
             || opts.capture_count != 0
             || count_guard.is_some()
             || positional_span);
-    let class_entry_points = nfa_class_run_entry_points(root, opts);
     let span_selected = matches!(count, NfaCount::SpanSelected(_));
     if direct_tagged {
         program_defs.extend(emit_pike_direct_walk(program, opts));
@@ -973,6 +983,63 @@ fn emit_idle_start_scan(program: &PikeProgram, rt: &TokenStream) -> TokenStream 
             }
         }
     }
+}
+
+/// Refine compact-VM preparation, without changing its unanchored candidate walk.
+fn emit_literal_entry_start_scan(
+    root: &Node,
+    opts: &EmitContext,
+) -> Option<(TokenStream, TokenStream)> {
+    use super::analysis::{StartOpt, compute_start_opt, literal_needle, node_nullable};
+    use super::plan::{RequiredContent, RequiredFact, RequiredPosition};
+
+    if !opts.heuristics || opts.forced_backend.is_some() || opts.right_to_left || node_nullable(root) {
+        return None;
+    }
+    let StartOpt::Literal(literal) = compute_start_opt(root, opts.bytes) else {
+        return None;
+    };
+    let text: String = literal.iter().collect();
+    let needle_len = literal_needle(opts.bytes, &text).len();
+    // A single byte is already covered by the program's entry scan.
+    if needle_len <= 1 {
+        return None;
+    }
+    let required = RequiredFact {
+        position: RequiredPosition::FixedOffset(0),
+        content: RequiredContent::Literal {
+            bytes: u32::try_from(needle_len).ok()?,
+        },
+        ..RequiredFact::UNFILTERED
+    };
+    let rt = &opts.runtime_path;
+    let mut emitter = super::Emitter::new(rt.clone(), super::Dir::Forward, 0);
+    emitter.bytes = opts.bytes;
+    emitter.line_terminator = opts.line_terminator;
+    let scan = super::next_start::build_next_start_selected(
+        &emitter,
+        root,
+        rt,
+        StartOpt::Literal(literal),
+        required,
+    );
+    let (defs, prep, body) = (scan.defs, scan.prep, scan.body);
+    Some((
+        quote! {
+            #[inline]
+            fn literal_entry_start(bytes: &[u8], start: usize) -> ::core::option::Option<usize> {
+                #defs
+                #prep
+                #body
+            }
+        },
+        quote! {
+            assert!(from <= bytes.len(), "search start past the end of the haystack");
+            // Every match starts with this exact prefix. Keep the whole haystack
+            // and let the same unanchored VM recover after a false prefix hit.
+            let from = literal_entry_start(bytes, from)?;
+        },
+    ))
 }
 
 fn emit_entry_start_scan(program: &PikeProgram, rt: &TokenStream) -> TokenStream {
