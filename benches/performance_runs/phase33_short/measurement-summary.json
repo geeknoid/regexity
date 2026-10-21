@@ -1,0 +1,172 @@
+{
+  "source_identity": {
+    "stage": "candidate",
+    "production_ref": "19bdb284e072bb21154aa0b78da8a9a48a841a03",
+    "production_fingerprint": "91621429b57868282c59e3eb69735eb9600db40d6551de83886ee7ee4bdbb58e",
+    "tools": {
+      "callgrind": {
+        "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/tools/valgrind-package/usr/libexec/valgrind/callgrind-amd64-linux": "f7eb0d5742a3df65f807f0a52b9623b8263f4747a536121d3cfe70736ae29f66",
+        "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/tools/valgrind-package/usr/libexec/valgrind/callgrind-x86-linux": "7dc573796c1e7b64e5ade946b10fa680aa2e88c138d67dd16b7c485e4fbf01f4",
+        "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/tools/valgrind-package/usr/libexec/valgrind/vgpreload_core-amd64-linux.so": "084a1c02c0842b8e2dafbac7ddcbee0b27547d77a3c75b73bf1916ff723dd523",
+        "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/tools/valgrind-package/usr/libexec/valgrind/vgpreload_core-x86-linux.so": "eec2c31355a8134f7c4c873b5b409928d517de91d16c332eb2add344d8710562"
+      },
+      "cargo": {
+        "path": "/opt/rust-toolchain/bin/cargo",
+        "sha256": "8444c029f79f048b26ef56afdad4deb4df852d467cd7f940c8eaea61d6237c57",
+        "version": "cargo 1.97.1 (1.97.1-ms-20260901.3+f4154c5f17)"
+      },
+      "gungraun-runner": {
+        "path": "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/tools/gungraun/bin/gungraun-runner",
+        "sha256": "52a7a9326e427616513ab032695c28ea8ce034c702aa75b23f5e10c3a5c423a0",
+        "version": "gungraun-runner 0.19.4"
+      },
+      "rustc": {
+        "path": "/opt/rust-toolchain/bin/rustc",
+        "sha256": "f4792cc1f456580c6c4fe71016f0184fe932941b47ef5233bf2e826d1a878c76",
+        "version": "rustc 1.97.1 (f4154c5f17 2026-09-01) (1.97.1-ms-20260901.3+f4154c5f17)\nbinary: rustc\ncommit-hash: f4154c5f17429a9c48723f12ee941e42b410204d\ncommit-date: 2026-09-01\nhost: x86_64-unknown-linux-gnu\nrelease: 1.97.1\nmanifest-channel: prod\nLLVM version: 22.1.6"
+      },
+      "rustc_driver": {
+        "path": "/opt/rust-toolchain/lib/librustc_driver-3b01fa07aa6028da.so",
+        "sha256": "ef6956aec5624e44c32d29d4e77b1ed96a06a1eedf7d903034866d34a174622b"
+      },
+      "valgrind": {
+        "path": "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/tools/valgrind-package/usr/bin/valgrind",
+        "sha256": "4652774bd116cb49951ef74115ad4237cad5021b2bd4d80002f09d986ec438b9",
+        "version": "valgrind-3.26.0"
+      }
+    }
+  },
+  "recipe": {
+    "build_shard": "Only the selected original CASES/FIXTURES entry and its matcher declarations",
+    "case_index": 0,
+    "cli_excluded": "Argument allocation, --empty subtraction branch and result printing",
+    "destruction": "Owned reference and any owned input move into reduction boundary and are destroyed inside",
+    "engines": [
+      "ours",
+      "forced-cps",
+      "regex"
+    ],
+    "independent_companion_arms": [],
+    "iterations": "Original native repetitions expression or ITERATIONS constant; no overrides",
+    "operation": "Count",
+    "original_case_mapping": {
+      "fixture_index": 0,
+      "selector": 16
+    },
+    "parity_lifecycle": "Separate native process before fresh measured processes",
+    "reference": "Original native independent engine arm",
+    "selector": 16,
+    "setup_excluded": "Original CLI setup, reference compilation, input hashing and all native warmups",
+    "source_bodies": "Original declarations, setup and native reduction AST; no rewritten closures",
+    "suite": "alternation_candidate_attribution"
+  },
+  "parity": {
+    "forced-cps": 24,
+    "index": 0,
+    "input_bytes": 65538,
+    "input_sha256": "55483a1839ef0247afdba26da00938a9b77b255aa62f3da3bacddda97d829c20",
+    "iterations": 8,
+    "pattern": "(?i:az00)[A-Z]{2}|by01[A-Z]{2}|cx02[A-Z]{2}|(?i:dw03)[A-Z]{2}|ev04[A-Z]{2}|fu05[A-Z]{2}|(?i:gt06)[A-Z]{2}|hs07[A-Z]{2}|~A|~B|~C|~D|[A-Z]{20,1024}-(?i:gt32)|[0-9]{2,6}-hs33|[0-9]{2,6}-ir34|[0-9]{2,6}-jq35",
+    "reference": 24,
+    "regexity": 24,
+    "selector": 16,
+    "target": "alternation_candidate_attribution"
+  },
+  "profiles": {
+    "forced-cps": {
+      "Ir": 12560045,
+      "profile": "target/phase33-official-case16/forced-cps/official_bounded/official/native/callgrind.native.out",
+      "profile_sha256": "edf87aa7d7965239652f0f4c24cfbce2134a11c4b36e3f7d370150c2bc566802",
+      "header_sha256": "a1cef6095812e210be6a1d234c8b9762167d3d628c49a5f80dd738d3e37f0541",
+      "executable_sha256": "4353fbce570350b4d7ed956e185be15f802a000c717d83467cad96b2c493b9c0",
+      "identity_sha256": "f78a18f523a55604c95c550704064421379a376d26377077651fa889d105c365",
+      "artifact": {
+        "environment": {
+          "CARGO_BUILD_JOBS": "1",
+          "CARGO_HOME": "/opt/cargo",
+          "CARGO_PROFILE_RELEASE_BUILD_OVERRIDE_DEBUG": "0",
+          "CARGO_PROFILE_RELEASE_DEBUG": "0",
+          "CARGO_TARGET_DIR": "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/phase33-official-build",
+          "GUNGRAUN_ENVS": "VALGRIND_LIB",
+          "HOME": "/workspace",
+          "PATH": "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/tools/valgrind-package/usr/bin:/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/tools/gungraun/bin:/workspace/go/bin:/opt/msrustup/bin:/opt/cargo/bin:/usr/share/dotnet:/usr/local/go/bin:/asp/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+          "REGEXITY_MUTANTS": "1",
+          "REGEXITY_OFFICIAL_CASE_INDEX": "0",
+          "REGEXITY_OFFICIAL_ENGINE": "forced-cps",
+          "RUSTC_WRAPPER": "",
+          "RUSTUP_HOME": "/opt/msrustup",
+          "VALGRIND_LIB": "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/tools/valgrind-package/usr/libexec/valgrind"
+        },
+        "frozen": "919a716827a1e5f5d08fbcff37a4cc4f29d93928153ce77f4b940e8900e4282b",
+        "name": "official_bounded",
+        "path": "target/phase33-official-case16/artifact-forced-cps/official_bounded-4a4776900a98a74215952eb5361bf4e5836adad8f9012f2afd42fd47986e1704-4353fbce570350b4d7ed956e185be15f802a000c717d83467cad96b2c493b9c0",
+        "recipe": "fdf87756a113955460a106d74a29f3a82708109ceb424c6a49c969a26885d4ab",
+        "sha256": "4353fbce570350b4d7ed956e185be15f802a000c717d83467cad96b2c493b9c0"
+      }
+    },
+    "ours": {
+      "Ir": 1514513,
+      "profile": "target/phase33-official-case16/ours/official_bounded/official/native/callgrind.native.out",
+      "profile_sha256": "01f97f63e71632b1a6306586f616cd0ccbc1657e093b5cdd92a42460cab92a44",
+      "header_sha256": "903a1cc99912544b60787954ecee47ab94cb85a1641723b7391f90810678feb2",
+      "executable_sha256": "4353fbce570350b4d7ed956e185be15f802a000c717d83467cad96b2c493b9c0",
+      "identity_sha256": "e081fc98302b0708fdf95a3af54b2adbfabeb8437f058e6a769d66757c39e199",
+      "artifact": {
+        "environment": {
+          "CARGO_BUILD_JOBS": "1",
+          "CARGO_HOME": "/opt/cargo",
+          "CARGO_PROFILE_RELEASE_BUILD_OVERRIDE_DEBUG": "0",
+          "CARGO_PROFILE_RELEASE_DEBUG": "0",
+          "CARGO_TARGET_DIR": "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/phase33-official-build",
+          "GUNGRAUN_ENVS": "VALGRIND_LIB",
+          "HOME": "/workspace",
+          "PATH": "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/tools/valgrind-package/usr/bin:/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/tools/gungraun/bin:/workspace/go/bin:/opt/msrustup/bin:/opt/cargo/bin:/usr/share/dotnet:/usr/local/go/bin:/asp/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+          "REGEXITY_MUTANTS": "1",
+          "REGEXITY_OFFICIAL_CASE_INDEX": "0",
+          "REGEXITY_OFFICIAL_ENGINE": "ours",
+          "RUSTC_WRAPPER": "",
+          "RUSTUP_HOME": "/opt/msrustup",
+          "VALGRIND_LIB": "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/tools/valgrind-package/usr/libexec/valgrind"
+        },
+        "frozen": "f841975fb69b1ae27fa21e2efa148dadd8c039b4896995054c49b931ea12afa3",
+        "name": "official_bounded",
+        "path": "target/phase33-official-case16/artifact/official_bounded-cd83f403f994fa02aceacee916e02f9782cfc4c7ddecb43600e020342a9d8ffa-4353fbce570350b4d7ed956e185be15f802a000c717d83467cad96b2c493b9c0",
+        "recipe": "fdf87756a113955460a106d74a29f3a82708109ceb424c6a49c969a26885d4ab",
+        "sha256": "4353fbce570350b4d7ed956e185be15f802a000c717d83467cad96b2c493b9c0"
+      }
+    },
+    "regex": {
+      "Ir": 4130266,
+      "profile": "target/phase33-official-case16/regex/official_bounded/official/native/callgrind.native.out",
+      "profile_sha256": "f072d12a5d723e2dea026c76942153e17c3a2e4f31e8d142fa1bd41e19cf080a",
+      "header_sha256": "9131dbc693b78c33447b49a2452835da21257c153276765a88f2a3206330b14c",
+      "executable_sha256": "4353fbce570350b4d7ed956e185be15f802a000c717d83467cad96b2c493b9c0",
+      "identity_sha256": "053415b3430e309a2b1e85849bf5d789b4118304c74f928349b4d03a724c192c",
+      "artifact": {
+        "environment": {
+          "CARGO_BUILD_JOBS": "1",
+          "CARGO_HOME": "/opt/cargo",
+          "CARGO_PROFILE_RELEASE_BUILD_OVERRIDE_DEBUG": "0",
+          "CARGO_PROFILE_RELEASE_DEBUG": "0",
+          "CARGO_TARGET_DIR": "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/phase33-official-build",
+          "GUNGRAUN_ENVS": "VALGRIND_LIB",
+          "HOME": "/workspace",
+          "PATH": "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/tools/valgrind-package/usr/bin:/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/tools/gungraun/bin:/workspace/go/bin:/opt/msrustup/bin:/opt/cargo/bin:/usr/share/dotnet:/usr/local/go/bin:/asp/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+          "REGEXITY_MUTANTS": "1",
+          "REGEXITY_OFFICIAL_CASE_INDEX": "0",
+          "REGEXITY_OFFICIAL_ENGINE": "regex",
+          "RUSTC_WRAPPER": "",
+          "RUSTUP_HOME": "/opt/msrustup",
+          "VALGRIND_LIB": "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/tools/valgrind-package/usr/libexec/valgrind"
+        },
+        "frozen": "dc13f954f66ef9d6f315352edb8f58275546440d6dc7903f3de00d42d395fb5c",
+        "name": "official_bounded",
+        "path": "target/phase33-official-case16/artifact-regex/official_bounded-dedecdad46b690bead3b39579a1b5f63abe96b429a9b643c6aebf4cf03f8fcd8-4353fbce570350b4d7ed956e185be15f802a000c717d83467cad96b2c493b9c0",
+        "recipe": "fdf87756a113955460a106d74a29f3a82708109ceb424c6a49c969a26885d4ab",
+        "sha256": "4353fbce570350b4d7ed956e185be15f802a000c717d83467cad96b2c493b9c0"
+      }
+    }
+  },
+  "source_unchanged": true,
+  "global_coverage_complete": false
+}
