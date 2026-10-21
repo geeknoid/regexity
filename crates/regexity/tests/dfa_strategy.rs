@@ -204,7 +204,10 @@ fn assert_unicode_pair_search_matches_reference(hay: &str, reference: &regex::Re
         reference.find(hay).map(|m| m.range())
     );
     assert_eq!(
-        UnicodePairRun.find_iter(hay).map(|m| m.range()).collect::<Vec<_>>(),
+        UnicodePairRun
+            .find_iter(hay)
+            .map(|m| m.range())
+            .collect::<Vec<_>>(),
         expected
     );
     assert_eq!(UnicodePairRun.count(hay), expected.len());
@@ -213,7 +216,9 @@ fn assert_unicode_pair_search_matches_reference(hay: &str, reference: &regex::Re
         expected.iter().map(|m| m.len()).sum::<usize>()
     );
     assert_eq!(
-        UnicodePairRun.captures(hay).map(|c| c.get(0).unwrap().range()),
+        UnicodePairRun
+            .captures(hay)
+            .map(|c| c.get(0).unwrap().range()),
         reference.captures(hay).map(|c| c.get(0).unwrap().range())
     );
     assert_eq!(
@@ -225,7 +230,9 @@ fn assert_unicode_pair_search_matches_reference(hay: &str, reference: &regex::Re
     );
     let mut locations = UnicodePairRun.capture_locations();
     assert_eq!(
-        UnicodePairRun.captures_read(&mut locations, hay).map(|m| m.range()),
+        UnicodePairRun
+            .captures_read(&mut locations, hay)
+            .map(|m| m.range()),
         reference.find(hay).map(|m| m.range())
     );
     for at in (0..=hay.len()).filter(|&at| hay.is_char_boundary(at)) {
@@ -241,7 +248,9 @@ fn assert_unicode_pair_search_matches_reference(hay: &str, reference: &regex::Re
         );
         assert_eq!(UnicodePairRun.find_at(hay, at).map(|m| m.range()), expected);
         assert_eq!(
-            UnicodePairRun.captures_at(hay, at).map(|c| c.get(0).unwrap().range()),
+            UnicodePairRun
+                .captures_at(hay, at)
+                .map(|c| c.get(0).unwrap().range()),
             expected
         );
         assert_eq!(
