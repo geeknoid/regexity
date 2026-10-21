@@ -1,0 +1,83 @@
+    Updating crates.io index
+ Downloading crates ...
+  Downloaded console v0.16.4
+  Downloaded mutants v0.0.4
+  Downloaded once_cell v1.21.4
+  Downloaded cfg-if v1.0.4
+  Downloaded getrandom v0.4.3
+  Downloaded quote v1.0.47
+  Downloaded unicode-ident v1.0.24
+  Downloaded prettyplease v0.2.37
+  Downloaded similar v2.7.0
+  Downloaded bitflags v2.13.1
+  Downloaded errno v0.3.14
+  Downloaded fastrand v2.5.0
+  Downloaded tempfile v3.27.0
+  Downloaded unicode-general-category v1.1.0
+  Downloaded proc-macro2 v1.0.107
+  Downloaded aho-corasick v1.1.5
+  Downloaded insta v1.48.0
+  Downloaded rustix v1.1.4
+  Downloaded memchr v2.8.3
+  Downloaded syn v2.0.119
+  Downloaded regex-syntax v0.8.11
+  Downloaded regex-automata v0.4.18
+  Downloaded regex v1.13.1
+  Downloaded libc v0.2.189
+  Downloaded linux-raw-sys v0.12.1
+   Compiling libc v0.2.189
+   Compiling proc-macro2 v1.0.107
+   Compiling memchr v2.8.3
+   Compiling unicode-ident v1.0.24
+   Compiling getrandom v0.4.3
+   Compiling rustix v1.1.4
+   Compiling unicode-general-category v1.1.0
+   Compiling aho-corasick v1.1.5
+   Compiling quote v1.0.47
+   Compiling bitflags v2.13.1
+   Compiling linux-raw-sys v0.12.1
+   Compiling once_cell v1.21.4
+   Compiling cfg-if v1.0.4
+   Compiling regex-syntax v0.8.11
+   Compiling fastrand v2.5.0
+   Compiling prettyplease v0.2.37
+   Compiling tempfile v3.27.0
+   Compiling regex-automata v0.4.18
+   Compiling console v0.16.4
+   Compiling syn v2.0.119
+   Compiling similar v2.7.0
+   Compiling insta v1.48.0
+   Compiling regexity_macros_impl v0.1.0 (/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl)
+   Compiling regex v1.13.1
+   Compiling regexity v0.1.0 (/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity)
+   Compiling mutants v0.0.4
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2m 00s
+     Running tests/shared_run_prefix_phase31.rs (target/debug/deps/shared_run_prefix_phase31-3ad57db75fb470bd)
+
+running 4 tests
+test compact_prefix_is_present_in_actual_generated_vm ... ok
+test finite_shared_runs_really_emit_the_cps_guard ... ok
+test unsafe_shared_run_shapes_decline_the_guard ... FAILED
+test compact_prefix_declines_nullable_folded_and_forced_controls ... FAILED
+
+failures:
+
+---- unsafe_shared_run_shapes_decline_the_guard stdout ----
+
+thread 'unsafe_shared_run_shapes_decline_the_guard' (30639) panicked at crates/regexity_macros_impl/tests/shared_run_prefix_phase31.rs:42:9:
+\b[0-9]{2,6}-hs33|\b[0-9]{2,6}-ir34: # [doc = "Matches `\\b[0-9]{2,6}-hs33|\\b[0-9]{2,6}-ir34`."] # [derive (Debug)] pub struct SharedRunDecline ; # [allow (warnings , clippy :: all , clippy :: pedantic , clippy :: nursery , clippy :: restriction)] mod __regexity_sharedrundecline { pub const NCAPS : usize = 1 ; pub const MIN_LEN : usize = 7 ; pub const NGROUPS : usize = 1 ; pub const STATIC_NGROUPS : :: core :: option :: Option < usize > = :: core :: option :: Option :: Some (1) ; pub const PATTERN : & str = "\\b[0-9]{2,6}-hs33|\\b[0-9]{2,6}-ir34" ; pub type Caps = [:: core :: option :: Option < (usize , usize) > ; NCAPS] ; pub static CAPTURE_NAMES : & [:: core :: option :: Option < & str >] = & [:: core :: option :: Option :: None] ; # [inline] fn accept_0 (_bytes : & [u8] , caps : & mut Caps , pos : usize) -> :: core :: option :: Option < usize > { :: core :: option :: Option :: Some (pos) } # [inline] fn multi_1 (bytes : & [u8] , caps : & mut Caps , pos : usize) -> :: core :: option :: Option < usize > { if pos + 5 <= bytes . len () && & bytes [pos .. pos + 5] == b"-hs33" { accept_0 (bytes , caps , pos + 5) } else { :: core :: option :: Option :: None } } static SCANNER_2_CELL : :: regexity :: OnceLock < :: regexity :: RangeScanner > = :: regexity :: OnceLock :: new () ; # [inline] fn scanner_2 () -> & 'static :: regexity :: RangeScanner { SCANNER_2_CELL . get_or_init (|| :: regexity :: RangeScanner :: new (& [(48u8 , 57u8)] , false)) } # [inline] fn vloop_3 (bytes : & [u8] , caps : & mut Caps , pos : usize) -> :: core :: option :: Option < usize > { if pos >= bytes . len () { return :: core :: option :: Option :: None ; } let byte = bytes [pos] ; if ! ((48u8 ..= 57u8) . contains (& byte)) { return :: core :: option :: Option :: None ; } let scan_budget = 6usize . saturating_mul (1usize) . max (32usize) ; let scan_bytes = if bytes . len () > scan_budget . saturating_mul (2usize) && bytes . len () . saturating_sub (pos) > scan_budget { & bytes [.. pos + scan_budget] } else { bytes } ; let end = scanner_2 () . find_complement (scan_bytes , pos) . unwrap_or (scan_bytes . len ()) . min (pos . saturating_add (6usize)) ; if end - pos < 2 { return :: core :: option :: Option :: None ; } multi_1 (bytes , caps , end) } # [inline] fn multi_4 (bytes : & [u8] , caps : & mut Caps , pos : usize) -> :: core :: option :: Option < usize > { if pos + 5 <= bytes . len () && & bytes [pos .. pos + 5] == b"-ir34" { accept_0 (bytes , caps , pos + 5) } else { :: core :: option :: Option :: None } } static SCANNER_5_CELL : :: regexity :: OnceLock < :: regexity :: RangeScanner > = :: regexity :: OnceLock :: new () ; # [inline] fn scanner_5 () -> & 'static :: regexity :: RangeScanner { SCANNER_5_CELL . get_or_init (|| :: regexity :: RangeScanner :: new (& [(48u8 , 57u8)] , false)) } # [inline] fn vloop_6 (bytes : & [u8] , caps : & mut Caps , pos : usize) -> :: core :: option :: Option < usize > { if pos >= bytes . len () { return :: core :: option :: Option :: None ; } let byte = bytes [pos] ; if ! ((48u8 ..= 57u8) . contains (& byte)) { return :: core :: option :: Option :: None ; } let scan_budget = 6usize . saturating_mul (1usize) . max (32usize) ; let scan_bytes = if bytes . len () > scan_budget . saturating_mul (2usize) && bytes . len () . saturating_sub (pos) > scan_budget { & bytes [.. pos + scan_budget] } else { bytes } ; let end = scanner_5 () . find_complement (scan_bytes , pos) . unwrap_or (scan_bytes . len ()) . min (pos . saturating_add (6usize)) ; if end - pos < 2 { return :: core :: option :: Option :: None ; } multi_4 (bytes , caps , end) } # [inline] fn altsw_7 (bytes : & [u8] , caps : & mut Caps , pos : usize) -> :: core :: option :: Option < usize > { if pos < bytes . len () { match bytes [pos] { 48 => { let prefix_limit = bytes . len () . min (pos . saturating_add (6)) ; let mut prefix_end = pos ; while prefix_end < prefix_limit { let ch = bytes [prefix_end] as char ; if ! (:: core :: matches ! (ch as u32 , 48u32 ..= 57u32)) { break ; } prefix_end += 1 ; } if prefix_end - pos < 2 || bytes . get (prefix_end) != :: core :: option :: Option :: Some (& 45) { return :: core :: option :: Option :: None ; } if let :: core :: option :: Option :: Some (end) = vloop_3 (bytes , caps , pos) { return :: core :: option :: Option :: Some (end) ; } if let :: core :: option :: Option :: Some (end) = vloop_6 (bytes , caps , pos) { return :: core :: option :: Option :: Some (end) ; } :: core :: option :: Option :: None } 49 => { let prefix_limit = bytes . len () . min (pos . saturating_add (6)) ; let mut prefix_end = pos ; while prefix_end < prefix_limit { let ch = bytes [prefix_end] as char ; if ! (:: core :: matches ! (ch as u32 , 48u32 ..= 57u32)) { break ; } prefix_end += 1 ; } if prefix_end - pos < 2 || bytes . get (prefix_end) != :: core :: option :: Option :: Some (& 45) { return :: core :: option :: Option :: None ; } if let :: core :: option :: Option :: Some (end) = vloop_3 (bytes , caps , pos) { return :: core :: option :: Option :: Some (end) ; } if let :: core :: option :: Option :: Some (end) = vloop_6 (bytes , caps , pos) { return :: core :: option :: Option :: Some (end) ; } :: core :: option :: Option :: None } 50 => { let prefix_limit = bytes . len () . min (pos . saturating_add (6)) ; let mut prefix_end = pos ; while prefix_end < prefix_limit { let ch = bytes [prefix_end] as char ; if ! (:: core :: matches ! (ch as u32 , 48u32 ..= 57u32)) { break ; } prefix_end += 1 ; } if prefix_end - pos < 2 || bytes . get (prefix_end) != :: core :: option :: Option :: Some (& 45) { return :: core :: option :: Option :: None ; } if let :: core :: option :: Option :: Some (end) = vloop_3 (bytes , caps , pos) { return :: core :: option :: Option :: Some (end) ; } if let :: core :: option :: Option :: Some (end) = vloop_6 (bytes , caps , pos) { return :: core :: option :: Option :: Some (end) ; } :: core :: option :: Option :: None } 51 => { let prefix_limit = bytes . len () . min (pos . saturating_add (6)) ; let mut prefix_end = pos ; while prefix_end < prefix_limit { let ch = bytes [prefix_end] as char ; if ! (:: core :: matches ! (ch as u32 , 48u32 ..= 57u32)) { break ; } prefix_end += 1 ; } if prefix_end - pos < 2 || bytes . get (prefix_end) != :: core :: option :: Option :: Some (& 45) { return :: core :: option :: Option :: None ; } if let :: core :: option :: Option :: Some (end) = vloop_3 (bytes , caps , pos) { return :: core :: option :: Option :: Some (end) ; } if let :: core :: option :: Option :: Some (end) = vloop_6 (bytes , caps , pos) { return :: core :: option :: Option :: Some (end) ; } :: core :: option :: Option :: None } 52 => { let prefix_limit = bytes . len () . min (pos . saturating_add (6)) ; let mut prefix_end = pos ; while prefix_end < prefix_limit { let ch = bytes [prefix_end] as char ; if ! (:: core :: matches ! (ch as u32 , 48u32 ..= 57u32)) { break ; } prefix_end += 1 ; } if prefix_end - pos < 2 || bytes . get (prefix_end) != :: core :: option :: Option :: Some (& 45) { return :: core :: option :: Option :: None ; } if let :: core :: option :: Option :: Some (end) = vloop_3 (bytes , caps , pos) { return :: core :: option :: Option :: Some (end) ; } if let :: core :: option :: Option :: Some (end) = vloop_6 (bytes , caps , pos) { return :: core :: option :: Option :: Some (end) ; } :: core :: option :: Option :: None } 53 => { let prefix_limit = bytes . len () . min (pos . saturating_add (6)) ; let mut prefix_end = pos ; while prefix_end < prefix_limit { let ch = bytes [prefix_end] as char ; if ! (:: core :: matches ! (ch as u32 , 48u32 ..= 57u32)) { break ; } prefix_end += 1 ; } if prefix_end - pos < 2 || bytes . get (prefix_end) != :: core :: option :: Option :: Some (& 45) { return :: core :: option :: Option :: None ; } if let :: core :: option :: Option :: Some (end) = vloop_3 (bytes , caps , pos) { return :: core :: option :: Option :: Some (end) ; } if let :: core :: option :: Option :: Some (end) = vloop_6 (bytes , caps , pos) { return :: core :: option :: Option :: Some (end) ; } :: core :: option :: Option :: None } 54 => { let prefix_limit = bytes . len () . min (pos . saturating_add (6)) ; let mut prefix_end = pos ; while prefix_end < prefix_limit { let ch = bytes [prefix_end] as char ; if ! (:: core :: matches ! (ch as u32 , 48u32 ..= 57u32)) { break ; } prefix_end += 1 ; } if prefix_end - pos < 2 || bytes . get (prefix_end) != :: core :: option :: Option :: Some (& 45) { return :: core :: option :: Option :: None ; } if let :: core :: option :: Option :: Some (end) = vloop_3 (bytes , caps , pos) { return :: core :: option :: Option :: Some (end) ; } if let :: core :: option :: Option :: Some (end) = vloop_6 (bytes , caps , pos) { return :: core :: option :: Option :: Some (end) ; } :: core :: option :: Option :: None } 55 => { let prefix_limit = bytes . len () . min (pos . saturating_add (6)) ; let mut prefix_end = pos ; while prefix_end < prefix_limit { let ch = bytes [prefix_end] as char ; if ! (:: core :: matches ! (ch as u32 , 48u32 ..= 57u32)) { break ; } prefix_end += 1 ; } if prefix_end - pos < 2 || bytes . get (prefix_end) != :: core :: option :: Option :: Some (& 45) { return :: core :: option :: Option :: None ; } if let :: core :: option :: Option :: Some (end) = vloop_3 (bytes , caps , pos) { return :: core :: option :: Option :: Some (end) ; } if let :: core :: option :: Option :: Some (end) = vloop_6 (bytes , caps , pos) { return :: core :: option :: Option :: Some (end) ; } :: core :: option :: Option :: None } 56 => { let prefix_limit = bytes . len () . min (pos . saturating_add (6)) ; let mut prefix_end = pos ; while prefix_end < prefix_limit { let ch = bytes [prefix_end] as char ; if ! (:: core :: matches ! (ch as u32 , 48u32 ..= 57u32)) { break ; } prefix_end += 1 ; } if prefix_end - pos < 2 || bytes . get (prefix_end) != :: core :: option :: Option :: Some (& 45) { return :: core :: option :: Option :: None ; } if let :: core :: option :: Option :: Some (end) = vloop_3 (bytes , caps , pos) { return :: core :: option :: Option :: Some (end) ; } if let :: core :: option :: Option :: Some (end) = vloop_6 (bytes , caps , pos) { return :: core :: option :: Option :: Some (end) ; } :: core :: option :: Option :: None } 57 => { let prefix_limit = bytes . len () . min (pos . saturating_add (6)) ; let mut prefix_end = pos ; while prefix_end < prefix_limit { let ch = bytes [prefix_end] as char ; if ! (:: core :: matches ! (ch as u32 , 48u32 ..= 57u32)) { break ; } prefix_end += 1 ; } if prefix_end - pos < 2 || bytes . get (prefix_end) != :: core :: option :: Option :: Some (& 45) { return :: core :: option :: Option :: None ; } if let :: core :: option :: Option :: Some (end) = vloop_3 (bytes , caps , pos) { return :: core :: option :: Option :: Some (end) ; } if let :: core :: option :: Option :: Some (end) = vloop_6 (bytes , caps , pos) { return :: core :: option :: Option :: Some (end) ; } :: core :: option :: Option :: None } 0x80 ..= 0xFF => { :: core :: option :: Option :: None } _ => { :: core :: option :: Option :: None } } } else { :: core :: option :: Option :: None } } # [inline] fn boundary_8 (bytes : & [u8] , caps : & mut Caps , pos : usize) -> :: core :: option :: Option < usize > { if :: regexity :: is_boundary_ascii (bytes , pos) { altsw_7 (bytes , caps , pos) } else { :: core :: option :: Option :: None } } # [inline] fn next_start (bytes : & [u8] , start : usize) -> :: core :: option :: Option < usize > { if start <= bytes . len () { :: core :: option :: Option :: Some (start) } else { :: core :: option :: Option :: None } } # [doc = r" Run the matcher starting exactly at byte position `start`."] # [inline] pub fn entry (bytes : & [u8] , caps : & mut Caps , start : usize ,) -> :: core :: option :: Option < usize > { boundary_8 (bytes , caps , start) } # [inline] pub fn run_from (bytes : & [u8] , from : usize) -> :: core :: option :: Option < (usize , usize , Caps) > { :: regexity :: run_forward :: < NCAPS , _ , _ > (bytes , false , from , next_start , boundary_8 ,) } } :: regexity :: impl_regex ! (@ ltr SharedRunDecline , __regexity_sharedrundecline , [u8] , false) ;
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- compact_prefix_declines_nullable_folded_and_forced_controls stdout ----
+
+thread 'compact_prefix_declines_nullable_folded_and_forced_controls' (30636) panicked at crates/regexity_macros_impl/tests/shared_run_prefix_phase31.rs:79:9:
+assertion failed: !source.contains("fn literal_entry_start")
+
+
+failures:
+    compact_prefix_declines_nullable_folded_and_forced_controls
+    unsafe_shared_run_shapes_decline_the_guard
+
+test result: FAILED. 2 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+error: test failed, to rerun pass `-p regexity_macros_impl --test shared_run_prefix_phase31`
