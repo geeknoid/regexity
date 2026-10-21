@@ -33,19 +33,29 @@
   "validation": {
     "compiler_reducer_focused": {
       "command": "cargo test --locked -p regexity_macros_impl --lib reduce::tests::concatenate -- --test-threads=1",
-      "status": "compile_failed",
-      "exit_code": 101,
-      "diagnostic": "reduce/tests/concatenate.rs:47: no rules expected #; new test items are inside an unfinished assert_eq! macro",
-      "log": "target/integrated-after/logs/reducer-focused.log",
-      "repair": "Requested Test Coder structural repair; no new tests authored by validation owner"
+      "status": "passed",
+      "passed": 6,
+      "exit_code": 0,
+      "log": "target/integrated-after/logs/reducer-focused-retry.log",
+      "repair": "Parent-approved mechanical relocation of four unchanged existing test items from unfinished assert_eq!, committed before retry"
     },
     "compiler_token_admission_focused": {
-      "status": "not_run_due_to_compiler_test_syntax_failure"
+      "status": "passed",
+      "passed": 4,
+      "log": "target/integrated-after/logs/token-admission-focused.log"
     },
     "runtime_focused": {
       "command": "cargo test --locked -p regexity --test absolute_anchor_contradictions --test token_alternation_count --test dfa_strategy -- --test-threads=1",
-      "status": "compilation_in_progress",
-      "log": "target/integrated-after/logs/runtime-focused.log"
+      "status": "passed",
+      "passed": 49,
+      "targets": {
+        "absolute_anchor_contradictions": 8,
+        "dfa_strategy": 36,
+        "token_alternation_count": 5
+      },
+      "source_ref": "c625ff7",
+      "log": "target/integrated-after/focused-corrected.log",
+      "repairs": "Parent-approved explicit Pcre dialect for atomic fixture; documented RTL text-order iterator expectation with independent rightmost find assertion. No production changes."
     },
     "full_package_tests": "pending",
     "workspace_build": "pending",
