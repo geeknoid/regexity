@@ -1,0 +1,11 @@
+Traceback (most recent call last):
+  File "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/benches/performance_runs/corpus_batch_measure.py", line 822, in <module>
+    main()
+  File "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/benches/performance_runs/corpus_batch_measure.py", line 818, in main
+    collect(args)
+  File "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/benches/performance_runs/corpus_batch_measure.py", line 455, in collect
+    comparisons = (expression_comparability.inventory(census_path)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/benches/performance_runs/expression_comparability.py", line 121, in inventory
+    raise ValueError("actual compile census source changed")
+ValueError: actual compile census source changed
