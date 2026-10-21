@@ -90,7 +90,14 @@
     "callgrind_smoke_exit_code": 0,
     "callgrind_smoke_positive_ir": 195955,
     "gungraun_runner_version_required": "0.19.4",
-    "gungraun_runner_install_status": "pending"
+    "gungraun_runner_install_status": "passed",
+    "gungraun_runner_install_command": "RUSTC_WRAPPER= CARGO_BUILD_JOBS=1 CARGO_TARGET_DIR=$PWD/target/tools/gungraun-build cargo install gungraun-runner --version 0.19.4 --locked --root $PWD/target/tools/gungraun",
+    "collector_environment": {
+      "PATH_prepend": "$PWD/target/tools/valgrind-package/usr/bin:$PWD/target/tools/gungraun/bin",
+      "VALGRIND_LIB": "$PWD/target/tools/valgrind-package/usr/libexec/valgrind",
+      "GUNGRAUN_ENVS": "VALGRIND_LIB"
+    },
+    "integrated_gungraun_benchmark_collection": "not_run"
   },
   "fair_comparison": {
     "must_match": [
