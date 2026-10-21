@@ -74,7 +74,29 @@
       "log": "target/integrated-after/logs/compiler-full.log",
       "diagnosis": "Sent exact failures to parent/Test Coder; no assertions weakened and no baseline-pass inference"
     },
-    "full_package_tests": "compiler completed with four failures; other packages pending",
+    "runtime_full_unit_all_features": {
+      "command": "cargo test --locked -p regexity --all-features -- --test-threads=1",
+      "status": "failed",
+      "passed": 357,
+      "failed": 3,
+      "ignored": 0,
+      "filtered_out": 0,
+      "failures": [
+        "helpers::literal::prefilter::tests::ci_prefilter_falls_back_when_variants_are_unusable",
+        "helpers::search::tests::indexed_count_prepares_each_search_once",
+        "helpers::search::tests::indexed_shortcuts_preserve_preparation_and_workspace_fallback"
+      ],
+      "log": "target/integrated-after/logs/runtime-full.log",
+      "scope_note": "First command stopped after unit target; integration and documentation targets are not inferred",
+      "diagnosis": "Exact assertions sent to parent for helper contract review; no test or production changes made"
+    },
+    "runtime_full_no_fail_fast": {
+      "command": "cargo test --locked -p regexity --all-features --no-fail-fast -- --test-threads=1",
+      "status": "running",
+      "log": "target/integrated-after/logs/runtime-full-no-fail-fast.log",
+      "scope_note": "Cached serial rerun continues all existing targets after known unit failures; no complete denominator yet"
+    },
+    "full_package_tests": "compiler and runtime unit failures explicit; complete runtime no-fail-fast suite running, other packages pending",
     "workspace_build": "pending",
     "strict_workspace_clippy": "pending; baseline had 204 diagnostics, none suppressed"
   },
