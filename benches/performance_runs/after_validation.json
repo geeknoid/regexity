@@ -382,7 +382,45 @@
       {"selector": 40, "regexity_ir": 75129, "reference_ir": 368513}
     ]
   },
-  "remaining_official_targets": 19,
+  "current_official_alternation": {
+    "report": "benches/performance_runs/current_official_alternation.json.gz",
+    "source_ref": "b9cac537755e00dc4f3556f1183fd814b221ef6b",
+    "native_frozen_source_fingerprint": "f5297333b3323ee44f2d3400f82a83e88eb78288f4ea8f1b97bdb4dd92deddff",
+    "case_denominator": 4,
+    "native_arm_denominator": 12,
+    "regexity_reference_comparison_denominator": 8,
+    "strict_wins": 4,
+    "losses": 4,
+    "ties": 0,
+    "failures": 0,
+    "unmeasured": 0,
+    "all_cases_measured": true,
+    "all_selected_strict_wins": true,
+    "all_forced_cps_strict_wins": false,
+    "all_original_regexity_arms_strict_wins": false,
+    "verified_archive_members": 96,
+    "distinct_retained_elf_hashes": 8,
+    "compressed_archive_bytes": 8157934,
+    "contract": "All original selected/forced-cps/regex arms, warm native Count/raw named regions, original eight repetitions, warmups and by-value destruction; no subtraction or omitted diagnostic arms",
+    "cases": [
+      {"selector": 16, "selected_ir": 1514152, "forced_cps_ir": 28552900, "reference_ir": 4130299},
+      {"selector": 32, "selected_ir": 1520428, "forced_cps_ir": 79830364, "reference_ir": 4135589},
+      {"selector": 64, "selected_ir": 1534029, "forced_cps_ir": 169814685, "reference_ir": 4148756},
+      {"selector": 96, "selected_ir": 1550799, "forced_cps_ir": 321460282, "reference_ir": 4163782}
+    ],
+    "loss_followup_shared_todo": "01a15e3f-95fb-77d6-9062-255ae5c93f44",
+    "case_16_actual_exclusive_ir_hotspots": {
+      "RangeScanner::find_avx2_ranges": 9432704,
+      "helpers::search::run_forward": 7452464,
+      "emitted_vloop_43": 3025672,
+      "emitted_vloop_46": 3025672,
+      "emitted_vloop_49": 3025672
+    },
+    "hotspot_annotation": "target/integrated-after/logs/forced-cps-16-annotate.log",
+    "hotspot_annotation_retained_in": "benches/performance_runs/after_validation_logs.tar.gz",
+    "acceptance_note": "All four original forced-CPS arms lose to regex and remain acceptance failures; selected-arm wins do not erase them. No production tuning or benchmark weakening performed."
+  },
+  "remaining_official_targets": 18,
   "cold_net_evidence": "Original reduced-regression 12 and backend-attribution 7 cold/raw jobs are strict paired wins. Other cold surfaces and net/empty-region dimensions remain pending; warmed Sherlock/corpus raw wins do not populate those obligations",
   "universal_acceptance": false,
   "owner_state": "active; continuing across campaign phases, not complete"
