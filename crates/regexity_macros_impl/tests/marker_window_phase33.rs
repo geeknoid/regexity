@@ -109,10 +109,12 @@ fn marker_rejection_precedes_original_ordered_full_context_branch_calls() {
 #[test]
 fn execute_actual_guard_at_bounds_offsets_eof_and_malformed_prefixes() {
     let mut program = String::new();
-    for (min, max) in [(1, 1), (2, 6), (2, 32), (32, 32)] {
+    for (min, max) in [(1, 2), (2, 6), (2, 32), (32, 32)] {
         let mut groups = Vec::new();
         guarded_groups(emitted(min, max), &mut groups);
-        let items = groups.first().expect("bound must really emit a guard");
+        let items = groups
+            .first()
+            .unwrap_or_else(|| panic!("bound {min}..={max} must really emit a guard"));
         let guard: TokenStream = items[..guard_end(items)].iter().cloned().collect();
         writeln!(
             program,
@@ -126,7 +128,7 @@ fn execute_actual_guard_at_bounds_offsets_eof_and_malformed_prefixes() {
     program.push_str(
         "fn main() {
           let guards: &[(usize, usize, fn(&[u8], usize) -> Option<()>)] = &[
-            (1,1,guard_1_1), (2,6,guard_2_6),
+            (1,2,guard_1_2), (2,6,guard_2_6),
             (2,32,guard_2_32), (32,32,guard_32_32)];
           for &(min,max,guard) in guards {
             for length in 0..=max+1 {
@@ -173,4 +175,11 @@ fn execute_actual_guard_at_bounds_offsets_eof_and_malformed_prefixes() {
         .expect("execute emitted guard");
     assert!(output.status.success(), "{output:?}");
     fs::remove_dir_all(dir).expect("remove successful guard harness");
+}
+
+#[test]
+fn exact_one_is_normalized_but_not_misreported_as_a_guard_execution() {
+    let mut groups = Vec::new();
+    guarded_groups(emitted(1, 1), &mut groups);
+    assert!(groups.is_empty(), "exact-one unit needs no shared run guard");
 }

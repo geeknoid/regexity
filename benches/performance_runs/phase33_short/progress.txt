@@ -19,3 +19,11 @@ Full suite/fuzz/code-size/other official cases deliberately not scheduled.
 Build-only never counts as test pass. Source proof is not execution.
 Historical8eb selected1514594/forced10904943/regex4130459 are NOT candidate data.
 No wallclock performance or universal acceptance claims.
+
+First compiler attempt: ascii2/fixed8/generic3 pass; newguard1P1F.
+The test wrongly assumed parsed exact-one retains SingleLoop guard eligibility;
+the reducer normalizes it to a single unit. This was a fixture reachability
+failure, not a semantic failure. Repaired emitted execution matrix to min1/max2;
+added explicit exact-one normalization control; runtime exact-one remains.
+Initial failure retained in compiler-focused-initial.log. Shared fixture not
+executed in that fail-fast invocation. New compiler test count now3.
