@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/benches/performance_runs/corpus_batch_measure.py", line 822, in <module>
+    main()
+  File "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/benches/performance_runs/corpus_batch_measure.py", line 818, in main
+    collect(args)
+  File "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/benches/performance_runs/corpus_batch_measure.py", line 311, in collect
+    raise ValueError("expected production fingerprint differs before collection")
+ValueError: expected production fingerprint differs before collection
