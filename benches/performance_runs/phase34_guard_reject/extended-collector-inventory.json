@@ -1,0 +1,1197 @@
+{
+  "all22_original_sources_match": true,
+  "corpus217464": "pending except explicitly historical sourcecoverage",
+  "global_acceptance": false,
+  "historical_657bbb_object_available": false,
+  "inventory_method": "LIGHT source AST TARGETS and existing native_source_inventory; no benchmark execution/new tooling. bounded inventory collector_gap is not a global gap when another existing collector is registered.",
+  "precondition_issue": "API/operation/family collectors explicitly verify original657bbb source/recipes via git show; object absent from authorized bounded-depth checkout. Do not bypass their guards or fetch other refs without authorization. Selected next backend and reduced use existing bounded collector with actual committed source and declared hashes.",
+  "production_fingerprint": "2b60dc737165bd044cdeb134f75c8af824fe71158e3fa4771be7d1507aa34bd5",
+  "proposed_next": {
+    "all_arms": [
+      "ours",
+      "regex"
+    ],
+    "case_indices": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "selectors": [
+      2,
+      4,
+      8,
+      12,
+      20,
+      28,
+      40
+    ],
+    "source_and_cache_unchanged": true,
+    "status": "awaiting supervisor bounded reply, no extended heavy launched",
+    "target": "backend_attribution"
+  },
+  "schema": "regexity-phase34-existing-collector-inventory-v1",
+  "source_commit": "15cf6649a5de08ab540e8d08f3332376b72c655a",
+  "subsequent_proposal": {
+    "all_arms": [
+      "ours",
+      "regex"
+    ],
+    "case_indices": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "status": "checkpoint first; not started",
+    "target": "reduced_regressions"
+  },
+  "targets": [
+    {
+      "actual_source_sha256": "060d2926a0d0311a2ea324699d0a07c8696411238bfe1c41fb33bdfa7956ca13",
+      "collectors": [
+        "sherlock-warmed (original boundary default; borrowed companion is not substitute)"
+      ],
+      "declared_contract": {
+        "borrowed_companion": {
+          "boundary": "Both matcher inputs borrowed; destruction excluded",
+          "qualification": "Search-only companion, not a substitute for the original official job",
+          "selection": "--comparison borrowed"
+        },
+        "engine_wrappers": 78,
+        "grain": "Count job",
+        "input_bytes": 581881,
+        "jobs": 39,
+        "name": "sherlock",
+        "recipes": [
+          "crates/regexity/benches/sherlock.rs",
+          "tools/sherlock-warmed"
+        ],
+        "source": "crates/regexity/benches/sherlock.rs",
+        "source_sha256": "060d2926a0d0311a2ea324699d0a07c8696411238bfe1c41fb33bdfa7956ca13",
+        "temperature": {
+          "adapter": "tools/sherlock-warmed normalizes warm both",
+          "original": "Regexity Count asserted before region; reference constructor outside but find_iter not warmed"
+        }
+      },
+      "declared_source_matches": true,
+      "original_source": "crates/regexity/benches/sherlock.rs",
+      "status": "collector registered, not measured here",
+      "target": "sherlock"
+    },
+    {
+      "actual_source_sha256": "71b9c7826c0d8905cc49b2bc67c1a060a2d296990274012fe44cb7e3b1ffd503",
+      "collectors": [
+        "official-api-suite"
+      ],
+      "declared_contract": {
+        "byte_jobs": [
+          "nonASCII hit",
+          "nonASCII miss",
+          "ASCII literal",
+          "binary PNG",
+          "captured-date-bytes case-insensitive"
+        ],
+        "dialect": {
+          "obligation": "Explicit syntax/flags/dialect intersection proof or audited equivalent normalization",
+          "pcre_jobs": 9,
+          "raw_rust_gaps": [
+            "backreference",
+            "lookaround",
+            "atomic",
+            "possessive"
+          ]
+        },
+        "feature_jobs": 151,
+        "grain": "feature operation job",
+        "jobs": 157,
+        "name": "features",
+        "operations": {
+          "CapturesByName_id_status_length_sum": 1,
+          "CapturesRead": 1,
+          "Captures_present_slot_sum": 15,
+          "Count": 99,
+          "FindIter_span_length_sum": 5,
+          "IoReplace": 1,
+          "IoSplit": 4,
+          "IsMatch": 1,
+          "PushBlocks": 2,
+          "PushReplace": 3,
+          "PushSplit": 4,
+          "ReplaceAll": 5,
+          "Split": 1,
+          "TemplateReplace": 1,
+          "ValidatePerLine": 3,
+          "byteCount": 5
+        },
+        "portable_designations": {
+          "Count": 77,
+          "No": 74,
+          "meaning": "helper designation, not semantic applicability"
+        },
+        "recipes": [
+          "crates/regexity/benches/feature_cases.rs",
+          "tools/features-warmed"
+        ],
+        "repetitions": {
+          "anchor/in-alternation": 2048,
+          "anchor/start": 2048,
+          "class/range-ascii-short": 256,
+          "default": 1,
+          "prefilter/substring-short": 512,
+          "rebar/redos-short": 100,
+          "surface/is-match": 2048
+        },
+        "rtl": {
+          "caps_reset_jobs_pending_contract_audit": 2,
+          "jobs": 14,
+          "literal_jobs_potentially_pairable": 12,
+          "rule": "Fixed y/the non-self-overlapping literals, optional one capture and constant <> replacement can preserve exact text-order output with forward reference; blanket collector ban is not semantic exclusion"
+        },
+        "set_jobs": 6,
+        "source": "crates/regexity/benches/features.rs",
+        "source_sha256": "71b9c7826c0d8905cc49b2bc67c1a060a2d296990274012fe44cb7e3b1ffd503",
+        "streaming": {
+          "block_bytes": [
+            4096,
+            65536,
+            262144
+          ],
+          "formula": "2 PushBlocks + 3 PushReplace + 1 IoReplace + 4 PushSplit + 4 IoSplit",
+          "jobs": 14,
+          "missing_wrapper": "collector gap, not exclusion",
+          "obligations": [
+            "push finish/carry",
+            "output buffers",
+            "UTF8 boundaries",
+            "same-job buffered reference",
+            "original output construction",
+            "replacement <> or <$2$1>"
+          ]
+        },
+        "temperature": {
+          "adapter": "Input::prepare warms generated and eligible independent reference before region",
+          "cold_constructor": "not covered",
+          "original": "setup materializes corpus only; lazy first call remains; multiple reps mix first and subsequent calls"
+        }
+      },
+      "declared_source_matches": true,
+      "original_source": "crates/regexity/benches/features.rs",
+      "status": "collector registered, not measured here",
+      "target": "features"
+    },
+    {
+      "actual_source_sha256": "2b149f2f8ade885cdb6ced9fb2c6474bf6c32194ffccf6cb24ac78f33cbb27b6",
+      "collectors": [
+        "official-batch-suite (cold original unpaired dictionary; no invented oracle)"
+      ],
+      "declared_contract": {
+        "grain": "Count job",
+        "input": "original fixed haystack",
+        "jobs": 1,
+        "literal_count": 2663,
+        "literal_length": 15,
+        "name": "literal_set",
+        "recipes": [
+          "crates/regexity/benches/literal_set_suite.rs"
+        ],
+        "reference": "original unpaired",
+        "source": "crates/regexity/benches/literal_set.rs",
+        "source_sha256": "2b149f2f8ade885cdb6ced9fb2c6474bf6c32194ffccf6cb24ac78f33cbb27b6",
+        "temperature": {
+          "original": "set and haystack construction outside; no explicit search warmup"
+        }
+      },
+      "declared_source_matches": true,
+      "original_source": "crates/regexity/benches/literal_set.rs",
+      "status": "collector registered, not measured here",
+      "target": "literal_set"
+    },
+    {
+      "actual_source_sha256": "1de7a273e8f8b22e72869bedb73414fbebb08b3572bd15ab7118ff158d9c489c",
+      "collectors": [],
+      "declared_contract": {
+        "expansion": [
+          "6 IsMatch nested/plain x 1k/64k/595k",
+          "4 Captures group counts 2/8/20/40",
+          "12 RTL Find/Captures/Replace x dense/sparse x 1k/64k"
+        ],
+        "grain": "peak-live-heap job",
+        "jobs": 22,
+        "metric": "heap bytes, not matching Ir",
+        "name": "memory",
+        "source": "crates/regexity/benches/memory.rs",
+        "source_sha256": "1de7a273e8f8b22e72869bedb73414fbebb08b3572bd15ab7118ff158d9c489c",
+        "temperature": {
+          "original": "peak() explicitly warms before allocation phase"
+        }
+      },
+      "declared_source_matches": true,
+      "original_source": "crates/regexity/benches/memory.rs",
+      "status": "separate metric or adapter, not matching Ir",
+      "target": "memory"
+    },
+    {
+      "actual_source_sha256": "84fbe619e9dce2e58de49ae0fc01538021aca5e2fb8edf278cb9dfa6a3aca88d",
+      "collectors": [
+        "official-operation-suite"
+      ],
+      "declared_contract": {
+        "binary_input_bytes": 65544,
+        "curated_byte_jobs": 35,
+        "curated_operations": {
+          "Count": 29,
+          "CountCaptures": 1,
+          "CountSpans": 9,
+          "Grep": 1,
+          "GrepCaptures": 5
+        },
+        "curated_unicode_jobs": 10,
+        "formula": "18 customers + 45 curated + 1 binary",
+        "grain": "paired operation scenario",
+        "jobs": 64,
+        "name": "performance",
+        "recipes": [
+          "crates/regexity/benches/customer_suite.rs",
+          "crates/regexity/benches/suite.rs",
+          "crates/regexity_bench_corpus/build.rs"
+        ],
+        "reference": "regex::bytes with same unicode flag; generated .bytes(!unicode).unicode(unicode)",
+        "source": "crates/regexity/benches/performance.rs",
+        "source_sha256": "84fbe619e9dce2e58de49ae0fc01538021aca5e2fb8edf278cb9dfa6a3aca88d",
+        "streaming_customer_jobs": [
+          "redact-stream100",
+          "redact-stream10k",
+          "redact-stream400k"
+        ],
+        "streaming_reference": "Already paired stream versus buffered read/replace/write of identical input/output job",
+        "temperature": {
+          "original": "prepare and binary setup execute both actual jobs before region"
+        }
+      },
+      "declared_source_matches": true,
+      "original_source": "crates/regexity/benches/performance.rs",
+      "status": "collector registered, not measured here",
+      "target": "performance"
+    },
+    {
+      "actual_source_sha256": "17176bff701799a6e363156ab947fc63cb3a7b50b544d30d3618787b941e4724",
+      "collectors": [
+        "official-operation-suite"
+      ],
+      "declared_contract": {
+        "bytes": "negated byte class retained",
+        "dialect_gaps": [
+          "Pcre EndZ",
+          "Java EndZ",
+          "JavaScript line assertions need explicit equivalent oracle"
+        ],
+        "direction": "backend direction, not right_to_left user flag",
+        "formula": "16 shapes x 3 lengths x 2 forcedCps/natural",
+        "grain": "Count variant job",
+        "lengths": [
+          256,
+          4096,
+          65536
+        ],
+        "logical_jobs": 48,
+        "name": "reverse_gungraun",
+        "source": "crates/regexity/benches/reverse_gungraun.rs",
+        "source_sha256": "17176bff701799a6e363156ab947fc63cb3a7b50b544d30d3618787b941e4724",
+        "temperature": {
+          "original": "setup executes and asserts actual Count before region"
+        },
+        "variant_jobs": 96
+      },
+      "declared_source_matches": true,
+      "original_source": "crates/regexity/benches/reverse_gungraun.rs",
+      "status": "collector registered, not measured here",
+      "target": "reverse_gungraun"
+    },
+    {
+      "actual_source_sha256": "8f93c7d2078262e2cf9b726a69880e45144a0948fc5bcc35a006c2b703805866",
+      "collectors": [
+        "stress-warmed (original setup/bodies/repetitions)"
+      ],
+      "declared_contract": {
+        "formula": "9 + 10 + 10 macro fixtures + one 2048-pattern LiteralSet",
+        "grain": "Count job",
+        "jobs": 30,
+        "name": "stress_gungraun",
+        "paired_wrappers": 60,
+        "recipes": [
+          "crates/regexity/benches/stress_suite.rs",
+          "crates/regexity/benches/stress2_suite.rs",
+          "crates/regexity/benches/stress3_suite.rs",
+          "tools/stress-warmed"
+        ],
+        "source": "crates/regexity/benches/stress_gungraun.rs",
+        "source_sha256": "8f93c7d2078262e2cf9b726a69880e45144a0948fc5bcc35a006c2b703805866",
+        "temperature": {
+          "adapter": "tools/stress-warmed warms both",
+          "original": "setup_ours runs only reference oracle, not ours; reference setup_count warms its own object; literal set has no Count warmup"
+        }
+      },
+      "declared_source_matches": true,
+      "original_source": "crates/regexity/benches/stress_gungraun.rs",
+      "status": "collector registered, not measured here",
+      "target": "stress_gungraun"
+    },
+    {
+      "actual_source_sha256": "2861d6f900809012e19e4ee17d0d657536726d38ed96ab6c6d6f59b82b494937",
+      "collectors": [],
+      "declared_contract": {
+        "cases": 23,
+        "cold_constructor_equivalence": false,
+        "grain": "codegen case",
+        "matching_ir": false,
+        "metrics": [
+          "token bytes",
+          "analysis wall time",
+          "optional debug/release build"
+        ],
+        "name": "compile_time",
+        "recipes": [
+          "crates/regexity/benches/codegen_cases.rs"
+        ],
+        "required_features": [
+          "codegen"
+        ],
+        "source": "crates/regexity/benches/compile_time.rs",
+        "source_sha256": "2861d6f900809012e19e4ee17d0d657536726d38ed96ab6c6d6f59b82b494937"
+      },
+      "declared_source_matches": true,
+      "original_source": "crates/regexity/benches/compile_time.rs",
+      "status": "separate metric or adapter, not matching Ir",
+      "target": "compile_time"
+    },
+    {
+      "actual_source_sha256": "fc628b81f7e343b8d049c7f0c09fa11d1a18f42fc88dba42819a2232f248ee16",
+      "collectors": [],
+      "declared_contract": {
+        "cases": 23,
+        "grain": "compiler token-generation case",
+        "matching_ir": false,
+        "metrics": [
+          "compiler Ir",
+          "compiler timing"
+        ],
+        "name": "codegen",
+        "recipes": [
+          "crates/regexity/benches/codegen_cases.rs"
+        ],
+        "required_features": [
+          "codegen"
+        ],
+        "source": "crates/regexity/benches/codegen.rs",
+        "source_sha256": "fc628b81f7e343b8d049c7f0c09fa11d1a18f42fc88dba42819a2232f248ee16"
+      },
+      "declared_source_matches": true,
+      "original_source": "crates/regexity/benches/codegen.rs",
+      "status": "separate metric or adapter, not matching Ir",
+      "target": "codegen"
+    },
+    {
+      "actual_source_sha256": "567404f640a1c9a304c7752bb48c1e05f69103330fd78236bb153c2f2744cec1",
+      "collectors": [],
+      "declared_contract": {
+        "grain": "external-command adapter",
+        "identity": "inherit adapted command identity; no double counting",
+        "independent_jobs": 0,
+        "name": "command_gungraun",
+        "source": "crates/regexity/benches/command_gungraun.rs",
+        "source_sha256": "567404f640a1c9a304c7752bb48c1e05f69103330fd78236bb153c2f2744cec1"
+      },
+      "declared_source_matches": true,
+      "original_source": "crates/regexity/benches/command_gungraun.rs",
+      "status": "separate metric or adapter, not matching Ir",
+      "target": "command_gungraun"
+    },
+    {
+      "actual_source_sha256": "6980b852394ed91d154ef7292384529f1ba71725b8cc9a12213bb300f08180d9",
+      "collectors": [
+        "official-operation-suite"
+      ],
+      "declared_contract": {
+        "formula": "22 patterns x 7 regimes",
+        "grain": "Count job",
+        "jobs": 154,
+        "name": "regime_matrix",
+        "paired_records": 308,
+        "prediction_excluded_patterns_still_measured": 5,
+        "repetitions": 1,
+        "source": "crates/regexity/benches/regime_matrix.rs",
+        "source_sha256": "6980b852394ed91d154ef7292384529f1ba71725b8cc9a12213bb300f08180d9",
+        "temperature": {
+          "original": "compile/materialize outside; no measured matcher warmup, lazy first call remains"
+        }
+      },
+      "declared_source_matches": true,
+      "original_source": "crates/regexity/benches/regime_matrix.rs",
+      "status": "collector registered, not measured here",
+      "target": "regime_matrix"
+    },
+    {
+      "actual_source_sha256": "b47591764ba0d8bf121a41cb8d7ac6c7e895cc1a555dc2aa185141ad96c14599",
+      "collectors": [
+        "official-bounded"
+      ],
+      "declared_contract": {
+        "engine_jobs": 14,
+        "grain": "engine job",
+        "group_widths": [
+          2,
+          4,
+          8,
+          12,
+          20,
+          28,
+          40
+        ],
+        "logical_jobs": 7,
+        "name": "backend_attribution",
+        "operation": "Captures(...).is_some",
+        "repetitions": 1024,
+        "source": "crates/regexity/benches/backend_attribution.rs",
+        "source_sha256": "b47591764ba0d8bf121a41cb8d7ac6c7e895cc1a555dc2aa185141ad96c14599",
+        "temperature": {
+          "original": "no matcher warmup; first lazy call plus later calls"
+        }
+      },
+      "declared_source_matches": true,
+      "original_source": "crates/regexity/benches/backend_attribution.rs",
+      "status": "collector registered, not measured here",
+      "target": "backend_attribution"
+    },
+    {
+      "actual_source_sha256": "49e0ba6b138cdf517397b2090a4763b5710f023fec35c41a14019d22122b0a26",
+      "collectors": [
+        "official-bounded"
+      ],
+      "declared_contract": {
+        "branch_widths": [
+          16,
+          32,
+          64,
+          96
+        ],
+        "engine_jobs": 12,
+        "grain": "engine job",
+        "logical_jobs": 4,
+        "name": "alternation_candidate_attribution",
+        "operation": "byte Count",
+        "repetitions": 8,
+        "source": "crates/regexity/benches/alternation_candidate_attribution.rs",
+        "source_sha256": "49e0ba6b138cdf517397b2090a4763b5710f023fec35c41a14019d22122b0a26",
+        "temperature": {
+          "original": "no matcher warmup; first lazy call plus later calls"
+        },
+        "variants": [
+          "selected",
+          "forcedCps",
+          "regex"
+        ]
+      },
+      "declared_source_matches": true,
+      "original_source": "crates/regexity/benches/alternation_candidate_attribution.rs",
+      "status": "collector registered, not measured here",
+      "target": "alternation_candidate_attribution"
+    },
+    {
+      "actual_source_sha256": "f2e9b389870e223af4913f06c45b5c8897c21cc4c93e5812e36724672f4b09e9",
+      "collectors": [
+        "official-api-suite"
+      ],
+      "declared_contract": {
+        "functions": 63,
+        "grain": "registered operation function",
+        "legacy_registry_family_count_not_current": 32,
+        "name": "operation_attribution_gungraun",
+        "operations": {
+          "Captures": 2,
+          "Find": 2,
+          "IsMatch": 37,
+          "IsMatchAt_start0": 1,
+          "ReplaceAll": 10,
+          "Split": 6,
+          "SplitN": 4,
+          "delegatedPushFind": 1
+        },
+        "reference": "original unpaired",
+        "repetitions": {
+          "core": 1024,
+          "output": 128
+        },
+        "source": "crates/regexity/benches/operation_attribution_gungraun.rs",
+        "source_sha256": "f2e9b389870e223af4913f06c45b5c8897c21cc4c93e5812e36724672f4b09e9",
+        "temperature": {
+          "original": "no external setup; first lazy call plus later calls"
+        }
+      },
+      "declared_source_matches": true,
+      "original_source": "crates/regexity/benches/operation_attribution_gungraun.rs",
+      "status": "collector registered, not measured here",
+      "target": "operation_attribution_gungraun"
+    },
+    {
+      "actual_source_sha256": "db2f804590478783eaad76dd53e9c13b469accfac0341749a35a638eb12ec7c2",
+      "collectors": [
+        "official-family-suite"
+      ],
+      "declared_contract": {
+        "aliases": {
+          "actual_input_keys": 56,
+          "key": [
+            "family",
+            "density",
+            "actual_input_sha256",
+            "variant"
+          ],
+          "requested_input_recipes": 72,
+          "rule": "Dense near-low and near-high three-point aliases only; retain every requested job and partition. This target-only content quotient is not measured pairs or a global applicable-pair denominator.",
+          "source_memberships_retained": 288,
+          "variant_preserving_actual_content_jobs": 224
+        },
+        "compiler_formula": "4 families x selected/common-prefix/literal-set",
+        "compiler_jobs": 12,
+        "densities": [
+          "sparse",
+          "dense"
+        ],
+        "families": [
+          "node-modules",
+          "web-assets",
+          "packages",
+          "vendor"
+        ],
+        "grain": "runtime variant job",
+        "input": "Preserve original materialized bytes and hash, not requested length alone",
+        "maximum_runtime_jobs": 288,
+        "name": "count_family_attribution",
+        "points": {
+          "calibration": [
+            "max(p//2,1)",
+            "p",
+            "high",
+            "2*high"
+          ],
+          "clamping": "Do not clamp other terms; zero can occur",
+          "expansion": "sorted_unique{max(p//2,1),max(p-1,1),p,p+1,low+(high-low)//2,high-1,high,high+1,2*high}",
+          "heldout": "other points",
+          "p": "max(low,1)"
+        },
+        "recipe_sha256": "8e4123dfd48361d4e2f754855e89dfd5c4e40a5b4f68aea8ca47d2a9bdb9ccbf",
+        "recipes": [
+          "crates/regexity/benches/count_family_attribution.sh"
+        ],
+        "runtime_formula": "8 * sum_family(len(points))",
+        "runtime_jobs": 288,
+        "source": "crates/regexity/benches/count_family_attribution.rs",
+        "source_sha256": "db2f804590478783eaad76dd53e9c13b469accfac0341749a35a638eb12ec7c2",
+        "temperature": {
+          "original": "fresh direct boundary retains lazy first call unless exact variant prepares it"
+        },
+        "thresholds": {
+          "evidence": "benches/performance_runs/count_family_threshold_evidence.json",
+          "source": "Countdispatch.thresholds from pinned selected planner; low first/high last; if empty selected-plan TSV columns30/31 proposed_low/high",
+          "source_commit": "8778a10496fd848f367ba5078a41f7b26ea7b247",
+          "status": "numeric facts resolved at pinned extraction source; no historical identity waiver or performance evidence",
+          "validation": "low >= 0 and high > low; failure visible, never excluded"
+        },
+        "variants": [
+          "selected",
+          "fixed-4096",
+          "common-prefix",
+          "literal-set"
+        ]
+      },
+      "declared_source_matches": true,
+      "original_source": "crates/regexity/benches/count_family_attribution.rs",
+      "status": "collector registered, not measured here",
+      "target": "count_family_attribution"
+    },
+    {
+      "actual_source_sha256": "602dcb85265f40ad80e83d2f638d0395692b1ee8449a4f3425609b2c6641194e",
+      "collectors": [
+        "official-family-suite"
+      ],
+      "declared_contract": {
+        "byte_axis": {
+          "core_cases": 7,
+          "core_operations": {
+            "Count": 3,
+            "Find": 4
+          },
+          "extension": "literal-miss-bytes",
+          "invalid_UTF8_prefix_controls": "not replacements for original inputs"
+        },
+        "compiler_formula": "72 x selected/forced; separate nonmatching metrics",
+        "compiler_records": 144,
+        "core_cases": 72,
+        "core_formula": "72 x 4 x 2 x 2",
+        "core_lengths": [
+          256,
+          257,
+          4096,
+          4097
+        ],
+        "core_operations": {
+          "Captures": 1,
+          "Count": 23,
+          "Find": 47,
+          "IsMatch": 1
+        },
+        "core_regimes": [
+          "sparse",
+          "dense"
+        ],
+        "core_runtime_records": 1152,
+        "core_variants": [
+          "selected",
+          "forced"
+        ],
+        "correctness_controls": {
+          "formula": "8 literal-miss cases x sparse/dense x 256/8192",
+          "jobs": 32,
+          "measured_jobs": false
+        },
+        "dialect": {
+          "case": "count-cps",
+          "kind": "Pcre backreference",
+          "pattern": "(\\w)\\1",
+          "reference": "not raw Rust regex Count; dialect-equivalent oracle required"
+        },
+        "grain": "runtime variant record",
+        "legacy": {
+          "compiler_records": 84,
+          "extra_legacy_names": [
+            "count-lazy-suffix"
+          ],
+          "families": 42,
+          "manifest_records": 756,
+          "missing_current_names": 31,
+          "renamed_current_name": "count-lazy-suffix-span-decline",
+          "runtime_records": 672,
+          "status": "historical only, never current registry"
+        },
+        "literal_miss": {
+          "alias": "primary-exact-literal reused case, distinct Miss regime",
+          "cases": [
+            "primary-exact-literal",
+            "literal-miss-bytes",
+            "literal-miss-foobar",
+            "literal-miss-qwerty",
+            "literal-miss-repeated",
+            "literal-miss-short",
+            "literal-miss-long",
+            "literal-miss-unicode"
+          ],
+          "formula": "8 cases x 6 lengths x miss x selected Find",
+          "jobs": 48,
+          "lengths": [
+            256,
+            257,
+            4096,
+            4097,
+            8192,
+            8193
+          ],
+          "prediction_excluded_but_measured": [
+            "literal-miss-short",
+            "literal-miss-long",
+            "literal-miss-unicode"
+          ]
+        },
+        "literal_miss_recipe_sha256": "408e0ead886d281a3ce8f9a2f317c03b89f746db812d209223417aedccdd73f2",
+        "name": "p12_family_attribution",
+        "recipes": [
+          "crates/regexity/benches/p12_family_attribution.sh",
+          "tools/expression-bench/literal_miss_calibration.sh",
+          "tools/p12-instructions",
+          "benches/performance_runs/p12_replay.py"
+        ],
+        "reference": "original selected/forced control not independent regex",
+        "runtime_records": 1200,
+        "source": "crates/regexity/benches/p12_family_attribution.rs",
+        "source_sha256": "602dcb85265f40ad80e83d2f638d0395692b1ee8449a4f3425609b2c6641194e",
+        "temperature": {
+          "adapter": "tools/p12-instructions Input::setup executes both operations and eligible reference before warm region",
+          "original": "single CLI operation; --check separate invocation, not warmup"
+        }
+      },
+      "declared_source_matches": true,
+      "original_source": "crates/regexity/benches/p12_family_attribution.rs",
+      "status": "collector registered, not measured here",
+      "target": "p12_family_attribution"
+    },
+    {
+      "actual_source_sha256": "9c77aab3fad9674e8c916a637ea6158c50ae6c72be3cee1bfc5d9188f43dcd02",
+      "collectors": [
+        "official-api-suite"
+      ],
+      "declared_contract": {
+        "absolute_jobs": {
+          "formula": "2 x 3 x 3",
+          "jobs": 18
+        },
+        "fixed_jobs": 22,
+        "fixed_paired_wrappers": 44,
+        "formula": "22 fixed + (66 old geometric + 99 new geometric - 44 overlap) + 18 absolute",
+        "grain": "logical operation recipe",
+        "jobs": 161,
+        "name": "pike_attribution",
+        "new_geometric": {
+          "cases": 11,
+          "jobs": 99,
+          "lengths": [
+            256,
+            4096,
+            8192
+          ],
+          "regimes": [
+            "sparse",
+            "dense",
+            "unicode"
+          ]
+        },
+        "not_all_Count": true,
+        "old_geometric": {
+          "cases": 11,
+          "jobs": 66,
+          "lengths": [
+            256,
+            4096,
+            65536
+          ],
+          "regimes": [
+            "sparse",
+            "dense"
+          ]
+        },
+        "operations": [
+          "erased IsMatch",
+          "tagged Captures checksum"
+        ],
+        "recipes": [
+          "crates/regexity/benches/pike_geometric.sh",
+          "tools/expression-bench/pike_idle_scan.sh",
+          "tools/pike-instructions"
+        ],
+        "reference": "geometric original only ours; independent same-operation profile required",
+        "source": "crates/regexity/benches/pike_attribution.rs",
+        "source_sha256": "9c77aab3fad9674e8c916a637ea6158c50ae6c72be3cee1bfc5d9188f43dcd02",
+        "temperature": {
+          "adapter": "tools/pike-instructions attribution and native setup execute operation before warm region",
+          "original": "512 iterations without matcher warmup; includes first lazy call"
+        }
+      },
+      "declared_source_matches": true,
+      "original_source": "crates/regexity/benches/pike_attribution.rs",
+      "status": "collector registered, not measured here",
+      "target": "pike_attribution"
+    },
+    {
+      "actual_source_sha256": "5158aa167315b42ba269f15bed1fc65a3a5845efb195ef47b8a05b9f641bf698",
+      "collectors": [
+        "official-family-suite"
+      ],
+      "declared_contract": {
+        "aliases": {
+          "generated_keys": 1228,
+          "key": [
+            "case",
+            "length",
+            "regime",
+            "variant",
+            "pointer_boundary"
+          ],
+          "optional_union_requested_keys": 1424,
+          "reference_keys": 196,
+          "rule": "Do not replace1872 scoped memberships; requested length does not establish actual byte hash"
+        },
+        "boundary": "count-cps always pointer; normalized/rejections ALL variants pointer; cannot pair against nonpointer reference",
+        "grain": "scoped Count engine-variant membership",
+        "missing_reference": "normalized/rejections require fresh same-boundary independent profiles",
+        "name": "pike_count_attribution",
+        "prefix_check": "correctness control, not measured cell",
+        "recipe_hashes": {
+          "benches/performance_runs/pike_native.py": "737ca897558d2d9aee1bbda304a19677b5ea7a231e0da3672cf8315dc20356be",
+          "tools/expression-bench/pike_count_attribution.sh": "f5b1e67a12c7e3d0a8a91f7313d08ac632f3dcbcc7afea56906e860fa6d6aedc"
+        },
+        "recipes": [
+          "tools/expression-bench/pike_count_attribution.sh",
+          "benches/performance_runs/pike_native.py"
+        ],
+        "scope_formula": "256 + 128 + 128 + 320 + 400 + 320 + 320",
+        "scope_memberships": 1872,
+        "scopes": [
+          {
+            "cases": [
+              "user-agent",
+              "lazy-capture",
+              "compact-capture",
+              "nullable-capture"
+            ],
+            "lengths": [
+              256,
+              257,
+              4096,
+              4097
+            ],
+            "memberships": 256,
+            "name": "default",
+            "regimes": [
+              "background",
+              "sparse",
+              "dense",
+              "unicode"
+            ],
+            "variants": [
+              "selected",
+              "nfa",
+              "cps",
+              "regex"
+            ]
+          },
+          {
+            "cases": [
+              "floor-assignment",
+              "floor-separator"
+            ],
+            "lengths": [
+              256,
+              257,
+              4096,
+              4097
+            ],
+            "memberships": 128,
+            "name": "floor",
+            "regimes": [
+              "background",
+              "sparse",
+              "dense",
+              "unicode"
+            ],
+            "variants": [
+              "selected",
+              "nfa",
+              "cps",
+              "regex"
+            ]
+          },
+          {
+            "cases": [
+              "floor-fixed",
+              "floor-partition"
+            ],
+            "lengths": [
+              9,
+              41,
+              256,
+              4096
+            ],
+            "memberships": 128,
+            "name": "unbanded",
+            "regimes": [
+              "background",
+              "sparse",
+              "dense",
+              "unicode"
+            ],
+            "variants": [
+              "selected",
+              "nfa",
+              "requested-cps",
+              "regex"
+            ]
+          },
+          {
+            "cases": [
+              "user-agent",
+              "scanner-short",
+              "scanner-nullable",
+              "scanner-positive"
+            ],
+            "lengths": [
+              256,
+              257,
+              4096,
+              8192
+            ],
+            "memberships": 320,
+            "name": "scanner",
+            "regimes": [
+              "background",
+              "sparse",
+              "dense",
+              "unicode",
+              "unicode-dense"
+            ],
+            "variants": [
+              "selected",
+              "nfa",
+              "cps",
+              "regex"
+            ]
+          },
+          {
+            "cases": [
+              "user-agent",
+              "scanner-short",
+              "scanner-nullable",
+              "scanner-positive"
+            ],
+            "lengths": [
+              256,
+              257,
+              4096,
+              8192
+            ],
+            "memberships": 400,
+            "name": "scanner-alternatives",
+            "regimes": [
+              "background",
+              "sparse",
+              "dense",
+              "unicode",
+              "unicode-dense"
+            ],
+            "variants": [
+              "selected",
+              "nfa",
+              "cps",
+              "count-cps",
+              "regex"
+            ]
+          },
+          {
+            "all_pointer_boundary": true,
+            "cases": [
+              "user-agent",
+              "scanner-short",
+              "scanner-nullable",
+              "scanner-positive"
+            ],
+            "lengths": [
+              256,
+              257,
+              4096,
+              8192
+            ],
+            "memberships": 320,
+            "name": "scanner-normalized",
+            "regimes": [
+              "background",
+              "sparse",
+              "dense",
+              "unicode",
+              "unicode-dense"
+            ],
+            "variants": [
+              "selected",
+              "nfa",
+              "cps",
+              "count-cps"
+            ]
+          },
+          {
+            "all_pointer_boundary": true,
+            "cases": [
+              "user-agent",
+              "scanner-short",
+              "scanner-nullable",
+              "scanner-positive"
+            ],
+            "lengths": [
+              256,
+              257,
+              4096,
+              8192
+            ],
+            "memberships": 320,
+            "name": "scanner-rejections",
+            "regimes": [
+              "prefix-only",
+              "suffix-only",
+              "failed-candidates",
+              "long-decoys",
+              "mixed-decoys"
+            ],
+            "variants": [
+              "selected",
+              "nfa",
+              "cps",
+              "count-cps"
+            ]
+          }
+        ],
+        "source": "crates/regexity/benches/pike_count_attribution.rs",
+        "source_sha256": "5158aa167315b42ba269f15bed1fc65a3a5845efb195ef47b8a05b9f641bf698",
+        "temperature": {
+          "adapter": "warmed native adapter is separate regime",
+          "original": "fresh direct named boundary retains lazy first call"
+        },
+        "unique_case_names": 11
+      },
+      "declared_source_matches": true,
+      "original_source": "crates/regexity/benches/pike_count_attribution.rs",
+      "status": "collector registered, not measured here",
+      "target": "pike_count_attribution"
+    },
+    {
+      "actual_source_sha256": "0d5951fcc45dbce261d624c76b4a5099675118aa12b858e8416d510f7a7dc553",
+      "collectors": [
+        "official-bounded"
+      ],
+      "declared_contract": {
+        "formula": "7 x 4 x 3",
+        "grain": "forcedCps Count job",
+        "jobs": 84,
+        "lengths": [
+          256,
+          257,
+          4096
+        ],
+        "name": "bounded_cps_attribution",
+        "reference": "original no measured regex arm",
+        "regimes": [
+          "background",
+          "sparse",
+          "dense",
+          "unicode"
+        ],
+        "source": "crates/regexity/benches/bounded_cps_attribution.rs",
+        "source_sha256": "0d5951fcc45dbce261d624c76b4a5099675118aa12b858e8416d510f7a7dc553",
+        "temperature": {
+          "original": "fresh direct boundary retains lazy first call"
+        }
+      },
+      "declared_source_matches": true,
+      "original_source": "crates/regexity/benches/bounded_cps_attribution.rs",
+      "status": "collector registered, not measured here",
+      "target": "bounded_cps_attribution"
+    },
+    {
+      "actual_source_sha256": "6c634c85f67c37102f0a6ecb7b5072fb8752b8d26122e80591f8511e12e753ae",
+      "collectors": [
+        "official-api-suite"
+      ],
+      "declared_contract": {
+        "case_operations": {
+          "Captures": 1,
+          "IsMatch": 4
+        },
+        "control": "deterministic-pike forcedNfa, not all Cps",
+        "formula": "5 cases x 3 lengths",
+        "grain": "operation job",
+        "jobs": 15,
+        "lengths": [
+          256,
+          4096,
+          65536
+        ],
+        "name": "cps_bound_attribution",
+        "source": "crates/regexity/benches/cps_bound_attribution.rs",
+        "source_sha256": "6c634c85f67c37102f0a6ecb7b5072fb8752b8d26122e80591f8511e12e753ae",
+        "temperature": {
+          "original": "no measured matcher warmup"
+        }
+      },
+      "declared_source_matches": true,
+      "original_source": "crates/regexity/benches/cps_bound_attribution.rs",
+      "status": "collector registered, not measured here",
+      "target": "cps_bound_attribution"
+    },
+    {
+      "actual_source_sha256": "fdc85d04ff5c27d19f6534192f4ddd2845520e904be0b5c2954c0c632a8dc076",
+      "collectors": [
+        "official-bounded"
+      ],
+      "declared_contract": {
+        "fixtures": [
+          "broad-greedy-prefix",
+          "homogeneous-class-run-miss",
+          "dense-dfa-candidate-stream"
+        ],
+        "formula": "3 fixtures x 4 operations",
+        "grain": "operation job",
+        "jobs": 12,
+        "name": "reduced_regressions",
+        "operations": [
+          "IsMatch",
+          "Find",
+          "Captures",
+          "Count"
+        ],
+        "paired_records": 24,
+        "repetitions": {
+          "default": 1,
+          "dense_IsMatch": 128
+        },
+        "source": "crates/regexity/benches/reduced_regressions.rs",
+        "source_sha256": "fdc85d04ff5c27d19f6534192f4ddd2845520e904be0b5c2954c0c632a8dc076",
+        "temperature": {
+          "original": "fresh process contract, including lazy first call"
+        }
+      },
+      "declared_source_matches": true,
+      "original_source": "crates/regexity/benches/reduced_regressions.rs",
+      "status": "collector registered, not measured here",
+      "target": "reduced_regressions"
+    },
+    {
+      "actual_source_sha256": "32ca6cab171e9aa8ff0764b724ca84d6b49d974704450e09094adb1bbd41f954",
+      "collectors": [
+        "official-batch-suite (original member identities/all native arms)"
+      ],
+      "declared_contract": {
+        "build_mutations": [
+          "none",
+          "first",
+          "last"
+        ],
+        "build_source_size_rows": 144,
+        "cohort_sizes": [
+          1,
+          2,
+          5,
+          10,
+          25,
+          100
+        ],
+        "default_input": "33 bytes: a^32 b",
+        "formula": "4 cohorts x 2 independent/batch x sum(1,2,5,10,25,100)",
+        "gate": "cohort subset is not full coverage",
+        "generator_analysis_rows": 48,
+        "grain": "Count member job",
+        "member_jobs": 1144,
+        "name": "batch_economics",
+        "nonmatching": "build mutations are build axes, not matching temperatures",
+        "paired_profiles": 2288,
+        "required_features": [
+          "codegen"
+        ],
+        "source": "crates/regexity/benches/batch_economics.rs",
+        "source_sha256": "32ca6cab171e9aa8ff0764b724ca84d6b49d974704450e09094adb1bbd41f954",
+        "temperature": {
+          "original": "declared named-region adapter; preserve cohort/mode/member identity"
+        }
+      },
+      "declared_source_matches": true,
+      "original_source": "crates/regexity/benches/batch_economics.rs",
+      "status": "collector registered, not measured here",
+      "target": "batch_economics"
+    }
+  ]
+}
