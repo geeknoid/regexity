@@ -1,0 +1,68 @@
+warning: regexity_bench_corpus@0.1.0: re2_shim/re2_shim.cpp:3:10: fatal error: re2/re2.h: No such file or directory
+warning: regexity_bench_corpus@0.1.0:     3 | #include <re2/re2.h>
+warning: regexity_bench_corpus@0.1.0:       |          ^~~~~~~~~~~
+warning: regexity_bench_corpus@0.1.0: compilation terminated.
+warning: regexity_bench_corpus@0.1.0: regexity_bench_corpus: RE2 comparison arm disabled (failed to compile re2_shim/re2_shim.cpp against the system RE2/Abseil C++ headers). Install `libre2-dev` and `libabsl-dev` (Debian/Ubuntu) or the equivalent for your distribution to enable it, or point RE2_INCLUDE_DIR/RE2_LIB_DIR at a non-standard install.
+   Compiling regexity v0.1.0 (/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity)
+warning: cannot test inner items
+   --> crates/regexity/tests/shared_run_prefix_phase31.rs:218:5
+    |
+218 |     #[test]
+    |     ^^^^^^^
+    |
+    = note: `#[warn(unnameable_test_items)]` on by default
+
+warning: cannot test inner items
+   --> crates/regexity/tests/shared_run_prefix_phase31.rs:239:5
+    |
+239 |     #[test]
+    |     ^^^^^^^
+
+warning: function `expression_nine_retains_exact_whitespace_and_recovers_after_false_prefix` is never used
+   --> crates/regexity/tests/shared_run_prefix_phase31.rs:219:8
+    |
+219 |     fn expression_nine_retains_exact_whitespace_and_recovers_after_false_prefix() {
+    |        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `compact_text_rejects_continuation_byte_offset` is never used
+   --> crates/regexity/tests/shared_run_prefix_phase31.rs:241:8
+    |
+241 |     fn compact_text_rejects_continuation_byte_offset() {
+    |        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: `regexity` (test "shared_run_prefix_phase31") generated 4 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.45s
+     Running tests/shared_run_prefix_phase31.rs (target/debug/deps/shared_run_prefix_phase31-2557b1271e8ae64e)
+
+running 5 tests
+test compact_latin1_prefix_scans_invalid_utf8_without_slicing_context ... ok
+test invalid_utf8_bytes_do_not_hide_later_shared_runs ... ok
+test compact_vm_keeps_false_prefix_recovery_captures_and_assertion_context ... ok
+test repeated_concurrent_compact_searches_have_no_shared_match_state ... ok
+test shared_run_boundaries_suffix_failures_and_priority ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.42s
+
+     Running tests/unicode_capped_phase31.rs (target/debug/deps/unicode_capped_phase31-8e04d49fc21c3903)
+
+running 2 tests
+test mixed_original_unicode_shorter_first_branch_remains_first ... ok
+test original_non_ascii_literals_keep_priority_across_dense_ascii_ranges ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/unicode_literal_priority_regressions.rs (target/debug/deps/unicode_literal_priority_regressions-f2f7ae576fd4cbf8)
+
+running 7 tests
+test byte_mode_keeps_ascii_folding_and_malformed_input_semantics ... ok
+test public_wide_and_original_unicode_literals_match_regex ... ok
+test rare_recovery_handles_multiple_widened_scalars_without_a_widened_bound ... ok
+test same_start_unicode_recovery_preserves_original_branch_priority ... ok
+test public_priority_and_boundary_operations_match_regex ... ok
+test capped_expansion_preserves_long_s_kelvin_and_original_unicode_literals ... ok
+test unicode_after_fast_fingerprint_does_not_hide_the_longer_branch ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+
