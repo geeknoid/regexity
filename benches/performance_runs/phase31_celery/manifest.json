@@ -21,6 +21,13 @@
     "expression_9_pattern_text": {"input_bytes": 40, "regexity_ir": 335, "reference_ir": 429, "prior_source_regexity_ir": 10519},
     "scope": "Count named-region Gungraun Ir only, no wallclock claims; other official targets and corpus cells pending on this source."
   },
+  "broad_validation": {
+    "cargo_build": {"exit_code": 0, "log": "cargo-build.log", "jobs": 1, "rustc_wrapper": "", "debug_info": "repository default", "includes_fuzz_crate": true},
+    "full_compiler": "running, no result yet",
+    "full_runtime": "pending",
+    "strict_clippy": "pending",
+    "environment_gap": "RE2 comparison arm disabled because system RE2 headers are absent; not counted as passed."
+  },
   "strict_acceptance": false,
   "historical_evidence": "Retained prior counts remain source-bound; not relabeled as this revision."
 }
