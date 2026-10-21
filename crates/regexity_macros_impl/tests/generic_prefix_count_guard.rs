@@ -34,7 +34,7 @@ fn count_body(pattern: &str, forced: bool) -> String {
     selected_count::body(tokens, "PrefixGuardContract")
 }
 
-fn assert_rejection_before_dfa(body: &str, guard_name: &str) {
+fn assert_rejection_before_dfa(body: &str, guard_name: &str, candidate_call: &str) {
     let guard = body
         .find(guard_name)
         .expect("the bound Count body must consult the retained literal cover");
@@ -47,7 +47,6 @@ fn assert_rejection_before_dfa(body: &str, guard_name: &str) {
     for required in [
         ":: regexity :: helpers :: find_end_prefiltered (& count_f_tables () , bytes , from , COUNT_TERMINATOR ,",
         "move | bytes : & [u8] , from : usize |",
-        "| bytes , start | { pf . find (bytes , start) }",
         "while from < bytes . len ()",
         "let end = match next_end (bytes , from)",
         "DfaOutcome :: Found (end) => end",
@@ -59,6 +58,7 @@ fn assert_rejection_before_dfa(body: &str, guard_name: &str) {
     ] {
         assert!(body.contains(required), "{required}: {body}");
     }
+    assert!(body.contains(candidate_call), "{body}");
     for forbidden in [
         "find_end (",
         "count_matches",
@@ -78,7 +78,11 @@ fn forced_generic_dfa_count_keeps_its_inner_literal_cover_before_scanning() {
         r"(prefix-one.*[ab].*c|prefix-two.*[xy].*z|prong-three.*[uv].*w)",
         true,
     );
-    assert_rejection_before_dfa(&body, "REQUIRED_LITERAL_ALTERNATION");
+    assert_rejection_before_dfa(
+        &body,
+        "REQUIRED_LITERAL_ALTERNATION",
+        "| bytes , start | { f . find (bytes , start) }",
+    );
     assert!(body.contains("\"efix-one\""), "{body}");
     assert!(body.contains("\"efix-two\""), "{body}");
     assert!(body.contains("\"ong-three\""), "{body}");
@@ -90,9 +94,20 @@ fn forced_generic_dfa_count_keeps_its_inner_literal_cover_before_scanning() {
         ::regexity::LiteralSet::new(&["efix-one", "efix-two", "ong-three"], false)
     }
     .to_string();
+    // Reduction factors the common "pr" out of all three branches. It is a
+    // candidate start, not a replacement for the independent inner cover.
     let scanner = quote::quote! {
-        let pf = PREFILTER.get_or_init(||
-            ::regexity::Prefilter::new(&["prefix-one", "prefix-two", "prong-three"], false));
+        let next_end = {
+            static SUBSTR: ::regexity::OnceLock<::regexity::Substring> =
+                ::regexity::OnceLock::new();
+            let f = SUBSTR.get_or_init(|| ::regexity::Substring::new(b"pr"));
+            move |bytes: &[u8], from: usize| {
+                ::regexity::helpers::find_end_prefiltered(
+                    &count_f_tables(), bytes, from, COUNT_TERMINATOR,
+                    |bytes, start| { f.find(bytes, start) },
+                )
+            }
+        };
     }
     .to_string();
     assert!(body.contains(&inner_cover), "{body}");
@@ -111,7 +126,11 @@ fn exact_expression_one_naturally_selects_the_guarded_dfa_count() {
         "fixture must retain the canonical expression's whitespace and flags"
     );
     let body = count_body(EXPRESSION_ONE, false);
-    assert_rejection_before_dfa(&body, "REQUIRED_LITERAL_FIRST_BYTES");
+    assert_rejection_before_dfa(
+        &body,
+        "REQUIRED_LITERAL_FIRST_BYTES",
+        "| bytes , start | { pf . find (bytes , start) }",
+    );
     assert!(
         body.starts_with("{ static REQUIRED_LITERAL_FIRST_BYTES"),
         "{body}"

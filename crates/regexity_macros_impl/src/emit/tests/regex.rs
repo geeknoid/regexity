@@ -4390,7 +4390,7 @@ fn assert_compact_span_count(
         assert_eq!(prefix, "-");
         assert_ne!(prefix, literal);
         assert!(count.contains("let from = scan_from ;"), "{count}");
-        assert!(count.contains(":: regexity :: scan_to (bytes , from , & [45u8])"), "{count}");
+        assert!(count.contains(":: regexity :: scan_to (bytes , from , & [45])"), "{count}");
         assert!(!public_module_source(source, public_type).contains("fn literal_entry_start"));
     }
     assert!(count.contains("Option :: Some (from)"), "{count}");
@@ -4411,6 +4411,51 @@ fn assert_compact_span_count(
         for forbidden in ["run_from", "let mut caps", "slots", "find_span_captures", "& bytes ["] {
             assert!(!body.contains(forbidden), "{body}");
         }
+    }
+}
+
+#[test]
+fn forced_generic_prefiltered_count_reaches_its_bound_forward_tables() {
+    let builder = crate::RegexBuilder::new(
+        "BoundPrefilteredCount",
+        r"(prefix-one.*[ab].*c|prefix-two.*[xy].*z|prong-three.*[uv].*w)",
+    )
+    .dialect(crate::dialect::Dialect::Rust)
+    .force_operation_backend(
+        RegexOperation::Count,
+        PlanBackend::CountKernel(CountKernel::Deterministic),
+    );
+    let (tokens, facts) = builder.build_reporting().unwrap();
+    assert_eq!(facts.operations.count().backends.chosen, PlanBackend::Dfa);
+    assert_eq!(facts.plans.count.lowering, LoweringMode::SharedGenerated);
+    let source = tokens.to_string();
+    let count = public_count_body(&source, "BoundPrefilteredCount");
+    assert!(count.contains(
+        "find_end_prefiltered (& count_f_tables () , bytes , from , COUNT_TERMINATOR"
+    ), "{count}");
+    let scope = public_module_source(&source, "BoundPrefilteredCount");
+    let table_name = direct_self_alias(&scope, "count_f_tables");
+    let table_name = match table_name.as_deref() {
+        Some(name) => {
+            assert_eq!(name, "f_tables");
+            assert_eq!(
+                direct_self_alias(&scope, "COUNT_TERMINATOR").as_deref(),
+                Some("TERMINATOR")
+            );
+            name
+        }
+        None => "count_f_tables",
+    };
+    let tables = direct_item_body(&scope, "fn", table_name);
+    let prefix = if table_name == "f_tables" { "F" } else { "COUNT_F" };
+    for field in [
+        format!("classes : & {prefix}_CLASSES"),
+        format!("trans : & {prefix}_TRANS"),
+        format!("eoi_match : & {prefix}_EOI"),
+        format!("starts : & {prefix}_STARTS"),
+        "quit_non_ascii : false".to_owned(),
+    ] {
+        assert!(tables.contains(&field), "{tables}");
     }
 }
 
