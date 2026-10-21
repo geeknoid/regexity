@@ -189,7 +189,7 @@
         "attribution": "actual helper observable mismatch; production root investigation and baseline comparison pending, never normalize reference expectation"
       }
     },
-    "full_package_tests": "compiler all-features completed 1053 passed and 4 failed; runtime all-features completed 1802 passed, 13 failed and 4 ignored; other packages and configurations pending",
+    "full_package_tests": "compiler all-features completed 1053 passed and 4 failed; runtime all-features completed 1802 passed, 13 failed and 4 ignored, then all six native dependency-environment failures passed unchanged-artifact reruns; seven other runtime assertions, other packages and configurations remain unresolved",
     "workspace_build": "pending",
     "strict_workspace_clippy": "pending; baseline had 204 diagnostics, none suppressed"
   },
@@ -284,9 +284,16 @@
     "native_frozen_source_fingerprint": "f5297333b3323ee44f2d3400f82a83e88eb78288f4ea8f1b97bdb4dd92deddff",
     "case_denominator": 12,
     "native_arm_denominator": 24,
-    "strict_wins": 1,
-    "unmeasured": 11,
-    "all_strict_wins": false,
+    "strict_wins": 12,
+    "losses": 0,
+    "ties": 0,
+    "failures": 0,
+    "unmeasured": 0,
+    "all_cases_measured": true,
+    "all_strict_wins": true,
+    "verified_archive_members": 216,
+    "distinct_retained_elf_hashes": 24,
+    "audit": "Every archive member, raw named-region Ir, profile/header hash, measured ELF hash and original separate-process parity was independently checked against the durable archives",
     "contract": "Original cold native Gungraun named-region raw Ir, no subtraction; separate parity process; original owned reference/input destruction inside reduction",
     "case_0": {
       "selector": "broad-greedy-prefix/is-match",
@@ -297,8 +304,8 @@
       "unique_elfs": 2
     }
   },
-  "remaining_official_targets": 21,
-  "cold_net_evidence": "pending; warm/raw wins do not populate cold/net obligations",
+  "remaining_official_targets": 20,
+  "cold_net_evidence": "Original reduced-regression cold/raw jobs: 12 strict paired wins. Other cold surfaces and net/empty-region dimensions remain pending; warmed Sherlock/corpus raw wins do not populate those obligations",
   "universal_acceptance": false,
   "owner_state": "active; continuing across campaign phases, not complete"
 }
