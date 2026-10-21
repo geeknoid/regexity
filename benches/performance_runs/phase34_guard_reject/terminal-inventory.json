@@ -17,11 +17,12 @@
   "runtime_tests_and_benchmarks": "unchanged; original cases, operations, reductions, inputs, repetitions, force policy and value destruction retained",
   "complete_original_targets": [
     {
-      "target": "alternation_scaling",
+      "target": "alternation_candidate_attribution",
       "selectors": [16, 32, 64, 96],
       "cases": 4,
       "arms": 12,
       "manifest": "final-manifest.json",
+      "manifest_case_array": "official_cases",
       "manifest_sha256": "7c9b728cc731f74fcfd9657a332eb51d76b3394b4e6c39335ea676d6996d9886"
     },
     {
@@ -30,6 +31,7 @@
       "cases": 7,
       "arms": 14,
       "manifest": "backend-final-manifest.json",
+      "manifest_case_array": "rows",
       "manifest_sha256": "c7a2f0a3f315662102523868a96af2438363402bb37b71393babdccc3fa73a8c"
     },
     {
@@ -38,6 +40,7 @@
       "cases": 12,
       "arms": 24,
       "manifest": "reduced-final-manifest.json",
+      "manifest_case_array": "rows",
       "manifest_sha256": "1e612e78edc74e3185faaddcc3a04a550c8c1a7cabfd4160641557c6f8d81471"
     }
   ],
