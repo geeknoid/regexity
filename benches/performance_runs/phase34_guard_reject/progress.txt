@@ -34,4 +34,46 @@ Fresh container has no target/ cache, despite previous phase's root-local tools.
 Restore SAME existing pinned Valgrind3.26.0 via tracked extractor and locked
 gungraun-runner0.19.4 via previously used cargo install; no new tooling.
 Cold rebuilding is required. Supervisor notified normally.
-All execution results below remain pending until recorded by committed logs.
+COMPLETED BOUNDED PHASE
+
+Compiler20P0F: ASCIIpair2/fixed8/generic3/stronger guard3/shared4.
+Runtime42P0F: ASCIIpair4/native11/marker regressions4/panic23.
+Native tests retained original default parallelism and actual Cargo binding.
+Scoped library build PASS. Strict scoped Clippy FAIL204 pre-existing production
+errors, exit101; same count as phase33, no suppression or unrelated lint fix.
+Optional RE2 corpus comparison warning retained (missing system headers);
+these focused independent regex/native PCRE2 oracles ran successfully.
+Workspace build/test/lint, full suite/fuzz/code-size intentionally not started.
+
+Same pinned tools restored sequentially; version and functional Callgrind smoke
+PASS. Valgrind executable SHA4652774bd116cb49951ef74115ad4237cad5021b2bd4d80002f09d986ec438b9;
+gungraun-runner SHA52a7a9326e427616513ab032695c28ea8ce034c702aa75b23f5e10c3a5c423a0.
+
+ALL FOUR original case commands truly EXIT_STATUS=0, no overlap or job override.
+Selector   selected Ir   forced-CPS Ir   regex Ir   selected W/L/T   forced W/L/T
+16            1514734        9886712      4130271         W               L
+32            1520504       10169140      4135640         W               L
+64            1534407       23241176      4148963         W               L
+96            1551268       22672031      4163793         W               L
+Strict same-candidate totals: selected4W0L0T; forced0W4L0T.
+All three Count reductions24 in every case; original repetitions8 and input65538.
+Input SHA55483a1839ef0247afdba26da00938a9b77b255aa62f3da3bacddda97d829c20.
+Original collector, source AST arms, starts, forced policy, input, repetitions,
+warmups and by-value destruction unchanged.
+
+Per-case log + SHA + complete tar.gz (raw Callgrind profiles, source/input/tool/
+environment/recipe manifests, parity attestation and exact measured/parity ELFs)
+committed immediately after each case command exited.
+final-manifest.json crosschecks all12 raw Ir, profile/header/executable hashes,
+original command arguments, exact source pins and Count parity against archives.
+Initial manifest-only too-narrow header equality failure and diagnosis retained
+manifest-crosscheck-initial.txt; corrected aggregation preserves exact raw header
+and shell-token executable/original runner-argument identity. No measurement edit.
+
+No historical19bdb28/8eb mixed causal delta or wallclock gain claimed.
+Stronger source restoration is correct, but every forced arm still LOSES.
+No unsafe alternative, budget changes, hidden trial data or weakened force policy.
+All runtime differential regression cases and all prior benchmark data retained.
+Optional paired malformed/match-heavy diagnostics not started, not substitutes.
+Corpus217464 pending except explicitly historical sourcecoverage; global
+acceptance FALSE. Every phase command exited; no background work left running.
