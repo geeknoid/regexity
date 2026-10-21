@@ -5,7 +5,11 @@ use regexity::{Regex, regex};
 
 fn check_rust<R: Regex>(matcher: &R, pattern: &str, haystacks: &[&str]) {
     let reference = regex::Regex::new(pattern).unwrap();
-    assert_eq!(matcher.captures_len(), reference.captures_len(), "{pattern}");
+    assert_eq!(
+        matcher.captures_len(),
+        reference.captures_len(),
+        "{pattern}"
+    );
     assert_eq!(
         matcher.capture_names().collect::<Vec<_>>(),
         reference.capture_names().collect::<Vec<_>>(),
@@ -59,8 +63,12 @@ fn check_rust<R: Regex>(matcher: &R, pattern: &str, haystacks: &[&str]) {
                 "{pattern}, {haystack:?}, start={start}"
             );
             assert_eq!(
-                matcher.find_at(haystack, start).map(|m| (m.start(), m.end())),
-                reference.find_at(haystack, start).map(|m| (m.start(), m.end())),
+                matcher
+                    .find_at(haystack, start)
+                    .map(|m| (m.start(), m.end())),
+                reference
+                    .find_at(haystack, start)
+                    .map(|m| (m.start(), m.end())),
                 "{pattern}, {haystack:?}, start={start}"
             );
             let mut actual_locs = matcher.capture_locations();
@@ -89,8 +97,23 @@ macro_rules! rust_case {
 }
 
 const HAYSTACKS: &[&str] = &[
-    "", "a", "b", "aa", "ab", "ba", "\0", "\n", "\r\n", "\r\na", "\na", "a\nb",
-    "\u{3bb}", "a\u{3bb}\n", "\n\t\t\twarning", "warning warning", "error",
+    "",
+    "a",
+    "b",
+    "aa",
+    "ab",
+    "ba",
+    "\0",
+    "\n",
+    "\r\n",
+    "\r\na",
+    "\na",
+    "a\nb",
+    "\u{3bb}",
+    "a\u{3bb}\n",
+    "\n\t\t\twarning",
+    "warning warning",
+    "error",
 ];
 
 #[test]
@@ -191,7 +214,12 @@ fn right_to_left_preserves_absolute_positions_not_execution_order() {
     regex!(RtlLiveBefore, r"\Aa", dialect = DotNet, right_to_left);
     regex!(RtlLiveAfter, r"b\z", dialect = DotNet, right_to_left);
     regex!(RtlNullable, r"a*\A", dialect = DotNet, right_to_left);
-    regex!(RtlLiveAlternative, r"a\A|(?<live>b)", dialect = DotNet, right_to_left);
+    regex!(
+        RtlLiveAlternative,
+        r"a\A|(?<live>b)",
+        dialect = DotNet,
+        right_to_left
+    );
     check_known(&RtlDeadBefore, "a", &[]);
     check_known(&RtlDeadAfter, "b", &[]);
     check_known(&RtlLiveBefore, "ab", &[(0, 1)]);
