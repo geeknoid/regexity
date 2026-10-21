@@ -45,10 +45,12 @@
   ],
   "instruction_campaign": {
     "status": "in_progress",
-    "measured_pairs": 1,
-    "strict_raw_region_wins": 1,
-    "official_measured_pairs": 1,
-    "expression_measured_pairs": 0,
+    "measured_pairs": 52,
+    "strict_raw_region_wins": 50,
+    "strict_raw_region_losses": 1,
+    "strict_raw_region_ties": 1,
+    "official_measured_pairs": 39,
+    "expression_measured_pairs": 13,
     "cold_measured_pairs": 0,
     "empty_subtracted_net_pairs": 0,
     "official_targets": 22,
@@ -56,10 +58,12 @@
     "count_regimes": 13,
     "count_obligations": 217464,
     "syntax_rejected_comparison_cells": 18421,
-    "actual_compilation_pending_cells": 199043,
+    "actual_compilation_pending_cells": 199030,
     "regexity_correctness_obligations": 217464,
     "historical_results_imported": false,
-    "timing_used_for_acceptance": false
+    "timing_used_for_acceptance": false,
+    "universal_acceptance": false,
+    "pending_inventory_note": "The initial pending census retains its original 199043 cells; thirteen measured cells are now independently reconciled through the durable expression report and strict gate."
   },
   "official_smoke": {
     "target": "sherlock",
@@ -88,8 +92,79 @@
     "archive_contains": "Source/tool/environment identity, oracle logs, raw profiles and immutable paired ELF",
     "acceptance_scope": "One warm/raw official cell only; not cold/net or exhaustive acceptance"
   },
+  "official_sherlock_wave": {
+    "cases": 39,
+    "strict_raw_region_wins": 39,
+    "losses": 0,
+    "ties": 0,
+    "failed": 0,
+    "source_pins": [
+      "b3f5188d23e980fa356612a4dabb1fccf3cd0a18",
+      "45908f9bbc91fb1dd36ac3d1b3b123a7d44d9ae7"
+    ],
+    "production_unchanged": true,
+    "native_production_fingerprint": "733bdcb335c18389e31a0940a1b1e83552e6804ff654d94e4bb0ca60935fa7c0",
+    "fingerprint_scope": "FrozenSource default production source set; not interchangeable with the corpus collector source-hash-scoped fingerprint",
+    "measurement": "Actual paired warmed Gungraun named-region Ir; no subtraction",
+    "wrapper": "Original by-value reference input destruction retained",
+    "revalidation": "All thirty-nine original per-case source/tool/environment identities, raw profiles, immutable executables and expected Count oracles independently revalidated with existing FrozenSource APIs",
+    "report": "benches/performance_runs/integrated_sherlock_all.json.gz",
+    "raw_archive": "benches/performance_runs/integrated_sherlock_profiles.tar.gz",
+    "raw_archive_sha256": "4457c6ad14d723358d9464ebc8d54d05121f63f24b3ea8cd0a4af7d64f2cf1bd",
+    "elf_retention": "All thirty-nine ELF hashes identical; canonical ELF retained in integrated_sherlock_0.tar.gz rather than thirty-nine duplicate compiled binaries",
+    "scope": "One of twenty-two official targets, warm/raw Count only; not cold/net or exhaustive acceptance"
+  },
+  "expression_zero_wave": {
+    "expression_index": 0,
+    "regimes_measured": 13,
+    "strict_raw_region_wins": 11,
+    "losses": 1,
+    "ties": 1,
+    "count_and_ordered_span_parity": 13,
+    "comparison_eligibility": "operation_oracle_confirmed for all thirteen measured inputs",
+    "source_pin": "b3f5188d23e980fa356612a4dabb1fccf3cd0a18",
+    "corpus_production_fingerprint": "134c2933e8235f5f5688c94eafbad8a70299034054ae59b9d3e9ae4422009601",
+    "fingerprint_scope": "Corpus collector source-hash-scoped production fingerprint",
+    "measurement": "Actual warmed Gungraun library named-region Ir; no subtraction",
+    "report": "benches/performance_runs/integrated_expression_0.json.gz",
+    "durable_raw_directory": "benches/performance_runs/integrated_expression_0_profiles",
+    "durability": "Existing lower-level collector retained thirteen exact per-cell raw profile, input, invocation, oracle-log and generated-source archives; report reannotated through existing comparability checks",
+    "paired_elf_sha256": "4f48efd5a7527fc5b364b656d2734a88feee8dc6c6731065a22572c07b0c084c",
+    "elf_retention": "Immutable measured ELF retained under ignored target/integrated-campaign/corpus-0/batch-000000/corpus; not yet portable across checkout deletion",
+    "failures": [
+      {
+        "regime": "pattern-text",
+        "regexity_ir": 1934,
+        "regex_ir": 1871,
+        "status": "loss"
+      },
+      {
+        "regime": "a-run-256",
+        "regexity_ir": 707,
+        "regex_ir": 707,
+        "status": "tie"
+      }
+    ],
+    "selected_count_backend": "CountKernel(Record)",
+    "primary_backend": "Cps",
+    "profiling": "Exclusive raw profile attribution identifies RangeScanner::find_pair_avx2_nibble as the dominant no-match path; passed to the assigned actual-loss optimizer without speculative production changes"
+  },
+  "strict_expression_gate": {
+    "report": "benches/performance_runs/integrated_expression_gate.json.gz",
+    "status": "failed",
+    "denominator": 217464,
+    "strict_wins": 11,
+    "losses": 1,
+    "ties": 1,
+    "unmeasured": 199030,
+    "unsupported_syntax_comparison": 18421,
+    "all_win": false,
+    "scope": "Original full expression denominator retained; reference syntax rejections remain Regexity correctness obligations and are not wins"
+  },
   "issues": [
-    "Reviewer reported atomic-lazy quoted-body admission defect; follow-up item 17 awaits implementation and integrated validation.",
+    "Atomic-lazy quoted-body admission fix and regressions are committed by assigned workers but not integrated into this checkout or validated by this wave.",
+    "The measured expression-zero loss and tie fail the strict universal performance requirement.",
+    "Twenty-one remaining official targets and 217451 expression correctness obligations remain unmeasured.",
     "Initial baseline strict workspace Clippy has 204 pre-existing diagnostics; current-source lint remains pending.",
     "Old source-bound compile census and coverage are stale after integration and cannot certify current acceptance."
   ]
