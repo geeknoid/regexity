@@ -47,6 +47,8 @@ pub(super) const MAX_REDUCE_DEPTH: u32 = 128;
 pub(super) struct Budget {
     pub(super) remaining: u32,
     pub(super) depth: u32,
+    /// Removing a dead branch must not delete a callable capture definition.
+    pub(super) allow_anchor_contradictions: bool,
 }
 
 impl Budget {
@@ -54,6 +56,7 @@ impl Budget {
         Self {
             remaining: MAX_REDUCE_WORK,
             depth: 0,
+            allow_anchor_contradictions: true,
         }
     }
 
@@ -62,6 +65,7 @@ impl Budget {
         Self {
             remaining,
             depth: 0,
+            allow_anchor_contradictions: true,
         }
     }
 

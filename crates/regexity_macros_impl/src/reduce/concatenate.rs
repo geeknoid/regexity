@@ -1,10 +1,10 @@
 //! Reductions over a sequence of adjacent nodes.
 
-use crate::ast::{INFINITE, LoopKind, Node};
+use crate::ast::{AnchorKind, INFINITE, LoopKind, Node};
 
 use super::budget::Budget;
 use super::driver::reduce_node;
-use super::node_facts::node_as_unit;
+use super::node_facts::{min_length, node_as_unit};
 
 /// Reduce a concatenation: flatten nesting and coalesce adjacent strings/loops.
 pub(super) fn reduce_concatenation(children: Vec<Node>, budget: &mut Budget) -> Node {
@@ -18,6 +18,17 @@ pub(super) fn reduce_concatenation(children: Vec<Node>, budget: &mut Budget) -> 
             Node::Nothing => return Node::Nothing,
             other => flat.push(other),
         }
+    }
+
+    // In either execution direction, consumption cannot precede the absolute
+    // beginning or follow the absolute end. Nullable neighbors remain valid.
+    if budget.allow_anchor_contradictions
+        && flat.windows(2).any(|pair| {
+            (matches!(pair[1], Node::Anchor(AnchorKind::Beginning)) && min_length(&pair[0]) > 0)
+                || (matches!(pair[0], Node::Anchor(AnchorKind::End)) && min_length(&pair[1]) > 0)
+        })
+    {
+        return Node::Nothing;
     }
 
     // Coalesce adjacent loops over the same unit.

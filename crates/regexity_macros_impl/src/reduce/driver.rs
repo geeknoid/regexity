@@ -5,7 +5,7 @@ use crate::char_class::CharClass;
 use crate::dir::Dir;
 
 use super::alternate::reduce_alternation;
-use super::atomicity::{eliminate_ending_backtracking, make_loops_atomic};
+use super::atomicity::{contains_backref, eliminate_ending_backtracking, make_loops_atomic};
 use super::budget::Budget;
 use super::concatenate::reduce_concatenation;
 use super::repeat::{reduce_loop, reduce_single_loop};
@@ -51,6 +51,11 @@ pub(super) fn reduce_node(node: Node, budget: &mut Budget) -> Node {
     if !budget.spend(1) {
         budget.leave();
         return node;
+    }
+    if budget.depth == 1 {
+        // Subroutines can call captures in otherwise unreachable branches.
+        // The existing conservative query includes those calls and conditionals.
+        budget.allow_anchor_contradictions = !contains_backref(&node);
     }
     let reduced = match node {
         Node::Concatenate(children) => reduce_concatenation(children, budget),
