@@ -1264,7 +1264,7 @@ impl CiFoldedLiteralSet {
             self.find_unicode_start(bytes, from)
         } else if !self.requires_unicode && bytes[from..].is_ascii() {
             self.fast_find(bytes, from)
-        } else if self.rare_complete {
+        } else if self.patterns_ascii && self.rare_complete {
             self.find_stable(bytes, from, Self::contains_non_ascii(&bytes[from..]))
         } else {
             self.find_unicode_fallback(bytes, from)
@@ -1297,7 +1297,7 @@ impl CiFoldedLiteralSet {
             };
             if matches!(scanner, FoldedCandidateScanner::Range(_)) {
                 let (candidates, matches) = self.candidate_sample(bytes, scanner, offset);
-                if candidates >= 8 {
+                if candidates >= 8 && self.patterns_ascii {
                     let contains_non_ascii = Self::contains_non_ascii(bytes);
                     if let Some(expanded) = &self.expanded {
                         return expanded.find_iter(bytes).count();
@@ -1325,7 +1325,9 @@ impl CiFoldedLiteralSet {
         }
         let mut state = super::super::count_kernel::ForwardCount::new();
         let search_unicode = self.candidate_scanner.is_none() && Self::contains_non_ascii(bytes);
-        while let Some((start, end)) = if self.rare_complete {
+        // Rare streams only repair non-ASCII haystack scalars. Unicode originals
+        // can also fold to different ASCII bytes, which the fast set cannot match.
+        while let Some((start, end)) = if self.patterns_ascii && self.rare_complete {
             self.find_stable(bytes, state.from(), search_unicode)
         } else {
             self.find_unicode_fallback(bytes, state.from())
