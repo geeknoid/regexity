@@ -1,0 +1,23 @@
+{
+  "production_ref": "8eb18fe2bdcf4767ba98574628be3d1161f0fe89",
+  "target": "alternation_candidate_attribution",
+  "measurement": "Actual original warmed Gungraun named-region Ir; no subtraction",
+  "tools": {"valgrind": "3.26.0", "gungraun_runner": "0.19.4"},
+  "cases": [
+    {"selector": 16, "selected_ir": 1514594, "forced_cps_ir": 10904943, "regex_ir": 4130459, "parity": "matched", "evidence": "official-case-00.json"},
+    {"selector": 32, "selected_ir": 1520585, "forced_cps_ir": 11187485, "regex_ir": 4135631, "parity": "matched", "evidence": "official-case-01.json"},
+    {"selector": 64, "selected_ir": 1534454, "forced_cps_ir": 24768692, "regex_ir": 4148688, "parity": "matched", "evidence": "official-case-02.json"},
+    {"selector": 96, "selected_ir": 1551080, "forced_cps_ir": 23308656, "regex_ir": 4163797, "parity": "matched", "evidence": "official-case-03.json"}
+  ],
+  "case_denominator": 4,
+  "original_arm_denominator": 12,
+  "original_comparison_denominator": 8,
+  "wins": 4,
+  "losses": 4,
+  "ties": 0,
+  "pending_comparisons": 0,
+  "all_original_regexity_arms_strict_wins": false,
+  "all_official_targets_complete": false,
+  "strict_universal_acceptance": false,
+  "historical_counts": "Remain bound to prior retained production; not replaced or relabeled."
+}
