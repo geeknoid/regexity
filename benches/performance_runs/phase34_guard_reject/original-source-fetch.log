@@ -1,0 +1,9 @@
+AUTHORITY: supervisor20:48:24 exact original source prerequisite, next safe checkpoint after all7 backend commands exited
+PROVENANCE: tools/official-api-suite/run.py ORIGINAL_SOURCE_REF and tools/official-operation-suite/run.py APPROVED =657bbb308329feb985fe7806116f47c881593a59
+COMMAND: git fetch origin 657bbb308329feb985fe7806116f47c881593a59 --depth=1
+From https://github.com/geeknoid/regexity
+ * branch            657bbb308329feb985fe7806116f47c881593a59 -> FETCH_HEAD
+EXIT_STATUS=0
+657bbb308329feb985fe7806116f47c881593a59 Keep Rust capture prescan tentative for unknown POSIX names
+## sswork6...origin/sswork6 [ahead 30]
+?? benches/performance_runs/phase34_guard_reject/original-source-fetch.log
