@@ -33,7 +33,7 @@
     "scope": "Tool qualification only, not benchmark evidence",
     "gungraun_runner": {
       "version": "0.19.4",
-      "status": "installing",
+      "status": "installed_and_version_confirmed",
       "log": "target/integrated-validation/runner-install.log"
     }
   },
@@ -44,9 +44,13 @@
     "Strict workspace Clippy"
   ],
   "instruction_campaign": {
-    "status": "pending",
-    "measured_pairs": 0,
-    "strict_wins": 0,
+    "status": "in_progress",
+    "measured_pairs": 1,
+    "strict_raw_region_wins": 1,
+    "official_measured_pairs": 1,
+    "expression_measured_pairs": 0,
+    "cold_measured_pairs": 0,
+    "empty_subtracted_net_pairs": 0,
     "official_targets": 22,
     "expressions": 16728,
     "count_regimes": 13,
@@ -56,6 +60,33 @@
     "regexity_correctness_obligations": 217464,
     "historical_results_imported": false,
     "timing_used_for_acceptance": false
+  },
+  "official_smoke": {
+    "target": "sherlock",
+    "case_index": 0,
+    "name": "name-sherlock",
+    "pattern": "Sherlock",
+    "operation": "count",
+    "temperature": "warm",
+    "grain": "original native operation cell",
+    "measurement": "Actual paired Gungraun named-region Ir; no subtraction",
+    "regexity_ir": 264385,
+    "reference_ir": 276263,
+    "comparison": "strict_raw_region_win",
+    "parity": {
+      "regexity": 97,
+      "reference": 97,
+      "expected": 97
+    },
+    "input_bytes": 581881,
+    "input_sha256": "a3b2d6055bbd290a278b70f35adb46b14685b500c1a494577093d7ed3663f169",
+    "wrapper": "Original by-value reference input destruction retained",
+    "source_ref": "b3f5188d23e980fa356612a4dabb1fccf3cd0a18",
+    "paired_elf_sha256": "47febfa82a8f8a535bb73f2ff60a15c9c79ba90ca16c371928ce8f9346be41c8",
+    "archive": "benches/performance_runs/integrated_sherlock_0.tar.gz",
+    "archive_sha256": "340c765924a03d6a65d87ee83958828f977683add36d4dca74a2b788e5185b14",
+    "archive_contains": "Source/tool/environment identity, oracle logs, raw profiles and immutable paired ELF",
+    "acceptance_scope": "One warm/raw official cell only; not cold/net or exhaustive acceptance"
   },
   "issues": [
     "Reviewer reported atomic-lazy quoted-body admission defect; follow-up item 17 awaits implementation and integrated validation.",
