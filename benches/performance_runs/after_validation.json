@@ -155,13 +155,25 @@
         "budget_or_threshold_changes": false
       },
       "g_anchor_count_context": {
-        "status": "environment_failure_before_generated_execution",
-        "failed": 6,
+        "status": "passed_on_exact_dependency_rerun",
+        "initial_shared_directory_failed": 6,
         "reason": "Existing native library helper requires exactly one libregexity rlib but shared debug/deps contains four feature/profile variants",
         "selected_current_rlib": "target/debug/deps/libregexity-c03f599beec7e840.rlib",
         "cargo_dependency_fingerprint": "395032894754400536",
         "fingerprint_file_little_endian_hex": "18296e2653707b05",
-        "remediation": "Pending serial rerun using existing REGEXITY_NATIVE_DEPS override with exact Cargo-selected runtime and transitive dependencies; no test changes"
+        "remediation": "Existing REGEXITY_NATIVE_DEPS override selects one exact Cargo runtime plus transitive dependencies; no test or production changes",
+        "rerun_command": "REGEXITY_NATIVE_DEPS=$PWD/target/integrated-after/native-deps target/debug/deps/g_anchor_count_context-56388da675aec6e7 --test-threads=1",
+        "rerun_exit_code": 0,
+        "rerun_passed": 6,
+        "rerun_failed": 0,
+        "rerun_ignored": 0,
+        "rerun_log": "target/integrated-after/logs/g-anchor-exact-deps.log",
+        "unchanged_artifacts_before_and_after": {
+          "test_executable_sha256": "dc881b6252d7d1a8265747c0e0a1b698c1c45f7a691ed03e512fb17ee7a5635d",
+          "selected_runtime_rlib_sha256": "ec480502fa482443e5ce27ee72f57c347a1203c75e0a097c5fb46e49b67675f9"
+        },
+        "remaining_original_assertion_failures_after_environment_rerun": 7,
+        "scope_note": "Original full-run outcome remains unchanged above; these six existing tests were re-executed with corrected dependency search only"
       },
       "panic_contracts": {
         "failure": "extract_with_a_group_that_did_not_participate_panics",
@@ -265,6 +277,25 @@
     "parity": "not_run",
     "performance_inference": "none",
     "state": "bounded checkpoint; real frontend census incomplete, not replaced by pending-only inventory"
+  },
+  "current_official_reduced": {
+    "report": "benches/performance_runs/current_official_reduced.json.gz",
+    "source_ref": "b9cac537755e00dc4f3556f1183fd814b221ef6b",
+    "native_frozen_source_fingerprint": "f5297333b3323ee44f2d3400f82a83e88eb78288f4ea8f1b97bdb4dd92deddff",
+    "case_denominator": 12,
+    "native_arm_denominator": 24,
+    "strict_wins": 1,
+    "unmeasured": 11,
+    "all_strict_wins": false,
+    "contract": "Original cold native Gungraun named-region raw Ir, no subtraction; separate parity process; original owned reference/input destruction inside reduction",
+    "case_0": {
+      "selector": "broad-greedy-prefix/is-match",
+      "regexity_ir": 37548,
+      "reference_ir": 516570,
+      "archive": "benches/performance_runs/current_official_reduced_case_00.tar.gz",
+      "archive_members_verified": 18,
+      "unique_elfs": 2
+    }
   },
   "remaining_official_targets": 21,
   "cold_net_evidence": "pending; warm/raw wins do not populate cold/net obligations",
