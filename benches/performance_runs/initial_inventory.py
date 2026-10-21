@@ -35,7 +35,7 @@ def collector(directory):
 
 def source_names(filename, macro):
     text = (BENCHES / filename).read_text().split(macro + "! {", 1)[1]
-    return re.findall(r'^\s*\w+,\s*"([^"]+)"', text, re.MULTILINE)
+    return re.findall(r'^\s*\w+,\s*"([^"]+)",', text, re.MULTILINE)
 
 
 def native_jobs(declared):
