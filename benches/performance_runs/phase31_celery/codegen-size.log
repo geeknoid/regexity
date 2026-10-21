@@ -5,3 +5,55 @@ warning: regexity_bench_corpus@0.1.0:       |          ^~~~~~~~~~~
 warning: regexity_bench_corpus@0.1.0: compilation terminated.
 warning: regexity_bench_corpus@0.1.0: regexity_bench_corpus: RE2 comparison arm disabled (failed to compile re2_shim/re2_shim.cpp against the system RE2/Abseil C++ headers). Install `libre2-dev` and `libabsl-dev` (Debian/Ubuntu) or the equivalent for your distribution to enable it, or point RE2_INCLUDE_DIR/RE2_LIB_DIR at a non-standard install.
    Compiling regexity_bench_corpus v0.1.0 (/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_bench_corpus)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 12m 51s
+     Running tests/codegen_size.rs (target/debug/deps/codegen_size-a68005f71ad42265)
+
+running 4 tests
+test counting_keeps_bounded_repeats_flat ... FAILED
+test generated_code_has_not_grown ... FAILED
+test mandatory_repeats_are_bounded ... ok
+test codegen_is_deterministic ... ok
+
+failures:
+
+---- counting_keeps_bounded_repeats_flat stdout ----
+
+thread 'counting_keeps_bounded_repeats_flat' (27827) panicked at crates/regexity/tests/codegen_size.rs:155:5:
+the counted repeat is no longer smaller than an unrolled one an eighth its bound: 10208 -> 11863 bytes
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- generated_code_has_not_grown stdout ----
+
+thread 'generated_code_has_not_grown' (27828) panicked at crates/regexity/tests/codegen_size.rs:68:5:
+generated code size moved by more than 2% for 18 pattern(s):
+`rfc3339` (many small bounded repeats and captures): 16623 -> 82277 bytes (+395.0%)
+`ipv4` (a deep alternation of numeric ranges): 26766 -> 77669 bytes (+190.2%)
+`apache-log` (many captures over a long structured line): 17438 -> 104935 bytes (+501.8%)
+`unroll-64` (a bounded repeat past the unrolling limit, so emitted as a counter): 3000 -> 3233 bytes (+7.8%)
+`unroll-1000` (the same shape at a far larger bound — a counter is flat in it): 3014 -> 3239 bytes (+7.5%)
+`unroll-8` (the same shape below the limit, still unrolled, to show how size scales): 2993 -> 3230 bytes (+7.9%)
+`mandatory-8` (a mandatory repeat below the unrolling limit — the floor of the min axis): 1722 -> 2982 bytes (+73.2%)
+`mandatory-1000` (the same shape at a far larger count, to show the curve is linear in it): 2690 -> 5933 bytes (+120.6%)
+`mandatory-open-64` (the unbounded form, whose mandatory prefix is emitted the same way): 7480 -> 9575 bytes (+28.0%)
+`alt-16` (a sixteen-way literal alternation): 1525 -> 1573 bytes (+3.1%)
+`unicode-class` (a Unicode class, which bakes code-point ranges into the output): 117250 -> 108749 bytes (-7.3%)
+`deep-nest` (twelve levels of nested general loops, to expose per-node subtree walks): 3938 -> 7442 bytes (+89.0%)
+`nested-groups` (nested captures and alternation): 497437 -> 481043 bytes (-3.3%)
+`class-heavy` (several distinct character classes in sequence): 5837 -> 6027 bytes (+3.3%)
+`url` (optional groups and nested alternation): 16304 -> 67151 bytes (+311.9%)
+`set-literal-poor-32` (32 members without a useful required literal): 127455 -> 133513 bytes (+4.8%)
+`set-mixed-16` (a set alternating pure literals and literal-poor members): 36118 -> 37799 bytes (+4.7%)
+`set-routes-8` (the representative request-routing set from the customer suite): 38111 -> 40229 bytes (+5.6%)
+
+If this is intended, regenerate with `cargo bench --bench compile_time --features codegen -- --write` and explain the change in the commit message.
+
+
+failures:
+    counting_keeps_bounded_repeats_flat
+    generated_code_has_not_grown
+
+test result: FAILED. 2 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 48.83s
+
+error: test failed, to rerun pass `-p regexity --test codegen_size`
+error: 1 target failed:
+    `-p regexity --test codegen_size`
