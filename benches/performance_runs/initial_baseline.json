@@ -1,0 +1,113 @@
+{
+  "schema": "regexity-initial-baseline-v1",
+  "scope": "Initial sswork5 source snapshot; not integrated optimization evidence",
+  "capacity": {
+    "cpu_quota_cores": 3.4,
+    "visible_processors": 4,
+    "memory_limit_bytes": 8589934592,
+    "initial_free_disk_gib_approximate": 45,
+    "recommended_useful_workers_maximum": 6,
+    "heavy_jobs_maximum": 1,
+    "initial_cargo_build_jobs": 2,
+    "recommended_cargo_build_jobs_after_oom": 1
+  },
+  "inventory": {
+    "official_targets": 22,
+    "verified_source_hashes": 42,
+    "expressions": 16728,
+    "distinct_patterns": 16728,
+    "source_engine_labels": 27,
+    "count_regimes_per_expression": 13,
+    "count_obligations": 217464,
+    "syntax_rejected_expressions": 1417,
+    "syntax_rejected_count_obligations": 18421,
+    "actual_compilation_pending_count_obligations": 199043,
+    "correctness_pending_count_obligations": 217464,
+    "current_measured_instruction_pairs": 0,
+    "current_verified_strict_wins": 0,
+    "native_memberships_are_mixed_grains_not_pair_denominator": true,
+    "explicit_ids": "initial_inventory.json.gz",
+    "fresh_pending_compile_census": "initial_pending_compile_inventory.json.gz",
+    "fresh_coverage_ledger": "initial_coverage_ledger.json.gz"
+  },
+  "baseline": {
+    "full_build": {
+      "command": "CARGO_BUILD_JOBS=2 cargo build --locked",
+      "status": "resource_failure",
+      "detail": "Generated fuzz crate compiler terminated by signal 9; cgroup oom_kill incremented to 1. Optional RE2 disabled because system re2/re2.h is absent."
+    },
+    "core_build": {
+      "command": "CARGO_BUILD_JOBS=1 cargo build --locked -p regexity",
+      "status": "passed"
+    },
+    "compiler_library_tests": {
+      "command": "CARGO_BUILD_JOBS=1 cargo test --locked -p regexity_macros_impl --lib",
+      "status": "deliberately_bounded_not_completed",
+      "total_discovered": 1031,
+      "passed_observed_before_termination": 157,
+      "failures_observed_before_termination": 0,
+      "detail": "Owned test binary received SIGTERM to bound initial baseline and unblock worker integration. Remaining tests are unmeasured, not passes."
+    },
+    "bounded_existing_compiler_tests": {
+      "status": "passed",
+      "ids": [
+        "coverage_tests::errors::compile_error_display",
+        "coverage_tests::syntax::alternation_and_anchors"
+      ],
+      "detail": "Executed individually with --exact using the existing compiled compiler test binary."
+    },
+    "affected_existing_python_checks": {
+      "status": "passed",
+      "count": 76,
+      "suite_counts": [4, 31, 18, 14, 9]
+    },
+    "workspace_clippy": {
+      "command": "CARGO_BUILD_JOBS=1 cargo clippy --locked --workspace -- -D warnings",
+      "status": "failed_preexisting",
+      "exit_code": 101,
+      "compiler_errors": 204,
+      "first_failing_package": "regexity_macros_impl",
+      "examples": [
+        "clippy::allow_attributes",
+        "clippy::allow_attributes_without_reason",
+        "clippy::unnested_or_patterns",
+        "clippy::struct_excessive_bools",
+        "clippy::inline_always",
+        "clippy::type_complexity",
+        "clippy::needless_pass_by_ref_mut"
+      ],
+      "detail": "No Rust source was modified by this worker. Downstream packages were not validated after compiler lint failure."
+    }
+  },
+  "tools": {
+    "rust_version": "1.97.1",
+    "valgrind_version": "3.26.0",
+    "valgrind_install_reproduction": "python3 tools/extract-valgrind-package.py",
+    "valgrind_package_sha256": "70b10c31307700a388262baa9cff7a3b27814a9716b6f19e8f748a56bcbfa442",
+    "valgrind_binary_sha256": "4652774bd116cb49951ef74115ad4237cad5021b2bd4d80002f09d986ec438b9",
+    "callgrind_functional_smoke": "passed",
+    "callgrind_smoke_workload": "/usr/bin/true; tool availability only, not regex benchmark evidence",
+    "callgrind_smoke_exit_code": 0,
+    "callgrind_smoke_positive_ir": 195955,
+    "gungraun_runner_version_required": "0.19.4",
+    "gungraun_runner_install_status": "pending"
+  },
+  "fair_comparison": {
+    "must_match": [
+      "operation",
+      "materialized input bytes",
+      "flags and comparison dialect",
+      "output reduction or checksum",
+      "repetitions",
+      "allocation boundary",
+      "pointer boundary",
+      "first-call or warmed state"
+    ],
+    "independent_regex_oracle_required": true,
+    "selected_versus_forced_is_not_a_correctness_oracle": true,
+    "original_and_warmed_are_distinct_workloads": true,
+    "ties_fail_strict_win_objective": true,
+    "unsupported_errors_missing_oracles_and_resource_failures_are_not_wins": true,
+    "wall_clock_comparisons_used_for_decisions": false
+  }
+}
