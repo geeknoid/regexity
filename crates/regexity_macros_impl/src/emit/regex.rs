@@ -39520,15 +39520,26 @@ fn token_alternation_count(root: &Node) -> Option<TokenAlternationCount> {
         if !delimiter.is_ascii() || !matches!(peel(close), Node::One(ch) if ch == delimiter) {
             return None;
         }
+        let mut body = body;
+        let mut atomic_body = false;
+        while let Node::Capture { child, .. } | Node::Atomic(child) = body {
+            atomic_body |= matches!(body, Node::Atomic(_));
+            body = child;
+        }
         let Node::Loop {
             child,
             min: 0,
             max: INFINITE,
-            ..
-        } = peel(body)
+            kind,
+        } = body
         else {
             return None;
         };
+        // An enclosing atomic group commits a lazy loop's empty match before
+        // the closing delimiter can drive expansion, even through captures.
+        if atomic_body && *kind == LoopKind::Lazy {
+            return None;
+        }
         let Node::Alternate(units) = peel(child) else {
             return None;
         };
@@ -39556,8 +39567,9 @@ fn token_alternation_count(root: &Node) -> Option<TokenAlternationCount> {
         if !escape.is_ascii() || !escaped_forbidden.is_ascii() || excluded != expected_excluded {
             return None;
         }
-        // Body units cannot consume an unescaped closing delimiter, so greedy,
-        // lazy, and atomic loops all end at the same closing delimiter.
+        // Disjoint body units cannot consume an unescaped closing delimiter.
+        // Greedy and atomic loops (even in atomic groups), and lazy loops
+        // without an enclosing atomic group, reach the same closing delimiter.
         Some((*delimiter as u8, *escape as u8, *escaped_forbidden as u8))
     }
 
