@@ -1,0 +1,15 @@
+Initial post-collection manifest aggregation exited1 at inline Python line48:
+AssertionError on equality of profile command to "cmd: " + exact executable.
+No collection command failed; all four original commands previously exited0.
+No measurement/archive/production files were modified by the aggregation.
+
+Diagnosis from actual selector16 forced-CPS stored AND raw command header:
+Callgrind emits two spaces after "cmd:" and preserves original runner arguments
+"--gungraun-run 00000 00000 00000". Artifact executable is the correct first
+shell token; stored header equals raw profile header exactly. Artifact digest
+also matches stored identity_sha256.
+
+Repair aggregation only: retain exact stored/raw header equality; use shlex.split
+on header after "cmd:" and require token0 to equal the exact immutable executable
+and the remaining tokens to equal the original gungraun invocation arguments.
+Do not alter collector, profiles, executable identity, benchmarks or thresholds.
