@@ -1,0 +1,15 @@
+COMMAND: valgrind --tool=callgrind /usr/bin/true
+==16574== Callgrind, a call-graph generating cache profiler
+==16574== Copyright (C) 2002-2017, and GNU GPL'd, by Josef Weidendorfer et al.
+==16574== Using Valgrind-3.26.0 and LibVEX; rerun with -h for copyright info
+==16574== Command: /usr/bin/true
+==16574== 
+==16574== For interactive control, run 'callgrind_control -h'.
+==16574== 
+==16574== Events    : Ir
+==16574== Collected : 196474
+==16574== 
+==16574== I   refs:      196,474
+EXIT_STATUS=0
+Production fingerprint:
+91621429b57868282c59e3eb69735eb9600db40d6551de83886ee7ee4bdbb58e
