@@ -1,0 +1,27 @@
+83e1af8f33fbb4f7b68051364eaeca7b8ae820c7
+COMMAND: CARGO_BUILD_JOBS=1 RUSTC_WRAPPER= cargo test -p regexity --test g_anchor_count_context
+warning: regexity_bench_corpus@0.1.0: re2_shim/re2_shim.cpp:3:10: fatal error: re2/re2.h: No such file or directory
+warning: regexity_bench_corpus@0.1.0:     3 | #include <re2/re2.h>
+warning: regexity_bench_corpus@0.1.0:       |          ^~~~~~~~~~~
+warning: regexity_bench_corpus@0.1.0: compilation terminated.
+warning: regexity_bench_corpus@0.1.0: regexity_bench_corpus: RE2 comparison arm disabled (failed to compile re2_shim/re2_shim.cpp against the system RE2/Abseil C++ headers). Install `libre2-dev` and `libabsl-dev` (Debian/Ubuntu) or the equivalent for your distribution to enable it, or point RE2_INCLUDE_DIR/RE2_LIB_DIR at a non-standard install.
+   Compiling regexity v0.1.0 (/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.54s
+     Running tests/g_anchor_count_context.rs (target/debug/deps/g_anchor_count_context-e22af16ae7621912)
+
+running 11 tests
+test differing_cargo_package_ids_are_not_deduplicated - should panic ... ok
+test differing_cargo_runtime_fingerprints_are_not_silently_selected - should panic ... ok
+test identical_cargo_self_dependency_edges_bind_the_same_runtime ... ok
+test missing_cargo_runtime_dependency_is_not_a_fallback - should panic ... ok
+test concurrent_same_backend_native_matchers_are_isolated ... ok
+test prefix_record_verifier_keeps_origin_across_candidate_retries ... ok
+test boundary_literal_verifier_keeps_origin_across_candidate_retries ... ok
+test nested_g_and_changing_origins_keep_count_memos_separate ... ok
+test record_count_keeps_origin_across_failed_candidates ... ok
+test reverse_count_seeds_forward_origin_for_end_and_end_z ... ok
+test reverse_count_checks_dialect_terminal_positions_without_truncation ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.07s
+
+EXIT_STATUS=0
