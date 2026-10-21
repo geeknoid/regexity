@@ -18,7 +18,12 @@ fn finite_shared_runs_really_emit_the_cps_guard() {
             assert_eq!(facts.operations.find().backends.chosen, PlanBackend::Cps);
             let source = tokens.to_string();
             assert!(source.contains("let prefix_limit"), "{pattern}: {source}");
-            assert!(source.contains("bytes . get (prefix_end)"), "{pattern}");
+            assert!(
+                source.contains("bytes . len () . min (pos . saturating_add (")
+                    && source.contains(". get (pos . saturating_add (2) .. prefix_limit)")
+                    && source.contains(". is_some_and (| prefix | prefix . contains (& 45))"),
+                "{pattern}: {source}"
+            );
         }
     }
     let (tokens, facts) = RegexBuilder::new(
