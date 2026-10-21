@@ -1,0 +1,3 @@
+COMMAND: original tools/official-bounded/run.py candidate production15cf6649a5de08ab540e8d08f3332376b72c655a selector96 all3arms
+{"ours": 1551268, "forced-cps": 22672031, "regex": 4163793}
+EXIT_STATUS=0
