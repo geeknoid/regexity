@@ -1,12 +1,19 @@
 {
   "source_revision": "8eb18fe2bdcf4767ba98574628be3d1161f0fe89",
-  "phase": "independent-regressions-before-compilation",
+  "phase": "focused-regressions-passed-tool-installation",
   "test_files": [
     "crates/regexity_macros_impl/tests/shared_run_prefix_phase31.rs",
     "crates/regexity/tests/shared_run_prefix_phase31.rs",
     "crates/regexity/tests/unicode_capped_phase31.rs"
   ],
-  "execution": "pending",
+  "execution": {
+    "new_tests": {"total": 13, "passed": 13, "failed": 0},
+    "existing_unicode_priority": {"total": 7, "passed": 7, "failed": 0},
+    "compiler_log": "compiler-focused-final.log",
+    "runtime_log": "runtime-focused-registered.log",
+    "unicode_log": "runtime-focused-final.log",
+    "earlier_attempts": "Retained separately; fixture syntax, factoring and rejected-forcing assumptions corrected without production edits."
+  },
   "performance": "unmeasured on this source",
   "strict_acceptance": false,
   "historical_evidence": "Retained prior counts remain source-bound; not relabeled as this revision."

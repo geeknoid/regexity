@@ -1,0 +1,20 @@
+warning: regexity_bench_corpus@0.1.0: re2_shim/re2_shim.cpp:3:10: fatal error: re2/re2.h: No such file or directory
+warning: regexity_bench_corpus@0.1.0:     3 | #include <re2/re2.h>
+warning: regexity_bench_corpus@0.1.0:       |          ^~~~~~~~~~~
+warning: regexity_bench_corpus@0.1.0: compilation terminated.
+warning: regexity_bench_corpus@0.1.0: regexity_bench_corpus: RE2 comparison arm disabled (failed to compile re2_shim/re2_shim.cpp against the system RE2/Abseil C++ headers). Install `libre2-dev` and `libabsl-dev` (Debian/Ubuntu) or the equivalent for your distribution to enable it, or point RE2_INCLUDE_DIR/RE2_LIB_DIR at a non-standard install.
+   Compiling regexity v0.1.0 (/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.19s
+     Running tests/shared_run_prefix_phase31.rs (target/debug/deps/shared_run_prefix_phase31-2557b1271e8ae64e)
+
+running 7 tests
+test compact_text_rejects_continuation_byte_offset - should panic ... ok
+test compact_latin1_prefix_scans_invalid_utf8_without_slicing_context ... ok
+test invalid_utf8_bytes_do_not_hide_later_shared_runs ... ok
+test expression_nine_retains_exact_whitespace_and_recovers_after_false_prefix ... ok
+test compact_vm_keeps_false_prefix_recovery_captures_and_assertion_context ... ok
+test repeated_concurrent_compact_searches_have_no_shared_match_state ... ok
+test shared_run_boundaries_suffix_failures_and_priority ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.48s
+
