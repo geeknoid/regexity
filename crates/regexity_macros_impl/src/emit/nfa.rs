@@ -993,7 +993,11 @@ fn emit_literal_entry_start_scan(
     use super::analysis::{StartOpt, compute_start_opt, literal_needle, node_nullable};
     use super::plan::{RequiredContent, RequiredFact, RequiredPosition};
 
-    if !opts.heuristics || opts.forced_backend.is_some() || opts.right_to_left || node_nullable(root) {
+    if !opts.heuristics
+        || opts.forced_backend.is_some()
+        || opts.right_to_left
+        || node_nullable(root)
+    {
         return None;
     }
     let StartOpt::Literal(literal) = compute_start_opt(root, opts.bytes) else {
