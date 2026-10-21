@@ -38,7 +38,8 @@ fn assert_rejection_before_dfa(body: &str, guard_name: &str) {
     let guard = body
         .find(guard_name)
         .expect("the bound Count body must consult the retained literal cover");
-    let scan = body.find("let next_end =")
+    let scan = body
+        .find("let next_end =")
         .expect("Count binds the repeated whole-input end search");
     assert!(guard < scan, "{body}");
     assert!(body.contains("return 0 ;"), "{body}");
@@ -59,8 +60,13 @@ fn assert_rejection_before_dfa(body: &str, guard_name: &str) {
         assert!(body.contains(required), "{required}: {body}");
     }
     for forbidden in [
-        "find_end (", "count_matches", "let mut caps", "slots", "find_span_captures",
-        "& bytes [from", "& bytes [start",
+        "find_end (",
+        "count_matches",
+        "let mut caps",
+        "slots",
+        "find_span_captures",
+        "& bytes [from",
+        "& bytes [start",
     ] {
         assert!(!body.contains(forbidden), "{forbidden}: {body}");
     }
@@ -82,14 +88,19 @@ fn forced_generic_dfa_count_keeps_its_inner_literal_cover_before_scanning() {
     );
     let inner_cover = quote::quote! {
         ::regexity::LiteralSet::new(&["efix-one", "efix-two", "ong-three"], false)
-    }.to_string();
+    }
+    .to_string();
     let scanner = quote::quote! {
         let pf = PREFILTER.get_or_init(||
             ::regexity::Prefilter::new(&["prefix-one", "prefix-two", "prong-three"], false));
-    }.to_string();
+    }
+    .to_string();
     assert!(body.contains(&inner_cover), "{body}");
     assert!(body.contains(&scanner), "{body}");
-    assert!(body.find(&inner_cover).unwrap() < body.find(&scanner).unwrap(), "{body}");
+    assert!(
+        body.find(&inner_cover).unwrap() < body.find(&scanner).unwrap(),
+        "{body}"
+    );
 }
 
 #[test]

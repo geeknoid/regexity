@@ -102,7 +102,9 @@ fn equivalent_class_spellings_are_structural_not_pattern_string_whitelists() {
         }
         let (tokens, _) = reporting(&builder);
         assert_eq!(
-            tokens.matches("matches!(*byte,b'A'..=b'F'|b'0'..=b'9')").count(),
+            tokens
+                .matches("matches!(*byte,b'A'..=b'F'|b'0'..=b'9')")
+                .count(),
             2,
             "both final and preceding segments must use the exact class: {class}"
         );
@@ -122,8 +124,8 @@ fn significant_class_spaces_decline_the_hex_scanner() {
         (r"(?-x:[A-C D-F0-9])", true),
     ] {
         let expression = format!("(?:{class}{{3}}/){{4}}{class}{{3}}");
-        let builder = RegexBuilder::new("SignificantClassSpace", &expression)
-            .ignore_whitespace(extended);
+        let builder =
+            RegexBuilder::new("SignificantClassSpace", &expression).ignore_whitespace(extended);
         assert_declined(&builder);
         let reference = regex::RegexBuilder::new(&format!(r"\A{expression}\z"))
             .ignore_whitespace(extended)
