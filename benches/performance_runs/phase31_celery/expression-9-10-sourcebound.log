@@ -67,3 +67,7 @@
  3 files changed, 4 insertions(+)
  create mode 100644 benches/performance_runs/phase31_celery/expression-raw/candidate-9a9a74a4ca10d1a8bce5ad3b9ec9b028819d9eeddbee1818211f956fdf263e0a.tar.gz
 {"measured": 16, "unmeasured": 10}
+[sswork6 b826135] Checkpoint bounded corpus batch with paired raw Ir profiles
+ 3 files changed, 4 insertions(+)
+ create mode 100644 benches/performance_runs/phase31_celery/expression-raw/candidate-1482770e93cab931744dc7f7c08bf9d43e2acd92ba18b4b1547b29cd6d379865.tar.gz
+{"measured": 17, "unmeasured": 9}
