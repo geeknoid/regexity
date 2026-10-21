@@ -456,7 +456,8 @@ pub fn find_letter_number_pairs(
                 }
             }
             for _ in 1..pairs {
-                if !matched {
+                if !matched || pos >= bytes.len() {
+                    matched = false;
                     break;
                 }
                 let (letter, letter_len) = classify_unicode_letter(bytes, pos);

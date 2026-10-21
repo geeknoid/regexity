@@ -195,6 +195,89 @@ fn exact_unicode_pair_runs_use_the_specialized_scanner() {
     assert_eq!(actual, expected);
 }
 
+#[track_caller]
+fn assert_unicode_pair_search_matches_reference(hay: &str, reference: &regex::Regex) {
+    let expected: Vec<_> = reference.find_iter(hay).map(|m| m.range()).collect();
+    assert_eq!(UnicodePairRun.is_match(hay), reference.is_match(hay));
+    assert_eq!(
+        UnicodePairRun.find(hay).map(|m| m.range()),
+        reference.find(hay).map(|m| m.range())
+    );
+    assert_eq!(
+        UnicodePairRun.find_iter(hay).map(|m| m.range()).collect::<Vec<_>>(),
+        expected
+    );
+    assert_eq!(UnicodePairRun.count(hay), expected.len());
+    assert_eq!(
+        UnicodePairRun.count_span_bytes(hay),
+        expected.iter().map(|m| m.len()).sum::<usize>()
+    );
+    assert_eq!(
+        UnicodePairRun.captures(hay).map(|c| c.get(0).unwrap().range()),
+        reference.captures(hay).map(|c| c.get(0).unwrap().range())
+    );
+    assert_eq!(
+        UnicodePairRun
+            .captures_iter(hay)
+            .map(|c| c.get(0).unwrap().range())
+            .collect::<Vec<_>>(),
+        expected
+    );
+    let mut locations = UnicodePairRun.capture_locations();
+    assert_eq!(
+        UnicodePairRun.captures_read(&mut locations, hay).map(|m| m.range()),
+        reference.find(hay).map(|m| m.range())
+    );
+    for at in (0..=hay.len()).filter(|&at| hay.is_char_boundary(at)) {
+        let expected = reference.find_at(hay, at).map(|m| m.range());
+        assert_eq!(
+            regexity::helpers::find_letter_number_pairs(hay.as_bytes(), at, 8, b'X'),
+            expected.as_ref().map(|m| (m.start, m.end)),
+            "runtime scanner at {at} on {hay:?}"
+        );
+        assert_eq!(
+            UnicodePairRun.is_match_at(hay, at),
+            reference.is_match_at(hay, at)
+        );
+        assert_eq!(UnicodePairRun.find_at(hay, at).map(|m| m.range()), expected);
+        assert_eq!(
+            UnicodePairRun.captures_at(hay, at).map(|c| c.get(0).unwrap().range()),
+            expected
+        );
+        assert_eq!(
+            UnicodePairRun
+                .captures_read_at(&mut locations, hay, at)
+                .map(|m| m.range()),
+            expected
+        );
+        assert_eq!(
+            locations.get(0),
+            expected.as_ref().map(|m| (m.start, m.end))
+        );
+    }
+}
+
+#[test]
+fn unicode_pair_runs_reject_truncated_eof_candidates() {
+    let reference = regex::Regex::new(r"(?:\p{L}\p{N}){8}X").unwrap();
+    assert_unicode_pair_search_matches_reference("", &reference);
+    for pair in ["A1", "\u{416}\u{b2}"] {
+        let valid = format!("{}X", pair.repeat(8));
+        for pairs in 1..8 {
+            let truncated = pair.repeat(pairs);
+            for hay in [
+                truncated.clone(),
+                format!("!{truncated}"),
+                format!("{valid}!{truncated}"),
+                format!("{truncated}!{valid}"),
+                format!("{truncated}{valid}"),
+            ] {
+                assert_unicode_pair_search_matches_reference(&hay, &reference);
+            }
+        }
+    }
+}
+
 #[test]
 fn exact_unicode_word_runs_use_the_specialized_scanner() {
     assert_compiles_to(
