@@ -231,15 +231,6 @@ pub(crate) fn emit_regex_set(ctx: &SetEmitContext) -> TokenStream {
     let all_pure = !lit.plans.is_empty() && lit.plans.iter().copied().all(set_plan_is_pure);
     let filterable = |i: usize| !set_plan_is_always(lit.plans[i]);
 
-    let mut component_defs = Vec::with_capacity(n);
-    let mut comp_idents = Vec::with_capacity(n);
-    for (i, comp) in ctx.components.iter().enumerate() {
-        if !set_plan_is_pure(lit.plans[i]) {
-            component_defs.push(emit_regex(&comp.root, &comp.ctx));
-        }
-        comp_idents.push(Ident::new(&comp.ctx.type_name, Span::call_site()));
-    }
-
     // Components with no usable literal are the ones that currently scan the
     // haystack once each. Where two or more of them are a plain bounded sequence
     // of ASCII classes, one Shift-And pass answers all of them together. Only
@@ -258,6 +249,17 @@ pub(crate) fn emit_regex_set(ctx: &SetEmitContext) -> TokenStream {
         sa.as_ref()
             .is_some_and(|p| p.patterns.iter().any(|pp| pp.index == i))
     };
+
+    let mut component_defs = Vec::with_capacity(n);
+    let mut comp_idents = Vec::with_capacity(n);
+    for (i, comp) in ctx.components.iter().enumerate() {
+        if !set_plan_is_pure(lit.plans[i]) && !packed(i) {
+            component_defs.push(emit_regex(&comp.root, &comp.ctx));
+        }
+        // Keep every index: packed and pure members still contribute results.
+        comp_idents.push(Ident::new(&comp.ctx.type_name, Span::call_site()));
+    }
+
     let (sa_module, sa_any, sa_matches) = match &sa {
         None => (quote! {}, quote! {}, quote! {}),
         Some(plan) => {
