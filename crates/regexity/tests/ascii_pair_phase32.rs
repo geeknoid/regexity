@@ -7,7 +7,7 @@ regex!(ReverseOrder, r"([Kk])([Ss])", dialect = Rust, force_backend = Cps);
 regex!(Bytes, r"([kK])([sS])", bytes, dialect = Rust, force_backend = Cps);
 regex!(Folded, r"(?i:([k])([s]))", dialect = Rust, force_backend = Cps);
 regex!(Nonpair, r"([kK0])([^sS])", dialect = Rust, force_backend = Cps);
-regex!(Operations, r"([kK\u{212a}]&&[kK])", dialect = Rust, force_backend = Cps);
+regex!(Operations, r"([[kK\u{212a}]&&[kK]])", dialect = Rust, force_backend = Cps);
 regex!(
     SharedRun,
     r"[aA]{2,6}-hs33|[aA]{2,6}-ir34|[aA]{2,6}-jq35",
@@ -56,7 +56,7 @@ fn strict_pairs_preserve_captures_offsets_and_unicode_boundary_rejections() {
         compare(&ReverseOrder, r"([Kk])([Ss])", text);
         compare(&Folded, r"(?i:([k])([s]))", text);
         compare(&Nonpair, r"([kK0])([^sS])", text);
-        compare(&Operations, r"([kK\u{212a}]&&[kK])", text);
+        compare(&Operations, r"([[kK\u{212a}]&&[kK]])", text);
     }
 }
 

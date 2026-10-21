@@ -15,27 +15,18 @@ fn emitted(pattern: &str) -> TokenStream {
 
 fn pair_predicates(tokens: TokenStream, predicates: &mut Vec<(String, String)>) {
     let items: Vec<_> = tokens.into_iter().collect();
-    for window in items.windows(3) {
-        if window[0].to_string() == "fn"
-            && window[1].to_string().starts_with("set_")
-            && let TokenTree::Group(arguments) = &window[2]
-        {
-            let name = arguments.stream().into_iter().next().expect("scalar argument");
-            let function_start = items
+    for (index, item) in items.iter().enumerate() {
+        if item.to_string() == "if" {
+            let condition: TokenStream = items[index + 1..]
                 .iter()
-                .position(|item| std::ptr::eq(item, &window[0]))
-                .expect("function token");
-            let body = items[function_start + 3..]
-                .iter()
-                .find_map(|item| match item {
-                    TokenTree::Group(body) if body.delimiter() == Delimiter::Brace => {
-                        Some(body.stream().to_string())
-                    }
-                    _ => None,
+                .take_while(|item| {
+                    !matches!(item, TokenTree::Group(body) if body.delimiter() == Delimiter::Brace)
                 })
-                .expect("predicate body");
-            if body.contains("| 0x20") {
-                predicates.push((name.to_string(), body));
+                .cloned()
+                .collect();
+            if condition.to_string().contains("| 0x20") {
+                let argument = scalar_argument(condition.clone()).expect("scalar cast operand");
+                predicates.push((argument, condition.to_string()));
             }
         }
     }
@@ -46,9 +37,26 @@ fn pair_predicates(tokens: TokenStream, predicates: &mut Vec<(String, String)>) 
     }
 }
 
+fn scalar_argument(tokens: TokenStream) -> Option<String> {
+    let items: Vec<_> = tokens.into_iter().collect();
+    for triple in items.windows(3) {
+        if let TokenTree::Ident(argument) = &triple[0]
+            && triple[1].to_string() == "as"
+            && triple[2].to_string() == "u32"
+        {
+            return Some(argument.to_string());
+        }
+    }
+    items.into_iter().find_map(|item| match item {
+        TokenTree::Group(group) => scalar_argument(group.stream()),
+        _ => None,
+    })
+}
+
 #[test]
 fn generated_char_and_u8_predicates_match_all_26_pairs_in_both_orders() {
     let mut source = String::new();
+    let mut calls = String::new();
     for (index, (lower, reversed)) in (b'a'..=b'z')
         .flat_map(|lower| [(lower, false), (lower, true)])
         .enumerate()
@@ -61,6 +69,7 @@ fn generated_char_and_u8_predicates_match_all_26_pairs_in_both_orders() {
         assert!(!predicates.is_empty(), "actual generated predicate: {pattern}");
         for (predicate_index, (argument, body)) in predicates.into_iter().enumerate() {
             let name = format!("pair_{index}_{predicate_index}");
+            writeln!(calls, "{name}_check();").expect("harness call");
             writeln!(
                 source,
                 "fn {name}_char({argument}: char) -> bool {{ {body} }}\n\
@@ -84,19 +93,7 @@ fn generated_char_and_u8_predicates_match_all_26_pairs_in_both_orders() {
         }
     }
     source.push_str("fn main() {\n");
-    for index in 0..52 {
-        let mut predicates = Vec::new();
-        let lower = b'a' + u8::try_from(index / 2).expect("26 letters");
-        let upper = lower.to_ascii_uppercase();
-        let (first, second) = if index % 2 == 0 { (upper, lower) } else { (lower, upper) };
-        pair_predicates(
-            emitted(&format!("([{}{}])!", char::from(first), char::from(second))),
-            &mut predicates,
-        );
-        for predicate_index in 0..predicates.len() {
-            writeln!(source, "pair_{index}_{predicate_index}_check();").expect("harness call");
-        }
-    }
+    source.push_str(&calls);
     source.push_str("}\n");
     let directory = std::env::current_exe()
         .expect("test executable")
