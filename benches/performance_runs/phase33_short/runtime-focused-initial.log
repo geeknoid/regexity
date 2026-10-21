@@ -245,3 +245,140 @@ warning: regexity_bench_corpus@0.1.0: regexity_bench_corpus: RE2 comparison arm 
    Compiling terminal_size v0.4.4
    Compiling bstr v1.13.1
    Compiling unicode-width v0.2.2
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 23m 00s
+     Running tests/ascii_pair_phase32.rs (target/debug/deps/ascii_pair_phase32-fa4c8877544ae569)
+
+running 4 tests
+test byte_pairs_scan_every_value_and_recover_after_invalid_utf8 ... ok
+test pair_matchers_do_not_share_mutable_search_state ... ok
+test strict_pairs_preserve_captures_offsets_and_unicode_boundary_rejections ... ok
+test pair_shared_runs_keep_original_bounds_and_rejection_recovery ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.49s
+
+     Running tests/g_anchor_count_context.rs (target/debug/deps/g_anchor_count_context-e22af16ae7621912)
+
+running 7 tests
+test nested_g_and_changing_origins_keep_count_memos_separate ... FAILED
+test boundary_literal_verifier_keeps_origin_across_candidate_retries ... FAILED
+test concurrent_same_backend_native_matchers_are_isolated ... FAILED
+test reverse_count_checks_dialect_terminal_positions_without_truncation ... FAILED
+test prefix_record_verifier_keeps_origin_across_candidate_retries ... FAILED
+test record_count_keeps_origin_across_failed_candidates ... FAILED
+test reverse_count_seeds_forward_origin_for_end_and_end_z ... FAILED
+
+failures:
+
+---- nested_g_and_changing_origins_keep_count_memos_separate stdout ----
+
+thread 'nested_g_and_changing_origins_keep_count_memos_separate' (9367) panicked at crates/regexity/tests/g_anchor_count_context.rs:36:5:
+assertion `left == right` failed: expected one runtime dependency in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/debug/.fingerprint/regexity-e22af16ae7621912/test-integration-test-g_anchor_count_context.json
+  left: 2
+ right: 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- boundary_literal_verifier_keeps_origin_across_candidate_retries stdout ----
+
+thread 'boundary_literal_verifier_keeps_origin_across_candidate_retries' (9365) panicked at crates/regexity/tests/g_anchor_count_context.rs:36:5:
+assertion `left == right` failed: expected one runtime dependency in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/debug/.fingerprint/regexity-e22af16ae7621912/test-integration-test-g_anchor_count_context.json
+  left: 2
+ right: 1
+
+---- concurrent_same_backend_native_matchers_are_isolated stdout ----
+
+thread '<unnamed>' (9369) panicked at crates/regexity/tests/g_anchor_count_context.rs:36:5:
+assertion `left == right` failed: expected one runtime dependency in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/debug/.fingerprint/regexity-e22af16ae7621912/test-integration-test-g_anchor_count_context.json
+  left: 2
+ right: 1
+
+thread '<unnamed>' (9368) panicked at crates/regexity/tests/g_anchor_count_context.rs:36:5:
+assertion `left == right` failed: expected one runtime dependency in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/debug/.fingerprint/regexity-e22af16ae7621912/test-integration-test-g_anchor_count_context.json
+  left: 2
+ right: 1
+
+thread 'concurrent_same_backend_native_matchers_are_isolated' (9366) panicked at crates/regexity/tests/g_anchor_count_context.rs:225:5:
+a scoped thread panicked
+
+---- reverse_count_checks_dialect_terminal_positions_without_truncation stdout ----
+
+thread 'reverse_count_checks_dialect_terminal_positions_without_truncation' (9380) panicked at crates/regexity/tests/g_anchor_count_context.rs:36:5:
+assertion `left == right` failed: expected one runtime dependency in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/debug/.fingerprint/regexity-e22af16ae7621912/test-integration-test-g_anchor_count_context.json
+  left: 2
+ right: 1
+
+---- prefix_record_verifier_keeps_origin_across_candidate_retries stdout ----
+
+thread 'prefix_record_verifier_keeps_origin_across_candidate_retries' (9378) panicked at crates/regexity/tests/g_anchor_count_context.rs:36:5:
+assertion `left == right` failed: expected one runtime dependency in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/debug/.fingerprint/regexity-e22af16ae7621912/test-integration-test-g_anchor_count_context.json
+  left: 2
+ right: 1
+
+---- record_count_keeps_origin_across_failed_candidates stdout ----
+
+thread 'record_count_keeps_origin_across_failed_candidates' (9379) panicked at crates/regexity/tests/g_anchor_count_context.rs:36:5:
+assertion `left == right` failed: expected one runtime dependency in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/debug/.fingerprint/regexity-e22af16ae7621912/test-integration-test-g_anchor_count_context.json
+  left: 2
+ right: 1
+
+---- reverse_count_seeds_forward_origin_for_end_and_end_z stdout ----
+
+thread 'reverse_count_seeds_forward_origin_for_end_and_end_z' (9386) panicked at crates/regexity/tests/g_anchor_count_context.rs:36:5:
+assertion `left == right` failed: expected one runtime dependency in /worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/debug/.fingerprint/regexity-e22af16ae7621912/test-integration-test-g_anchor_count_context.json
+  left: 2
+ right: 1
+
+
+failures:
+    boundary_literal_verifier_keeps_origin_across_candidate_retries
+    concurrent_same_backend_native_matchers_are_isolated
+    nested_g_and_changing_origins_keep_count_memos_separate
+    prefix_record_verifier_keeps_origin_across_candidate_retries
+    record_count_keeps_origin_across_failed_candidates
+    reverse_count_checks_dialect_terminal_positions_without_truncation
+    reverse_count_seeds_forward_origin_for_end_and_end_z
+
+test result: FAILED. 0 passed; 7 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+error: test failed, to rerun pass `-p regexity --test g_anchor_count_context`
+     Running tests/marker_window_phase33.rs (target/debug/deps/marker_window_phase33-ba7081fedc940b28)
+
+running 4 tests
+test invalid_utf8_and_every_byte_offset_preserve_full_captures ... ok
+test concurrent_marker_false_positives_and_successes_do_not_share_state ... ok
+test malformed_marker_presence_is_not_acceptance_and_later_starts_survive ... ok
+test minimum_maximum_max_plus_one_and_eof_use_original_matcher_bounds ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.73s
+
+     Running tests/panic_contracts.rs (target/debug/deps/panic_contracts-d005faaa7100af37)
+
+running 23 tests
+test a_byte_haystack_accepts_bytes_that_are_not_utf8 ... ok
+test a_boundary_start_does_not_panic ... ok
+test building_a_str_haystack_from_invalid_utf8_panics - should panic ... ok
+test captures_at_a_non_boundary_panics - should panic ... ok
+test captures_read_at_a_non_boundary_panics - should panic ... ok
+test a_set_wider_than_one_word_cannot_be_answered_in_one_word - should panic ... ok
+test a_set_that_fills_one_word_exactly_is_answered_in_one_word ... ok
+test extract_with_fixed_count_rejects_slot_count_on_first_branch - should panic ... ok
+test extract_with_fixed_count_rejects_slot_count_on_second_branch - should panic ... ok
+test extract_with_fixed_count_skips_nonparticipating_slots ... ok
+test extract_with_the_correct_group_count_succeeds ... ok
+test extract_with_inconsistent_generated_metadata_panics - should panic ... ok
+test extract_with_the_wrong_group_count_panics - should panic ... ok
+test extract_with_variable_count_rejects_a_nonparticipating_branch - should panic ... ok
+test extract_with_variable_count_rejects_a_participating_branch - should panic ... ok
+test find_at_a_non_boundary_panics - should panic ... ok
+test indexing_a_capture_group_that_did_not_participate_panics - should panic ... ok
+test indexing_captures_by_an_unknown_name_panics - should panic ... ok
+test indexing_captures_past_the_last_group_panics - should panic ... ok
+test slicing_a_haystack_out_of_bounds_panics - should panic ... ok
+test is_match_at_a_non_boundary_panics - should panic ... ok
+test slicing_a_str_haystack_off_a_character_boundary_panics - should panic ... ok
+test the_shared_start_check_rejects_a_non_boundary - should panic ... ok
+
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: 1 target failed:
+    `-p regexity --test g_anchor_count_context`
+EXIT_STATUS=101
