@@ -1,0 +1,37 @@
+Phase34 stronger shared-run guard restoration
+
+Required starting HEAD: 78a83e1a83b22772bd7f62e93dc86e4daf3b40a8, existing sswork6.
+Target branch sswork5; no clone/worktree/outside-root edits/push/PR.
+Ledger CAS55 claims only composites.rs and two specified structural compiler fixtures.
+Source commit: 15cf6649a5de08ab540e8d08f3332376b72c655a (immediate, before execution).
+Fixture formatting checkpoint: 1e13417.
+Production fingerprint: 2b60dc737165bd044cdeb134f75c8af824fe71158e3fa4771be7d1507aa34bd5.
+Production composites.rs is byte-identical to ef6c2ae, parent of rejected215d4c2.
+All other production, runtime tests, original benchmarks, policies, budgets,
+oracles, repetitions and destruction contracts are unchanged.
+
+Marker-window necessity is source-safe but weakens shared rejection of malformed
+prefixes, permitting original branches to repeat the same doomed prefix work.
+Restore exact bounded shared class scan, minimum and disjoint marker endpoint.
+Only structural compiler fixture expectations/extracted guard model are updated.
+All test functions retained; runtime malformed-in-window regressions untouched.
+
+Historical trial remains immutable in phase33_short:
+19bdb28 selected1514513 / forced12560045 / regex4130266 Ir for selector16.
+Historical8eb forced10904943 is NOT a controlled single-change comparison.
+No mixed-source historical delta, wallclock performance or promised win.
+
+Execution plan: jobs1, one awaited heavy command at a time.
+Focused compiler20 (five targets), runtime42 (four targets including native11),
+scoped library build and scoped strict Clippy; no fullsuite/fuzz/code-size.
+Then unchanged original tools/official-bounded/run.py selectors16/32/64/96,
+all3arms each, exact input/repetitions/forced policy/by-value destruction.
+Commit every completed log/case with raw profiles, source/input/tool/ELF/parity.
+Final manifest must report strict W/L/T per case and keep global acceptance false.
+Corpus inventory217464 remains pending except explicit historical sourcecoverage.
+
+Fresh container has no target/ cache, despite previous phase's root-local tools.
+Restore SAME existing pinned Valgrind3.26.0 via tracked extractor and locked
+gungraun-runner0.19.4 via previously used cargo install; no new tooling.
+Cold rebuilding is required. Supervisor notified normally.
+All execution results below remain pending until recorded by committed logs.
