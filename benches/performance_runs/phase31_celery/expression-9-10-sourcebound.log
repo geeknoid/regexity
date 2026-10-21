@@ -1,1 +1,6 @@
 {"unmeasured": 26}
+[sswork6 b619ae8] Checkpoint bounded corpus batch with paired raw Ir profiles
+ 2 files changed, 1 insertion(+)
+ create mode 100644 benches/performance_runs/phase31_celery/expression-9-10-sourcebound.log
+ create mode 100644 benches/performance_runs/phase31_celery/expression-9-10.json.gz
+{"measured": 1, "unmeasured": 25}
