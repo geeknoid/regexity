@@ -1,0 +1,3 @@
+COMMAND: original reduced_regressions case-index7 all2arms exactsource15cf664
+{"ours": 65269, "regex": 542836}
+EXIT_STATUS=0
