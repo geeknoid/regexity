@@ -7997,6 +7997,40 @@ fn token_alternation_emits_single_pass_structural_count() {
 }
 
 #[test]
+fn token_alternation_count_admission_preserves_plain_run_greediness() {
+    let pattern = r#"(?x)((?:\r\n|\r|\n)|[^\r\n'"]+|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')"#;
+    for (quantifier, options, admitted) in [
+        ("+", RegexOptions::NONE, true),
+        ("++", RegexOptions::NONE, true),
+        ("+?", RegexOptions::NONE, false),
+        ("+", RegexOptions::SWAP_GREED, false),
+        ("+?", RegexOptions::SWAP_GREED, true),
+    ] {
+        let pattern = pattern.replace(r#"[^\r\n'"]+"#, &format!(r#"[^\r\n'"]{quantifier}"#));
+        let parsed = parse(&pattern, options).unwrap();
+        let root = reduce(parsed.root, Dir::Forward);
+        let out = emit_rooted(&root, &set_ctx("TokenRunAdmission", false, 1)).to_string();
+        assert_eq!(
+            out.contains("count_token_alternation"),
+            admitted,
+            "{quantifier} {options:?}: {out}"
+        );
+    }
+}
+
+#[test]
+fn token_alternation_count_keeps_equivalent_lazy_quoted_bodies() {
+    let parsed = parse(
+        r#"(?x)((?:\r\n|\r|\n)|[^\r\n'"]+|"(?:[^"\\]|\\.)*?"|'(?:[^'\\]|\\.)*?')"#,
+        RegexOptions::NONE,
+    )
+    .unwrap();
+    let root = reduce(parsed.root, Dir::Forward);
+    let out = emit_rooted(&root, &set_ctx("LazyQuotedTokenCount", false, 1)).to_string();
+    assert!(out.contains("count_token_alternation"), "{out}");
+}
+
+#[test]
 fn command_context_emits_required_literal_count() {
     let parsed = parse(
         r"(?:^|[;&|]\s*|\n)\s*npm\s+publish(?:\s|$)",
