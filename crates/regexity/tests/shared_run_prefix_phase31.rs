@@ -214,35 +214,34 @@ fn compact_latin1_prefix_scans_invalid_utf8_without_slicing_context() {
             );
         }
     }
-
 }
 
-    #[test]
-    fn expression_nine_retains_exact_whitespace_and_recovers_after_false_prefix() {
-        let pattern = "\n                \\{.*\\}\n                ";
-        assert_eq!(pattern.len(), 40);
-        let positive = "\n                {first}\n                ";
-        for text in [
-            String::new(),
-            pattern.to_owned(),
-            positive.to_owned(),
-            format!("{positive}{positive}"),
-            "\n                {broken\nnoise}\n                ".to_owned(),
-            format!("\n                {{broken\n!{positive}"),
-            "\n                no-opening-brace}\n                ".to_owned(),
-            "\n                {no-close".to_owned(),
-        ] {
-            compare(&ExpressionNine, pattern, &text);
-        }
-        assert_eq!(ExpressionNine.count(pattern), 0);
-        assert_eq!(ExpressionNine.count(positive), 1);
+#[test]
+fn expression_nine_retains_exact_whitespace_and_recovers_after_false_prefix() {
+    let pattern = "\n                \\{.*\\}\n                ";
+    assert_eq!(pattern.len(), 40);
+    let positive = "\n                {first}\n                ";
+    for text in [
+        String::new(),
+        pattern.to_owned(),
+        positive.to_owned(),
+        format!("{positive}{positive}"),
+        "\n                {broken\nnoise}\n                ".to_owned(),
+        format!("\n                {{broken\n!{positive}"),
+        "\n                no-opening-brace}\n                ".to_owned(),
+        "\n                {no-close".to_owned(),
+    ] {
+        compare(&ExpressionNine, pattern, &text);
     }
+    assert_eq!(ExpressionNine.count(pattern), 0);
+    assert_eq!(ExpressionNine.count(positive), 1);
+}
 
-    #[test]
-    #[should_panic(expected = "boundary")]
-    fn compact_text_rejects_continuation_byte_offset() {
-        let _ = UnicodePrefix.find_at("\u{e9}long-prefix-az", 1);
-    }
+#[test]
+#[should_panic(expected = "boundary")]
+fn compact_text_rejects_continuation_byte_offset() {
+    let _ = UnicodePrefix.find_at("\u{e9}long-prefix-az", 1);
+}
 #[test]
 fn repeated_concurrent_compact_searches_have_no_shared_match_state() {
     std::thread::scope(|scope| {
