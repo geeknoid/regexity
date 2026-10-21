@@ -14,10 +14,20 @@ fn original_non_ascii_literals_keep_priority_across_dense_ascii_ranges() {
             let reference = regex::Regex::new(&pattern).expect("literal oracle");
             for padding in [0, 15, 16, 31, 32, 63, 64] {
                 for variant in ["s", "\u{017f}", "k", "\u{212a}"] {
-                    let text = format!("{}{variant}000x {variant}039 {variant}040", "!".repeat(padding));
+                    let text = format!(
+                        "{}{variant}000x {variant}039 {variant}040",
+                        "!".repeat(padding)
+                    );
                     let expected = reference.find(&text).map(|m| (m.start(), m.end()));
-                    assert_eq!(set.find(text.as_bytes(), 0), expected, "{pattern}: {text:?}");
-                    assert_eq!(set.count(text.as_bytes()), reference.find_iter(&text).count());
+                    assert_eq!(
+                        set.find(text.as_bytes(), 0),
+                        expected,
+                        "{pattern}: {text:?}"
+                    );
+                    assert_eq!(
+                        set.count(text.as_bytes()),
+                        reference.find_iter(&text).count()
+                    );
                 }
             }
         }
@@ -34,8 +44,14 @@ fn mixed_original_unicode_shorter_first_branch_remains_first() {
         CiFoldedLiteralSet::new_stable_teddy(&patterns),
     ] {
         for text in ["S000x K000x", "\u{017f}000x \u{212a}000x", "", "s000 k000"] {
-            assert_eq!(set.find(text.as_bytes(), 0), reference.find(text).map(|m| (m.start(), m.end())));
-            assert_eq!(set.count(text.as_bytes()), reference.find_iter(text).count());
+            assert_eq!(
+                set.find(text.as_bytes(), 0),
+                reference.find(text).map(|m| (m.start(), m.end()))
+            );
+            assert_eq!(
+                set.count(text.as_bytes()),
+                reference.find_iter(text).count()
+            );
         }
     }
 }

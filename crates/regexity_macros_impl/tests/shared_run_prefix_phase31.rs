@@ -5,9 +5,8 @@ use regexity_macros_impl::{PlanBackend, RegexBuilder, dialect::Dialect};
 #[test]
 fn finite_shared_runs_really_emit_the_cps_guard() {
     for quantifier in ["{2,6}", "{2,6}?", "{2,6}+", "{2,32}"] {
-        let pattern = format!(
-            "[0-9]{quantifier}-hs33|[0-9]{quantifier}-ir34|[0-9]{quantifier}-jq35"
-        );
+        let pattern =
+            format!("[0-9]{quantifier}-hs33|[0-9]{quantifier}-ir34|[0-9]{quantifier}-jq35");
         let (tokens, facts) = RegexBuilder::new("SharedRunAdmission", &pattern)
             .bytes(true)
             .dialect(Dialect::Pcre)
@@ -52,7 +51,10 @@ fn compact_prefix_is_present_in_actual_generated_vm() {
         .expect("compact fixture compiles");
     let source = tokens.to_string();
     assert!(source.contains("fn literal_entry_start"), "{source}");
-    assert!(source.contains("literal_entry_start (bytes , from) ?"), "{source}");
+    assert!(
+        source.contains("literal_entry_start (bytes , from) ?"),
+        "{source}"
+    );
     assert!(source.contains("pike_find"), "{source}");
 }
 
@@ -73,11 +75,16 @@ fn compact_prefix_declines_nullable_folded_and_forced_controls() {
     }
     for (index, builder) in [
         RegexBuilder::new("CompactForced", r"long-prefix-(a|aa)+z").heuristics(false),
-        RegexBuilder::new("CompactForced", r"long-prefix-(a|aa)+z")
-            .force_backend(PlanBackend::Nfa),
-    ].into_iter().enumerate() {
+        RegexBuilder::new("CompactForced", r"long-prefix-(a|aa)+z").force_backend(PlanBackend::Nfa),
+    ]
+    .into_iter()
+    .enumerate()
+    {
         let source = builder.build().expect("forced control").to_string();
-        assert!(!source.contains("fn literal_entry_start"), "forcing control {index}");
+        assert!(
+            !source.contains("fn literal_entry_start"),
+            "forcing control {index}"
+        );
     }
     let (tokens, facts) = RegexBuilder::new("BoundedForced", r"long-prefix-(a|aa){1,3}z")
         .force_backend(PlanBackend::Cps)
