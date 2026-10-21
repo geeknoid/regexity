@@ -118,7 +118,32 @@
     },
     "scheduler_note": "Includes build, setup, retention and commits; not an engine performance criterion"
   },
-  "actual_current_source_compile_census": "runner building; current_pending_compile_inventory.json.gz makes no compilation claims",
+  "actual_current_source_compile_census": {
+    "report": "benches/performance_runs/current_actual_compile_census.json.gz",
+    "reference": {
+      "accepted": 15307,
+      "syntax_rejected": 1417,
+      "resource_failure": 4,
+      "resource_failure_expression_indices": [11292, 13370, 13459, 13792],
+      "resource_failure_reason": "CompiledTooBig at the original default 10485760-byte limit",
+      "not_run": 0
+    },
+    "regexity": {
+      "accepted": 514,
+      "source_generation_rejected": 106,
+      "not_run": 16108
+    },
+    "completed_cross_classification": {
+      "both_accepted": 512,
+      "both_rejected": 106,
+      "reference_syntax_rejected_regexity_accepted": 2,
+      "reference_accepted_regexity_rejected": 0
+    },
+    "generated_rust_validation": "not_run",
+    "parity": "not_run",
+    "performance_inference": "none",
+    "state": "bounded checkpoint; real frontend census incomplete, not replaced by pending-only inventory"
+  },
   "remaining_official_targets": 21,
   "cold_net_evidence": "pending; warm/raw wins do not populate cold/net obligations",
   "universal_acceptance": false,
