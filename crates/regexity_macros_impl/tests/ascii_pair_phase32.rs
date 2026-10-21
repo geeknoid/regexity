@@ -62,11 +62,18 @@ fn generated_char_and_u8_predicates_match_all_26_pairs_in_both_orders() {
         .enumerate()
     {
         let upper = lower.to_ascii_uppercase();
-        let (first, second) = if reversed { (lower, upper) } else { (upper, lower) };
+        let (first, second) = if reversed {
+            (lower, upper)
+        } else {
+            (upper, lower)
+        };
         let pattern = format!("([{}{}])!", char::from(first), char::from(second));
         let mut predicates = Vec::new();
         pair_predicates(emitted(&pattern), &mut predicates);
-        assert!(!predicates.is_empty(), "actual generated predicate: {pattern}");
+        assert!(
+            !predicates.is_empty(),
+            "actual generated predicate: {pattern}"
+        );
         for (predicate_index, (argument, body)) in predicates.into_iter().enumerate() {
             let name = format!("pair_{index}_{predicate_index}");
             writeln!(calls, "{name}_check();").expect("harness call");
@@ -116,7 +123,9 @@ fn generated_char_and_u8_predicates_match_all_26_pairs_in_both_orders() {
         "generated char/u8 compilation: {}",
         String::from_utf8_lossy(&compiled.stderr)
     );
-    let result = Command::new(&binary).output().expect("execute pair harness");
+    let result = Command::new(&binary)
+        .output()
+        .expect("execute pair harness");
     assert!(
         result.status.success(),
         "generated predicate differential: {}",
@@ -140,6 +149,9 @@ fn unicode_fold_orbits_and_nonpair_shapes_do_not_use_the_strict_pair_predicate()
     ] {
         let mut predicates = Vec::new();
         pair_predicates(emitted(pattern), &mut predicates);
-        assert!(predicates.is_empty(), "nonpair must decline: {pattern}: {predicates:?}");
+        assert!(
+            predicates.is_empty(),
+            "nonpair must decline: {pattern}: {predicates:?}"
+        );
     }
 }
