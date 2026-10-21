@@ -1,0 +1,314 @@
+COMMAND: CARGO_BUILD_JOBS=1 RUSTC_WRAPPER= cargo test -p regexity --test panic_contracts --test ascii_pair_phase32 --test marker_window_phase33 --test g_anchor_count_context --no-fail-fast
+ Downloading crates ...
+  Downloaded criterion-plot v0.8.2
+  Downloaded autocfg v1.5.1
+  Downloaded rustc_version v0.4.1
+  Downloaded bitflags v1.3.2
+  Downloaded clap v4.6.6
+  Downloaded crossbeam-deque v0.8.7
+  Downloaded potential_utf v0.1.5
+  Downloaded shlex v2.0.1
+  Downloaded proc-macro-crate v3.5.0
+  Downloaded proc-macro-error-attr3 v3.1.1
+  Downloaded equivalent v1.0.2
+  Downloaded ciborium-ll v0.2.2
+  Downloaded cfg_aliases v0.2.2
+  Downloaded defmt-parser v1.0.0
+  Downloaded litemap v0.8.2
+  Downloaded metabench_macros v0.1.1
+  Downloaded pkg-config v0.3.34
+  Downloaded plotters-backend v0.3.7
+  Downloaded itoa v1.0.18
+  Downloaded terminal_size v0.4.4
+  Downloaded unty-next v0.1.2
+  Downloaded cast v0.3.0
+  Downloaded alloca v0.4.0
+  Downloaded clap_lex v1.1.0
+  Downloaded same-file v1.0.6
+  Downloaded ciborium-io v0.2.2
+  Downloaded page_size v0.6.0
+  Downloaded plotters-svg v0.3.7
+  Downloaded crossbeam-epoch v0.9.20
+  Downloaded either v1.17.0
+  Downloaded rustversion v1.0.23
+  Downloaded gungraun-macros v0.9.1
+  Downloaded pcre2 v0.2.11
+  Downloaded tinytemplate v1.2.1
+  Downloaded defmt v1.1.1
+  Downloaded folo_utils v0.1.13
+  Downloaded proc-macro-error3 v3.1.1
+  Downloaded semver v1.0.28
+  Downloaded yoke-derive v0.8.2
+  Downloaded toml_datetime v1.1.1+spec-1.1.0
+  Downloaded zerofrom-derive v0.1.7
+  Downloaded zerofrom v0.1.8
+  Downloaded synstructure v0.13.2
+  Downloaded anes v0.1.6
+  Downloaded find-msvc-tools v0.1.10
+  Downloaded tinystr v0.8.3
+  Downloaded walkdir v2.5.0
+  Downloaded jobserver v0.1.35
+  Downloaded anstyle v1.0.14
+  Downloaded displaydoc v0.2.7
+  Downloaded pastey v0.2.3
+  Downloaded thiserror v2.0.20
+  Downloaded utf8_iter v1.0.4
+  Downloaded gungraun-summary v6.0.0
+  Downloaded oorandom v11.1.5
+  Downloaded stable_deref_trait v1.2.1
+  Downloaded writeable v0.6.3
+  Downloaded winnow v1.0.4
+  Downloaded defmt-macros v1.1.1
+  Downloaded crossbeam-utils v0.8.22
+  Downloaded cc v1.4.1
+  Downloaded zerovec-derive v0.11.3
+  Downloaded zmij v1.0.23
+  Downloaded metabench_macros_impl v0.1.1
+  Downloaded toml_parser v1.1.3+spec-1.1.0
+  Downloaded ciborium v0.2.2
+  Downloaded log v0.4.34
+  Downloaded half v2.7.1
+  Downloaded num-traits v0.2.19
+  Downloaded yoke v0.8.3
+  Downloaded icu_provider v2.2.0
+  Downloaded serde_derive v1.0.229
+  Downloaded thiserror-impl v2.0.20
+  Downloaded icu_properties v2.2.0
+  Downloaded alloc_tracker v0.7.10
+  Downloaded either-or-both v0.3.1
+  Downloaded rapidhash v4.5.1
+  Downloaded serde_core v1.0.229
+  Downloaded rayon-core v1.13.0
+  Downloaded icu_locale_core v2.2.0
+  Downloaded metabench v0.1.1
+  Downloaded icu_collections v2.2.0
+  Downloaded serde v1.0.229
+  Downloaded toml_edit v0.25.15+spec-1.1.0
+  Downloaded regex-lite v0.1.9
+  Downloaded derive_more v2.1.1
+  Downloaded zerotrie v0.2.4
+  Downloaded derive_more-impl v2.1.1
+  Downloaded gungraun v0.19.4
+  Downloaded indexmap v2.14.0
+  Downloaded zerocopy-derive v0.8.56
+  Downloaded criterion v0.8.2
+  Downloaded jiff-core v0.1.1
+  Downloaded rayon v1.12.0
+  Downloaded plotters v0.3.7
+  Downloaded zerovec v0.11.6
+  Downloaded itertools v0.13.0
+  Downloaded command-group v5.0.1
+  Downloaded icu_properties_data v2.2.0
+  Downloaded clap_builder v4.6.6
+  Downloaded serde_json v1.0.151
+  Downloaded hashbrown v0.17.1
+  Downloaded gungraun-runner v0.19.4
+  Downloaded bincode-next v3.1.1
+  Downloaded nix v0.27.1
+  Downloaded unicode-width v0.2.2
+  Downloaded zerocopy v0.8.56
+  Downloaded nix v0.31.3
+  Downloaded syn v3.0.3
+  Downloaded bstr v1.13.1
+  Downloaded jiff v0.2.37
+  Downloaded pcre2-sys v0.2.10
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.24
+   Compiling quote v1.0.47
+   Compiling syn v2.0.119
+   Compiling syn v3.0.3
+   Compiling synstructure v0.13.2
+   Compiling zerofrom-derive v0.1.7
+   Compiling yoke-derive v0.8.2
+   Compiling serde_core v1.0.229
+   Compiling libc v0.2.189
+   Compiling zerovec-derive v0.11.3
+   Compiling displaydoc v0.2.7
+   Compiling zerofrom v0.1.8
+   Compiling serde v1.0.229
+   Compiling stable_deref_trait v1.2.1
+   Compiling yoke v0.8.3
+   Compiling serde_derive v1.0.229
+   Compiling zmij v1.0.23
+   Compiling icu_properties_data v2.2.0
+   Compiling jobserver v0.1.35
+   Compiling zerovec v0.11.6
+   Compiling shlex v2.0.1
+   Compiling find-msvc-tools v0.1.10
+   Compiling cc v1.4.1
+   Compiling memchr v2.8.3
+   Compiling serde_json v1.0.151
+   Compiling tinystr v0.8.3
+   Compiling litemap v0.8.2
+   Compiling writeable v0.6.3
+   Compiling icu_locale_core v2.2.0
+   Compiling potential_utf v0.1.5
+   Compiling zerotrie v0.2.4
+   Compiling utf8_iter v1.0.4
+   Compiling icu_collections v2.2.0
+   Compiling icu_provider v2.2.0
+   Compiling unicode-general-category v1.1.0
+   Compiling crossbeam-utils v0.8.22
+   Compiling icu_properties v2.2.0
+   Compiling crossbeam-epoch v0.9.20
+   Compiling regex-syntax v0.8.11
+   Compiling zerocopy v0.8.56
+   Compiling itoa v1.0.18
+   Compiling regexity_macros_impl v0.1.0 (/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl)
+   Compiling zerocopy-derive v0.8.56
+   Compiling autocfg v1.5.1
+   Compiling rustversion v1.0.23
+   Compiling crossbeam-deque v0.8.7
+   Compiling hashbrown v0.17.1
+   Compiling equivalent v1.0.2
+   Compiling winnow v1.0.4
+   Compiling semver v1.0.28
+   Compiling rustc_version v0.4.1
+   Compiling toml_parser v1.1.3+spec-1.1.0
+   Compiling indexmap v2.14.0
+   Compiling num-traits v0.2.19
+   Compiling regexity_macros v0.1.0 (/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros)
+   Compiling derive_more-impl v2.1.1
+   Compiling pkg-config v0.3.34
+   Compiling rayon-core v1.13.0
+   Compiling either v1.17.0
+   Compiling toml_datetime v1.1.1+spec-1.1.0
+   Compiling rustix v1.1.4
+   Compiling toml_edit v0.25.15+spec-1.1.0
+   Compiling pcre2-sys v0.2.10
+   Compiling half v2.7.1
+   Compiling gungraun-macros v0.9.1
+   Compiling regex-automata v0.4.18
+   Compiling either-or-both v0.3.1
+   Compiling aho-corasick v1.1.5
+   Compiling alloca v0.4.0
+   Compiling proc-macro-error-attr3 v3.1.1
+   Compiling once_cell v1.21.4
+   Compiling cfg_aliases v0.2.2
+   Compiling plotters-backend v0.3.7
+   Compiling anstyle v1.0.14
+   Compiling thiserror v2.0.20
+   Compiling ciborium-io v0.2.2
+   Compiling bincode-next v3.1.1
+   Compiling clap_lex v1.1.0
+   Compiling clap_builder v4.6.6
+   Compiling ciborium-ll v0.2.2
+   Compiling regexity v0.1.0 (/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity)
+   Compiling plotters-svg v0.3.7
+   Compiling nix v0.31.3
+   Compiling proc-macro-error3 v3.1.1
+   Compiling gungraun-runner v0.19.4
+   Compiling regex v1.13.1
+   Compiling rapidhash v4.5.1
+   Compiling proc-macro-crate v3.5.0
+   Compiling itertools v0.13.0
+   Compiling derive_more v2.1.1
+   Compiling thiserror-impl v2.0.20
+   Compiling same-file v1.0.6
+   Compiling gungraun v0.19.4
+   Compiling unty-next v0.1.2
+   Compiling regex-lite v0.1.9
+   Compiling pastey v0.2.3
+   Compiling cast v0.3.0
+   Compiling criterion-plot v0.8.2
+   Compiling regexity_bench_corpus v0.1.0 (/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_bench_corpus)
+   Compiling walkdir v2.5.0
+   Compiling metabench_macros_impl v0.1.1
+   Compiling rayon v1.12.0
+   Compiling plotters v0.3.7
+   Compiling ciborium v0.2.2
+   Compiling getrandom v0.4.3
+   Compiling clap v4.6.6
+   Compiling folo_utils v0.1.13
+   Compiling tinytemplate v1.2.1
+   Compiling nix v0.27.1
+   Compiling page_size v0.6.0
+   Compiling metabench v0.1.1
+   Compiling log v0.4.34
+   Compiling oorandom v11.1.5
+   Compiling jiff-core v0.1.1
+   Compiling anes v0.1.6
+   Compiling criterion v0.8.2
+   Compiling jiff v0.2.37
+   Compiling tempfile v3.27.0
+   Compiling pcre2 v0.2.11
+   Compiling command-group v5.0.1
+   Compiling alloc_tracker v0.7.10
+   Compiling metabench_macros v0.1.1
+   Compiling gungraun-summary v6.0.0
+warning: regexity_bench_corpus@0.1.0: re2_shim/re2_shim.cpp:3:10: fatal error: re2/re2.h: No such file or directory
+warning: regexity_bench_corpus@0.1.0:     3 | #include <re2/re2.h>
+warning: regexity_bench_corpus@0.1.0:       |          ^~~~~~~~~~~
+warning: regexity_bench_corpus@0.1.0: compilation terminated.
+warning: regexity_bench_corpus@0.1.0: regexity_bench_corpus: RE2 comparison arm disabled (failed to compile re2_shim/re2_shim.cpp against the system RE2/Abseil C++ headers). Install `libre2-dev` and `libabsl-dev` (Debian/Ubuntu) or the equivalent for your distribution to enable it, or point RE2_INCLUDE_DIR/RE2_LIB_DIR at a non-standard install.
+   Compiling terminal_size v0.4.4
+   Compiling bstr v1.13.1
+   Compiling unicode-width v0.2.2
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 22m 44s
+     Running tests/ascii_pair_phase32.rs (target/debug/deps/ascii_pair_phase32-fa4c8877544ae569)
+
+running 4 tests
+test byte_pairs_scan_every_value_and_recover_after_invalid_utf8 ... ok
+test pair_matchers_do_not_share_mutable_search_state ... ok
+test strict_pairs_preserve_captures_offsets_and_unicode_boundary_rejections ... ok
+test pair_shared_runs_keep_original_bounds_and_rejection_recovery ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.36s
+
+     Running tests/g_anchor_count_context.rs (target/debug/deps/g_anchor_count_context-e22af16ae7621912)
+
+running 11 tests
+test differing_cargo_package_ids_are_not_deduplicated - should panic ... ok
+test differing_cargo_runtime_fingerprints_are_not_silently_selected - should panic ... ok
+test identical_cargo_self_dependency_edges_bind_the_same_runtime ... ok
+test missing_cargo_runtime_dependency_is_not_a_fallback - should panic ... ok
+test concurrent_same_backend_native_matchers_are_isolated ... ok
+test prefix_record_verifier_keeps_origin_across_candidate_retries ... ok
+test boundary_literal_verifier_keeps_origin_across_candidate_retries ... ok
+test nested_g_and_changing_origins_keep_count_memos_separate ... ok
+test record_count_keeps_origin_across_failed_candidates ... ok
+test reverse_count_seeds_forward_origin_for_end_and_end_z ... ok
+test reverse_count_checks_dialect_terminal_positions_without_truncation ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.76s
+
+     Running tests/marker_window_phase33.rs (target/debug/deps/marker_window_phase33-ba7081fedc940b28)
+
+running 4 tests
+test invalid_utf8_and_every_byte_offset_preserve_full_captures ... ok
+test concurrent_marker_false_positives_and_successes_do_not_share_state ... ok
+test malformed_marker_presence_is_not_acceptance_and_later_starts_survive ... ok
+test minimum_maximum_max_plus_one_and_eof_use_original_matcher_bounds ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.70s
+
+     Running tests/panic_contracts.rs (target/debug/deps/panic_contracts-d005faaa7100af37)
+
+running 23 tests
+test a_boundary_start_does_not_panic ... ok
+test a_byte_haystack_accepts_bytes_that_are_not_utf8 ... ok
+test building_a_str_haystack_from_invalid_utf8_panics - should panic ... ok
+test captures_at_a_non_boundary_panics - should panic ... ok
+test captures_read_at_a_non_boundary_panics - should panic ... ok
+test a_set_that_fills_one_word_exactly_is_answered_in_one_word ... ok
+test extract_with_fixed_count_rejects_slot_count_on_first_branch - should panic ... ok
+test a_set_wider_than_one_word_cannot_be_answered_in_one_word - should panic ... ok
+test extract_with_fixed_count_rejects_slot_count_on_second_branch - should panic ... ok
+test extract_with_fixed_count_skips_nonparticipating_slots ... ok
+test extract_with_inconsistent_generated_metadata_panics - should panic ... ok
+test extract_with_the_correct_group_count_succeeds ... ok
+test extract_with_the_wrong_group_count_panics - should panic ... ok
+test extract_with_variable_count_rejects_a_nonparticipating_branch - should panic ... ok
+test extract_with_variable_count_rejects_a_participating_branch - should panic ... ok
+test find_at_a_non_boundary_panics - should panic ... ok
+test indexing_a_capture_group_that_did_not_participate_panics - should panic ... ok
+test indexing_captures_past_the_last_group_panics - should panic ... ok
+test indexing_captures_by_an_unknown_name_panics - should panic ... ok
+test is_match_at_a_non_boundary_panics - should panic ... ok
+test slicing_a_haystack_out_of_bounds_panics - should panic ... ok
+test slicing_a_str_haystack_off_a_character_boundary_panics - should panic ... ok
+test the_shared_start_check_rejects_a_non_boundary - should panic ... ok
+
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+EXIT_STATUS=0
