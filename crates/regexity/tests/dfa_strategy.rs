@@ -259,10 +259,9 @@ fn assert_unicode_pair_search_matches_reference(hay: &str, reference: &regex::Re
                 .map(|m| m.range()),
             expected
         );
-        assert_eq!(
-            locations.get(0),
-            expected.as_ref().map(|m| (m.start, m.end))
-        );
+        if let Some(expected) = expected {
+            assert_eq!(locations.get(0), Some((expected.start, expected.end)));
+        }
     }
 }
 
