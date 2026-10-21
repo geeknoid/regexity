@@ -32,8 +32,13 @@
       "harness_race_suspected": "Two Reverse tests share generated matcher paths keyed only by process ID and backend."
     },
     "strict_clippy": {"exit_code": 101, "errors": 204, "first_failed_crate": "regexity_macros_impl", "log": "clippy-workspace.log", "warnings_denied": true, "suppressions_added": false},
-    "fuzz_tests": "running, no result yet",
-    "codegen_size": "pending, excluded by default feature gate; existing budgets unchanged",
+    "fuzz_tests": {
+      "default_debug": {"exit_code": 101, "status": "resource_failed", "signal": "SIGKILL", "stage": "library_compilation", "log": "fuzz-full.log"},
+      "authorized_debug0_retry": {"exit_code": 101, "status": "resource_failed", "signal": "SIGKILL", "stage": "library_compilation", "dev_debug": 0, "test_debug": 0, "log": "fuzz-debug0.log"},
+      "executed_tests": 0,
+      "pools_oracles_features_changed": false
+    },
+    "codegen_size": "running with codegen feature, no result yet; existing budgets unchanged",
     "environment_gap": "RE2 comparison arm disabled because system RE2 headers are absent; not counted as passed."
   },
   "strict_acceptance": false,
