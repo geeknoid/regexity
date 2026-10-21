@@ -22,7 +22,9 @@
 
 #![allow(missing_docs, clippy::panic, clippy::unwrap_used, reason = "test code")]
 
-use regexity_fuzz_tests::{BACKEND_FORCE_CASES, Checked, check_backend_force};
+use regexity_fuzz_tests::{
+    BACKEND_FORCE_CASES, Case, Checked, Snap, check_backend_force, check_backend_force_to,
+};
 
 /// Haystacks chosen to reach every field in `Snap`, not just `is_match`: an
 /// empty string (empty-match advancement), a haystack with no match (`find`
@@ -185,5 +187,88 @@ fn the_named_bug_classes_are_each_covered_by_a_forced_case() {
     assert!(
         has(|c| c.pattern == "a*"),
         "no case exercises `a*`'s empty matches"
+    );
+}
+
+const DISPATCH_LENGTHS: &[usize] = &[
+    255, 256, 257, 4095, 4096, 4097, 65535, 65536, 65537,
+];
+
+/// Keep candidates a bounded distance apart: full Snap searches from *every*
+/// origin, so a linear engine on a sparse long fixture can still make this
+/// harness quadratic. These patterns have bounded validation on these inputs.
+fn boundary_haystack(len: usize, unit: &str, tail: &str) -> String {
+    let mut text = unit.repeat((len - tail.len()) / unit.len());
+    text.extend(std::iter::repeat_n('~', len - tail.len() - text.len()));
+    text.push_str(tail);
+    assert_eq!(text.len(), len);
+    text
+}
+
+#[test]
+fn forced_backends_match_full_snapshots_across_dispatch_lengths() {
+    let mut backends = std::collections::HashSet::new();
+    let mut compared = 0;
+    for case in BACKEND_FORCE_CASES {
+        let (unit, tail) = match case.pattern {
+            "a|ab" => ("ab~", "ab"),
+            "[a-z]{16,32}xq" => ("abcdefghijklmnopqrstxq~", "abcdefghijklmnopqrstxq"),
+            // The reverse arm checks the suffix without rescanning all prior
+            // candidates. Other arms already have bounded dense probes above.
+            r"[a-z]{16,32}xq\z" if case.forced_backend == Some("Reverse") => {
+                ("~", "abcdefghijklmnopqrstxq")
+            }
+            _ => continue,
+        };
+        backends.insert(case.forced_backend.unwrap());
+        for &len in DISPATCH_LENGTHS {
+            for separator in ["~", "\u{e9}", "\u{1f600}"] {
+                let unit = format!("{unit}{separator}");
+                let haystack = boundary_haystack(len, &unit, tail);
+                assert_eq!(
+                    check_backend_force_to(case, &haystack, len).unwrap(),
+                    Checked::Compared,
+                    "uncompared boundary: {:?} {:?} len={len}",
+                    case.forced_backend,
+                    case.pattern
+                );
+                compared += 1;
+            }
+        }
+    }
+    for backend in ["Cps", "Dfa", "Nfa", "OnePass", "Reverse", "LazyDfa"] {
+        assert!(backends.contains(backend), "no long boundary probe for {backend}");
+    }
+    assert!(compared >= DISPATCH_LENGTHS.len() * 3 * backends.len());
+    eprintln!("{compared} full-Snap boundary comparisons across {backends:?}");
+}
+
+#[test]
+fn explicit_backend_cap_preserves_long_input_and_utf8_origins() {
+    fn observed(s: &str) -> Snap {
+        assert_eq!(s.len(), 257, "the boundary driver silently clamped its input");
+        assert!(s.ends_with("needle"));
+        regexity_fuzz_tests::regex_snap("needle", s)
+    }
+    let case = Case {
+        pattern: "needle",
+        dialect: "Rust",
+        unicode: true,
+        case_insensitive: false,
+        multi_line: false,
+        dot_matches_new_line: false,
+        swap_greed: false,
+        eval: observed,
+        eval_unreduced: observed,
+        eval_unheuristic: observed,
+        forced_backend: None,
+        complexity_bound: "Unspecified",
+        per_byte_bound_proven: false,
+    };
+    let haystack = format!("{}~needle\u{e9}", "\u{e9}".repeat(125));
+    assert_eq!(haystack.len(), 259);
+    assert_eq!(
+        check_backend_force_to(&case, &haystack, 258).unwrap(),
+        Checked::Compared
     );
 }
