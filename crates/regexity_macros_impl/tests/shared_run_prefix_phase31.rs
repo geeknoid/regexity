@@ -7,18 +7,30 @@ fn finite_shared_runs_really_emit_the_cps_guard() {
     for quantifier in ["{2,6}", "{2,6}?", "{2,6}+", "{2,32}"] {
         let pattern =
             format!("[0-9]{quantifier}-hs33|[0-9]{quantifier}-ir34|[0-9]{quantifier}-jq35");
-        let (tokens, facts) = RegexBuilder::new("SharedRunAdmission", &pattern)
-            .bytes(true)
-            .dialect(Dialect::Pcre)
-            .heuristics(false)
-            .force_backend(PlanBackend::Cps)
-            .build_reporting()
-            .expect("finite CPS fixture");
-        assert_eq!(facts.operations.find().backends.chosen, PlanBackend::Cps);
-        let source = tokens.to_string();
-        assert!(source.contains("let prefix_limit"), "{pattern}: {source}");
-        assert!(source.contains("bytes . get (prefix_end)"), "{pattern}");
+        for heuristics in [false, true] {
+            let (tokens, facts) = RegexBuilder::new("SharedRunAdmission", &pattern)
+                .bytes(true)
+                .dialect(Dialect::Pcre)
+                .heuristics(heuristics)
+                .force_backend(PlanBackend::Cps)
+                .build_reporting()
+                .expect("finite CPS fixture");
+            assert_eq!(facts.operations.find().backends.chosen, PlanBackend::Cps);
+            let source = tokens.to_string();
+            assert!(source.contains("let prefix_limit"), "{pattern}: {source}");
+            assert!(source.contains("bytes . get (prefix_end)"), "{pattern}");
+        }
     }
+    let (tokens, facts) = RegexBuilder::new(
+        "PositiveDiagnostic",
+        r"[0-9]{2,6}-hs33|[0-9]{2,6}-ir34|[0-9]{2,6}-jq35",
+    )
+    .dialect(Dialect::Rust)
+    .force_backend(PlanBackend::Cps)
+    .build_reporting()
+    .expect("exact match-heavy diagnostic settings");
+    assert_eq!(facts.operations.find().backends.chosen, PlanBackend::Cps);
+    assert!(tokens.to_string().contains("let prefix_limit"));
 }
 
 #[test]
