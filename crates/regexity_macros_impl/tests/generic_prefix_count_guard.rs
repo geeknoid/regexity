@@ -37,7 +37,9 @@ fn count_body(pattern: &str, forced: bool) -> String {
 fn assert_rejection_before_dfa(body: &str, guard_name: &str, candidate_call: &str) {
     let guard = body
         .find(guard_name)
-        .expect("the bound Count body must consult the retained literal cover");
+        .unwrap_or_else(|| {
+            panic!("the bound Count body must consult retained cover {guard_name}: {body}")
+        });
     let scan = body
         .find("let next_end =")
         .expect("Count binds the repeated whole-input end search");
