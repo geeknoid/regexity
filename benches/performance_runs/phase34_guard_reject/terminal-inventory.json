@@ -1,0 +1,93 @@
+{
+  "status": "terminal: supervisor accepted the 23-case milestone and released the held-cache phase",
+  "authority": "Duke Jasper, 2026-10-21T21:06:34.412+00:00: finish durable inventory and report terminal; no further heavy 84-case batch",
+  "supersedes": "Held-cache next-action text in earlier progress files and manifests only; no measurement or historical evidence is replaced",
+  "branch": "sswork6",
+  "last_published_head": "78a83e1a83b22772bd7f62e93dc86e4daf3b40a8",
+  "pre_terminal_inventory_head": "e940008cee9d2c81329b923e9de5e7e614bc91ed",
+  "delivery_range": "78a83e1a83b22772bd7f62e93dc86e4daf3b40a8..terminal-inventory commit HEAD",
+  "production_ref": "15cf6649a5de08ab540e8d08f3332376b72c655a",
+  "production_fingerprint": "2b60dc737165bd044cdeb134f75c8af824fe71158e3fa4771be7d1507aa34bd5",
+  "production_guard_exactly_matches": "ef6c2ae:crates/regexity_macros_impl/src/emit/emitter/composites.rs",
+  "changed_crate_files": [
+    "crates/regexity_macros_impl/src/emit/emitter/composites.rs",
+    "crates/regexity_macros_impl/tests/shared_run_prefix_phase31.rs",
+    "crates/regexity_macros_impl/tests/marker_window_phase33.rs"
+  ],
+  "runtime_tests_and_benchmarks": "unchanged; original cases, operations, reductions, inputs, repetitions, force policy and value destruction retained",
+  "complete_original_targets": [
+    {
+      "target": "alternation_scaling",
+      "selectors": [16, 32, 64, 96],
+      "cases": 4,
+      "arms": 12,
+      "manifest": "final-manifest.json",
+      "manifest_sha256": "7c9b728cc731f74fcfd9657a332eb51d76b3394b4e6c39335ea676d6996d9886"
+    },
+    {
+      "target": "backend_attribution",
+      "selectors": [2, 4, 8, 12, 20, 28, 40],
+      "cases": 7,
+      "arms": 14,
+      "manifest": "backend-final-manifest.json",
+      "manifest_sha256": "c7a2f0a3f315662102523868a96af2438363402bb37b71393babdccc3fa73a8c"
+    },
+    {
+      "target": "reduced_regressions",
+      "case_indices": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+      "cases": 12,
+      "arms": 24,
+      "manifest": "reduced-final-manifest.json",
+      "manifest_sha256": "1e612e78edc74e3185faaddcc3a04a550c8c1a7cabfd4160641557c6f8d81471"
+    }
+  ],
+  "totals": {
+    "original_targets": 3,
+    "cases": 23,
+    "engine_arms": 50,
+    "strict_engine_reference_pairs": 27,
+    "selected": {"wins": 23, "losses": 0, "ties": 0},
+    "forced_cps": {"wins": 0, "losses": 4, "ties": 0},
+    "all_commands_exited": true,
+    "all_original_parity_reductions_match": true
+  },
+  "provenance": {
+    "collector": "unchanged tools/official-bounded/run.py",
+    "tool_versions": {"valgrind": "3.26.0", "gungraun-runner": "0.19.4"},
+    "valgrind_sha256": "4652774bd116cb49951ef74115ad4237cad5021b2bd4d80002f09d986ec438b9",
+    "gungraun_runner_sha256": "52a7a9326e427616513ab032695c28ea8ce034c702aa75b23f5e10c3a5c423a0",
+    "execution": "CARGO_BUILD_JOBS=1; one awaited heavy command at a time; each completed case immediately committed",
+    "archives": "official-case{16,32,64,96}, backend-case{02,04,08,12,20,28,40}, reduced-case{00..11}: .log/.sha256/.tar.gz",
+    "archive_contents": "original source/input/tool/environment/recipe identities, raw Callgrind profiles, measured private ELFs, separate parity ELF and exact original reductions",
+    "manifest_crosschecks": "archive, measurement, raw profile, header, executable and identity hashes; raw command and original runner arguments; operation/repetition/parity",
+    "historical_original_source_fetch": "Exact supervisor-authorized git fetch origin 657bbb308329feb985fe7806116f47c881593a59 --depth=1 succeeded; original-source-fetch.log",
+    "tracked_target_cache_files": 0,
+    "actual_function_attribution": "Existing exclusive native-symbol annotations for forced selectors16/64/96; no new profile, Rust-line or basic-block claim",
+    "retained_driver_scope": "Original callback AST macro inputs, not expanded CPS matcher bodies"
+  },
+  "validation": {
+    "focused_compiler_tests": "20 passed",
+    "focused_runtime_tests": "42 passed, including native11, panic and ASCII-pair cases",
+    "scoped_build": "passed",
+    "scoped_strict_clippy": "failed: 204 pre-existing production errors; no suppressions or unrelated fixes",
+    "full_suite_fuzz_code_size": "not authorized and not run"
+  },
+  "coverage_limits": {
+    "global_acceptance": false,
+    "all_22_original_targets_complete": false,
+    "remaining_original_targets": 19,
+    "bounded_cps_84_batch": "not started; supervisor explicitly deferred",
+    "corpus_inventory": 217464,
+    "corpus_status": "pending except explicitly historical sourcecoverage; no fresh corpus credit",
+    "historical_marker_window_trial": "Preserved in phase33_short; not mixed into current-source strict comparisons",
+    "wallclock_claims": false,
+    "future_peer_integration": "not integrated into this measured source; separate next-phase authority required"
+  },
+  "inventory_links": {
+    "original_22target": "official-22target-inventory.json",
+    "original_22target_sha256": "3b07e423c33372fe1253bff9f84119ad499e848169e2647696d8df1e39cb8d51",
+    "existing_collectors": "extended-collector-inventory.json",
+    "existing_collectors_sha256": "de489da879a77e36925b4c24431cf5daa2ebe42e508a18d09436c7c1fd2292a4",
+    "inventory_caveat": "Collector registration is not execution; initial historical-object absence was resolved by the separately recorded authorized fetch"
+  }
+}
