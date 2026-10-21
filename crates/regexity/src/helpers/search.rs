@@ -827,32 +827,41 @@ mod tests {
             terminator: b'\n',
             utf8: true,
         };
-        let mut prepared = Vec::new();
-        let mut shortcuts = Vec::new();
-        assert_eq!(
-            count_spans_indexed_shortcut(
-                &prog,
-                b"a a a",
-                0,
-                |bytes, from| {
-                    prepared.push(from);
-                    (from < bytes.len()).then_some(from)
-                },
-                |bytes, from| {
-                    shortcuts.push(from);
-                    if from == 0 || from == 4 {
-                        Some((from, from + 1))
-                    } else if from == 3 && bytes.get(4) == Some(&b'a') {
-                        Some((4, 5))
-                    } else {
-                        None
-                    }
-                },
-            ),
-            3
-        );
-        assert_eq!(prepared, [0, 1, 3, 5]);
-        assert_eq!(shortcuts, [0, 1, 3]);
+        // A consumed match at EOF needs no further search. A trailing space does;
+        // the longer inputs also reuse the workspace after an intervening shortcut.
+        for (bytes, count, expected) in [
+            (b"a a a".as_slice(), 3, [0, 1, 3].as_slice()),
+            (b"a a a ".as_slice(), 3, [0, 1, 3, 5].as_slice()),
+            (b"a a a a".as_slice(), 4, [0, 1, 3, 5].as_slice()),
+            (b"a a a a ".as_slice(), 4, [0, 1, 3, 5, 7].as_slice()),
+        ] {
+            let mut prepared = Vec::new();
+            let mut shortcuts = Vec::new();
+            assert_eq!(
+                count_spans_indexed_shortcut(
+                    &prog,
+                    bytes,
+                    0,
+                    |bytes, from| {
+                        prepared.push(from);
+                        (from < bytes.len()).then_some(from)
+                    },
+                    |bytes, from| {
+                        shortcuts.push(from);
+                        if from == 0 || from == 4 {
+                            Some((from, from + 1))
+                        } else if from == 3 && bytes.get(4) == Some(&b'a') {
+                            Some((4, 5))
+                        } else {
+                            None
+                        }
+                    },
+                ),
+                count
+            );
+            assert_eq!(prepared, expected);
+            assert_eq!(shortcuts, expected);
+        }
     }
 
     #[test]
@@ -885,12 +894,18 @@ mod tests {
             utf8: true,
         };
         let mut starts = Vec::new();
-        let count = count_spans_indexed(&prog, b"a a", 0, |_, from| {
-            starts.push(from);
-            Some(if from == 0 { 1 } else { from })
-        });
-        assert_eq!(count, 1);
-        assert_eq!(starts, [0, 3]);
+        for (bytes, expected) in [
+            (b"a a".as_slice(), [0].as_slice()),
+            (b"a a ".as_slice(), [0, 3].as_slice()),
+        ] {
+            starts.clear();
+            let count = count_spans_indexed(&prog, bytes, 0, |_, from| {
+                starts.push(from);
+                Some(if from == 0 { 1 } else { from })
+            });
+            assert_eq!(count, 1);
+            assert_eq!(starts, expected);
+        }
 
         starts.clear();
         assert_eq!(

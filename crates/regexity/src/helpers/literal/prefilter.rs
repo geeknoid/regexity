@@ -499,7 +499,10 @@ impl Prefilter {
         }
     }
 
-    /// The byte offset of the next occurrence of any literal at or after `from`.
+    /// The byte offset of the next candidate at or after `from`.
+    ///
+    /// Case-insensitive sets may search only folded prefixes. The caller must
+    /// verify the full literals at each candidate in the required priority order.
     #[inline]
     #[must_use]
     pub fn find(&self, bytes: &[u8], from: usize) -> Option<usize> {
@@ -813,12 +816,12 @@ mod tests {
     #[test]
     fn ci_prefilter_falls_back_when_variants_are_unusable() {
         // With no patterns there are no case variants to search for, so the
-        // variant path is abandoned for the case-insensitive automaton.
+        // fallback automaton has no candidates either.
         let empty = Prefilter::new(&[], true);
         assert_eq!(empty.find(b"anything", 0), None);
 
         // Enough leading-letter literals to blow the variant cap at every prefix
-        // length also forces the fallback, which must still match either case.
+        // length forces single-scalar candidates, not full-literal matches.
         let many: Vec<String> = (0u8..64)
             .map(|i| {
                 let mut s = String::new();
@@ -828,9 +831,26 @@ mod tests {
                 s
             })
             .collect();
-        let refs: Vec<&str> = many.iter().map(String::as_str).collect();
+        let mut refs: Vec<&str> = many.iter().map(String::as_str).collect();
         let p = Prefilter::new(&refs, true);
-        assert_eq!(p.find(b"zzzAAA", 0), Some(3));
+        // Every ASCII leading letter occurs, including z, but no literal is zzz.
+        assert_eq!(p.find(b"zzzAAA", 0), Some(0));
+        assert_eq!(p.find(b"zzzAAA", 3), Some(3));
+        assert_eq!(p.find(b"123", 0), None);
+        assert_eq!(p.find("\u{212A}".as_bytes(), 0), Some(0));
+        assert_eq!(p.find("\u{017F}".as_bytes(), 0), Some(0));
+
+        let literals = super::super::CiLiteralSet::new(&refs);
+        assert_eq!(literals.find(b"zzz", 0), None);
+        assert_eq!(literals.find_pattern(b"zzzAAA", 0), Some((3, 6, 0)));
+        assert_eq!(literals.find_pattern(b"zzzaaa", 0), Some((3, 6, 0)));
+        assert_eq!(literals.find(b"zzzAAA", 4), None);
+
+        // Verification, not prefix ordering or longest-match selection, decides
+        // which overlapping full literal wins at the same candidate.
+        refs.insert(0, "aa");
+        let shorter_first = super::super::CiLiteralSet::new(&refs);
+        assert_eq!(shorter_first.find_pattern(b"zzzAAA", 0), Some((3, 5, 0)));
     }
 
     #[test]
