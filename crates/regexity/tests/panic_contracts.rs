@@ -51,9 +51,7 @@ regex!(Multi, r"\p{L}+");
 
 /// `N` must equal the static participating count minus the overall match.
 #[test]
-#[should_panic(
-    expected = "pattern has 2 participating explicit groups, but 1 were requested"
-)]
+#[should_panic(expected = "pattern has 2 participating explicit groups, but 1 were requested")]
 fn extract_with_the_wrong_group_count_panics() {
     assert_eq!(Pair.static_captures_len(), Some(3));
     let caps = Pair.captures("10-20").expect("the pattern matches");
@@ -104,9 +102,7 @@ fn extract_with_fixed_count_skips_nonparticipating_slots() {
 }
 
 #[test]
-#[should_panic(
-    expected = "pattern has 1 participating explicit groups, but 2 were requested"
-)]
+#[should_panic(expected = "pattern has 1 participating explicit groups, but 2 were requested")]
 fn extract_with_fixed_count_rejects_slot_count_on_first_branch() {
     assert_eq!(Alternating.static_captures_len(), Some(2));
     let caps = Alternating.captures("a").expect("the `a` branch matches");
@@ -117,9 +113,7 @@ fn extract_with_fixed_count_rejects_slot_count_on_first_branch() {
 }
 
 #[test]
-#[should_panic(
-    expected = "pattern has 1 participating explicit groups, but 2 were requested"
-)]
+#[should_panic(expected = "pattern has 1 participating explicit groups, but 2 were requested")]
 fn extract_with_fixed_count_rejects_slot_count_on_second_branch() {
     assert_eq!(Alternating.static_captures_len(), Some(2));
     let caps = Alternating.captures("b").expect("the `b` branch matches");
