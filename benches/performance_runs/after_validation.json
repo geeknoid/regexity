@@ -90,7 +90,35 @@
     "contract": "Original by-value reference input destruction; warm/raw Gungraun named-region Ir, no subtraction",
     "elf_retention": "One immutable measured ELF, with original executable paths preserved as archive hard links"
   },
-  "actual_current_source_compile_census": "pending; after_pending_compile_inventory.json.gz makes no compilation claims",
+  "current_source_corpus": {
+    "source_ref": "b9cac537755e00dc4f3556f1183fd814b221ef6b",
+    "corpus_scoped_production_fingerprint": "e4108da45ae14db3d8b3e4dca0057a0321c0997b6bc9248589ad76eb407634b7",
+    "reports": [
+      "benches/performance_runs/current_expression_0.json.gz",
+      "benches/performance_runs/current_expression_1.json.gz"
+    ],
+    "raw_archives": [
+      "benches/performance_runs/current_expression_0_profiles",
+      "benches/performance_runs/current_expression_1_profiles"
+    ],
+    "strict_instruction_wins": 26,
+    "losses": 0,
+    "ties": 0,
+    "count_and_ordered_span_parity_matches": 26,
+    "operation_oracle_confirmed": 26,
+    "gate": "benches/performance_runs/current_expression_gate.json.gz",
+    "denominator": 217464,
+    "unmeasured": 199017,
+    "unsupported_syntax_comparison": 18421,
+    "all_win": false,
+    "scope_note": "Fresh measurements, not a relabeling of the older root production_ref or native FrozenSource evidence",
+    "scheduler_elapsed_seconds": {
+      "expression_0": 112,
+      "expression_1": 141
+    },
+    "scheduler_note": "Includes build, setup, retention and commits; not an engine performance criterion"
+  },
+  "actual_current_source_compile_census": "runner building; current_pending_compile_inventory.json.gz makes no compilation claims",
   "remaining_official_targets": 21,
   "cold_net_evidence": "pending; warm/raw wins do not populate cold/net obligations",
   "universal_acceptance": false,
