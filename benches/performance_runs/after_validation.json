@@ -92,9 +92,39 @@
     },
     "runtime_full_no_fail_fast": {
       "command": "cargo test --locked -p regexity --all-features --no-fail-fast -- --test-threads=1",
-      "status": "running",
+      "status": "failed",
+      "exit_code": 101,
       "log": "target/integrated-after/logs/runtime-full-no-fail-fast.log",
-      "scope_note": "Cached serial rerun continues all existing targets after known unit failures; no complete denominator yet",
+      "raw_log_archive": "benches/performance_runs/after_validation_logs.tar.gz",
+      "scope_note": "All 256 unit/integration targets and the documentation target completed; feature-disabled configurations and other packages remain separate obligations",
+      "completed": {
+        "native_targets": 256,
+        "documentation_targets": 1,
+        "passed": 1802,
+        "failed": 13,
+        "ignored": 4,
+        "filtered_out": 0,
+        "documentation_passed": 59,
+        "failed_targets": [
+          "regexity --lib",
+          "codegen_size",
+          "g_anchor_count_context",
+          "panic_contracts",
+          "unicode_literal_priority_regressions"
+        ],
+        "ignored_entries": [
+          "the_workload_under_an_armed_allocator: deliberately invoked by passing parent tests",
+          "actual_pcre2_confirms_dialect_and_reentrant_oracle_snapshots: requires actual libpcre2-8 and Python 3.12",
+          "actual_python312_confirms_all_conditional_oracle_snapshots: requires actual Python 3.12",
+          "a_capturing_group_costs_a_factor_of_n: existing timing-only measurement"
+        ],
+        "exhaustive_screens_passed": {
+          "class_unit_greedy_suffix_count": 257808,
+          "greedy_class_segment_count": 76368
+        },
+        "greedy_class_segment_count_scheduler_seconds": 1670.08,
+        "scheduler_note": "Test completion observability only, never an engine performance criterion"
+      },
       "checkpoint": {
         "completed_targets": 116,
         "passed": 1050,
@@ -132,9 +162,22 @@
         "cargo_dependency_fingerprint": "395032894754400536",
         "fingerprint_file_little_endian_hex": "18296e2653707b05",
         "remediation": "Pending serial rerun using existing REGEXITY_NATIVE_DEPS override with exact Cargo-selected runtime and transitive dependencies; no test changes"
+      },
+      "panic_contracts": {
+        "failure": "extract_with_a_group_that_did_not_participate_panics",
+        "actual": "Captures::extract: pattern does not have a static capture count",
+        "expected_substring": "participate",
+        "attribution": "pending contract and baseline review; no fixture changes"
+      },
+      "unicode_literal_priority_regressions": {
+        "failure": "capped_expansion_preserves_long_s_kelvin_and_original_unicode_literals",
+        "input": "S000",
+        "actual_spans": [],
+        "reference_spans": [[0, 4]],
+        "attribution": "actual helper observable mismatch; production root investigation and baseline comparison pending, never normalize reference expectation"
       }
     },
-    "full_package_tests": "compiler and runtime unit failures explicit; complete runtime no-fail-fast suite running, other packages pending",
+    "full_package_tests": "compiler all-features completed 1053 passed and 4 failed; runtime all-features completed 1802 passed, 13 failed and 4 ignored; other packages and configurations pending",
     "workspace_build": "pending",
     "strict_workspace_clippy": "pending; baseline had 204 diagnostics, none suppressed"
   },
