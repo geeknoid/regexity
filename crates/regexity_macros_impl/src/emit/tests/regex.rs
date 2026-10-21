@@ -4354,23 +4354,125 @@ fn assert_literal_guard_before(count: &str, literal: &str, call: &str) {
         < count.find(call).unwrap(), "{count}");
 }
 
-fn assert_compact_span_count(source: &str, public_type: &str, literal: &str) {
+fn assert_compact_span_count(
+    source: &str,
+    public_type: &str,
+    literal: &str,
+    builder: &crate::RegexBuilder,
+) {
+    use crate::emit::analysis::{StartOpt, compute_start_opt, literal_needle};
+
     let count = public_count_body(source, public_type);
     assert_literal_guard_before(&count, literal, "compact_count_spans (bytes");
     assert!(count.contains("compact_count_spans (bytes , MIN_LEN"), "{count}");
-    assert!(count.contains("let from = scan_from"), "{count}");
+    let analyzed = builder.analyze().unwrap();
+    let start = compute_start_opt(&analyzed.root, analyzed.ctx.bytes);
+    let StartOpt::Literal(prefix) = start else {
+        panic!("compact fixtures must have an independently analyzed literal start");
+    };
+    let prefix: String = prefix.iter().collect();
+    let needle = literal_needle(analyzed.ctx.bytes, &prefix);
+    if needle.len() > 1 {
+        let needle = proc_macro2::Literal::byte_string(&needle);
+        let prepare = public_module_function_body(source, public_type, "literal_entry_start");
+        assert_eq!(prepare, quote::quote! {
+            static SUBSTR: ::regexity::OnceLock<::regexity::Substring> =
+                ::regexity::OnceLock::new();
+            let f = SUBSTR.get_or_init(|| ::regexity::Substring::new(#needle));
+            f.find(bytes, start)
+        }.to_string());
+        assert!(count.contains(
+            "let from = literal_entry_start (bytes , from) ? ; :: core :: option :: Option :: Some (from)"
+        ), "{count}");
+        assert!(!count.contains("scan_from"), "{count}");
+    } else {
+        // Version's mandatory inner "-g" is not its leading one-byte "-".
+        assert_eq!(prefix, "-");
+        assert_ne!(prefix, literal);
+        assert!(count.contains("let from = scan_from ;"), "{count}");
+        assert!(count.contains(":: regexity :: scan_to (bytes , from , & [45u8])"), "{count}");
+        assert!(!public_module_source(source, public_type).contains("fn literal_entry_start"));
+    }
     assert!(count.contains("Option :: Some (from)"), "{count}");
     let iterator = public_module_function_body(source, public_type, "compact_count_spans");
-    assert!(iterator.contains(":: count_spans (bytes , UTF8 , min_len"), "{iterator}");
-    assert!(iterator.contains("prepare (bytes , from) ?"), "{iterator}");
-    assert!(iterator.contains("compact_find_span (bytes , from)"), "{iterator}");
+    assert_eq!(iterator, quote::quote! {
+        let mut prepare = prepare;
+        ::regexity::count_spans(bytes, UTF8, min_len, |bytes, from| {
+            let from = prepare(bytes, from)?;
+            compact_find_span(bytes, from)
+        })
+    }.to_string());
     let span = public_module_function_body(source, public_type, "compact_find_span");
     assert_eq!(span, ":: regexity :: pike_find_span (& program () , bytes , from)");
     let program = public_module_function_body(source, public_type, "program");
     assert!(program.contains("utf8 : UTF8"), "{program}");
+    assert!(public_module_source(source, public_type).contains("const UTF8 : bool = true"));
     for body in [&count, &iterator, &span] {
-        for forbidden in ["run_from", "let mut caps", "slots", "find_span_captures"] {
+        for forbidden in ["run_from", "let mut caps", "slots", "find_span_captures", "& bytes ["] {
             assert!(!body.contains(forbidden), "{body}");
+        }
+    }
+}
+
+#[test]
+fn compact_literal_preparation_preserves_restart_spans_and_absolute_offsets() {
+    use crate::emit::analysis::{StartOpt, compute_start_opt};
+
+    for (pattern, candidate, valid) in [
+        (r"--from-literal=([^=]+)=(\S+)", "--from-literal==", "--from-literal=k=v"),
+        (r#"href\s*=\s*['"]?([^'"> ]+)"#, "href=>", "href='ok'"),
+        (r#"dofile\s*\(\s*['"]([^'"]+)['"]\s*\)"#, "dofile()", "dofile('ok')"),
+    ] {
+        let builder = crate::RegexBuilder::new("CompactRestartOffsets", pattern)
+            .dialect(crate::dialect::Dialect::Rust);
+        let analyzed = builder.analyze().unwrap();
+        let StartOpt::Literal(prefix) = compute_start_opt(&analyzed.root, false) else {
+            panic!("fixture requires an exact leading literal");
+        };
+        let prefix: String = prefix.iter().collect();
+        let finder = regexity::Substring::new(prefix.as_bytes());
+        let program = analyzed.ctx.nfa().expect("compact Pike program");
+        let (tags, arg_a, arg_b, arg_c) = program.flat_arrays();
+        let tables = crate::nfa_search::PikeTables {
+            tags: &tags,
+            arg_a: &arg_a,
+            arg_b: &arg_b,
+            arg_c: &arg_c,
+            splits: &program.splits,
+            start: program.start,
+            terminator: b'\n',
+            utf8: true,
+        };
+        let reference = regex::Regex::new(pattern).unwrap();
+        for text in [
+            String::new(),
+            prefix.clone(),
+            candidate.to_owned(),
+            valid.to_owned(),
+            format!("{valid}{valid}"),
+            format!("\u{e9}{candidate}\n{valid}!{candidate}\n{valid}"),
+            format!("{}{valid}", candidate.repeat(8)),
+        ] {
+            let expected: Vec<_> = reference.find_iter(&text)
+                .map(|found| (found.start(), found.end())).collect();
+            let mut spans = Vec::new();
+            let count = regexity::count_spans(
+                text.as_bytes(), true, crate::reduce::min_length(&analyzed.root) as usize,
+                |bytes, from| {
+                    let from = finder.find(bytes, from)?;
+                    let span = crate::nfa_search::find_span(&tables, bytes, from)?;
+                    spans.push(span);
+                    Some(span)
+                },
+            );
+            assert_eq!(spans, expected, "{pattern}: {text:?}");
+            assert_eq!(count, expected.len(), "{pattern}: {text:?}");
+            for from in (0..=text.len()).filter(|&from| text.is_char_boundary(from)) {
+                let actual = finder.find(text.as_bytes(), from)
+                    .and_then(|at| crate::nfa_search::find_span(&tables, text.as_bytes(), at));
+                assert_eq!(actual, reference.find_at(&text, from)
+                    .map(|found| (found.start(), found.end())), "{pattern}: {text:?} from {from}");
+            }
         }
     }
 }
@@ -6424,7 +6526,7 @@ fn whitespace_and_quoted_fields_emit_fixed_field_counts() {
         };
         if let Some(literal) = compact_literal {
             assert_span_count_facts(&builder, ComplexityBound::PolynomialBytes { degree: 2 });
-            assert_compact_span_count(&source, name, literal);
+            assert_compact_span_count(&source, name, literal, &builder);
             continue;
         }
         // `return\s+200` is a literal/class/literal run and can use the
@@ -7668,7 +7770,7 @@ fn fixed_opener_field_sequences_emit_compact_parser() {
         };
         if let Some(literal) = compact_literal {
             assert_span_count_facts(&builder, ComplexityBound::PolynomialBytes { degree: 2 });
-            assert_compact_span_count(&source, name, literal);
+            assert_compact_span_count(&source, name, literal, &builder);
             continue;
         }
         let banded_literal = match name {

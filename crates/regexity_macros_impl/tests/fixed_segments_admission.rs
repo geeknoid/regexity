@@ -88,18 +88,64 @@ fn equivalent_class_spellings_are_structural_not_pattern_string_whitelists() {
         let expression = format!("(?:{class}{{3}}/){{4}}{class}{{3}}");
         let builder = RegexBuilder::new("EquivalentFixedSegments", expression)
             .ignore_whitespace(class.contains(' '));
-        // Extended mode does not discard whitespace inside a character class.
-        if class.contains(' ') {
-            assert_declined(&builder);
-        } else {
-            assert_admitted(&builder, 3, 4, b'/');
+        assert_admitted(&builder, 3, 4, b'/');
+        let reference = regex::RegexBuilder::new(&format!(r"\A{class}\z"))
+            .ignore_whitespace(class.contains(' '))
+            .build()
+            .expect("Rust class spelling");
+        for byte in 0u8..=127 {
+            assert_eq!(
+                reference.is_match(&char::from(byte).to_string()),
+                matches!(byte, b'A'..=b'F' | b'0'..=b'9'),
+                "{class}: byte {byte}"
+            );
         }
+        let (tokens, _) = reporting(&builder);
+        assert_eq!(
+            tokens.matches("matches!(*byte,b'A'..=b'F'|b'0'..=b'9')").count(),
+            2,
+            "both final and preceding segments must use the exact class: {class}"
+        );
     }
     let equivalent_measured = RegexBuilder::new(
         "EquivalentMeasuredSegments",
         r"(?:[0-9A-F]{8}-){9}[0-9A-F]{8}",
     );
     assert_admitted(&equivalent_measured, 8, 9, b'-');
+}
+
+#[test]
+fn significant_class_spaces_decline_the_hex_scanner() {
+    for (class, extended) in [
+        ("[A-C D-F0-9]", false),
+        (r"[A-C\ D-F0-9]", true),
+        (r"(?-x:[A-C D-F0-9])", true),
+    ] {
+        let expression = format!("(?:{class}{{3}}/){{4}}{class}{{3}}");
+        let builder = RegexBuilder::new("SignificantClassSpace", &expression)
+            .ignore_whitespace(extended);
+        assert_declined(&builder);
+        let reference = regex::RegexBuilder::new(&format!(r"\A{expression}\z"))
+            .ignore_whitespace(extended)
+            .build()
+            .expect("significant-space control");
+        assert!(reference.is_match("A  /A  /A  /A  /A  "));
+        assert!(reference.is_match("ABC/DEF/012/345/678"));
+        assert!(!reference.is_match("ABG/DEF/012/345/678"));
+    }
+    // Unlike Rust, Python x-mode retains unescaped class whitespace.
+    assert_declined(
+        &RegexBuilder::new(
+            "PythonSignificantClassSpace",
+            "(?:[A-C D-F0-9]{3}/){4}[A-C D-F0-9]{3}",
+        )
+        .dialect(Dialect::Python)
+        .ignore_whitespace(true),
+    );
+    let ignored = regex::Regex::new(r"(?x:\A(?:[A-C D-F0-9]{3}/){4}[A-C D-F0-9]{3}\z)")
+        .expect("Rust extended class control");
+    assert!(ignored.is_match("ABC/DEF/012/345/678"));
+    assert!(!ignored.is_match("A  /A  /A  /A  /A  "));
 }
 
 #[test]

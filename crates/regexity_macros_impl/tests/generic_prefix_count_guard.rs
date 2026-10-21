@@ -30,6 +30,7 @@ fn count_body(pattern: &str, forced: bool) -> String {
     let (tokens, facts) = builder.build_reporting().expect("prefix fixture compiles");
     assert_eq!(facts.operations.count().backends.chosen, PlanBackend::Dfa);
     assert_eq!(facts.plans.count.lowering, LoweringMode::SharedGenerated);
+    assert_eq!(facts.plans.count.backend, PlanBackend::Dfa);
     selected_count::body(tokens, "PrefixGuardContract")
 }
 
@@ -37,12 +38,32 @@ fn assert_rejection_before_dfa(body: &str, guard_name: &str) {
     let guard = body
         .find(guard_name)
         .expect("the bound Count body must consult the retained literal cover");
-    let scan = body
-        .find("find_end (")
-        .expect("the original whole-input DFA scan remains");
+    let scan = body.find("let next_end =")
+        .expect("Count binds the repeated whole-input end search");
     assert!(guard < scan, "{body}");
     assert!(body.contains("return 0 ;"), "{body}");
     assert!(body.contains("let mut from = 0usize"), "{body}");
+    for required in [
+        ":: regexity :: helpers :: find_end_prefiltered (& count_f_tables () , bytes , from , COUNT_TERMINATOR ,",
+        "move | bytes : & [u8] , from : usize |",
+        "| bytes , start | { pf . find (bytes , start) }",
+        "while from < bytes . len ()",
+        "let end = match next_end (bytes , from)",
+        "DfaOutcome :: Found (end) => end",
+        "DfaOutcome :: NoMatch => break",
+        "DfaOutcome :: Quit =>",
+        "run_from (bytes , from)",
+        "debug_assert ! (end > from)",
+        "count += 1 ; from = end",
+    ] {
+        assert!(body.contains(required), "{required}: {body}");
+    }
+    for forbidden in [
+        "find_end (", "count_matches", "let mut caps", "slots", "find_span_captures",
+        "& bytes [from", "& bytes [start",
+    ] {
+        assert!(!body.contains(forbidden), "{forbidden}: {body}");
+    }
 }
 
 #[test]
@@ -59,6 +80,16 @@ fn forced_generic_dfa_count_keeps_its_inner_literal_cover_before_scanning() {
         body.contains("false)) . find (bytes , 0) . is_none () { return 0 ; }"),
         "{body}"
     );
+    let inner_cover = quote::quote! {
+        ::regexity::LiteralSet::new(&["efix-one", "efix-two", "ong-three"], false)
+    }.to_string();
+    let scanner = quote::quote! {
+        let pf = PREFILTER.get_or_init(||
+            ::regexity::Prefilter::new(&["prefix-one", "prefix-two", "prong-three"], false));
+    }.to_string();
+    assert!(body.contains(&inner_cover), "{body}");
+    assert!(body.contains(&scanner), "{body}");
+    assert!(body.find(&inner_cover).unwrap() < body.find(&scanner).unwrap(), "{body}");
 }
 
 #[test]
