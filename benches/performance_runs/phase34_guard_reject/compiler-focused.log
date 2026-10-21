@@ -1,0 +1,106 @@
+COMMAND: CARGO_BUILD_JOBS=1 RUSTC_WRAPPER= cargo test -p regexity_macros_impl --test shared_run_prefix_phase31 --test marker_window_phase33 --test ascii_pair_phase32 --test generic_prefix_count_guard --test fixed_segments_admission
+    Updating crates.io index
+ Downloading crates ...
+  Downloaded cfg-if v1.0.4
+  Downloaded errno v0.3.14
+  Downloaded mutants v0.0.4
+  Downloaded getrandom v0.4.3
+  Downloaded console v0.16.4
+  Downloaded fastrand v2.5.0
+  Downloaded prettyplease v0.2.37
+  Downloaded once_cell v1.21.4
+  Downloaded quote v1.0.47
+  Downloaded tempfile v3.27.0
+  Downloaded unicode-general-category v1.1.0
+  Downloaded proc-macro2 v1.0.107
+  Downloaded similar v2.7.0
+  Downloaded unicode-ident v1.0.24
+  Downloaded bitflags v2.13.1
+  Downloaded insta v1.48.0
+  Downloaded memchr v2.8.3
+  Downloaded regex v1.13.1
+  Downloaded aho-corasick v1.1.5
+  Downloaded syn v2.0.119
+  Downloaded regex-syntax v0.8.11
+  Downloaded rustix v1.1.4
+  Downloaded regex-automata v0.4.18
+  Downloaded libc v0.2.189
+  Downloaded linux-raw-sys v0.12.1
+   Compiling libc v0.2.189
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.24
+   Compiling memchr v2.8.3
+   Compiling unicode-general-category v1.1.0
+   Compiling getrandom v0.4.3
+   Compiling rustix v1.1.4
+   Compiling aho-corasick v1.1.5
+   Compiling quote v1.0.47
+   Compiling bitflags v2.13.1
+   Compiling linux-raw-sys v0.12.1
+   Compiling cfg-if v1.0.4
+   Compiling once_cell v1.21.4
+   Compiling fastrand v2.5.0
+   Compiling regex-syntax v0.8.11
+   Compiling prettyplease v0.2.37
+   Compiling regex-automata v0.4.18
+   Compiling tempfile v3.27.0
+   Compiling console v0.16.4
+   Compiling syn v2.0.119
+   Compiling similar v2.7.0
+   Compiling insta v1.48.0
+   Compiling regexity_macros_impl v0.1.0 (/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl)
+   Compiling regex v1.13.1
+   Compiling regexity v0.1.0 (/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity)
+   Compiling mutants v0.0.4
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2m 07s
+     Running tests/ascii_pair_phase32.rs (target/debug/deps/ascii_pair_phase32-3e54eca0b52dfdc1)
+
+running 2 tests
+test unicode_fold_orbits_and_nonpair_shapes_do_not_use_the_strict_pair_predicate ... ok
+test generated_char_and_u8_predicates_match_all_26_pairs_in_both_orders ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.56s
+
+     Running tests/fixed_segments_admission.rs (target/debug/deps/fixed_segments_admission-e709cebffa89122b)
+
+running 8 tests
+test bytes_right_to_left_and_disabled_heuristics_do_not_select_the_scanner ... ok
+test equivalent_class_spellings_are_structural_not_pattern_string_whitelists ... ok
+test captures_and_anchors_do_not_enter_the_capture_free_unanchored_scanner ... ok
+test reduced_single_sets_and_flattened_single_repetitions_are_admitted ... ok
+test mismatched_or_nonexact_hex_runs_are_declined ... ok
+test separators_must_be_one_ascii_character_outside_the_hex_class ... ok
+test significant_class_spaces_decline_the_hex_scanner ... ok
+test all_72_dimensions_select_the_scanner_with_honest_provenance ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.93s
+
+     Running tests/generic_prefix_count_guard.rs (target/debug/deps/generic_prefix_count_guard-49ae7da17122b911)
+
+running 3 tests
+test folded_dfa_prefixes_do_not_get_a_case_sensitive_rejection_guard ... ok
+test forced_generic_dfa_count_keeps_its_inner_literal_cover_before_scanning ... ok
+test exact_expression_one_naturally_selects_the_guarded_dfa_count ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.48s
+
+     Running tests/marker_window_phase33.rs (target/debug/deps/marker_window_phase33-e9c8ff30c165dcd3)
+
+running 3 tests
+test exact_one_is_normalized_but_not_misreported_as_a_guard_execution ... ok
+test marker_rejection_precedes_original_ordered_full_context_branch_calls ... ok
+test execute_actual_guard_at_bounds_offsets_eof_and_malformed_prefixes ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+
+     Running tests/shared_run_prefix_phase31.rs (target/debug/deps/shared_run_prefix_phase31-3ad57db75fb470bd)
+
+running 4 tests
+test compact_prefix_is_present_in_actual_generated_vm ... ok
+test unsafe_shared_run_shapes_decline_the_guard ... ok
+test finite_shared_runs_really_emit_the_cps_guard ... ok
+test compact_prefix_declines_nullable_folded_and_forced_controls ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+EXIT_STATUS=0
