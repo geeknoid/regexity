@@ -1,6 +1,6 @@
 {
   "source_revision": "8eb18fe2bdcf4767ba98574628be3d1161f0fe89",
-  "phase": "focused-regressions-passed-tool-installation",
+  "phase": "focused-regressions-and-priority-measurements-complete",
   "test_files": [
     "crates/regexity_macros_impl/tests/shared_run_prefix_phase31.rs",
     "crates/regexity/tests/shared_run_prefix_phase31.rs",
@@ -14,7 +14,13 @@
     "unicode_log": "runtime-focused-final.log",
     "earlier_attempts": "Retained separately; fixture syntax, factoring and rejected-forcing assumptions corrected without production edits."
   },
-  "performance": "unmeasured on this source",
+  "performance": {
+    "source_revision": "8eb18fe2bdcf4767ba98574628be3d1161f0fe89",
+    "official_alternation": {"cases": 4, "comparisons": 8, "selected_wins": 4, "forced_cps_losses": 4, "ties": 0, "pending": 0, "artifact": "official-summary.json"},
+    "expression_9_10": {"cells": 26, "wins": 26, "losses": 0, "ties": 0, "pending": 0, "parity_matched": 26, "artifact": "expression-9-10.json.gz"},
+    "expression_9_pattern_text": {"input_bytes": 40, "regexity_ir": 335, "reference_ir": 429, "prior_source_regexity_ir": 10519},
+    "scope": "Count named-region Gungraun Ir only, no wallclock claims; other official targets and corpus cells pending on this source."
+  },
   "strict_acceptance": false,
   "historical_evidence": "Retained prior counts remain source-bound; not relabeled as this revision."
 }
