@@ -7,23 +7,83 @@ use regexity_macros_impl::{CountKernel, PlanBackend, RegexBuilder, RegexOperatio
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::sync::Barrier;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 type Case<'a> = (&'a str, &'a [(usize, usize)]);
 
-fn library(deps: &Path, name: &str) -> PathBuf {
-    let prefix = format!("lib{name}-");
-    let mut paths: Vec<_> = std::fs::read_dir(deps)
-        .expect("native dependency directory")
-        .map(|entry| entry.expect("dependency entry").path())
-        .filter(|path| {
-            path.file_name()
-                .and_then(|name| name.to_str())
-                .is_some_and(|name| name.starts_with(&prefix) && name.ends_with(".rlib"))
-        })
-        .collect();
-    paths.sort();
-    assert_eq!(paths.len(), 1, "ambiguous {name} libraries: {paths:?}");
+fn library(executable: &Path) -> PathBuf {
+    let deps = executable.parent().expect("test executable directory");
+    let test_hash = executable
+        .file_stem()
+        .and_then(|name| name.to_str())
+        .and_then(|name| name.strip_prefix("g_anchor_count_context-"))
+        .expect("Cargo test executable hash");
+    let fingerprints = deps
+        .parent()
+        .expect("Cargo profile directory")
+        .join(".fingerprint");
+    let test_metadata = fingerprints
+        .join(format!("regexity-{test_hash}"))
+        .join("test-integration-test-g_anchor_count_context.json");
+    let metadata = std::fs::read_to_string(&test_metadata)
+        .unwrap_or_else(|error| panic!("read {}: {error}", test_metadata.display()));
+    let dependency = regex::Regex::new(
+        r#"\[\s*\d+\s*,\s*"regexity"\s*,\s*(?:true|false)\s*,\s*(\d+)\s*\]"#,
+    )
+    .expect("Cargo dependency fingerprint syntax");
+    let hashes: Vec<_> = dependency.captures_iter(&metadata).collect();
+    assert_eq!(
+        hashes.len(),
+        1,
+        "expected one runtime dependency in {}",
+        test_metadata.display()
+    );
+    let hash: u64 = hashes[0][1].parse().expect("Cargo dependency fingerprint");
+    // Cargo writes the dependency's u64 fingerprint as little-endian hex.
+    let expected = format!("{:016x}", hash.swap_bytes());
+    let mut paths = Vec::new();
+    for entry in std::fs::read_dir(&fingerprints).expect("Cargo fingerprints") {
+        let entry = entry.expect("Cargo fingerprint entry");
+        let name = entry.file_name();
+        let Some(hash) = name.to_str().and_then(|name| name.strip_prefix("regexity-")) else {
+            continue;
+        };
+        let fingerprint = entry.path().join("lib-regexity");
+        let actual = match std::fs::read_to_string(&fingerprint) {
+            Ok(actual) => actual,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
+            Err(error) => panic!("read {}: {error}", fingerprint.display()),
+        };
+        if actual.trim() == expected {
+            let path = deps.join(format!("libregexity-{hash}.rlib"));
+            assert!(path.is_file(), "missing Cargo runtime: {}", path.display());
+            paths.push(path);
+        }
+    }
+    assert_eq!(
+        paths.len(),
+        1,
+        "expected one Cargo-bound runtime for {} ({expected}): {paths:?}",
+        executable.display()
+    );
     paths.remove(0)
+}
+
+fn native_output_dir() -> PathBuf {
+    static NEXT: AtomicUsize = AtomicUsize::new(0);
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../target/g-anchor-count-context");
+    std::fs::create_dir_all(&root).expect("native output root");
+    loop {
+        let invocation = NEXT.fetch_add(1, Ordering::Relaxed);
+        let dir = root.join(format!("{}-{invocation}", std::process::id()));
+        match std::fs::create_dir(&dir) {
+            Ok(()) => return dir,
+            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {}
+            Err(error) => panic!("create {}: {error}", dir.display()),
+        }
+    }
 }
 
 fn pcre_count(pattern: &str, haystack: &str) -> usize {
@@ -69,6 +129,18 @@ fn native_with_dialect(
     backend: PlanBackend,
     cases: &[Case<'_>],
 ) {
+    let dir = native_output_dir();
+    native_in_directory(pattern, dialect, oracle_pattern, backend, cases, &dir);
+}
+
+fn native_in_directory(
+    pattern: &str,
+    dialect: Dialect,
+    oracle_pattern: &str,
+    backend: PlanBackend,
+    cases: &[Case<'_>],
+    dir: &Path,
+) {
     let (forced, facts) = RegexBuilder::new("Forced", pattern)
         .dialect(dialect)
         .force_operation_backend(RegexOperation::Count, backend)
@@ -97,19 +169,14 @@ fn native_with_dialect(
             count = spans.len(),
         ));
     }
-    source.push_str("}\n");
+    let marker = dir.to_str().expect("UTF-8 native output directory");
+    source.push_str(&format!("println!({marker:?});\n}}\n"));
+    let executable = std::env::current_exe().expect("test executable");
+    let runtime = library(&executable);
     let deps = std::env::var_os("REGEXITY_NATIVE_DEPS").map_or_else(
-        || {
-            std::env::current_exe()
-                .expect("test executable")
-                .parent()
-                .expect("test executable directory")
-                .to_path_buf()
-        },
+        || executable.parent().expect("test executable directory").to_path_buf(),
         PathBuf::from,
     );
-    let dir = deps.join(format!("g-count-{}-{backend:?}", std::process::id()));
-    std::fs::create_dir_all(&dir).expect("native output directory");
     let input = dir.join("matcher.rs");
     let binary = dir.join("matcher");
     std::fs::write(&input, source).expect("generated source");
@@ -117,7 +184,7 @@ fn native_with_dialect(
         .args(["--edition=2024", "-C", "target-cpu=x86-64-v3"])
         .arg(&input)
         .arg("--extern")
-        .arg(format!("regexity={}", library(&deps, "regexity").display()))
+        .arg(format!("regexity={}", runtime.display()))
         .arg("-L")
         .arg(format!("dependency={}", deps.display()))
         .arg("-o")
@@ -137,7 +204,39 @@ fn native_with_dialect(
         "{pattern:?}: {}",
         String::from_utf8_lossy(&run.stderr)
     );
+    assert_eq!(
+        run.stdout,
+        format!("{marker}\n").as_bytes(),
+        "{pattern:?}: executed another invocation's generated matcher"
+    );
     std::fs::remove_dir_all(dir).expect("remove native output");
+}
+
+#[test]
+fn concurrent_same_backend_native_matchers_are_isolated() {
+    let first = native_output_dir();
+    let second = native_output_dir();
+    assert_ne!(first, second, "concurrent invocations must not share outputs");
+    let ready = Barrier::new(2);
+    std::thread::scope(|scope| {
+        for (dir, pattern, spans) in [
+            (&first, r"\G[a-z]+\z", &[][..]),
+            (&second, r"\G[a-z]+\Z", &[(0, 3)][..]),
+        ] {
+            let ready = &ready;
+            scope.spawn(move || {
+                ready.wait();
+                native_in_directory(
+                    pattern,
+                    Dialect::Pcre,
+                    pattern,
+                    PlanBackend::CountKernel(CountKernel::Reverse),
+                    &[("abc\n", spans), ("!abc\n", &[])],
+                    dir,
+                );
+            });
+        }
+    });
 }
 
 #[test]
