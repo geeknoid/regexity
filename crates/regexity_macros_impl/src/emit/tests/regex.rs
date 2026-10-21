@@ -8031,6 +8031,62 @@ fn token_alternation_count_keeps_equivalent_lazy_quoted_bodies() {
 }
 
 #[test]
+fn token_alternation_count_rejects_atomic_lazy_quoted_bodies_through_captures() {
+    let pattern = r#"(?x)((?:\r\n|\r|\n)|[^\r\n'"]+|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')"#;
+    for body in [
+        r#"(?>(?:[^"\\]|\\.)*?)"#,
+        r#"((?>(?:[^"\\]|\\.)*?))"#,
+        r#"(?>( (?:[^"\\]|\\.)*? ))"#,
+        r#"((?>((?>(?:[^"\\]|\\.)*?))))"#,
+    ] {
+        let pattern = pattern.replace(r#"(?:[^"\\]|\\.)*"#, body);
+        let parsed = parse(&pattern, RegexOptions::NONE).unwrap();
+        let capture_count = parsed.capture_count;
+        let root = reduce(parsed.root, Dir::Forward);
+        let out = emit_rooted(
+            &root,
+            &set_ctx("AtomicLazyQuotedTokenCount", false, capture_count),
+        )
+        .to_string();
+        assert!(!out.contains("count_token_alternation"), "{body}: {out}");
+    }
+
+    let parsed = parse(
+        r#"(?x)((?:\r\n|\r|\n)|[^\r\n'"]+|"(?:[^"\\]|\\.)*"|'(?>(?:[^'\\]|\\.)*?)')"#,
+        RegexOptions::NONE,
+    )
+    .unwrap();
+    let root = reduce(parsed.root, Dir::Forward);
+    let out = emit_rooted(&root, &set_ctx("AtomicLazySingleQuotedTokenCount", false, 1))
+        .to_string();
+    assert!(!out.contains("count_token_alternation"), "{out}");
+}
+
+#[test]
+fn token_alternation_count_keeps_safe_quoted_body_wrappers() {
+    let pattern = r#"(?x)((?:\r\n|\r|\n)|[^\r\n'"]+|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')"#;
+    for body in [
+        r#"(?:[^"\\]|\\.)*?"#,
+        r#"((?:[^"\\]|\\.)*?)"#,
+        r#"(?>(?:[^"\\]|\\.)*)"#,
+        r#"((?>(?:[^"\\]|\\.)*))"#,
+        r#"(?>( (?:[^"\\]|\\.)* ))"#,
+        r#"(?:[^"\\]|\\.)*+"#,
+    ] {
+        let pattern = pattern.replace(r#"(?:[^"\\]|\\.)*"#, body);
+        let parsed = parse(&pattern, RegexOptions::NONE).unwrap();
+        let capture_count = parsed.capture_count;
+        let root = reduce(parsed.root, Dir::Forward);
+        let out = emit_rooted(
+            &root,
+            &set_ctx("SafeQuotedTokenCount", false, capture_count),
+        )
+        .to_string();
+        assert!(out.contains("count_token_alternation"), "{body}: {out}");
+    }
+}
+
+#[test]
 fn command_context_emits_required_literal_count() {
     let parsed = parse(
         r"(?:^|[;&|]\s*|\n)\s*npm\s+publish(?:\s|$)",

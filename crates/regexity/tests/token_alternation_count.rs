@@ -43,6 +43,60 @@ regex!(
     dialect = Rust
 );
 
+regex!(
+    AtomicLazyQuotedTokens,
+    r#"(?x)((?:\r\n|\r|\n)|[^\r\n'"]+|"(?>(?:[^"\\]|\\.)*?)"|'(?:[^'\\]|\\.)*')"#
+);
+regex!(
+    DotNetAtomicLazyQuotedTokens,
+    r#"(?x)((?:\r\n|\r|\n)|[^\r\n'"]+|"(?>(?:[^"\\]|\\.)*?)"|'(?:[^'\\]|\\.)*')"#,
+    dialect = DotNet
+);
+regex!(
+    CapturedAtomicLazyQuotedTokens,
+    r#"(?x)((?:\r\n|\r|\n)|[^\r\n'"]+|"((?>(?:[^"\\]|\\.)*?))"|'(?:[^'\\]|\\.)*')"#,
+    dialect = DotNet
+);
+regex!(
+    AtomicCapturedLazyQuotedTokens,
+    r#"(?x)((?:\r\n|\r|\n)|[^\r\n'"]+|"(?>( (?:[^"\\]|\\.)*? ))"|'(?:[^'\\]|\\.)*')"#,
+    dialect = DotNet
+);
+
+fn assert_known_token_spans<R: Regex>(re: &R, haystack: &str, expected: &[(usize, usize)]) {
+    let actual = re
+        .find_iter(haystack)
+        .map(|matched| (matched.start(), matched.end()))
+        .collect::<Vec<_>>();
+    assert_eq!(actual, expected, "{haystack:?}");
+    assert_eq!(re.count(haystack), expected.len(), "{haystack:?}");
+    assert_eq!(re.count(haystack), actual.len(), "{haystack:?}");
+}
+
+#[test]
+fn atomic_lazy_quoted_tokens_preserve_known_spans_and_count() {
+    // The atomic body commits zero iterations before the closing quote is tested.
+    // These spans are independent fixtures: regex does not support atomic groups.
+    let fixtures: &[(&str, &[(usize, usize)])] = &[
+        ("", &[]),
+        ("\"\"", &[(0, 2)]),
+        ("\"a\nb\"", &[(1, 2), (2, 3), (3, 4)]),
+        ("\"a\r\nb\"", &[(1, 2), (2, 4), (4, 5)]),
+        ("\"a\nb", &[(1, 2), (2, 3), (3, 4)]),
+        ("\"a\\\"b\"", &[(1, 3), (4, 5)]),
+        ("\"\u{03b1}\n\u{03b2}\"", &[(1, 3), (3, 4), (4, 6)]),
+        ("'a\nb'", &[(0, 5)]),
+    ];
+    for &(haystack, expected) in fixtures {
+        assert_known_token_spans(&AtomicLazyQuotedTokens, haystack, expected);
+        assert_known_token_spans(&DotNetAtomicLazyQuotedTokens, haystack, expected);
+        assert_known_token_spans(&CapturedAtomicLazyQuotedTokens, haystack, expected);
+        assert_known_token_spans(&AtomicCapturedLazyQuotedTokens, haystack, expected);
+    }
+
+    assert_known_token_spans(&LazyQuotedTokens, "\"a\nb\"", &[(0, 5)]);
+}
+
 fn assert_parity(haystack: &str) {
     let reference = regex::Regex::new(PATTERN).unwrap();
     assert_eq!(
