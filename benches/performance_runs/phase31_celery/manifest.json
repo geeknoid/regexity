@@ -23,8 +23,8 @@
   },
   "broad_validation": {
     "cargo_build": {"exit_code": 0, "log": "cargo-build.log", "jobs": 1, "rustc_wrapper": "", "debug_info": "repository default", "includes_fuzz_crate": true},
-    "full_compiler": "running, no result yet",
-    "full_runtime": "pending",
+    "full_compiler": {"exit_code": 101, "passed": 1567, "failed": 5, "ignored": 1, "total": 1573, "reports": 58, "unit_library": {"passed": 1037, "failed": 2}, "log": "compiler-full.log", "no_fail_fast": true},
+    "full_runtime": "running, no result yet",
     "strict_clippy": "pending",
     "environment_gap": "RE2 comparison arm disabled because system RE2 headers are absent; not counted as passed."
   },
