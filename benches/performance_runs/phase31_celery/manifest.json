@@ -24,8 +24,16 @@
   "broad_validation": {
     "cargo_build": {"exit_code": 0, "log": "cargo-build.log", "jobs": 1, "rustc_wrapper": "", "debug_info": "repository default", "includes_fuzz_crate": true},
     "full_compiler": {"exit_code": 101, "passed": 1567, "failed": 5, "ignored": 1, "total": 1573, "reports": 58, "unit_library": {"passed": 1037, "failed": 2}, "log": "compiler-full.log", "no_fail_fast": true},
-    "full_runtime": "running, no result yet",
-    "strict_clippy": "pending",
+    "full_runtime": {"exit_code": 101, "passed": 1808, "failed": 7, "ignored": 4, "total": 1819, "reports": 258, "log": "runtime-full.log", "no_fail_fast": true},
+    "native_anchor_reruns": {
+      "exact_dependency_parallel": {"passed": 5, "failed": 1, "failure": "linker SIGBUS", "log": "g-anchor-exact-deps.log"},
+      "exact_dependency_serial": {"passed": 6, "failed": 0, "log": "g-anchor-exact-deps-serial.log"},
+      "scope": "Unmodified original test executable, Cargo-bound target runtime dependency, all six cases retained; original full-suite failures remain recorded.",
+      "harness_race_suspected": "Two Reverse tests share generated matcher paths keyed only by process ID and backend."
+    },
+    "strict_clippy": {"exit_code": 101, "errors": 204, "first_failed_crate": "regexity_macros_impl", "log": "clippy-workspace.log", "warnings_denied": true, "suppressions_added": false},
+    "fuzz_tests": "running, no result yet",
+    "codegen_size": "pending, excluded by default feature gate; existing budgets unchanged",
     "environment_gap": "RE2 comparison arm disabled because system RE2 headers are absent; not counted as passed."
   },
   "strict_acceptance": false,
