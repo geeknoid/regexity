@@ -57,11 +57,39 @@
       "log": "target/integrated-after/focused-corrected.log",
       "repairs": "Parent-approved explicit Pcre dialect for atomic fixture; documented RTL text-order iterator expectation with independent rightmost find assertion. No production changes."
     },
-    "full_package_tests": "pending",
+    "compiler_full_all_features": {
+      "command": "cargo test --locked -p regexity_macros_impl --all-features -- --test-threads=1",
+      "source_ref": "c6d9876",
+      "status": "failed",
+      "passed": 1053,
+      "failed": 4,
+      "ignored": 0,
+      "filtered_out": 0,
+      "failures": [
+        "emit::tests::regex::an_ambiguous_end_count_carries_the_runtime_matchers_bound",
+        "emit::tests::regex::fixed_opener_field_sequences_emit_compact_parser",
+        "emit::tests::regex::nested_optional_literals_expand_in_regex_priority_order",
+        "reduce::tests::driver::hoisting_declines_when_the_assertions_disagree"
+      ],
+      "log": "target/integrated-after/logs/compiler-full.log",
+      "diagnosis": "Sent exact failures to parent/Test Coder; no assertions weakened and no baseline-pass inference"
+    },
+    "full_package_tests": "compiler completed with four failures; other packages pending",
     "workspace_build": "pending",
     "strict_workspace_clippy": "pending; baseline had 204 diagnostics, none suppressed"
   },
-  "after_sherlock_all_39": "pending; previous integrated_sherlock_all.json.gz is preopt evidence only",
+  "after_sherlock_all_39": {
+    "report": "benches/performance_runs/after_sherlock_all.json.gz",
+    "raw_archive": "benches/performance_runs/after_sherlock_profiles.tar.gz",
+    "source_ref": "05e4625fdd2723517db1602aa156f1a6c888f29b",
+    "native_frozen_source_fingerprint": "f5297333b3323ee44f2d3400f82a83e88eb78288f4ea8f1b97bdb4dd92deddff",
+    "strict_wins": 39,
+    "losses": 0,
+    "ties": 0,
+    "failed": 0,
+    "contract": "Original by-value reference input destruction; warm/raw Gungraun named-region Ir, no subtraction",
+    "elf_retention": "One immutable measured ELF, with original executable paths preserved as archive hard links"
+  },
   "actual_current_source_compile_census": "pending; after_pending_compile_inventory.json.gz makes no compilation claims",
   "remaining_official_targets": 21,
   "cold_net_evidence": "pending; warm/raw wins do not populate cold/net obligations",
