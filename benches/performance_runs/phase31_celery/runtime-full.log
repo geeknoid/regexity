@@ -1,0 +1,1871 @@
+warning: regexity_bench_corpus@0.1.0: re2_shim/re2_shim.cpp:3:10: fatal error: re2/re2.h: No such file or directory
+warning: regexity_bench_corpus@0.1.0:     3 | #include <re2/re2.h>
+warning: regexity_bench_corpus@0.1.0:       |          ^~~~~~~~~~~
+warning: regexity_bench_corpus@0.1.0: compilation terminated.
+warning: regexity_bench_corpus@0.1.0: regexity_bench_corpus: RE2 comparison arm disabled (failed to compile re2_shim/re2_shim.cpp against the system RE2/Abseil C++ headers). Install `libre2-dev` and `libabsl-dev` (Debian/Ubuntu) or the equivalent for your distribution to enable it, or point RE2_INCLUDE_DIR/RE2_LIB_DIR at a non-standard install.
+   Compiling regexity v0.1.0 (/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity)
+warning: unreachable `pub` item
+   --> crates/regexity/tests/../benches/pike_attribution.rs:511:1
+    |
+511 | pub type NativeAction = Box<dyn Fn() -> usize>;
+    | ---^^^^^^^^^^^^^^^^^^
+    | |
+    | help: consider restricting its visibility: `pub(crate)`
+    |
+    = help: or consider exporting it for use by other crates
+    = note: requested on the command line with `-W unreachable-pub`
+
+warning: unreachable `pub` item
+   --> crates/regexity/tests/../benches/pike_attribution.rs:513:1
+    |
+513 | pub fn native_case(suite: &str, name: &str) -> (NativeAction, NativeAction, String, &'static str) {
+    | ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    | |
+    | help: consider restricting its visibility: `pub(crate)`
+    |
+    = help: or consider exporting it for use by other crates
+
+warning: `regexity` (test "pike_attribution_inputs") generated 2 warnings (run `cargo fix --test "pike_attribution_inputs" -p regexity` to apply 2 suggestions)
+warning: unreachable `pub` item
+   --> crates/regexity/tests/../benches/pike_count_attribution.rs:308:1
+    |
+308 | pub fn native_input(name: &str, len: usize, regime: &str) -> (String, &'static str) {
+    | ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    | |
+    | help: consider restricting its visibility: `pub(crate)`
+    |
+    = help: or consider exporting it for use by other crates
+    = note: requested on the command line with `-W unreachable-pub`
+
+warning: unreachable `pub` item
+   --> crates/regexity/tests/../benches/pike_count_attribution.rs:313:1
+    |
+313 | pub fn native_function(name: &str, variant: &str) -> fn(&str) -> usize {
+    | ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    | |
+    | help: consider restricting its visibility: `pub(crate)`
+    |
+    = help: or consider exporting it for use by other crates
+
+warning: unreachable `pub` item
+   --> crates/regexity/tests/../benches/pike_count_attribution.rs:317:1
+    |
+317 | pub fn native_plan(name: &str, variant: &str) -> Result<String, String> {
+    | ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    | |
+    | help: consider restricting its visibility: `pub(crate)`
+    |
+    = help: or consider exporting it for use by other crates
+
+warning: `regexity` (test "pike_count_attribution_inputs") generated 3 warnings (run `cargo fix --test "pike_count_attribution_inputs" -p regexity` to apply 3 suggestions)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 20m 31s
+     Running unittests src/lib.rs (target/debug/deps/regexity-4e6cc57900253c43)
+
+running 360 tests
+test captures::tests::captures_is_empty_reflects_group_count ... ok
+test cursor::tests::step_withholds_a_match_the_extent_has_not_decided ... ok
+test groups::tests::push_stays_inline_until_the_cap_then_spills ... ok
+test groups::tests::refill_keeps_the_heap_allocation_it_already_has ... ok
+test groups::tests::refill_replaces_the_contents_in_both_representations ... ok
+test groups::tests::with_capacity_picks_inline_up_to_the_cap ... ok
+test groups::tests::refill_spills_when_given_more_than_fits_inline ... ok
+test helpers::anchor::tests::any_variants_do_not_pair_crlf ... ok
+test helpers::anchor::tests::bol_crlf_handles_cr_lf_pairs ... ok
+test helpers::anchor::tests::any_variants_see_multi_byte_terminators ... ok
+test helpers::anchor::tests::bol_matches_start_and_after_terminator ... ok
+test haystack::tests::valid_prefix_returns_the_validated_haystack ... ok
+test helpers::anchor::tests::char_decoders_handle_four_byte_and_malformed_sequences ... ok
+test helpers::anchor::tests::end_z_any_allows_one_final_terminator ... ok
+test helpers::anchor::tests::char_decoding_rejects_non_boundaries ... ok
+test helpers::anchor::tests::end_z_any_rejects_undecodable_and_non_terminator_positions ... ok
+test helpers::anchor::tests::end_z_matches_end_or_before_final_terminator ... ok
+test helpers::anchor::tests::eol_crlf_handles_cr_lf_pairs ... ok
+test helpers::anchor::tests::eol_matches_end_and_before_terminator ... ok
+test helpers::backref::tests::absent_group_never_matches ... ok
+test helpers::backref::tests::ascii_ci_variants_fold_ascii_only ... ok
+test helpers::backref::tests::an_ascii_mismatch_before_a_non_ascii_byte_is_still_a_mismatch ... ok
+test helpers::backref::tests::ascii_fast_path_defers_to_folding_across_the_ascii_boundary ... ok
+test helpers::backref::tests::backward_ci_matches_case_insensitively ... ok
+test helpers::backref::tests::backward_ci_stops_when_the_haystack_runs_out ... ok
+test helpers::backref::tests::backward_matches_repeated_text ... ok
+test helpers::backref::tests::ci_variants_stop_at_the_haystack_edge ... ok
+test helpers::backref::tests::eq_ignore_case_folds_via_both_directions ... ok
+test helpers::backref::tests::forward_ci_matches_case_insensitively ... ok
+test helpers::backref::tests::forward_matches_repeated_text ... ok
+test helpers::backref::tests::forward_normalizes_reversed_span ... ok
+test helpers::case_fold::tests::every_index_entry_points_at_an_orbit_containing_it ... ok
+test helpers::case_fold::tests::fold_eq_is_symmetric_across_the_exceptional_boundary ... ok
+test helpers::case_fold::tests::every_orbit_member_is_indexed ... ok
+test helpers::case_fold::tests::folding_that_case_mapping_invents ... ok
+test helpers::case_fold::tests::folding_that_case_mapping_misses ... ok
+test helpers::case_fold::tests::index_is_sorted_for_binary_search ... ok
+test helpers::case_fold::tests::ordinary_characters_are_not_exceptional ... ok
+test helpers::case_fold::tests::orbits_are_closed ... ok
+test helpers::count_kernel::tests::forward_and_reverse_field_kernels_preserve_scalar_bounds ... ok
+test helpers::count_kernel::tests::non_overlap_state_advances_to_the_accepted_end ... ok
+test helpers::dfa::tests::packed_transitions_are_explicitly_little_endian ... ok
+test helpers::backref::tests::no_fold_orbit_relates_two_ascii_characters ... ok
+test helpers::frames::tests::an_empty_stack_yields_nothing ... ok
+test helpers::frames::tests::frames_come_back_in_reverse ... ok
+test helpers::frames::tests::interleaved_pushes_and_pops_stay_in_order ... ok
+test helpers::frames::tests::the_stack_crosses_the_inline_boundary_in_both_directions ... ok
+test helpers::lazydfa::tests::borrowed_intern_hits_preserve_order_context_and_full_budget ... ok
+test helpers::dfa::tests::reverse_existence_preserves_bounds_context_and_quit ... ok
+test helpers::lazydfa::tests::look_and_match_tags_are_reachable_constants ... ok
+test helpers::lazydfa::tests::one_or_more_matches_the_longest_run_from_the_leftmost_start ... ok
+test helpers::lazydfa::tests::packed_lazy_tables_are_explicitly_little_endian ... ok
+test helpers::lazydfa::tests::reverse_existence_stops_before_leftmost_start_without_changing_span_search ... ok
+test helpers::lazydfa::tests::on_demand_transitions_admit_successors_at_the_ceiling ... ok
+test helpers::lazydfa::tests::scratch_epoch_wrap_clears_old_visits ... ok
+test helpers::lazydfa::tests::transition_discovers_only_the_requested_class_and_preserves_eoi ... ok
+test helpers::lazydfa::tests::wide_split_closure_preserves_order_truncation_and_cycles ... ok
+test helpers::literal::ci_literal_set::tests::ci_literal_set_find_and_count ... ok
+test helpers::literal::ci_literal_set::tests::ci_literal_set_skips_false_candidate ... ok
+test helpers::count_kernel::tests::count_helper_inventory_is_exhaustive_and_classified ... ok
+test helpers::literal::literal_set::tests::captured_path_literals_use_the_unique_common_lead ... ok
+test helpers::literal::literal_set::tests::common_prefix_sets_scan_the_prefix_once ... ok
+test helpers::literal::literal_set::tests::contiguous_decimal_literals_use_range_matching ... ok
+test helpers::literal::literal_set::tests::few_literals_include_longer_matches_crossing_the_current_best_start ... ok
+test helpers::literal::literal_set::tests::few_literals_returns_the_leftmost_match_regardless_of_pattern_order ... ok
+test helpers::literal::ci_literal_set::tests::folded_set_uses_unicode_simple_folds_and_priority ... ok
+test helpers::literal::literal_set::tests::fixed_byte_sets_choose_a_discriminating_utf8_byte ... ok
+test helpers::lazydfa::tests::saturated_prefix_still_caches_the_hot_loop ... ok
+test helpers::literal::literal_set::tests::literal_set_count ... ok
+test helpers::literal::literal_set::tests::literal_set_find_bounds ... ok
+test helpers::literal::literal_set::tests::merged_literal_counts_preserve_priority_overlaps_and_invalid_bytes ... ok
+test helpers::literal::literal_set::tests::one_byte_literal_sets_use_direct_byte_scans ... ok
+test helpers::literal::literal_set::tests::large_literal_sets_use_a_dfa ... ok
+test helpers::literal::literal_set::tests::repeated_byte_languages_scan_runs_once ... ok
+test helpers::literal::literal_set::tests::small_expanded_literal_sets_use_compact_candidate_scans ... ok
+test helpers::literal::literal_set::tests::two_byte_sets_scan_only_possible_first_bytes ... ok
+test helpers::literal::literal_set::tests::oversized_literal_sets_keep_the_bounded_default_automaton ... ok
+test helpers::literal::literal_set::tests::two_literals_with_distinct_first_bytes_share_one_candidate_stream ... ok
+test helpers::literal::prefilter::tests::a_failed_build_names_the_count_the_set_and_the_cause - should panic ... ok
+test helpers::literal::prefilter::tests::a_successful_build_passes_its_value_through_untouched ... ok
+test helpers::literal::prefilter::tests::case_variants_leave_non_letters_alone ... ok
+test helpers::literal::prefilter::tests::ci_prefilter_falls_back_when_variants_are_unusable ... ok
+test helpers::literal::prefilter::tests::expand_case_variants_enumerates_all ... ok
+test helpers::literal::prefilter::tests::expand_case_variants_preserves_non_ascii_characters ... ok
+test helpers::literal::prefilter::tests::expand_case_variants_truncates_above_cap ... ok
+test helpers::literal::prefilter::tests::expand_case_variants_truncates_on_a_character_boundary ... ok
+test helpers::literal::prefilter::tests::expand_case_variants_uses_complete_simple_fold_orbits ... ok
+test helpers::literal::prefilter::tests::partitioned_candidates_keep_from_as_a_recovered_start_floor ... ok
+test helpers::literal::prefilter::tests::partitioned_candidates_order_by_recovered_start ... ok
+test helpers::literal::prefilter::tests::partitioned_candidates_preserve_folding_and_arbitrary_bytes ... ok
+test helpers::literal::literal_set::tests::large_word_sets_skip_short_runs ... ok
+test helpers::literal::prefilter::tests::prefilter_ci_find ... ok
+test helpers::literal::prefilter::tests::prefilter_cs_find ... ok
+test helpers::literal::prefilter::tests::unicode_ci_pair_declines_variable_width_suffix_probes ... ok
+test helpers::literal::set_prefilter::tests::set_prefilter_any_present ... ok
+test helpers::literal::prefilter::tests::prefilter_unicode_ci_find ... ok
+test helpers::literal::set_prefilter::tests::set_prefilter_mark_window_includes_match_at_end ... ok
+test helpers::literal::set_prefilter::tests::set_prefilter_presence_bitset ... ok
+test helpers::literal::substring::tests::alternate_prefix_streams_preserve_overlap_and_priority ... ok
+test helpers::literal::substring::tests::capitalized_token_sequences_preserve_bounded_greedy_counts ... ok
+test helpers::literal::substring::tests::contains_byte_finds_presence_and_absence ... ok
+test helpers::literal::substring::tests::delimited_count_matches_unescaped_non_overlapping_spans ... ok
+test helpers::literal::substring::tests::deterministic_phrase_streams_invalidate_overlapping_hits ... ok
+test helpers::literal::substring::tests::alternate_prefix_streams_preserve_misses_and_future_hits ... ok
+test helpers::literal::substring::tests::explicit_probe_find_falls_back_for_dense_candidates ... ok
+test helpers::literal::substring::tests::sampled_probe_uses_bounded_histogram_counts_and_stable_ties ... ok
+test helpers::literal::substring::tests::scan_back_to_clamps_bounds ... ok
+test helpers::literal::substring::tests::scan_back_to_one_two_three_and_many_candidates ... ok
+test helpers::literal::substring::tests::scan_to_one_two_three_and_many_stops ... ok
+test helpers::literal::substring::tests::scan_to_tolerates_from_past_the_end ... ok
+test helpers::literal::substring::tests::substring_count_is_non_overlapping ... ok
+test helpers::literal::substring::tests::substring_find_empty_needle_at_end ... ok
+test helpers::literal::substring::tests::substring_find_offsets ... ok
+test helpers::literal::substring::tests::substring_probed_count_adapts_to_candidate_density ... ok
+test helpers::memo::tests::a_disabled_table_never_allocates ... ok
+test helpers::memo::tests::a_disabled_table_never_records_however_hard_it_is_pushed ... ok
+test helpers::literal::substring::tests::deterministic_phrase_streams_preserve_boundaries_and_whitespace ... ok
+test helpers::memo::tests::marked_pairs_read_back_and_others_do_not ... ok
+test helpers::memo::tests::no_memory_is_allocated_until_the_fuse_blows ... ok
+test helpers::memo::tests::nothing_is_recorded_until_the_fuse_blows ... ok
+test helpers::memo::tests::the_end_position_is_addressable ... ok
+test helpers::nfa::tests::a_byte_search_still_seeds_at_every_position ... ok
+test helpers::nfa::tests::a_capture_erased_walk_treats_a_save_as_a_plain_epsilon ... ok
+test helpers::nfa::tests::a_reverse_look_reads_the_byte_to_its_right_as_the_preceding_one ... ok
+test helpers::nfa::tests::a_reverse_walk_reports_the_earliest_start_not_the_first_one_found ... ok
+test helpers::nfa::tests::a_reverse_walk_stops_at_its_floor ... ok
+test helpers::nfa::tests::a_str_search_never_seeds_inside_a_multibyte_character ... ok
+test helpers::nfa::tests::a_str_search_still_finds_a_match_beginning_after_a_skipped_interior_byte ... ok
+test helpers::nfa::tests::a_tagged_walk_leaves_a_nonparticipating_slot_unset ... ok
+test helpers::nfa::tests::a_tagged_walk_publishes_the_group_it_saved ... ok
+test helpers::nfa::tests::absolute_start_after_saves_preserves_captures_and_clears_rejected_slots ... ok
+test helpers::nfa::tests::absolute_start_proof_terminates_on_an_epsilon_cycle ... ok
+test helpers::nfa::tests::byte_continuations_survive_only_higher_priority_than_an_empty_match ... ok
+test helpers::nfa::tests::byte_indexed_splits_preserve_overlapping_priority_captures_and_reverse_search ... ok
+test helpers::nfa::tests::one_or_more_matches_the_longest_run_from_the_leftmost_start ... ok
+test helpers::nfa::tests::optional_and_line_anchors_do_not_prove_an_absolute_start ... ok
+test helpers::nfa::tests::packed_pike_tables_are_explicitly_little_endian ... ok
+test helpers::nfa::tests::reused_span_buffers_clear_threads_and_wrap_stamps ... ok
+test helpers::nfa::tests::single_start_at_nonzero_offset_preserves_original_assertion_context ... ok
+test helpers::nfa::tests::single_start_does_not_seed_later_matches_or_interior_utf8_positions ... ok
+test helpers::nfa::tests::split_byte_filter_keeps_position_sensitive_and_save_paths ... ok
+test helpers::nfa::tests::start_and_end_anchors_restrict_the_match ... ok
+test helpers::nfa::tests::wide_state_ids_survive_repeated_workspace_stamp_wraps ... ok
+test helpers::onepass::tests::absent_sentinel_is_the_maximum_offset ... ok
+test helpers::onepass::tests::an_unanchored_byte_retry_still_visits_every_position ... ok
+test helpers::onepass::tests::an_unanchored_str_retry_skips_positions_interior_to_a_character ... ok
+test helpers::onepass::tests::greedy_optional_group_leaves_its_slots_unset_when_absent ... ok
+test helpers::onepass::tests::greedy_optional_group_writes_its_span_when_present ... ok
+test helpers::onepass::tests::is_match_agrees_with_find_on_a_present_group ... ok
+test helpers::onepass::tests::is_match_agrees_with_find_on_a_rejecting_start ... ok
+test helpers::onepass::tests::is_match_agrees_with_find_on_an_absent_group ... ok
+test helpers::onepass::tests::is_match_unanchored_finds_the_same_leftmost_match_as_find_unanchored ... ok
+test helpers::onepass::tests::is_match_unanchored_skips_positions_interior_to_a_character ... ok
+test helpers::onepass::tests::is_match_unanchored_still_visits_every_position_in_byte_mode ... ok
+test helpers::onepass::tests::next_start_advances_over_a_whole_character_only_in_str_mode ... ok
+test helpers::onepass::tests::unanchored_search_finds_the_leftmost_empty_match_before_retrying ... ok
+test helpers::pattern_bits::tests::a_heap_bitset_addresses_the_right_word ... ok
+test helpers::pattern_bits::tests::an_inline_bitset_reports_what_was_set ... ok
+test helpers::pattern_bits::tests::the_inline_boundary_is_the_word_width ... ok
+test helpers::rollback::tests::a_non_participating_slot_round_trips_as_itself ... ok
+test helpers::rollback::tests::an_empty_stack_yields_nothing ... ok
+test helpers::rollback::tests::interleaved_pushes_and_pops_stay_in_order ... ok
+test helpers::rollback::tests::the_stack_crosses_the_inline_boundary_in_both_directions ... ok
+test helpers::rollback::tests::values_come_back_in_reverse ... ok
+test helpers::search::tests::build_captures_normalizes_and_borrows ... ok
+test helpers::search::tests::count_matches_empty_steps_each_position ... ok
+test helpers::search::tests::count_matches_honours_the_minimum_length_gate ... ok
+test helpers::search::tests::count_matches_non_empty ... ok
+test helpers::search::tests::count_matches_rtl_dedups_empty_at_previous_start ... ok
+test helpers::search::tests::count_matches_rtl_empty_steps_each_position ... ok
+test helpers::search::tests::count_matches_rtl_non_empty ... ok
+test helpers::search::tests::count_matches_stops_when_a_match_ends_past_the_haystack ... ok
+test helpers::search::tests::fill_locations_normalizes ... ok
+test helpers::search::tests::for_each_match_rtl_respects_limit ... ok
+test helpers::search::tests::forward_candidate_rejects_a_regressed_scan ... ok
+test helpers::search::tests::indexed_count_prepares_each_search_once ... ok
+test helpers::search::tests::indexed_shortcut_rejects_a_reversed_span - should panic ... ok
+test helpers::search::tests::indexed_shortcuts_preserve_preparation_and_workspace_fallback ... ok
+test helpers::search::tests::rtl_scans_stop_on_a_repeated_empty_match_at_zero ... ok
+test helpers::search::tests::run_backward_finds_rightmost ... ok
+test helpers::search::tests::run_forward_advances_over_multibyte ... ok
+test helpers::search::tests::run_forward_no_match ... ok
+test helpers::search::tests::run_forward_skip_run_does_not_retry_inside_a_failed_run ... ok
+test helpers::search::tests::run_forward_skip_run_returns_a_success_without_scanning_the_run_again ... ok
+test helpers::search::tests::run_forward_stops_when_the_scan_regresses ... ok
+test helpers::search::tests::too_short_measures_the_remainder_not_the_haystack ... ok
+test helpers::shift_and::tests::a_character_outside_every_wide_class_clears_the_state ... ok
+test helpers::shift_and::tests::a_match_is_found_on_either_side_of_every_chunk_boundary ... ok
+test helpers::shift_and::tests::a_multi_byte_character_advances_the_state_exactly_once ... ok
+test helpers::shift_and::tests::a_pattern_ending_at_bit_63_still_reports ... ok
+test helpers::shift_and::tests::a_wide_position_matches_a_multi_byte_character ... ok
+test helpers::memo::tests::every_pair_is_independently_addressable ... ok
+test helpers::shift_and::tests::finds_a_single_packed_pattern ... ok
+test helpers::shift_and::tests::high_bytes_match_nothing_and_reset_the_state ... ok
+test helpers::shift_and::tests::interleaved_lanes_agree_with_a_serial_pass_at_every_segment_boundary ... ok
+test helpers::shift_and::tests::line_prefilter_falls_back_for_non_ascii ... ok
+test helpers::shift_and::tests::matches_stops_early_once_every_pattern_is_seen ... ok
+test helpers::shift_and::tests::packed_patterns_do_not_leak_into_each_other ... ok
+test helpers::shift_and::tests::prefiltered_find_checks_each_complete_candidate_from_the_requested_offset ... ok
+test helpers::shift_and::tests::the_interleaved_utf8_lanes_agree_with_a_serial_pass ... ok
+test helpers::shift_and::tests::the_interleaved_utf8_lanes_agree_with_the_byte_lanes_on_ascii ... ok
+test helpers::shift_and::tests::the_longest_possible_packing_still_straddles_a_lane_boundary ... ok
+test helpers::shift_and::tests::the_utf8_pass_agrees_with_the_byte_pass_on_ascii ... ok
+test helpers::shift_and::tests::the_utf8_pass_reports_matches_found_after_the_first_chunk ... ok
+test helpers::shift_and::tests::whole_line_search_honors_anchors_and_offsets ... ok
+test helpers::simd::alternation_candidates::tests::a_case_sensitive_needle_rejects_the_folded_hit_its_neighbour_accepts ... ok
+test helpers::simd::alternation_candidates::tests::a_folded_fingerprint_only_ignores_case_for_letters ... ok
+test helpers::simd::alternation_candidates::tests::a_full_sweep_costs_one_traversal_plus_bounded_re_reads ... ok
+test helpers::simd::alternation_candidates::tests::a_haystack_no_branch_matches_yields_nothing ... ok
+test helpers::simd::alternation_candidates::tests::a_later_branch_with_an_earlier_start_is_not_lost ... ok
+test helpers::simd::alternation_candidates::tests::a_leading_run_recovers_to_the_left_end_of_the_run ... ok
+test helpers::simd::alternation_candidates::tests::a_short_needle_is_found_in_the_final_bytes ... ok
+test helpers::shift_and::tests::every_position_of_a_long_haystack_is_scanned_by_some_lane ... ok
+test helpers::simd::alternation_candidates::tests::a_word_start_needle_rejects_a_start_inside_a_word ... ok
+test helpers::simd::alternation_candidates::tests::an_empty_haystack_and_an_end_start_find_nothing ... ok
+test helpers::simd::alternation_candidates::tests::an_empty_needle_is_rejected - should panic ... ok
+test helpers::simd::alternation_candidates::tests::a_short_needle_reuses_a_fingerprint_byte_as_its_discriminator ... ok
+test helpers::simd::alternation_candidates::tests::an_exact_punctuation_byte_is_not_normalized ... ok
+test helpers::simd::alternation_candidates::tests::an_out_of_window_discriminator_preserves_matches ... ok
+test helpers::simd::alternation_candidates::tests::an_inner_literal_recovers_the_branch_start_by_subtraction ... ok
+test helpers::simd::alternation_candidates::tests::branch_count_does_not_multiply_the_traversal ... ok
+test helpers::simd::alternation_candidates::tests::overlapping_prefixes_each_recover_their_own_start ... ok
+test helpers::simd::alternation_candidates::tests::too_many_needles_are_rejected - should panic ... ok
+test helpers::simd::ascii_pair_set::tests::first_byte_classifier_rejects_all_nonmembers ... ok
+test helpers::simd::ascii_pair_set::tests::pairs_preserve_overlap_and_vector_boundary_semantics ... ok
+test helpers::simd::backend::tests::test_backends_lists_only_executable_backends ... ok
+test helpers::simd::backend::tests::x86_backend_prefers_avx2_and_falls_back_to_sse2 ... ok
+test helpers::simd::byte_set::tests::byte_set_count_matches_scalar_across_chunk_boundaries ... ok
+test helpers::simd::byte_set::tests::byte_set_find_matches_scalar_across_chunk_boundaries ... ok
+test helpers::simd::byte_set::tests::fixed_four_byte_scanner_matches_dense_and_sparse_inputs ... ok
+test helpers::simd::byte_set::tests::repeated_byte_runs_are_counted_once ... ok
+test helpers::simd::byte_set::tests::single_byte_count_handles_dense_accumulator_boundaries ... ok
+test helpers::simd::ci_substring::tests::a_folded_collision_is_a_candidate_and_not_a_match ... ok
+test helpers::simd::ci_substring::tests::a_needle_of_one_repeated_byte_still_searches ... ok
+test helpers::simd::ci_substring::tests::a_probe_whose_folds_disagree_still_matches_its_lane_on_every_backend ... ok
+test helpers::simd::ci_substring::tests::a_punctuation_probe_still_matches_its_folded_lane ... ok
+test helpers::simd::ci_substring::tests::ci_basic ... ok
+test helpers::simd::ci_substring::tests::ci_empty_needle_matches_at_offset ... ok
+test helpers::simd::ci_substring::tests::ci_freq_table_is_pinned ... ok
+test helpers::simd::ci_substring::tests::ci_no_partial_at_end ... ok
+test helpers::simd::ci_substring::tests::ci_short_and_single ... ok
+test helpers::simd::ci_substring::tests::every_backend_agrees_with_the_scalar_oracle ... ok
+test helpers::simd::ci_substring::tests::every_backend_agrees_with_the_semantic_oracle ... ok
+test helpers::simd::ci_substring::tests::the_two_probes_do_not_share_a_byte_value ... ok
+test helpers::simd::ci_teddy::tests::a_literal_whose_folds_disagree_is_still_found_by_every_backend ... ok
+test helpers::simd::ci_teddy::tests::citeddy_basic ... ok
+test helpers::simd::ci_teddy::tests::citeddy_fingerprint_exact ... ok
+test helpers::simd::ci_teddy::tests::citeddy_groups_more_than_eight_literals_by_fingerprint ... ok
+test helpers::simd::ci_teddy::tests::citeddy_priority_and_count ... ok
+test helpers::simd::ci_teddy::tests::citeddy_random_against_scalar ... ok
+test helpers::simd::ci_teddy::tests::citeddy_rejects_unbuildable ... ok
+test helpers::simd::ci_teddy::tests::every_backend_agrees_with_the_scalar_oracle ... ok
+test helpers::simd::ci_teddy::tests::every_backend_agrees_with_the_semantic_oracle ... ok
+test helpers::simd::ci_teddy::tests::fingerprint_of_a_truncated_tail_matches_nothing ... ok
+test helpers::simd::ci_teddy::tests::over_folding_admits_extra_candidates_but_never_extra_matches ... ok
+test helpers::simd::ci_teddy::tests::restricting_the_verify_to_the_bucket_never_loses_a_match ... ok
+test helpers::simd::ci_teddy::tests::tables_and_scan_agree_on_every_byte_with_bit_5_clear ... ok
+test helpers::simd::range_scanner::tests::an_inverted_range_is_ignored_by_every_path ... ok
+test helpers::simd::range_scanner::tests::ascii_long_word_prefilter_agrees_with_scalar_at_every_offset ... ok
+test helpers::simd::range_scanner::tests::ascii_upper ... ok
+test helpers::simd::range_scanner::tests::ascii_word ... ok
+test helpers::simd::range_scanner::tests::count_runs_counts_maximal_runs_once ... ok
+test helpers::simd::range_scanner::tests::empty_class_never_matches ... ok
+test helpers::simd::range_scanner::tests::empty_ranges_and_no_high ... ok
+test helpers::simd::range_scanner::tests::empty_ranges_high_only ... ok
+test helpers::simd::range_scanner::tests::every_backend_agrees_with_the_scalar_oracle ... ok
+test helpers::simd::range_scanner::tests::every_path_agrees_with_the_semantic_oracle_on_random_haystacks ... ok
+test helpers::simd::range_scanner::tests::every_path_finds_the_same_class_runs_as_the_semantic_oracle ... ok
+test helpers::simd::range_scanner::tests::from_offset_is_respected ... ok
+test helpers::simd::range_scanner::tests::pair_scan_agrees_with_the_semantic_oracle ... ok
+test helpers::simd::range_scanner::tests::random_against_scalar ... ok
+test helpers::simd::range_scanner::tests::the_derived_classifiers_agree_with_the_range_list ... ok
+test helpers::simd::range_scanner::tests::with_high ... ok
+test helpers::simd::test_alphabet::tests::the_alphabets_can_see_the_fold_disagreement ... ok
+test helpers::simd::test_alphabet::tests::the_haystack_alphabet_reaches_past_ascii ... ok
+test helpers::trail::tests::a_trail_crosses_the_inline_boundary_in_both_directions ... ok
+test helpers::trail::tests::a_trail_gives_boundaries_back_in_reverse ... ok
+test helpers::trail::tests::an_empty_trail_yields_nothing ... ok
+test helpers::trail::tests::interleaved_pushes_and_pops_stay_in_order ... ok
+test helpers::unicode::tests::ascii_case_folded_any_tries_only_the_ascii_counterpart ... ok
+test helpers::unicode::tests::boolean_property_recognized_and_unknown ... ok
+test helpers::unicode::tests::boundary_word_char_agrees_with_word_char ... ok
+test helpers::unicode::tests::category_bit_numbers_every_variant_and_never_repeats_one ... ok
+test helpers::unicode::tests::category_code_maps_every_variant ... ok
+test helpers::unicode::tests::char_before_returns_preceding_char ... ok
+test helpers::unicode::tests::decode_char_all_lengths ... ok
+test helpers::unicode::tests::dotnet_word_chars_are_l_mn_nd_pc ... ok
+test helpers::unicode::tests::dotnet_word_chars_sit_between_python_and_uts18 ... ok
+test helpers::unicode::tests::extra_word_ranges_are_sorted_and_disjoint ... ok
+test helpers::unicode::tests::group_initial_recognized_and_unknown ... ok
+test helpers::unicode::tests::in_unicode_category_blocks_codes_and_groups ... ok
+test helpers::unicode::tests::in_unicode_category_dispatches_boolean_then_code ... ok
+test helpers::unicode::tests::is_boundary_ascii_only ... ok
+test helpers::unicode::tests::is_boundary_dotnet_uses_the_dotnet_word_set ... ok
+test helpers::unicode::tests::is_boundary_unicode ... ok
+test helpers::unicode::tests::is_boundary_word_char_includes_zwj ... ok
+test helpers::unicode::tests::is_digit_ascii_and_unicode ... ok
+test helpers::unicode::tests::is_space_ascii_unicode_and_nel ... ok
+test helpers::unicode::tests::is_word_char_ascii_and_unicode ... ok
+test helpers::unicode::tests::is_word_char_covers_full_uts18_definition ... ok
+test helpers::unicode::tests::prev_char_boundary_steps_over_multibyte ... ok
+test helpers::unicode::tests::prev_pos_steps_one_byte_when_not_utf8 ... ok
+test helpers::unicode::tests::python_word_and_space_differ_from_uts18 ... ok
+test helpers::literal::literal_set::tests::two_literal_stream_matches_leftmost_first_exhaustively ... ok
+test helpers::unicode::tests::word_run_scanner_preserves_boundaries_and_character_widths ... ok
+test helpers::unicode::tests::word_run_scanner_respects_nonzero_search_starts ... ok
+test helpers::work_budget::tests::exhausted_attempts_are_retried_to_completion ... ok
+test helpers::work_budget::tests::the_step_limit_is_exact ... ok
+test io::tests::read_buffer_grows_to_its_bounded_ceiling ... ok
+test once_lock::tests::a_defaulted_cell_starts_empty ... ok
+test once_lock::tests::the_value_is_built_once_and_then_reused ... ok
+test once_lock::tests::threads_racing_the_first_use_all_see_one_value ... ok
+test replacer::tests::the_compiled_template_expands_byte_templates_the_same_way ... ok
+test replacer::tests::the_compiled_template_expands_exactly_as_the_scanner_does ... ok
+test route_regressions::bounded_onepass_repetitions_preserve_last_capture ... ok
+test route_regressions::finite_nullable_adjacent::automatic_preserves_finite_empty_iterations ... ok
+test route_regressions::finite_nullable_adjacent::forced_cps_preserves_finite_empty_iterations ... ok
+test route_regressions::finite_nullable_adjacent::forced_nfa_preserves_finite_empty_iterations ... ok
+test route_regressions::finite_nullable_mandatory_empty::automatic_preserves_finite_empty_iterations ... ok
+test route_regressions::finite_nullable_mandatory_empty::forced_cps_preserves_finite_empty_iterations ... ok
+test route_regressions::finite_nullable_mandatory_empty::forced_nfa_preserves_finite_empty_iterations ... ok
+test route_regressions::finite_nullable_nested::automatic_preserves_finite_empty_iterations ... ok
+test route_regressions::finite_nullable_nested::forced_cps_preserves_finite_empty_iterations ... ok
+test route_regressions::finite_nullable_nested::forced_nfa_preserves_finite_empty_iterations ... ok
+test route_regressions::finite_nullable_one_to_two::automatic_preserves_finite_empty_iterations ... ok
+test route_regressions::finite_nullable_one_to_two::forced_cps_preserves_finite_empty_iterations ... ok
+test route_regressions::finite_nullable_one_to_two::forced_nfa_preserves_finite_empty_iterations ... ok
+test route_regressions::finite_nullable_zero_to_two::automatic_preserves_finite_empty_iterations ... ok
+test route_regressions::finite_nullable_zero_to_two::forced_cps_preserves_finite_empty_iterations ... ok
+test route_regressions::finite_nullable_zero_to_two::forced_nfa_preserves_finite_empty_iterations ... ok
+test route_regressions::finite_pcre_mandatory_empty::automatic_retains_explicit_finite_captures ... ok
+test route_regressions::finite_pcre_mandatory_empty::forced_cps_retains_explicit_finite_captures ... ok
+test route_regressions::finite_pcre_one_to_two::automatic_retains_explicit_finite_captures ... ok
+test route_regressions::finite_pcre_one_to_two::forced_cps_retains_explicit_finite_captures ... ok
+test route_regressions::finite_pcre_zero_to_two::automatic_retains_explicit_finite_captures ... ok
+test route_regressions::finite_pcre_zero_to_two::forced_cps_retains_explicit_finite_captures ... ok
+test route_regressions::greek_script_runs_preserve_public_operations_at_utf8_boundaries ... ok
+test route_regressions::nullable_backtracking::automatic_preserves_capture_priority ... ok
+test route_regressions::nullable_backtracking::forced_cps_preserves_capture_priority ... ok
+test route_regressions::nullable_lazy::automatic_preserves_capture_priority ... ok
+test route_regressions::nullable_lazy::forced_cps_preserves_capture_priority ... ok
+test route_regressions::nullable_minimum_two::automatic_preserves_capture_priority ... ok
+test route_regressions::nullable_minimum_two::forced_cps_preserves_capture_priority ... ok
+test route_regressions::nullable_nested_outer::automatic_preserves_capture_priority ... ok
+test route_regressions::nullable_nested_outer::forced_cps_preserves_capture_priority ... ok
+test route_regressions::nullable_pcre_routes_retain_final_empty_captures ... ok
+test route_regressions::nullable_plus::automatic_preserves_capture_priority ... ok
+test route_regressions::nullable_plus::forced_cps_preserves_capture_priority ... ok
+test route_regressions::nullable_rust_cps_preserves_consuming_and_initial_empty_captures ... ok
+test route_regressions::nullable_rust_pike_preserves_consuming_and_initial_empty_captures ... ok
+test route_regressions::priority_and_nullable_repetitions_preserve_public_operations ... ok
+test route_regressions::single_character_fold_scanners_preserve_unicode_and_byte_membership ... ok
+test route_regressions::soft_end_preserves_forward_spans_and_captures ... ok
+test route_regressions::wildcard_chain_and_nonchain_preserve_capture_endpoints ... ok
+test set_matches::tests::a_set_at_the_inline_boundary_stays_inline_and_round_trips ... ok
+test set_matches::tests::a_set_past_the_boundary_spills_and_iterates_across_words ... ok
+test set_matches::tests::out_of_range_and_repeated_sets_are_ignored ... ok
+test set_matches::tests::the_iterator_skips_a_bit_set_past_the_pattern_count ... ok
+test helpers::simd::alternation_candidates::tests::every_backend_agrees_with_the_semantic_oracle ... ok
+test helpers::unicode::tests::utf8_letter_classifier_agrees_on_every_scalar ... ok
+
+test result: ok. 360 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.47s
+
+     Running tests/absolute_anchor_contradictions.rs (target/debug/deps/absolute_anchor_contradictions-fd8832093dc287e7)
+
+running 8 tests
+test callable_capture_definitions_survive_an_impossible_branch ... ok
+test final_newline_and_invocation_anchors_are_not_absolute_end ... ok
+test multiline_and_ordinary_anchor_order_remain_live ... ok
+test consuming_atoms_on_impossible_sides_match_the_rust_oracle ... ok
+test right_to_left_preserves_absolute_positions_not_execution_order ... ok
+test zero_width_lookarounds_are_not_consuming_neighbors ... ok
+test dead_alternatives_preserve_live_captures_and_metadata ... ok
+test nullable_neighbors_preserve_empty_matches_and_count ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/alloc_failure.rs (target/debug/deps/alloc_failure-e2c173e3683e5cb5)
+
+running 5 tests
+test the_seam_is_inert_until_it_is_armed ... ok
+test a_budget_the_workload_fits_inside_changes_nothing ... ok
+test the_workload_under_an_armed_allocator ... ignored, run only in the child process spawned by the test below; it aborts
+test the_same_child_unarmed_runs_the_workload_to_completion ... ok
+test the_workload_dies_at_the_allocation_the_budget_names ... ok
+
+test result: ok. 4 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/allocation.rs (target/debug/deps/allocation-6273c65adf9e4dea)
+
+running 12 tests
+test constructing_a_pusher_never_allocates ... ok
+test capture_locations_reuse_never_allocates ... ok
+test a_prefiltered_set_query_never_allocates ... ok
+test io_split_allocates_only_its_fixed_read_buffer ... ok
+test pushing_never_allocates ... ok
+test replace_all_does_not_allocate_per_match ... ok
+test replacing_into_a_reserved_string_never_allocates ... ok
+test searching_a_whole_haystack_never_allocates ... ok
+test set_matches_never_allocates ... ok
+test streaming_split_has_no_per_block_or_per_match_allocations ... ok
+test push_memory_does_not_grow_with_the_input ... ok
+test push_memory_does_not_depend_on_block_size ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.48s
+
+     Running tests/alternation_candidates.rs (target/debug/deps/alternation_candidates-f7df70c0c2f9ef5d)
+
+running 11 tests
+test a_branch_declared_last_but_matching_first_is_still_found ... ok
+test a_haystack_no_branch_matches_reports_nothing ... ok
+test an_empty_matching_branch_matches_everywhere ... ok
+test a_case_sensitive_branch_is_not_matched_by_the_folded_scan ... ok
+test an_inner_literal_recovers_a_start_before_the_hit ... ok
+test back_to_back_matches_resume_correctly ... ok
+test matches_survive_non_ascii_neighbours ... ok
+test byte_haystacks_agree_with_the_reference_engine ... ok
+test overlapping_branch_prefixes_keep_their_own_matches ... ok
+test an_empty_matching_branch_declines_the_shared_scan ... ok
+test the_wide_alternations_here_compile_to_one_shared_scan ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s
+
+     Running tests/alternation_switch.rs (target/debug/deps/alternation_switch-adb8c61e5b93fb79)
+
+running 9 tests
+test a_mixed_alternation_finds_every_occurrence ... ok
+test a_non_ascii_class_is_not_truncated ... ok
+test a_class_branch_joins_every_arm_it_belongs_to ... ok
+test a_nullable_branch_matches_at_the_end ... ok
+test a_single_key_does_not_switch ... ok
+test an_unknowable_branch_is_tried_everywhere ... ok
+test earlier_branches_still_win ... ok
+test a_class_branch_still_switches ... ok
+test unicode_capable_branches_keep_a_wide_ascii_switch ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+
+     Running tests/anchored_class_envelope_count.rs (target/debug/deps/anchored_class_envelope_count-22af7615766f63fd)
+
+running 2 tests
+test optional_end_anchor_preserves_end_and_end_z ... ok
+test literal_first_class_tail_class_and_suffix_match_reference ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/anchored_field_validator_count.rs (target/debug/deps/anchored_field_validator_count-379be777f777b28e)
+
+running 4 tests
+test captures_and_greedy_choices_remain_on_the_generic_matcher ... ok
+test assignment_preserves_optional_prefix_quotes_and_separators ... ok
+test randomized_inputs_match_find_iteration ... ok
+test identifier_lists_preserve_unicode_and_end_z_semantics ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+
+     Running tests/anchored_prefix_word.rs (target/debug/deps/anchored_prefix_word-1bb2932d6d2351e9)
+
+running 1 test
+test disjoint_prefix_backtracking_preserves_captures ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/anchored_requirement_count.rs (target/debug/deps/anchored_requirement_count-bb242fbd8c55c72d)
+
+running 3 tests
+test anchored_requirement_count_preserves_partial_matches_and_captures ... ok
+test bounded_anchored_validator_preserves_length_and_terminal_rules ... ok
+test repeated_requirement_count_handles_long_adversarial_near_misses ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+
+     Running tests/anchored_segmented_path_count.rs (target/debug/deps/anchored_segmented_path_count-c5278d6c2d070d89)
+
+running 4 tests
+test end_z_accepts_only_one_final_newline ... ok
+test roots_segments_unicode_and_invalid_empties_match_reference ... ok
+test captures_and_long_paths_preserve_generic_matching ... ok
+test randomized_paths_match_reference ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.84s
+
+     Running tests/anchored_segmented_word.rs (target/debug/deps/anchored_segmented_word-e36cbec62589ae96)
+
+running 1 test
+test segmented_unicode_words_require_complete_anchored_fields ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/anchored_validator_count.rs (target/debug/deps/anchored_validator_count-9042c20e5fef83a8)
+
+running 2 tests
+test anchored_run_tail_validator_is_structural ... ok
+test anchored_run_tail_validator_preserves_count_and_captures ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
+
+     Running tests/anchored_whitespace_record_count.rs (target/debug/deps/anchored_whitespace_record_count-2fa66bb066e4c079)
+
+running 3 tests
+test captures_remain_on_the_generic_matcher ... ok
+test anchored_whitespace_records_match_reference ... ok
+test randomized_and_long_records_preserve_parity ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.36s
+
+     Running tests/api_ergonomics.rs (target/debug/deps/api_ergonomics-acbf362367dc69e1)
+
+running 8 tests
+test capture_locations_reuse ... ok
+test regex_crate_parity_methods ... ok
+test match_and_capture_accessors ... ok
+test macro_definitions_and_flags ... ok
+test regex_trait_is_generic_and_asref ... ok
+test replace_split_and_closures ... ok
+test regex_set_empty_ci_and_straddling ... ok
+test regex_set_matches_and_gating ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/api_surface.rs (target/debug/deps/api_surface-c5b5838702ddcc93)
+
+running 9 tests
+test captures_iter_collects_all ... ok
+test expand_template ... ok
+test both_match_iterators_keep_yielding_none ... ok
+test extract_destructures_groups ... ok
+test named_and_indexed_group_access ... ok
+test replace_with_template_and_closure ... ok
+test replacen_limits_replacements ... ok
+test reusable_capture_locations ... ok
+test split_and_splitn ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/ascii_str_matching.rs (target/debug/deps/ascii_str_matching-d91a5aef7c2a8f17)
+
+running 1 test
+test ascii_units_reject_non_ascii_without_losing_boundaries ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/atomic_loop_capture_rollback.rs (target/debug/deps/atomic_loop_capture_rollback-6b17dd14c2dbecd9)
+
+running 1 test
+test a_failed_branch_does_not_leak_captures_out_of_an_atomic_general_loop ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/banded_span_count_capture_erasure.rs (target/debug/deps/banded_span_count_capture_erasure-3b2872960e286d4e)
+
+running 1 test
+test banded_count_preserves_primary_spans_and_all_capture_groups ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.73s
+
+     Running tests/boundary_class_suffix_count.rs (target/debug/deps/boundary_class_suffix_count-1aaf173c95f139d5)
+
+running 2 tests
+test bounded_class_suffix_count_preserves_priority_captures_and_non_overlap ... ok
+test bounded_class_suffix_count_preserves_width_and_boundaries ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s
+
+     Running tests/boundary_digit_marker_suffix_count.rs (target/debug/deps/boundary_digit_marker_suffix_count-3969a464d26c2c01)
+
+running 2 tests
+test digit_marker_suffix_count_preserves_captures ... ok
+test digit_marker_suffix_count_preserves_unicode_and_boundaries ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/boundary_fixed_class_count.rs (target/debug/deps/boundary_fixed_class_count-8ffa4a4ef7a7ae99)
+
+running 2 tests
+test fixed_prefix_numeric_count_preserves_captures_and_non_overlap ... ok
+test fixed_prefix_numeric_count_preserves_boundaries_and_width ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/boundary_literal_count.rs (target/debug/deps/boundary_literal_count-9f9a631cf0174792)
+
+running 4 tests
+test boundary_wrapped_literal_alternations_count_with_reference_semantics ... ok
+test audio_tokens_preserve_priority_captures_and_unicode_boundaries ... ok
+test audio_boundaries_remain_linear_on_dense_candidates ... ok
+test expanded_memory_verbs_preserve_boundaries_and_find_priority ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.37s
+
+     Running tests/boundary_numeric_fields_count.rs (target/debug/deps/boundary_numeric_fields_count-2307adfbf86d2e2d)
+
+running 4 tests
+test captures_and_greedy_field_widths_are_unchanged ... ok
+test numeric_fields_preserve_separators_bounds_and_boundaries ... ok
+test generalized_four_field_shape_preserves_mixed_separators ... ok
+test dense_false_separator_candidates_remain_linear ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+
+     Running tests/bounded_anchored_class_validator_count.rs (target/debug/deps/bounded_anchored_class_validator_count-afe4f265c427772c)
+
+running 2 tests
+test single_bounded_class_preserves_exact_go_end ... ok
+test first_class_and_bounded_tail_preserve_bounds_and_end_z ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/bounded_cps_candidate_window.rs (target/debug/deps/bounded_cps_candidate_window-05071369562bf9a7)
+
+running 15 tests
+test bounded_start_admission_atomic_and_context_controls_have_hard_capture_spans ... ok
+test atomic_optional_and_unbounded_ascii_controls_preserve_zero_and_required_units ... ok
+test bounded_start_admission_byte_mode_never_recovers_across_invalid_utf8 ... ok
+test bounded_start_admission_keeps_earliest_prefix_and_incoming_floor ... ok
+test assertions_see_the_full_haystack_not_the_candidate_window ... ok
+test byte_mode_preserves_invalid_utf8_and_all_byte_offsets ... ok
+test completed_capture_participation_survives_later_bounded_iterations ... ok
+test bounded_start_admission_decline_controls_preserve_full_verification ... ok
+test concurrent_native_searches_keep_capture_buffers_independent ... ok
+test failed_candidates_backtrack_without_leaking_capture_state ... ok
+test bounded_start_admission_public_operations_match_real_regex_at_every_offset ... ok
+test inclusive_candidate_floor_and_ceiling_have_explicit_byte_spans ... ok
+test search_start_anchor_preserves_requested_offset_and_reused_locations ... ok
+test forced_cps_routes_are_not_replaced_by_dfa_or_banded_dispatch ... ok
+test every_bound_and_utf8_width_matches_the_reference_across_all_operations ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.97s
+
+     Running tests/bounded_cps_scan.rs (target/debug/deps/bounded_cps_scan-51f621c7c6382b6d)
+
+running 4 tests
+test finite_byte_scanners_preserve_invalid_utf8_and_absolute_offsets ... ok
+test forward_prefix_count_preserves_decoys_greediness_and_folded_unicode_matches ... ok
+test reverse_bounded_confirmation_preserves_ascii_and_unicode_spans ... ok
+test finite_scanner_prefixes_preserve_unicode_and_continuation_context ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+
+     Running tests/bounded_numeric_suffix_count.rs (target/debug/deps/bounded_numeric_suffix_count-1738f5cfeb0be64f)
+
+running 2 tests
+test bounded_numeric_suffix_count_is_structural ... ok
+test bounded_time_count_preserves_boundaries_folds_and_non_overlap ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/branch_candidate_count_guard.rs (target/debug/deps/branch_candidate_count_guard-69d6f2963d51f951)
+
+running 7 tests
+test concurrent_first_use_and_repeated_counts_share_no_search_state ... ok
+test bytes_with_invalid_utf8_preserve_all_restarts_and_count ... ok
+test exhaustive_short_collision_alphabet_preserves_count_and_spans ... ok
+test candidate_hits_still_require_original_case_class_and_length_validation ... ok
+test nullable_anchor_prefix_override_and_leftmost_tie_controls ... ok
+test every_heldout_branch_and_restart_matches_rust_and_unfiltered_cps ... ok
+test simd_and_leading_run_boundaries_do_not_drop_matches ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.48s
+
+     Running tests/branch_keyword_phrase_count.rs (target/debug/deps/branch_keyword_phrase_count-315f82a436b43290)
+
+running 13 tests
+test branch_specific_mode_phrases_preserve_order_and_unicode_whitespace ... ok
+test boundary_and_emoji_phrase_streams_match_reference ... ok
+test captured_boundary_literal_phrases_preserve_priority ... ok
+test deterministic_boundary_phrases_match_reference ... ok
+test dense_near_phrases_remain_linear_and_match_reference ... ok
+test folded_keyword_digit_records_preserve_priority_and_unicode_digits ... ok
+test folded_boundary_suffixes_and_navigation_match_reference ... ok
+test keyword_class_records_preserve_unicode_fields_and_boundaries ... ok
+test long_unicode_and_dense_phrase_candidates_match_reference ... ok
+test reverse_literal_records_preserve_branch_order_and_unicode_whitespace ... ok
+test retry_phrases_cover_branches_digits_suffix_priority_and_boundaries ... ok
+test separately_bounded_optional_phrases_match_reference ... ok
+test folded_boundary_dense_unicode_candidates_match_reference ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.79s
+
+     Running tests/capture_names_is_nameable.rs (target/debug/deps/capture_names_is_nameable-7e3f675ef9a0a787)
+
+running 1 test
+test is_nameable_and_debug ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/capture_participation.rs (target/debug/deps/capture_participation-4ce93d93b8656d2d)
+
+running 1 test
+test participating_len_tracks_reused_capture_locations ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/capture_rollback.rs (target/debug/deps/capture_rollback-c843ace2b466e7db)
+
+running 1 test
+test a_failed_branch_does_not_leak_captures_out_of_an_atomic_group ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/captured_folded_literal_count.rs (target/debug/deps/captured_folded_literal_count-915d5a70235dde94)
+
+running 3 tests
+test captures_remain_on_generic_matcher ... ok
+test domains_case_and_unicode_folds_match_reference ... ok
+test dense_candidates_and_near_misses_match_reference ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+
+     Running tests/captured_literal_set_count.rs (target/debug/deps/captured_literal_set_count-18b638c6cad1c9fc)
+
+running 2 tests
+test captured_options_preserve_order_priority_and_non_overlap ... ok
+test dense_prefix_near_misses_preserve_parity ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+
+     Running tests/char_class_run_scan.rs (target/debug/deps/char_class_run_scan-f938b57dfdfe0243)
+
+running 7 tests
+test a_run_of_exactly_the_minimum_matches ... ok
+test a_short_run_at_the_end_of_the_haystack_is_not_a_match ... ok
+test a_match_beginning_inside_a_run_is_found ... ok
+test the_character_after_a_short_run_still_starts_a_match ... ok
+test iteration_finds_every_run ... ok
+test agrees_with_the_regex_crate_over_mixed_text ... ok
+test unicode_class_runs_publish_a_work_bound ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.00s
+
+     Running tests/class_nullable_greedy_suffix_count.rs (target/debug/deps/class_nullable_greedy_suffix_count-bdb85580fcffbc8a)
+
+running 1 test
+test class_nullable_suffix_count_preserves_greedy_spans_and_empty_suppression has been running for over 60 seconds
+test class_nullable_suffix_count_preserves_greedy_spans_and_empty_suppression ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 68.63s
+
+     Running tests/class_set_ops.rs (target/debug/deps/class_set_ops-3df73c829e85c48a)
+
+running 1 test
+test matches_the_regex_crate_for_every_code_point ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.71s
+
+     Running tests/class_set_ops_are_dialect_gated.rs (target/debug/deps/class_set_ops_are_dialect_gated-abdec289efb82ffa)
+
+running 2 tests
+test dotnet_subtraction_is_dotnet_only ... ok
+test pcre_treats_the_operators_as_literals ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/class_unit_greedy_suffix_count.rs (target/debug/deps/class_unit_greedy_suffix_count-44280b952a95ca2d)
+
+running 1 test
+test class_unit_suffix_count_preserves_greedy_spans_and_empty_suppression ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 43.71s
+
+     Running tests/cold_literal_prefilter_optimization.rs (target/debug/deps/cold_literal_prefilter_optimization-b05a6b575515ff3f)
+
+running 17 tests
+test absolute_anchors_are_not_reinterpreted_at_candidate_or_requested_offset ... ok
+test cold_first_operation_is_count_without_prior_search_or_warming ... ok
+test empty_set_and_empty_needles_preserve_existing_candidate_contract ... ok
+test equal_prefix_suffix_and_differing_probe_offsets_preserve_candidates ... ok
+test generated_bytes_accept_invalid_utf8_at_every_offset ... ok
+test generated_dfa_and_cps_preserve_captures_backtracking_and_offsets ... ok
+test generated_unicode_candidates_use_two_three_and_four_byte_scalars ... ok
+test generated_verifiers_keep_original_word_line_and_terminal_context ... ok
+test original_credential_pattern_retains_near_miss_and_positive_parity ... ok
+test overlapping_prefixes_preserve_branch_priority_and_greedy_capture_ends ... ok
+test reused_literal_set_preserves_ordered_span_and_pattern_id_contract ... ok
+test shared_prefilter_is_safe_for_concurrent_readers ... ok
+test text_interior_utf8_offsets_obey_documented_panic_contract ... ok
+test two_long_literals_use_earliest_start_not_first_completed_needle ... ok
+test unicode_needles_and_invalid_utf8_haystacks_keep_byte_offsets ... ok
+test actual_public_count_binding_reaches_two_long_literal_prefilter ... ok
+test dense_false_probes_and_long_absent_tails_do_not_drop_matches ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 15.14s
+
+     Running tests/command_context_count.rs (target/debug/deps/command_context_count-30128629c2419b14)
+
+running 2 tests
+test command_context_count_preserves_context_whitespace_and_end_conditions ... ok
+test command_context_count_skips_embedded_false_candidates ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.44s
+
+     Running tests/compact_literal_alternation_count.rs (target/debug/deps/compact_literal_alternation_count-ef515fff8d71448b)
+
+running 3 tests
+test captures_and_find_paths_remain_generic_and_exact ... ok
+test large_command_set_preserves_priority_prefixes_and_adjacency ... ok
+test dense_near_misses_and_long_prose_remain_linear ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.23s
+
+     Running tests/conditional_capture_rollback.rs (target/debug/deps/conditional_capture_rollback-56509d4ba20d8cff)
+
+running 1 test
+test a_failed_branch_does_not_leak_captures_out_of_a_conditional_condition ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/correctness_corpus_regressions.rs (target/debug/deps/correctness_corpus_regressions-396f703f63838d6f)
+
+running 5 tests
+test expression_6919_uses_regex_directed_word_boundaries ... ok
+test corpus_count_fallbacks_preserve_non_overlapping_match_semantics ... ok
+test total_compilation_witnesses_execute ... ok
+test expression_5848_matches_regex_at_unicode_range_boundaries ... ok
+test specialized_count_witnesses_match_regex_1_12_4_spans_and_captures ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/count_dfa_support_ownership.rs (target/debug/deps/count_dfa_support_ownership-07ab0d8527c85ebe)
+
+running 2 tests
+test transplanted_count_preserves_byte_operations_and_invalid_utf8 ... ok
+test transplanted_count_keeps_its_support_and_preserves_string_operations ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.88s
+
+     Running tests/coverage_runtime.rs (target/debug/deps/coverage_runtime-1a9929f3977b973d)
+
+running 33 tests
+test capture_locations_is_empty_and_get ... ok
+test capture_locations_fresh_is_empty ... ok
+test capture_names_nth_and_last ... ok
+test capture_storage_exact_spans_inline_and_heap ... ok
+test captures_and_sub_capture_matches_are_cloneable ... ok
+test capture_storage_inline_and_heap ... ok
+test captures_read_starts_from_the_end_for_rtl_matchers ... ok
+test all_flags_compile_and_run ... ok
+test debug_formatting ... ok
+test exhaustive_count_drivers_preserve_model_semantics ... ok
+test count_agrees_with_the_shared_cursor ... ok
+test expand_template_numeric_named_and_literals ... ok
+test extra_api_paths ... ok
+test captures_get_at_inline_boundary ... ok
+test forward_iter_empty_match_stepping_exact_spans ... ok
+test is_match_at_respects_start ... ok
+test iterator_full_exhaustion ... ok
+test expand_template_edge_cases ... ok
+test match_clone_and_eq_compare_span_and_contents ... ok
+test match_len_and_is_empty ... ok
+test owned_string_replacer ... ok
+test regex_set_is_empty_and_set_matches_is_empty ... ok
+test replace_with_no_match_borrows ... ok
+test right_to_left_empty_after_nonempty_is_deduplicated ... ok
+test extract_wrong_arity_panics - should panic ... ok
+test right_to_left_empty_matches ... ok
+test right_to_left_iteration_and_captures ... ok
+test set_matches_is_empty_and_iter ... ok
+test split_edge_cases ... ok
+test sub_capture_matches_iter_and_size_hint ... ok
+test the_count_agreement_test_is_not_vacuous ... ok
+test unicode_general_categories ... ok
+test prefilter_variants ... ok
+
+test result: ok. 33 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/customer_parity.rs (target/debug/deps/customer_parity-da5090e9e56b8de3)
+
+running 4 tests
+test png_signature_count_skips_partial_and_adjacent_candidates ... ok
+test short_and_long_haystacks_are_both_represented ... ok
+test every_scenario_actually_does_something ... ok
+test both_arms_agree_on_every_scenario ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.50s
+
+     Running tests/delimited_field_count.rs (target/debug/deps/delimited_field_count-a1be0210b421a17a)
+
+running 4 tests
+test identifier_delimiters_preserve_bounds_and_classes ... ok
+test quoted_fields_preserve_unicode_and_escape_priority ... ok
+test adjacent_and_nested_fields_preserve_greedy_endpoints ... ok
+test randomized_delimiter_noise_preserves_parity ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+     Running tests/delimited_word_list_count.rs (target/debug/deps/delimited_word_list_count-2107cb5bf60d1f76)
+
+running 4 tests
+test list_lengths_unicode_and_non_overlap_match_reference ... ok
+test repeated_capture_stays_on_generic_matcher ... ok
+test malformed_and_dense_candidates_match_reference ... ok
+test randomized_lists_match_reference ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.81s
+
+     Running tests/delimiter_line_count.rs (target/debug/deps/delimiter_line_count-c8e9c4fe29d4a245)
+
+running 5 tests
+test captures_remain_on_generic_matcher ... ok
+test delimiter_and_newline_combinations_match_reference ... ok
+test randomized_records_match_reference ... ok
+test dense_prose_and_delimiters_match_reference ... ok
+test short_alphabet_is_exhaustive ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.58s
+
+     Running tests/deterministic_delimited_count.rs (target/debug/deps/deterministic_delimited_count-7aa8c4b3cca17475)
+
+running 2 tests
+test deterministic_definer_fields_preserve_case_and_greediness ... ok
+test dense_and_unterminated_definer_openers_remain_correct ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.65s
+
+     Running tests/deterministic_identifier_field_count.rs (target/debug/deps/deterministic_identifier_field_count-03258ce0a2ea8681)
+
+running 3 tests
+test line_identifier_fields_preserve_multiline_unicode_and_greediness ... ok
+test dense_malformed_markers_match_reference ... ok
+test parenthesized_identifier_fields_preserve_unicode_and_first_closer ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+
+     Running tests/deterministic_numeric_sequence_count.rs (target/debug/deps/deterministic_numeric_sequence_count-f2839289ee6035f7)
+
+running 7 tests
+test anchored_timestamp_validates_the_whole_haystack ... ok
+test fixed_fields_preserve_unicode_widths_and_nonoverlap ... ok
+test optional_time_and_range_fields_preserve_branch_semantics ... ok
+test fixed_hex_year_timestamp_and_line_prefixes_match_reference ... ok
+test dense_digits_and_alternating_separators_match_find ... ok
+test randomized_fixed_width_sequences_match_reference ... ok
+test randomized_numeric_candidate_streams_match_find_iteration ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+     Running tests/deterministic_path_segment_count.rs (target/debug/deps/deterministic_path_segment_count-0c452fc1ac0a815e)
+
+running 3 tests
+test next_internal_branches_match_reference ... ok
+test edge_and_delimited_segments_match_reference ... ok
+test skill_paths_preserve_excluded_runs_and_captures ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+     Running tests/deterministic_record_count.rs (target/debug/deps/deterministic_record_count-b99cc86937bf80a9)
+
+running 4 tests
+test fixed_whitespace_literal_preserves_unicode_and_adjacency ... ok
+test anchored_folded_heading_preserves_bounds_folding_and_end_anchor ... ok
+test two_excluded_fields_preserve_delimiters_captures_and_dense_input ... ok
+test fixed_word_record_preserves_unicode_words_and_required_whitespace ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+
+     Running tests/deterministic_small_form_count.rs (target/debug/deps/deterministic_small_form_count-85aca048456b0515)
+
+running 6 tests
+test byte_runs_preserve_maximal_greedy_matches ... ok
+test boundary_ascii_class_tails_preserve_boundaries_and_greediness ... ok
+test small_byte_sets_preserve_priority_and_dense_counts ... ok
+test boundary_prefixed_tail_preserves_thresholds_boundaries_and_greediness ... ok
+test terminal_punctuation_preserves_unicode_whitespace_and_end_z ... ok
+test repeated_slashes_count_maximal_dense_and_adjacent_runs ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+
+     Running tests/dfa_strategy.rs (target/debug/deps/dfa_strategy-747977c11c07f0a0)
+
+running 36 tests
+test a_bounded_wildcard_run_answers_what_the_reference_does ... ok
+test a_class_run_keeps_its_scanner ... ok
+test a_literal_led_pattern_keeps_its_prefilter ... ok
+test a_long_leading_class_run_with_a_required_suffix_takes_the_table ... ok
+test a_class_led_alternation_takes_the_table ... ok
+test a_start_at_or_past_the_end_is_answered ... ok
+test a_narrow_alternation_of_the_same_shape_does_not ... ok
+test a_pattern_with_captures_uses_the_table_and_preserves_groups ... ok
+test an_inner_literal_outranks_the_table ... ok
+test a_unicode_word_boundary_uses_the_dfa_for_ascii_and_falls_back_for_unicode ... ok
+test an_unbounded_greedy_run_with_a_fallible_suffix_uses_one_pass_search ... ok
+test branch_local_optional_and_named_captures_survive_span_resolution ... ok
+test byte_mode_uses_a_byte_oriented_table ... ok
+test bounded_partition_ambiguity_takes_the_table ... ok
+test dense_lazy_suffix_matches_the_regex_crate ... ok
+test dense_lazy_suffix_uses_one_pass_table_search ... ok
+test exact_unicode_pair_runs_use_the_specialized_scanner ... ok
+test exact_unicode_word_runs_use_the_specialized_scanner ... ok
+test bounded_partition_tables_match_the_regex_crate ... ok
+test heuristics_off_declines_the_table ... ok
+test line_start_literal_search_preserves_the_earliest_indented_start ... ok
+test optional_chain_uses_a_linear_strategy ... ok
+test required_class_guards_preserve_captured_first_set_matches ... ok
+test reverse_inner_set_checks_every_literal_at_one_probe ... ok
+test reverse_inner_set_fallback_preserves_co_starting_literals ... ok
+test reverse_inner_set_skip_floor_is_a_character_boundary ... ok
+test second_wave_fast_paths_preserve_spans ... ok
+test credential_alternation_uses_inner_literal_set ... ok
+test the_constructs_the_tier_declines_still_work ... ok
+test the_table_finds_what_the_engine_would ... ok
+test the_tier_can_be_held_back ... ok
+test third_wave_fast_paths_preserve_spans ... ok
+test failed_leading_run_skip_reaches_through_a_mandatory_repeat ... ok
+test unicode_pair_runs_reject_truncated_eof_candidates ... ok
+test third_wave_losses_keep_their_optimized_strategies ... ok
+test second_wave_losses_keep_their_optimized_strategies ... ok
+
+test result: ok. 36 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 22.15s
+
+     Running tests/dialect_oracle_regressions.rs (target/debug/deps/dialect_oracle_regressions-6dd324b7a32e2248)
+
+running 9 tests
+test dot_line_terminators::other_dialects_exclude_only_the_newline ... ok
+test dot_line_terminators::javascript_dot_excludes_the_whole_terminator_set ... ok
+test posix_classes::capable_dialects_still_accept_them ... ok
+test multiline_anchors::javascript_starts_a_line_after_a_paragraph_separator ... ok
+test python_word_characters::information_separators_are_whitespace_only_in_python ... ok
+test python_word_characters::marks_are_word_characters_only_outside_python ... ok
+test python_word_characters::other_numbers_are_word_characters_only_in_python ... ok
+test unset_backreference::only_javascript_treats_it_as_empty ... ok
+test python_word_characters::word_boundaries_follow_the_same_set ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/dialect_semantics.rs (target/debug/deps/dialect_semantics-916df4e64ee44fcd)
+
+running 41 tests
+test a_range_reaching_into_the_surrogate_block_keeps_its_scalar_half ... ok
+test a_dead_backreference_branch_does_not_kill_the_alternation ... ok
+test a_braced_escape_names_the_code_point_it_spells ... ok
+test a_surrogate_class_matches_nothing_over_scalar_values ... ok
+test directed_word_boundaries_are_not_symmetric ... ok
+test capital_z_means_different_things_in_different_dialects ... ok
+test dollar_allows_a_trailing_terminator_in_pcre_python_and_dotnet ... ok
+test dollar_ignores_a_trailing_terminator_in_rust_and_javascript ... ok
+test dotnet_boundary_follows_dotnet_word_set ... ok
+test dotnet_subtraction_removes_the_trailing_class ... ok
+test dotnet_digits_stay_unicode ... ok
+test dotnet_word_excludes_join_controls ... ok
+test dotnet_word_excludes_letter_and_other_numbers ... ok
+test dotnet_word_excludes_spacing_and_enclosing_marks ... ok
+test go_has_literal_quoting ... ok
+test dotnet_word_includes_nonspacing_marks ... ok
+test java_class_intersection_narrows_the_set ... ok
+test java_latin1_is_the_first_256_code_points ... ok
+test java_boundary_counts_combining_marks_as_word_characters ... ok
+test java_line_terminators_are_exactly_the_documented_five ... ok
+test java_multiline_caret_declines_the_end_of_input ... ok
+test java_pairs_crlf_into_one_terminator ... ok
+test javascript_empty_classes_are_nothing_and_everything ... ok
+test java_word_classes_are_ascii_only ... ok
+test javascript_matches_empty_for_a_backreference_to_an_open_group ... ok
+test javascript_still_understands_explicit_unicode_properties ... ok
+test javascript_word_classes_are_ascii_only ... ok
+test other_dialects_read_the_angle_escapes_as_literals ... ok
+test lowercase_z_is_the_true_end_in_every_dialect ... ok
+test pcre_and_dotnet_fail_a_backreference_to_an_open_group ... ok
+test the_ascii_flag_narrows_only_the_shorthands_and_only_in_scope ... ok
+test python_has_atomic_groups ... ok
+test punct_and_cntrl_differ_between_java_and_the_ucd_reading ... ok
+test the_dotnet_invalid_xml_pattern_keeps_its_reachable_alternative ... ok
+test the_is_prefix_names_a_script_or_property ... ok
+test the_java_in_prefix_names_a_block ... ok
+test the_java_character_predicates_follow_their_javadoc ... ok
+test the_possessive_dialects_read_it_as_one_un_backtrackable_repeat ... ok
+test the_rust_dialect_reads_a_second_quantifier_as_a_nested_repeat ... ok
+test ucd_long_aliases_name_the_category_they_alias ... ok
+test xdigit_is_unicode_in_perl_and_ascii_in_java ... ok
+
+test result: ok. 41 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/direct_anchored_start_count.rs (target/debug/deps/direct_anchored_start_count-b83e7e2c85e20dd4)
+
+running 3 tests
+test bullet_and_number_markers_preserve_unicode_classes ... ok
+test exact_and_prefix_routes_preserve_anchor_semantics ... ok
+test long_prefixes_and_whitespace_runs_remain_count_find_equivalent ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.39s
+
+     Running tests/direct_pike_start_scan.rs (target/debug/deps/direct_pike_start_scan-a5369bdea41e5127)
+
+running 12 tests
+test byte_restart_scan_accepts_invalid_utf8_and_every_supplied_offset ... ok
+test anchored_floor_count_retains_ambiguous_capture_priority_and_guards ... ok
+test compact_absolute_start_does_not_suppress_optional_or_multiline_restarts ... ok
+test compact_entry_skip_preserves_absolute_assertion_and_capture_offsets ... ok
+test erased_count_preserves_nullable_priority_and_assertion_semantics ... ok
+test fixtures_really_use_the_direct_pike_lowering ... ok
+test guarded_floor_count_preserves_matches_and_capture_publication ... ok
+test guarded_count_and_captures_cross_the_same_primary_band_boundary ... ok
+test idle_restart_scan_preserves_matches_captures_and_live_thread_priority ... ok
+test wide_byte_prefix_emission_preserves_priority_and_capture_histories ... ok
+test absent_alternatives_reduce_count_without_changing_spans_or_captures ... ok
+test local_class_runs_preserve_marker_priority_and_failed_tails has been running for over 60 seconds
+test local_class_runs_preserve_marker_priority_and_failed_tails ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 90.58s
+
+     Running tests/direct_tagged_pike.rs (target/debug/deps/direct_tagged_pike-9ae322231ff73069)
+
+running 5 tests
+test explicit_pcre_retains_the_existing_empty_history_replay_contract ... ok
+test greedy_lazy_and_bounded_empty_history_replay_are_preserved ... ok
+test branch_priority_and_save_restoration_match_regex ... ok
+test tagged_restart_never_publishes_an_interior_utf8_offset ... ok
+test direct_tagged_programs_are_selected_only_for_the_small_fixtures ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/doc_conventions.rs (target/debug/deps/doc_conventions-2f5d8990cee991a9)
+
+running 2 tests
+test every_own_crate_re_export_says_how_it_renders ... ok
+test every_item_example_is_introduced_by_an_examples_heading ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/dotnet_semantics.rs (target/debug/deps/dotnet_semantics-11a527a1894198c5)
+
+running 4 tests
+test dollar_matches_before_trailing_newline ... ok
+test empty_capable_plus_final_capture ... ok
+test case_folding_includes_final_sigma ... ok
+test upper_z_matches_before_trailing_newline_lower_z_does_not ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/edge_pair_alternation_count.rs (target/debug/deps/edge_pair_alternation_count-1a7c72fbf10252f1)
+
+running 3 tests
+test unicode_whitespace_and_end_z_newlines_are_exact ... ok
+test every_edge_and_pair_branch_preserves_priority ... ok
+test dense_false_and_punctuation_inputs_remain_linear ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/emitter_candidate_runtime.rs (target/debug/deps/emitter_candidate_runtime-8adc185d10a000eb)
+
+running 39 tests
+test backward_leaf_capture_preserves_absolute_multibyte_positions ... ok
+test bitmap_full_ascii_interval ... ok
+test bitmap_contiguous_endpoints ... ok
+test bitmap_discontiguous_holes ... ok
+test bitmap_highest_valid_interval ... ok
+test bitmap_lowest_valid_interval ... ok
+test bitmap_negated_full_ascii_interval ... ok
+test bitmap_negated_endpoints ... ok
+test completed_capture_survives_branch_failure ... ok
+test failed_leaf_continuation_restores_capture_before_backreference_and_alternate ... ok
+test leaf_anchor ... ok
+test failed_iteration_preserves_completed_capture ... ok
+test leaf_boundary ... ok
+test leaf_class_retry ... ok
+test leaf_dot_retry ... ok
+test capture_reading_and_lookaround_children_retain_general_capture_semantics ... ok
+test leaf_literal_retry ... ok
+test leaf_empty ... ok
+test leaf_multi_retry ... ok
+test leaf_unicode ... ok
+test nested_capture_general_control ... ok
+test multianswer_capture_general_control ... ok
+test repeated_class_capture_restored ... ok
+test repeated_literal_capture_restored ... ok
+test scalar_ascii_ranges ... ok
+test repeated_dot_capture_restored ... ok
+test scalar_boundary_uses_original_input ... ok
+test scalar_boundary_prefix_absolute_context ... ok
+test scalar_class_candidates ... ok
+test scalar_exact_candidates ... ok
+test scalar_high_byte_superset ... ok
+test scalar_lazy_unbounded ... ok
+test scalar_lazy_bounded ... ok
+test scalar_partial_unicode_class ... ok
+test scalar_trailing_end_of_input ... ok
+test scalar_nullable_suffix_initial_endpoint ... ok
+test scalar_unanchored_absolute_positions ... ok
+test scalar_unbounded_giveback ... ok
+test scalar_unknown_unicode_suffix ... ok
+
+test result: ok. 39 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.91s
+
+     Running tests/end_anchored_count_terminal_guard.rs (target/debug/deps/end_anchored_count_terminal_guard-3aafc4cd553fcf46)
+
+running 1 test
+test end_anchored_count_preserves_terminal_and_nullable_semantics ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.62s
+
+     Running tests/end_anchored_reverse_count.rs (target/debug/deps/end_anchored_reverse_count-17d359a749a4d73e)
+
+running 34 tests
+test anchored_count_keeps_byte_operations_across_the_primary_band ... ok
+test anchored_collections_validate_the_terminal_scalar_and_exclude_internal_delimiters ... ok
+test anchored_keywords_validate_the_unique_prefix_end_without_capture_publication ... ok
+test anchored_literal_preflight_preserves_public_byte_operations ... ok
+test anchored_literal_preflight_preserves_public_string_operations ... ok
+test anchored_count_keeps_spans_and_captures_across_the_primary_band ... ok
+test anchored_prefix_preflight_preserves_utf8_text_literals ... ok
+test anchored_prefix_preflight_reads_and_encodes_latin1_bytes ... ok
+test byte_records_preserve_their_existing_count_route ... ok
+test anchored_records_only_need_a_nonempty_field_and_its_first_delimiter ... ok
+test decimal_pairs_preserve_disjoint_boundaries_and_scalar_minima ... ok
+test decimal_fields_preserve_all_public_match_operations ... ok
+test decimal_units_preserve_optional_suffixes_and_scalar_minima ... ok
+test anchored_url_markers_preserve_spans_and_prefix_priority ... ok
+test eager_reverse_count_preserves_public_byte_operations ... ok
+test end_anchored_reverse_count_preserves_public_byte_operations ... ok
+test dotted_assignments_preserve_nonempty_segments_and_public_operations ... ok
+test eager_reverse_count_preserves_public_string_operations ... ok
+test end_anchored_reverse_count_preserves_public_string_operations ... ok
+test headed_segments_preserve_captures_and_optional_leading_separator ... ok
+test keyword_boundaries_preserve_unicode_and_prefix_alternatives ... ok
+test keyword_tails_preserve_prefix_stops_and_unicode_units ... ok
+test optional_literal_prefixes_preserve_public_operations ... ok
+test numeric_keyword_suffixes_preserve_all_public_match_operations ... ok
+test identifier_lists_preserve_independent_delimiters_and_spacing ... ok
+test optional_separator_pairs_preserve_all_public_match_operations ... ok
+test repeated_delimiter_suffixes_preserve_all_public_match_operations ... ok
+test path_fields_preserve_exact_endings_and_captures ... ok
+test reverse_field_chains_preserve_all_public_match_operations ... ok
+test stack_trace_fields_preserve_all_public_match_operations ... ok
+test unbounded_primary_reverse_count_preserves_format_selector_byte_operations ... ok
+test separated_fields_preserve_header_scalar_minima_and_nonempty_bodies ... ok
+test segmented_suffixes_preserve_all_public_match_operations ... ok
+test unbounded_primary_reverse_count_preserves_format_selector_string_operations ... ok
+
+test result: ok. 34 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 36.21s
+
+     Running tests/end_captured_word_record.rs (target/debug/deps/end_captured_word_record-6f69c99253d980d6)
+
+running 1 test
+test captured_end_record_matches_regex_across_suffixes_and_offsets ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/end_description_record.rs (target/debug/deps/end_description_record-d95d99c80e2a0006)
+
+running 1 test
+test end_description_matches_regex_across_names_spaces_and_offsets ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/end_exclusive_prefix.rs (target/debug/deps/end_exclusive_prefix-4ea85637ebcfe659)
+
+running 1 test
+test final_exclusive_prefix_preserves_captures_and_offsets ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/escaped_delimited_class_count.rs (target/debug/deps/escaped_delimited_class_count-a0d8c0ddd1bf7be2)
+
+running 3 tests
+test escaped_delimited_find_preserves_greedy_span ... ok
+test escaped_delimited_counts_match_reference ... ok
+test escaped_delimited_short_inputs_match_reference ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+
+     Running tests/everything_greedy.rs (target/debug/deps/everything_greedy-31948d2d97ee54ad)
+
+running 1 test
+test greedy_wildcard_preserves_empty_match_enumeration_and_unicode_spans ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/expressions_corpus_regressions.rs (target/debug/deps/expressions_corpus_regressions-9fbbba0db25b9b4c)
+
+running 3 tests
+test greedy_captured_prefix_matches_the_original_pattern_text ... ok
+test explicit_single_repeat_preserves_lazy_inner_enumeration ... ok
+test mixed_quote_delimiters_enumerate_every_non_overlapping_match ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/feature_alternation_dispatch.rs (target/debug/deps/feature_alternation_dispatch-776bbcba33f116f3)
+
+running 6 tests
+test a_longer_branch_written_first_wins_within_its_group ... ok
+test an_alternation_with_one_shared_byte_still_matches ... ok
+test a_failing_group_arm_does_not_end_the_search ... ok
+test order_within_a_group_selects_the_earlier_branch ... ok
+test grouping_preserves_which_capture_group_is_set ... ok
+test branches_sharing_a_first_byte_still_all_run ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/feature_atomic_possessive.rs (target/debug/deps/feature_atomic_possessive-1d31436f11f9c5cf)
+
+running 4 tests
+test atomic_alternation_commits ... ok
+test possessive_blocks_backtracking ... ok
+test atomic_group_blocks_backtracking ... ok
+test possessive_star_then_literal ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/feature_backreferences.rs (target/debug/deps/feature_backreferences-27b37ef836bc64b6)
+
+running 7 tests
+test ascii_group_folds_against_non_ascii_text ... ok
+test balanced_tag_backref ... ok
+test named_backreferences ... ok
+test multiple_numbered_backrefs ... ok
+test repeated_word_backref ... ok
+test single_char_backref ... ok
+test bounded_non_regular_backtracking_retries_past_the_initial_step_limit has been running for over 60 seconds
+test bounded_non_regular_backtracking_retries_past_the_initial_step_limit ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 70.12s
+
+     Running tests/feature_bounded_repeats.rs (target/debug/deps/feature_bounded_repeats-5c43fe2f20a6a5f4)
+
+running 5 tests
+test a_counted_repeat_over_an_alternation_agrees ... ok
+test greedy_and_lazy_counted_repeats_select_the_same_spans ... ok
+test a_counted_repeat_with_a_nullable_body_agrees ... ok
+test greedy_counted_repeat_agrees_with_the_regex_crate ... ok
+test nested_counted_repeats_agree ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/feature_bytes.rs (target/debug/deps/feature_bytes-299d0ddd0dca6dac)
+
+running 12 tests
+test dot_is_a_single_byte ... ok
+test case_insensitive_backreference_folds_ascii_only ... ok
+test captures_over_bytes ... ok
+test group_reference_that_is_not_utf8_expands_to_nothing ... ok
+test matches_haystacks_that_are_not_utf8 ... ok
+test negated_class_accepts_high_bytes ... ok
+test owned_and_borrowed_vec_replacements ... ok
+test raw_byte_escape_is_one_byte_but_code_point_escape_is_utf8 ... ok
+test reverse_inner_set_handles_arbitrary_probe_bytes ... ok
+test replace_and_split_over_byte_buffers ... ok
+test word_class_and_case_folding_are_ascii_only ... ok
+test regex_set_over_bytes ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/feature_conditionals_octal.rs (target/debug/deps/feature_conditionals_octal-6b9033cba8b3b9c4)
+
+running 5 tests
+test conditional_optional_branch ... ok
+test conditional_on_group_presence ... ok
+test conditional_on_lookahead ... ok
+test octal_escapes ... ok
+test octal_vs_backreference_disambiguation ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/feature_counts.rs (target/debug/deps/feature_counts-36e903ceff85e00c)
+
+running 3 tests
+test validate_cases_agree_with_the_regex_crate ... ok
+test portable_cases_agree_with_the_regex_crate ... ok
+test expected_values_still_hold ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.40s
+
+     Running tests/feature_literal_quoting.rs (target/debug/deps/feature_literal_quoting-4dcb0dcd5f21240e)
+
+running 9 tests
+test a_backslash_inside_the_span_is_literal_too ... ok
+test a_paren_inside_the_span_opens_no_group ... ok
+test a_metacharacter_inside_the_span_is_literal ... ok
+test a_quantifier_after_the_end_marker_binds_to_the_last_quoted_character ... ok
+test a_stray_end_marker_is_ignored ... ok
+test an_unterminated_span_runs_to_the_end_of_the_pattern ... ok
+test extended_mode_stops_at_the_span ... ok
+test quoting_does_not_bypass_case_folding ... ok
+test quoting_stops_at_the_end_marker ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/feature_lookaround.rs (target/debug/deps/feature_lookaround-a62f2cff7fe91c95)
+
+running 8 tests
+test backtracks_into_a_lookbehind_loop ... ok
+test lookahead_for_grouping ... ok
+test lookahead_does_not_consume ... ok
+test negative_lookahead ... ok
+test positive_lookahead ... ok
+test positive_lookbehind ... ok
+test negative_lookbehind ... ok
+test variable_length_lookbehind ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/feature_pcre_extensions.rs (target/debug/deps/feature_pcre_extensions-9c49cfa0513d51d1)
+
+running 30 tests
+test a_call_may_name_a_group_defined_later ... ok
+test a_call_balances_the_corpus_markdown_link_pattern ... ok
+test a_nullable_call_terminates_instead_of_recursing_for_ever ... ok
+test a_recursive_call_matches_nested_brackets ... ok
+test a_call_composes_with_backreferences_and_lookaround ... ok
+test a_subroutine_call_reruns_the_group ... ok
+test a_recursive_call_matches_the_corpus_attribute_pattern ... ok
+test a_subroutine_call_restores_the_captures_it_set ... ok
+test an_empty_k_match_does_not_skip_the_position_it_ended_at ... ok
+test angle_and_quote_g_are_subroutine_calls_rather_than_backreferences ... ok
+test backspace_inside_a_class_is_u0008 ... ok
+test branch_reset_collects_one_group_from_either_spelling ... ok
+test branch_reset_continues_from_the_widest_alternative ... ok
+test branch_reset_gives_every_alternative_the_same_numbers ... ok
+test crlf_is_one_atomic_newline ... ok
+test g_spells_a_named_backreference ... ok
+test g_spells_a_numbered_backreference ... ok
+test g_spells_a_relative_backreference ... ok
+test horizontal_whitespace_is_the_pcre_set ... ok
+test horizontal_whitespace_drives_the_corpus_doc_comment_pattern ... ok
+test java_reads_the_same_horizontal_set ... ok
+test k_is_rolled_back_when_its_branch_is_abandoned ... ok
+test k_composes_with_the_span_and_capture_apis ... ok
+test k_iteration_reports_each_reset_span ... ok
+test k_moves_the_reported_start_without_giving_back_the_text ... ok
+test newline_sequence_drives_the_corpus_heading_pattern ... ok
+test k_leaves_the_capture_groups_where_they_are ... ok
+test newline_sequence_matches_every_unicode_line_break ... ok
+test shallow_recursive_input_still_matches ... ok
+test deeply_nested_input_matches_without_native_recursion ... ok
+
+test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/feature_shared_capture_names.rs (target/debug/deps/feature_shared_capture_names-d4a4371be25fd182)
+
+running 6 tests
+test a_duplicate_name_is_one_group_not_two ... ok
+test a_non_participating_declaration_does_not_clear_the_group ... ok
+test the_shared_number_reaches_the_public_name_table ... ok
+test whichever_branch_matched_supplies_the_text ... ok
+test a_backreference_sees_the_shared_group ... ok
+test the_last_participating_declaration_supplies_the_text ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/find_at_char_boundary.rs (target/debug/deps/find_at_char_boundary-8eea305646f0914a)
+
+running 4 tests
+test byte_haystacks_accept_every_offset ... ok
+test captures_at_inside_a_multi_byte_character_panics - should panic ... ok
+test start_beyond_the_haystack_yields_none ... ok
+test start_inside_a_multi_byte_character_panics - should panic ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/find_at_reverse_prefilter.rs (target/debug/deps/find_at_reverse_prefilter-fbafadac2d8e66f9)
+
+running 2 tests
+test trailing_class_pair_start_positions ... ok
+test reverse_inner_literal_start_positions ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/finite_folded_literal_set.rs (target/debug/deps/finite_folded_literal_set-dfa1736c1533e0fb)
+
+running 6 tests
+test captures_stay_on_the_full_matcher ... ok
+test every_finite_phrase_branch_and_mixed_case_matches_reference ... ok
+test folded_url_scheme_variants_and_prefixes_match_reference ... ok
+test unicode_simple_folds_and_prefix_priority_match_reference ... ok
+test dense_folded_url_scheme_candidates_match_reference ... ok
+test dense_prose_and_near_misses_match_reference ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.79s
+
+     Running tests/finite_keyword_phrase_count.rs (target/debug/deps/finite_keyword_phrase_count-e5ce0a04164621cf)
+
+running 3 tests
+test transfer_phrase_covers_every_keyword_combination ... ok
+test declaration_phrase_preserves_boundary_and_class_atom ... ok
+test malformed_and_dense_phrases_match_reference ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
+
+     Running tests/finite_literal_expansion_count.rs (target/debug/deps/finite_literal_expansion_count-d59ce3552a3a7a76)
+
+running 2 tests
+test all_nested_optional_variants_match_in_priority_order ... ok
+test dense_prefixes_and_near_misses_match_reference ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/finite_literal_small_set_count.rs (target/debug/deps/finite_literal_small_set_count-e7079648dd411247)
+
+running 2 tests
+test finite_literal_find_preserves_branch_priority ... ok
+test finite_small_literal_sets_match_reference_counts ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/finite_successor_count_contracts.rs (target/debug/deps/finite_successor_count_contracts-2c440e88f7b7fca5)
+
+running 3 tests
+test python_bounded_suffix_count_is_zero_or_one_with_exact_final_newline_semantics ... ok
+test adreno_count_and_captures_agree_across_the_actual_dispatch_boundary ... ok
+test send_record_count_and_captures_agree_across_the_actual_dispatch_boundary ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+
+     Running tests/firstset_utf8_needle_prefilter.rs (target/debug/deps/firstset_utf8_needle_prefilter-b44315747a91dbb1)
+
+running 4 tests
+test a_needle_is_not_matched_across_a_character_boundary ... ok
+test matches_are_counted_the_same_as_a_scan_over_every_position ... ok
+test non_ascii_text_that_cannot_match_is_skipped_without_dropping_later_matches ... ok
+test every_case_variant_of_a_non_ascii_lead_is_found ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/fixed_byte_run_class_count.rs (target/debug/deps/fixed_byte_run_class_count-d4e7e2b9b0fc999c)
+
+running 2 tests
+test captures_preserve_the_fixed_and_repeated_backslash_split ... ok
+test required_opener_greedy_run_and_final_class_match_reference ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/fixed_command_record_count.rs (target/debug/deps/fixed_command_record_count-7b5e20be693f12e4)
+
+running 4 tests
+test captures_remain_on_the_generic_matcher ... ok
+test fixed_command_records_cover_fields_delimiters_and_unicode ... ok
+test dense_and_long_failed_candidates_remain_linear ... ok
+test randomized_records_match_reference ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.01s
+
+     Running tests/fixed_literal_probe_count.rs (target/debug/deps/fixed_literal_probe_count-4a282d7c693131a6)
+
+running 4 tests
+test anchored_first_character_guard_preserves_nullable_prefixes_and_captures ... ok
+test repeated_probe_switches_to_dense_search_without_recounting ... ok
+test initial_probe_preserves_earlier_and_overlapping_matches ... ok
+test generated_pair_count_agrees_with_search_across_blocks ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.48s
+
+     Running tests/fixed_marker_record_count.rs (target/debug/deps/fixed_marker_record_count-fdaf54f3c4783070)
+
+running 3 tests
+test captures_and_multiple_candidates_match_reference ... ok
+test fixed_marker_records_cover_optional_fields_and_boundaries ... ok
+test malformed_dense_markers_and_long_inputs_remain_linear ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+
+     Running tests/fixed_opener_field_count.rs (target/debug/deps/fixed_opener_field_count-adff978ca361ffc7)
+
+running 19 tests
+test captures_remain_generic ... ok
+test all_forms_bounds_and_adjacent_matches_are_exact ... ok
+test fixed_opener_target_captures_remain_generic ... ok
+test hook_assignments_and_quoted_metrics_match_generic_find ... ok
+test internal_anchor_candidates_do_not_hide_an_earlier_match_start ... ok
+test dense_hook_and_metric_failures_match_find ... ok
+test fixed_field_backtracking_preserves_overlapping_and_unicode_suffixes ... ok
+test multi_field_sequences_match_generic_find ... ok
+test natural_language_records_match_generic_find ... ok
+test randomized_candidate_streams_match_reference ... ok
+test randomized_multi_field_candidate_streams_match_find ... ok
+test randomized_natural_language_record_candidates_match_find ... ok
+test shared_opener_required_guard_preserves_failed_and_later_accepted_branches ... ok
+test missing_required_literals_short_circuit_dense_openers ... ok
+test unicode_literals_runs_closers_and_whitespace_match_find ... ok
+test whitespace_and_quoted_field_records_match_reference ... ok
+test whitespace_and_quoted_fields_handle_dense_random_candidates ... ok
+test suffix_anchored_opener_skip_preserves_retries_and_unicode_offsets ... ok
+test malformed_dense_candidates_and_prose_match_reference ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.81s
+
+     Running tests/fixed_opener_terminal_field_count.rs (target/debug/deps/fixed_opener_terminal_field_count-2633e4cf98ca1d26)
+
+running 4 tests
+test captures_remain_on_the_generic_matcher ... ok
+test ascii_field_and_ordered_suffixes_match_reference ... ok
+test terminal_unicode_digit_fields_match_reference ... ok
+test finite_openers_and_separator_fields_match_reference ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+
+     Running tests/fixed_prefix_tail_count.rs (target/debug/deps/fixed_prefix_tail_count-be7b3f4d5f1fc2f6)
+
+running 3 tests
+test dot_tail_preserves_newline_and_nonempty_semantics ... ok
+test url_tails_preserve_optional_scheme_and_unicode_whitespace ... ok
+test dense_false_prefixes_preserve_parity ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+
+     Running tests/fixed_prefix_two_field_count.rs (target/debug/deps/fixed_prefix_two_field_count-2e7c664701bfbb9a)
+
+running 3 tests
+test dense_prefixes_and_malformed_records_preserve_parity ... ok
+test decimal_and_unicode_digit_fields_preserve_parity ... ok
+test randomized_digit_dot_records_preserve_parity ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s
+
+     Running tests/fixed_route_count.rs (target/debug/deps/fixed_route_count-b9dc3c666e93e4d0)
+
+running 5 tests
+test optional_query_routes_preserve_dot_and_end_anchor_semantics ... ok
+test numeric_route_fields_preserve_unicode_digits_and_suffixes ... ok
+test segment_and_finite_endings_preserve_capture_semantics ... ok
+test optional_route_slashes_preserve_greediness_and_non_overlap ... ok
+test dense_route_prefixes_preserve_linear_retry_semantics ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s
+
+     Running tests/folded_keyword_delimited_count.rs (target/debug/deps/folded_keyword_delimited_count-c04998aa680ac3f9)
+
+running 3 tests
+test captures_and_greedy_whitespace_remain_on_the_generic_matcher ... ok
+test malformed_and_dense_candidates_match_reference ... ok
+test folded_keyword_unicode_whitespace_and_bodies_match_reference ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/folded_literal_count.rs (target/debug/deps/folded_literal_count-d1fbbd4e57c1b71e)
+
+running 3 tests
+test folded_literal_candidate_counts_preserve_matches_and_captures ... ok
+test folded_literal_candidate_scans_are_structural ... ok
+test folded_encoding_suffixes_preserve_boundaries_and_unicode_fallback ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/folded_names.rs (target/debug/deps/folded_names-6844818a54852a55)
+
+running 1 test
+test folded_name_search_matches_reference_with_unicode_variants ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/folded_prefix_alternation.rs (target/debug/deps/folded_prefix_alternation-2ce76d3200bd46c6)
+
+running 1 test
+test folded_prefixes_preserve_nonoverlapping_priority_and_unicode_folds ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/folded_prefix_tail_count.rs (target/debug/deps/folded_prefix_tail_count-bde18e7b2965d86b)
+
+running 2 tests
+test query_secret_count_matches_rust_regex ... ok
+test query_secret_dense_false_candidates_match ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/folded_tag_attribute_count.rs (target/debug/deps/folded_tag_attribute_count-75bdf416604ad3ae)
+
+running 4 tests
+test quoted_unquoted_and_folded_attributes_match_reference ... ok
+test boundaries_branch_priority_and_malformed_inputs_match_reference ... ok
+test randomized_html_like_streams_match_reference ... ok
+test dense_attribute_candidates_match_reference ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 15.04s
+
+     Running tests/g_anchor_count_context.rs (target/debug/deps/g_anchor_count_context-e22af16ae7621912)
+
+running 6 tests
+test boundary_literal_verifier_keeps_origin_across_candidate_retries ... FAILED
+test nested_g_and_changing_origins_keep_count_memos_separate ... FAILED
+test prefix_record_verifier_keeps_origin_across_candidate_retries ... FAILED
+test reverse_count_checks_dialect_terminal_positions_without_truncation ... FAILED
+test reverse_count_seeds_forward_origin_for_end_and_end_z ... FAILED
+test record_count_keeps_origin_across_failed_candidates ... FAILED
+
+failures:
+
+---- boundary_literal_verifier_keeps_origin_across_candidate_retries stdout ----
+
+thread 'boundary_literal_verifier_keeps_origin_across_candidate_retries' (31671) panicked at crates/regexity/tests/g_anchor_count_context.rs:25:5:
+assertion `left == right` failed: ambiguous regexity libraries: ["/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/debug/deps/libregexity-159cf0d6bd7d7aa6.rlib", "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/debug/deps/libregexity-2d08dac7ca87af7b.rlib", "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/debug/deps/libregexity-c03f599beec7e840.rlib", "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/debug/deps/libregexity-d6eeba78e0d79af2.rlib", "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/debug/deps/libregexity-f76bbfcb5bc9a715.rlib"]
+  left: 5
+ right: 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- nested_g_and_changing_origins_keep_count_memos_separate stdout ----
+
+thread 'nested_g_and_changing_origins_keep_count_memos_separate' (31672) panicked at crates/regexity/tests/g_anchor_count_context.rs:25:5:
+assertion `left == right` failed: ambiguous regexity libraries: ["/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/debug/deps/libregexity-159cf0d6bd7d7aa6.rlib", "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/debug/deps/libregexity-2d08dac7ca87af7b.rlib", "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/debug/deps/libregexity-c03f599beec7e840.rlib", "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/debug/deps/libregexity-d6eeba78e0d79af2.rlib", "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/debug/deps/libregexity-f76bbfcb5bc9a715.rlib"]
+  left: 5
+ right: 1
+
+---- prefix_record_verifier_keeps_origin_across_candidate_retries stdout ----
+
+thread 'prefix_record_verifier_keeps_origin_across_candidate_retries' (31673) panicked at crates/regexity/tests/g_anchor_count_context.rs:25:5:
+assertion `left == right` failed: ambiguous regexity libraries: ["/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/debug/deps/libregexity-159cf0d6bd7d7aa6.rlib", "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/debug/deps/libregexity-2d08dac7ca87af7b.rlib", "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/debug/deps/libregexity-c03f599beec7e840.rlib", "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/debug/deps/libregexity-d6eeba78e0d79af2.rlib", "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/debug/deps/libregexity-f76bbfcb5bc9a715.rlib"]
+  left: 5
+ right: 1
+
+---- reverse_count_checks_dialect_terminal_positions_without_truncation stdout ----
+
+thread 'reverse_count_checks_dialect_terminal_positions_without_truncation' (31682) panicked at crates/regexity/tests/g_anchor_count_context.rs:25:5:
+assertion `left == right` failed: ambiguous regexity libraries: ["/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/debug/deps/libregexity-159cf0d6bd7d7aa6.rlib", "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/debug/deps/libregexity-2d08dac7ca87af7b.rlib", "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/debug/deps/libregexity-c03f599beec7e840.rlib", "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/debug/deps/libregexity-d6eeba78e0d79af2.rlib", "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/debug/deps/libregexity-f76bbfcb5bc9a715.rlib"]
+  left: 5
+ right: 1
+
+---- reverse_count_seeds_forward_origin_for_end_and_end_z stdout ----
+
+thread 'reverse_count_seeds_forward_origin_for_end_and_end_z' (31683) panicked at crates/regexity/tests/g_anchor_count_context.rs:25:5:
+assertion `left == right` failed: ambiguous regexity libraries: ["/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/debug/deps/libregexity-159cf0d6bd7d7aa6.rlib", "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/debug/deps/libregexity-2d08dac7ca87af7b.rlib", "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/debug/deps/libregexity-c03f599beec7e840.rlib", "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/debug/deps/libregexity-d6eeba78e0d79af2.rlib", "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/debug/deps/libregexity-f76bbfcb5bc9a715.rlib"]
+  left: 5
+ right: 1
+
+---- record_count_keeps_origin_across_failed_candidates stdout ----
+
+thread 'record_count_keeps_origin_across_failed_candidates' (31681) panicked at crates/regexity/tests/g_anchor_count_context.rs:25:5:
+assertion `left == right` failed: ambiguous regexity libraries: ["/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/debug/deps/libregexity-159cf0d6bd7d7aa6.rlib", "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/debug/deps/libregexity-2d08dac7ca87af7b.rlib", "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/debug/deps/libregexity-c03f599beec7e840.rlib", "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/debug/deps/libregexity-d6eeba78e0d79af2.rlib", "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/debug/deps/libregexity-f76bbfcb5bc9a715.rlib"]
+  left: 5
+ right: 1
+
+
+failures:
+    boundary_literal_verifier_keeps_origin_across_candidate_retries
+    nested_g_and_changing_origins_keep_count_memos_separate
+    prefix_record_verifier_keeps_origin_across_candidate_retries
+    record_count_keeps_origin_across_failed_candidates
+    reverse_count_checks_dialect_terminal_positions_without_truncation
+    reverse_count_seeds_forward_origin_for_end_and_end_z
+
+test result: FAILED. 0 passed; 6 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+error: test failed, to rerun pass `-p regexity --test g_anchor_count_context`
+     Running tests/g_anchor_invocation.rs (target/debug/deps/g_anchor_invocation-71d6475af017ffb7)
+
+running 10 tests
+test each_public_operation_uses_its_own_invocation_origin ... ok
+test dotnet_right_to_left_anchor_uses_the_invocation_end ... ok
+test failed_invocation_does_not_contaminate_later_calls ... ok
+test failing_anchor_branch_rolls_back_its_capture_before_retry ... ok
+test negative_assertion_does_not_rebase_origin_at_each_search_candidate ... ok
+test nested_lookbehind_keeps_the_outer_invocation_origin ... ok
+test nested_lookahead_keeps_the_outer_invocation_origin ... ok
+test resetting_match_start_does_not_reset_the_invocation_origin ... ok
+test optional_prefix_cannot_move_anchor_origin_forward ... ok
+test invocation_offsets_and_capture_strings_use_utf8_byte_boundaries ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/generated_capture_layout_regressions.rs (target/debug/deps/generated_capture_layout_regressions-5fe8468658762c2a)
+
+running 1 test
+test generated_capture_layout_witnesses_execute_without_invalid_slot_access ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/generated_derives.rs (target/debug/deps/generated_derives-003c315f81b068c9)
+
+running 4 tests
+test forwarded_derives_still_arrive ... ok
+test a_generated_matcher_implements_debug ... ok
+test a_generated_set_implements_debug ... ok
+test the_derives_did_not_disturb_matching ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/generic_fixed_capture_offsets.rs (target/debug/deps/generic_fixed_capture_offsets-7ef03663a370369c)
+
+running 22 tests
+test complete_machine_checks_anchors_and_suffix ... ok
+test ascii_word_boundaries_use_original_context ... ok
+test concurrent_capture_publication_has_no_shared_slots ... ok
+test direct_ascii ... ok
+test empty_pattern_captures_at_zero_and_utf8_boundaries ... ok
+test fixed_opener_uuid_capture_uses_byte_offsets_after_prefix ... ok
+test exact_ascii_folded_literal_capture_offsets ... ok
+test maximal_start_offset_is_rejected_by_the_documented_public_api ... ok
+test fixed_unicode_class_width ... ok
+test multiline_anchors_use_original_context ... ok
+test naturally_selected_public_capture_operation ... ok
+test named_nested_empty_and_fixed_unicode ... ok
+test optional_and_alternate_participation_fallback ... ok
+test original_forty_group_cases_literal ... ok
+test original_forty_group_macro_literal ... ok
+test packed_twelve_groups ... ok
+test original_raw_forty_groups_are_not_the_contiguous_forty_byte_input ... ok
+test repeated_capture_retains_last_iteration ... ok
+test packed_twenty_eight_groups ... ok
+test restart_checks_entire_pattern ... ok
+test variable_utf8_fold_orbit_fallback ... ok
+test deterministic_fixed_width_mutations_preserve_every_capture ... ok
+
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/generic_prefix_count_guard.rs (target/debug/deps/generic_prefix_count_guard-825083d06e2c897e)
+
+running 7 tests
+test concurrent_first_use_keeps_count_and_span_results_independent ... ok
+test exact_expression_one_retains_literal_whitespace_semantics ... ok
+test actual_guarded_dfa_route_preserves_restarts_greedy_ends_and_captures ... ok
+test anchored_count_keeps_the_original_haystack_origin_and_end ... ok
+test overlapping_branches_keep_leftmost_first_and_greedy_end_preference ... ok
+test natural_and_forced_count_preserve_all_matches_after_false_prefix_candidates ... ok
+test folded_and_nullable_controls_cannot_be_falsely_rejected ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.33s
+
+     Running tests/greedy_class_segment_count.rs (target/debug/deps/greedy_class_segment_count-f21f75e8e88e0b37)
+
+running 1 test
+test greedy_prefix_counts_one_eligible_suffix_per_class_segment has been running for over 60 seconds
