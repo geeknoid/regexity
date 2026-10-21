@@ -251,7 +251,31 @@
       "verify_retained_measurement": {"calls": 117, "seconds": 4.639},
       "verify_cell": {"calls": 117, "seconds": 1.034},
       "compile_batch": {"calls": 1, "seconds": 6.808},
-      "external_invoke_scope": "One inventory invocation plus thirteen actual paired measurement invocations; child internals and Git staging versus commit/mirror costs are not individually attributed"
+      "external_invoke_scope": "Actual cProfile callers identify one Cargo build invocation (6.786679760 seconds) and thirteen direct immutable-ELF paired Gungraun invocations (468.991404250 seconds), not an inventory invocation or thirteen Cargo rebuilds",
+      "external_invoke_callers": {
+        "compile_batch": {"calls": 1, "seconds": 6.786679760},
+        "build_batch_measurement_loop": {"calls": 13, "seconds": 468.991404250}
+      },
+      "runner_reported_scheduling_seconds": {
+        "empty": 1.20718,
+        "pattern-text": 1.36050,
+        "ascii-prose": 44.4319,
+        "unicode-prose": 94.9497,
+        "a-run-256": 1.10813,
+        "a-run-4096": 1.45883,
+        "a-run-65536": 150.621,
+        "zero-run": 20.4252,
+        "space-run": 20.1485,
+        "newline-run": 20.0575,
+        "alternating": 72.6143,
+        "literal-sparse": 20.1638,
+        "literal-dense": 19.3526
+      },
+      "runner_reported_scheduling_seconds_total": 467.89914,
+      "remaining_python_launch_wait_seconds": 1.092264250,
+      "external_attribution_evidence": "All thirteen retained driver.log Gungraun completion lines account for 467.89914 of 468.99140425 external measurement seconds; cProfile callers separately identify the single Cargo build. Existing per-cell raw archives and retained pstats supply the exact evidence; no reruns or controller edits.",
+      "external_split_limit": "Runner totals include child launch, Valgrind execution, setup reference compilation, Count and ordered-span parity, lazy warmup and actual named regions. Existing logs and summary JSON do not time these phases independently, so their individual costs cannot be inferred. Input::setup in tools/corpus-instructions/src/lib.rs:22-55 executes separately for each engine child. All setup/oracles/warmups and original measurement contracts remain unchanged.",
+      "scheduling_feasibility": "At this one observed batch rate only, 575.922 seconds per 13 cells would require approximately 102 serial days for 199004 pending cells. This is a conditional resource projection, not a universal throughput estimate, an engine-performance decision, a timeout policy, or a reason to omit cases."
     }
   },
   "actual_current_source_compile_census": {
