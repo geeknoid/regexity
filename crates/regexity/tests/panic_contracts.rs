@@ -39,30 +39,105 @@ use regexity::{Haystack, Regex, SetPrefilter, regex};
 
 regex!(Pair, r"(\d+)-(\d+)");
 regex!(Named, r"(?<num>\d+)");
-// A group inside an alternation branch that need not be taken, so a match can
-// leave it unparticipating -- which is a different contract violation from an
-// index that is simply out of range.
+// The branches have different participating capture counts, so extraction is
+// invalid for this pattern even when the capturing branch matches.
 regex!(Optional, r"(?:(a)|b)");
+regex!(Alternating, r"(a)|(b)");
 regex!(Multi, r"\p{L}+");
 
 // ---------------------------------------------------------------------------
 // `Captures::extract` -- captures.rs
 // ---------------------------------------------------------------------------
 
-/// The arity clause: `N` must be `len() - 1`.
+/// `N` must equal the static participating count minus the overall match.
 #[test]
-#[should_panic(expected = "extract")]
+#[should_panic(
+    expected = "pattern has 2 participating explicit groups, but 1 were requested"
+)]
 fn extract_with_the_wrong_group_count_panics() {
+    assert_eq!(Pair.static_captures_len(), Some(3));
     let caps = Pair.captures("10-20").expect("the pattern matches");
+    assert_eq!(caps.get(1).unwrap().as_str(), "10");
+    assert_eq!(caps.get(2).unwrap().as_str(), "20");
     let _: (&str, [&str; 1]) = caps.extract();
 }
 
-/// The *second* clause, distinct from the arity assert above: every one of the
-/// `N` groups must have participated.
 #[test]
-#[should_panic(expected = "participate")]
-fn extract_with_a_group_that_did_not_participate_panics() {
+fn extract_with_the_correct_group_count_succeeds() {
+    assert_eq!(Pair.static_captures_len(), Some(3));
+    let caps = Pair.captures("10-20").expect("the pattern matches");
+    assert_eq!(caps.extract::<2>(), ("10-20", ["10", "20"]));
+}
+
+#[test]
+#[should_panic(expected = "pattern does not have a static capture count")]
+fn extract_with_variable_count_rejects_a_participating_branch() {
+    assert_eq!(Optional.static_captures_len(), None);
+    let caps = Optional.captures("a").expect("the `a` branch matches");
+    assert_eq!(caps.len(), 2);
+    assert_eq!(caps.get(1).unwrap().as_str(), "a");
+    let _: (&str, [&str; 1]) = caps.extract();
+}
+
+#[test]
+#[should_panic(expected = "pattern does not have a static capture count")]
+fn extract_with_variable_count_rejects_a_nonparticipating_branch() {
+    assert_eq!(Optional.static_captures_len(), None);
     let caps = Optional.captures("b").expect("the `b` branch matches");
+    assert_eq!(caps.len(), 2);
+    assert!(caps.get(1).is_none());
+    let _: (&str, [&str; 1]) = caps.extract();
+}
+
+/// Fixed participation permits absent slots; extraction skips them in index order.
+#[test]
+fn extract_with_fixed_count_skips_nonparticipating_slots() {
+    assert_eq!(Alternating.captures_len(), 3);
+    assert_eq!(Alternating.static_captures_len(), Some(2));
+    for (text, present, absent) in [("a", 1, 2), ("b", 2, 1)] {
+        let caps = Alternating.captures(text).expect("the branch matches");
+        assert_eq!(caps.len(), 3);
+        assert_eq!(caps.get(present).unwrap().as_str(), text);
+        assert!(caps.get(absent).is_none());
+        assert_eq!(caps.extract::<1>(), (text, [text]));
+    }
+}
+
+#[test]
+#[should_panic(
+    expected = "pattern has 1 participating explicit groups, but 2 were requested"
+)]
+fn extract_with_fixed_count_rejects_slot_count_on_first_branch() {
+    assert_eq!(Alternating.static_captures_len(), Some(2));
+    let caps = Alternating.captures("a").expect("the `a` branch matches");
+    assert_eq!(caps.len(), 3);
+    assert_eq!(caps.get(1).unwrap().as_str(), "a");
+    assert!(caps.get(2).is_none());
+    let _: (&str, [&str; 2]) = caps.extract();
+}
+
+#[test]
+#[should_panic(
+    expected = "pattern has 1 participating explicit groups, but 2 were requested"
+)]
+fn extract_with_fixed_count_rejects_slot_count_on_second_branch() {
+    assert_eq!(Alternating.static_captures_len(), Some(2));
+    let caps = Alternating.captures("b").expect("the `b` branch matches");
+    assert_eq!(caps.len(), 3);
+    assert!(caps.get(1).is_none());
+    assert_eq!(caps.get(2).unwrap().as_str(), "b");
+    let _: (&str, [&str; 2]) = caps.extract();
+}
+
+#[test]
+#[should_panic(expected = "a requested capture group did not participate")]
+fn extract_with_inconsistent_generated_metadata_panics() {
+    assert_eq!(Optional.static_captures_len(), None);
+    let caps = Optional.captures("b").expect("the `b` branch matches");
+    assert!(caps.get(1).is_none());
+    // Deliberately violate generated metadata to reach the defensive guard.
+    // The hidden setter is not an endorsement of overriding counts in user code.
+    let caps = caps.with_static_captures_len(Some(2));
     let _: (&str, [&str; 1]) = caps.extract();
 }
 
