@@ -45,7 +45,8 @@ regex!(
 
 regex!(
     AtomicLazyQuotedTokens,
-    r#"(?x)((?:\r\n|\r|\n)|[^\r\n'"]+|"(?>(?:[^"\\]|\\.)*?)"|'(?:[^'\\]|\\.)*')"#
+    r#"(?x)((?:\r\n|\r|\n)|[^\r\n'"]+|"(?>(?:[^"\\]|\\.)*?)"|'(?:[^'\\]|\\.)*')"#,
+    dialect = Pcre
 );
 regex!(
     DotNetAtomicLazyQuotedTokens,

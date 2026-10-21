@@ -184,7 +184,11 @@ fn check_known<R: Regex>(matcher: &R, haystack: &str, expected: &[(usize, usize)
     assert_eq!(matcher.is_match(haystack), !expected.is_empty());
     assert_eq!(
         matcher.find(haystack).map(|m| (m.start(), m.end())),
-        expected.first().copied()
+        if R::RIGHT_TO_LEFT {
+            expected.last().copied()
+        } else {
+            expected.first().copied()
+        }
     );
 }
 
@@ -225,7 +229,8 @@ fn right_to_left_preserves_absolute_positions_not_execution_order() {
     check_known(&RtlLiveBefore, "ab", &[(0, 1)]);
     check_known(&RtlLiveAfter, "ab", &[(1, 2)]);
     check_known(&RtlNullable, "aa", &[(0, 0)]);
-    check_known(&RtlLiveAlternative, "bb", &[(1, 2), (0, 1)]);
+    // Iterators use text order; find() still selects the rightmost match.
+    check_known(&RtlLiveAlternative, "bb", &[(0, 1), (1, 2)]);
     let caps = RtlLiveAlternative.captures("ab").unwrap();
     assert_eq!(caps.name("live").unwrap().as_str(), "b");
 }
