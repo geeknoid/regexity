@@ -1,0 +1,21 @@
+Phase33 short validation
+Required integrated production: 19bdb284e072bb21154aa0b78da8a9a48a841a03
+Test checkpoint: 49b3af9 (parent94c6823; production unchanged).
+Ledger CAS53: owned shared_run_prefix_phase31 compiler fixture, two new
+marker_window_phase33 test files and this unique evidence directory only.
+No production, benchmark, budget, oracle or policy modifications.
+
+New tests: compiler2, runtime4. Existing compiler admission/decline and compact
+prefix controls retained; obsolete endpoint assertion replaced with bounded
+marker-window dataflow assertions. Actual emitted guard execution and original
+ordered full-context branch calls are checked independently of matcher results.
+Runtime differential oracle: regex; all spans, full capture vectors, offsets,
+Count/IsMatch/Split/Replace, malformed in-window marker12x-A, EOF, UTF8/bytes,
+min/max/max+1, late suffix failure and concurrency.
+
+Pending: focused compiler/runtime execution; build; lint; original official
+selector16 all3arms with pinned tools and raw/source/ELF/count parity evidence.
+Full suite/fuzz/code-size/other official cases deliberately not scheduled.
+Build-only never counts as test pass. Source proof is not execution.
+Historical8eb selected1514594/forced10904943/regex4130459 are NOT candidate data.
+No wallclock performance or universal acceptance claims.
