@@ -1,0 +1,7 @@
+COMMAND: python tools/extract-valgrind-package.py
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0  0     0    0     0    0     0      0      0 --:--:--  0:00:01 --:--:--     0  0     0    0     0    0     0      0      0 --:--:--  0:00:02 --:--:--     0  0 14.9M    0 55897    0     0  17921      0  0:14:33  0:00:03  0:14:30 17915100 14.9M  100 14.9M    0     0  3724k      0  0:00:04  0:00:04 --:--:-- 3724k
+{"environment": {"GUNGRAUN_ENVS": "VALGRIND_LIB", "PATH_prepend": "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/tools/valgrind-package/usr/bin", "VALGRIND_LIB": "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/tools/valgrind-package/usr/libexec/valgrind"}, "executable": "/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/target/tools/valgrind-package/usr/bin/valgrind", "executable_sha256": "4652774bd116cb49951ef74115ad4237cad5021b2bd4d80002f09d986ec438b9", "package_sha256": "70b10c31307700a388262baa9cff7a3b27814a9716b6f19e8f748a56bcbfa442", "package_url": "https://archive.ubuntu.com/ubuntu/pool/main/v/valgrind/valgrind_3.26.0-0ubuntu1_amd64.deb", "qualification": "Version and functional Callgrind smoke still required; this installs no gungraun-runner and certifies no benchmark."}
+EXIT_STATUS=0
+valgrind-3.26.0
