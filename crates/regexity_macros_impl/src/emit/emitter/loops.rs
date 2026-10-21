@@ -866,6 +866,11 @@ impl Emitter {
             }
         };
         let tail = match (kind, width) {
+            _ if min == max && max != INFINITE => {
+                // The forced phase exhausted the finite bound, so no iteration
+                // can be added or given back before calling the continuation.
+                quote! { #cont(bytes, caps, p) }
+            }
             (LoopKind::Greedy, Some(w)) => {
                 let w_lit = Literal::u32_unsuffixed(w);
                 // Backward matching consumes towards zero, so giving an
