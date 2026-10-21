@@ -1,0 +1,42 @@
+{
+  "schema": "regexity-integrated-validation-v1",
+  "source_ref": "e801131",
+  "branch": "sswork6",
+  "status": "in_progress",
+  "environment": {
+    "CARGO_BUILD_JOBS": "1",
+    "RUSTC_WRAPPER": "",
+    "heavy_job_owners": 1
+  },
+  "focused_runtime": {
+    "command": "cargo test --locked -p regexity --test dfa_strategy --test token_alternation_count -- --test-threads=1",
+    "status": "compiling",
+    "log": "target/integrated-validation/focused-runtime.log",
+    "confirmed_passes": 0
+  },
+  "remaining_validation": [
+    "Compiler token admission regressions",
+    "Byte observations and forced-backend regressions",
+    "Full serial package build and existing test suites",
+    "Strict workspace Clippy"
+  ],
+  "instruction_campaign": {
+    "status": "pending",
+    "measured_pairs": 0,
+    "strict_wins": 0,
+    "official_targets": 22,
+    "expressions": 16728,
+    "count_regimes": 13,
+    "count_obligations": 217464,
+    "syntax_rejected_comparison_cells": 18421,
+    "actual_compilation_pending_cells": 199043,
+    "regexity_correctness_obligations": 217464,
+    "historical_results_imported": false,
+    "timing_used_for_acceptance": false
+  },
+  "issues": [
+    "Reviewer reported atomic-lazy quoted-body admission defect; follow-up item 17 awaits implementation and integrated validation.",
+    "Initial baseline strict workspace Clippy has 204 pre-existing diagnostics; current-source lint remains pending.",
+    "Old source-bound compile census and coverage are stale after integration and cannot certify current acceptance."
+  ]
+}
