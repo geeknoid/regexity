@@ -1,0 +1,10 @@
+4c3c21af6a0054114c822b1294b1c3b870a28b5e
+COMMAND: CARGO_BUILD_JOBS=1 RUSTC_WRAPPER= cargo build -p regexity -p regexity_macros_impl
+   Compiling memchr v2.8.3
+   Compiling regexity_macros_impl v0.1.0 (/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl)
+   Compiling syn v2.0.119
+   Compiling regexity_macros v0.1.0 (/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros)
+   Compiling once_cell v1.21.4
+   Compiling regexity v0.1.0 (/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3m 54s
+EXIT_STATUS=0
