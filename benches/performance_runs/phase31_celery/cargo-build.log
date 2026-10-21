@@ -40,3 +40,5 @@ warning: regexity_bench_corpus@0.1.0:     3 | #include <re2/re2.h>
 warning: regexity_bench_corpus@0.1.0:       |          ^~~~~~~~~~~
 warning: regexity_bench_corpus@0.1.0: compilation terminated.
 warning: regexity_bench_corpus@0.1.0: regexity_bench_corpus: RE2 comparison arm disabled (failed to compile re2_shim/re2_shim.cpp against the system RE2/Abseil C++ headers). Install `libre2-dev` and `libabsl-dev` (Debian/Ubuntu) or the equivalent for your distribution to enable it, or point RE2_INCLUDE_DIR/RE2_LIB_DIR at a non-standard install.
+   Compiling regexity_nostd_tests v0.1.0 (/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_nostd_tests)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 40m 34s
