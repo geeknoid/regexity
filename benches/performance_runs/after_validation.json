@@ -192,7 +192,20 @@
       }
     },
     "full_package_tests": "compiler all-features completed 1053 passed and 4 failed; runtime all-features completed 1802 passed, 13 failed and 4 ignored, then all six native dependency-environment failures passed unchanged-artifact reruns; seven other runtime assertions, other packages and configurations remain unresolved",
-    "workspace_build": "pending",
+    "workspace_build": {
+      "command": "cargo build --locked --workspace",
+      "environment": {"CARGO_BUILD_JOBS": "1", "RUSTC_WRAPPER": ""},
+      "status": "failed",
+      "exit_code": 101,
+      "failed_package": "regexity_fuzz_tests",
+      "failed_target": "lib",
+      "rustc_signal": "9 (SIGKILL)",
+      "log": "target/integrated-after/logs/workspace-build.log",
+      "retained_in": "benches/performance_runs/after_validation_logs.tar.gz",
+      "attribution": "The Rust compiler process was killed despite serial jobs1. A resource kill is possible, but kernel OOM attribution was not collected. This is not a passing build or evidence that later workspace packages completed.",
+      "oracle_warning": "RE2 headers unavailable: existing bench-corpus build reports its RE2 arm disabled. No required RE2 parity is inferred or waived.",
+      "source_or_test_changes": false
+    },
     "strict_workspace_clippy": "pending; baseline had 204 diagnostics, none suppressed"
   },
   "after_sherlock_all_39": {
