@@ -35,6 +35,11 @@ impl Emitter {
     }
 
     pub(in crate::emit) fn class_test(&self, cc: &CharClass, cexpr: &TokenStream) -> TokenStream {
+        if let Some(lower) = set_as_case_pair(cc) {
+            let lower = Literal::u32_suffixed(lower as u32);
+            // Keep the full scalar value so non-ASCII inputs cannot alias the pair.
+            return quote! { ((#cexpr as u32) | 0x20) == #lower };
+        }
         // A contiguous ASCII bitmap is cheaper as a range than a 128-bit shift.
         if let Some(mask) = ascii_bitmap(cc) {
             let lo = mask.trailing_zeros();
