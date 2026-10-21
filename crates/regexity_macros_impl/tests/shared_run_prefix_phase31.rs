@@ -25,7 +25,9 @@ fn finite_shared_runs_really_emit_the_cps_guard() {
                     && source.contains("let ch = bytes [prefix_end] as char")
                     && source.contains("prefix_end += 1")
                     && source.contains("if prefix_end - pos < 2")
-                    && source.contains("bytes . get (prefix_end) != :: core :: option :: Option :: Some (& 45)"),
+                    && source.contains(
+                        "bytes . get (prefix_end) != :: core :: option :: Option :: Some (& 45)"
+                    ),
                 "{pattern}: {source}"
             );
         }

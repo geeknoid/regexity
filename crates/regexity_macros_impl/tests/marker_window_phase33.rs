@@ -86,7 +86,10 @@ fn marker_rejection_precedes_original_ordered_full_context_branch_calls() {
         assert!(guard.contains("break"));
         assert!(guard.contains("prefix_end += 1"));
         assert!(guard.contains("if prefix_end - pos < 2"));
-        assert!(guard.contains("bytes . get (prefix_end) != :: core :: option :: Option :: Some (& 45)"));
+        assert!(
+            guard
+                .contains("bytes . get (prefix_end) != :: core :: option :: Option :: Some (& 45)")
+        );
         assert!(!guard.contains("prefix . contains"));
         assert!(guard.contains("return :: core :: option :: Option :: None"));
         assert!(
@@ -196,5 +199,8 @@ fn execute_actual_guard_at_bounds_offsets_eof_and_malformed_prefixes() {
 fn exact_one_is_normalized_but_not_misreported_as_a_guard_execution() {
     let mut groups = Vec::new();
     guarded_groups(emitted(1, 1), &mut groups);
-    assert!(groups.is_empty(), "exact-one unit needs no shared run guard");
+    assert!(
+        groups.is_empty(),
+        "exact-one unit needs no shared run guard"
+    );
 }
