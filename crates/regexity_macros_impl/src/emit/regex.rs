@@ -39556,6 +39556,8 @@ fn token_alternation_count(root: &Node) -> Option<TokenAlternationCount> {
         if !escape.is_ascii() || !escaped_forbidden.is_ascii() || excluded != expected_excluded {
             return None;
         }
+        // Body units cannot consume an unescaped closing delimiter, so greedy,
+        // lazy, and atomic loops all end at the same closing delimiter.
         Some((*delimiter as u8, *escape as u8, *escaped_forbidden as u8))
     }
 
@@ -39570,7 +39572,7 @@ fn token_alternation_count(root: &Node) -> Option<TokenAlternationCount> {
         unit: SingleUnit::Set(run),
         min: 1,
         max: INFINITE,
-        ..
+        kind: LoopKind::Greedy | LoopKind::Atomic,
     } = peel(&branches[run_index])
     else {
         return None;
