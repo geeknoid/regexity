@@ -5,9 +5,8 @@ use regexity_macros_impl::{PlanBackend, RegexBuilder, dialect::Dialect};
 use std::{fmt::Write as _, fs, process::Command};
 
 fn emitted(min: usize, max: usize) -> TokenStream {
-    let pattern = format!(
-        "[0-9]{{{min},{max}}}-hs33|[0-9]{{{min},{max}}}-ir34|[0-9]{{{min},{max}}}-jq35"
-    );
+    let pattern =
+        format!("[0-9]{{{min},{max}}}-hs33|[0-9]{{{min},{max}}}-ir34|[0-9]{{{min},{max}}}-jq35");
     let (tokens, facts) = RegexBuilder::new("MarkerProof", &pattern)
         .dialect(Dialect::Rust)
         .heuristics(false)
@@ -22,9 +21,10 @@ fn guarded_groups(tokens: TokenStream, found: &mut Vec<Vec<TokenTree>>) {
     for token in tokens {
         if let TokenTree::Group(group) = token {
             let items: Vec<_> = group.stream().into_iter().collect();
-            if items.windows(2).any(|pair| {
-                pair[0].to_string() == "let" && pair[1].to_string() == "prefix_limit"
-            }) {
+            if items
+                .windows(2)
+                .any(|pair| pair[0].to_string() == "let" && pair[1].to_string() == "prefix_limit")
+            {
                 found.push(items);
             } else {
                 guarded_groups(group.stream(), found);
@@ -76,8 +76,14 @@ fn marker_rejection_precedes_original_ordered_full_context_branch_calls() {
         assert!(guard.contains("! bytes"));
         assert!(guard.contains("is_some_and (| prefix | prefix . contains (& 45))"));
         assert!(guard.contains("return :: core :: option :: Option :: None"));
-        assert!(!guard.contains("caps"), "guard must not publish capture state");
-        assert!(!guard.contains("pos ="), "guard must not advance the cursor");
+        assert!(
+            !guard.contains("caps"),
+            "guard must not publish capture state"
+        );
+        assert!(
+            !guard.contains("pos ="),
+            "guard must not advance the cursor"
+        );
         let body: TokenStream = items[end..].iter().cloned().collect();
         let mut calls = Vec::new();
         branch_calls(body.clone(), &mut calls);
@@ -88,7 +94,11 @@ fn marker_rejection_precedes_original_ordered_full_context_branch_calls() {
         for bucket in calls.chunks_exact(3) {
             let definitions: Vec<_> = bucket
                 .iter()
-                .map(|name| source.find(&format!("fn {name} (")).expect("original function"))
+                .map(|name| {
+                    source
+                        .find(&format!("fn {name} ("))
+                        .expect("original function")
+                })
                 .collect();
             assert!(definitions.windows(2).all(|pair| pair[0] < pair[1]));
         }
@@ -158,7 +168,9 @@ fn execute_actual_guard_at_bounds_offsets_eof_and_malformed_prefixes() {
         .output()
         .expect("compile actual emitted guard");
     assert!(output.status.success(), "{output:?}");
-    let output = Command::new(binary).output().expect("execute emitted guard");
+    let output = Command::new(binary)
+        .output()
+        .expect("execute emitted guard");
     assert!(output.status.success(), "{output:?}");
     fs::remove_dir_all(dir).expect("remove successful guard harness");
 }
