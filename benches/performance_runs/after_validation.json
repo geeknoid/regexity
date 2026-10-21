@@ -206,7 +206,18 @@
       "oracle_warning": "RE2 headers unavailable: existing bench-corpus build reports its RE2 arm disabled. No required RE2 parity is inferred or waived.",
       "source_or_test_changes": false
     },
-    "strict_workspace_clippy": "pending; baseline had 204 diagnostics, none suppressed"
+    "strict_workspace_clippy": {
+      "command": "cargo clippy --locked --workspace -- -D warnings",
+      "environment": {"CARGO_BUILD_JOBS": "1", "RUSTC_WRAPPER": ""},
+      "status": "failed",
+      "exit_code": 101,
+      "failed_package": "regexity_macros_impl",
+      "error_count": 204,
+      "log": "target/integrated-after/logs/workspace-clippy.log",
+      "retained_in": "benches/performance_runs/after_validation_logs.tar.gz",
+      "prior_recorded_baseline_error_count": 204,
+      "scope_note": "Current strict Clippy actually failed. Equal historical error counts are not an exact diagnostic differential or proof that every diagnostic is preexisting. No lint allowances, source edits or warnings suppressed."
+    }
   },
   "after_sherlock_all_39": {
     "report": "benches/performance_runs/after_sherlock_all.json.gz",
