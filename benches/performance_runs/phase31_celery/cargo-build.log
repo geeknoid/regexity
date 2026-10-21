@@ -1,0 +1,42 @@
+ Downloading crates ...
+  Downloaded bit-vec v0.8.0
+  Downloaded fancy-regex v0.19.0
+  Downloaded bit-set v0.8.0
+   Compiling syn v3.0.3
+   Compiling displaydoc v0.2.7
+   Compiling tinystr v0.8.3
+   Compiling icu_locale_core v2.2.0
+   Compiling zerotrie v0.2.4
+   Compiling icu_collections v2.2.0
+   Compiling icu_provider v2.2.0
+   Compiling icu_properties v2.2.0
+   Compiling regex-syntax v0.8.11
+   Compiling regexity_macros_impl v0.1.0 (/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros_impl)
+   Compiling regexity_macros v0.1.0 (/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_macros)
+   Compiling once_cell v1.21.4
+   Compiling regexity v0.1.0 (/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity)
+   Compiling prettyplease v0.2.37
+   Compiling libc v0.2.189
+   Compiling jobserver v0.1.35
+   Compiling cc v1.4.1
+   Compiling serde_core v1.0.229
+   Compiling regex-automata v0.4.18
+   Compiling pcre2-sys v0.2.10
+   Compiling bit-vec v0.8.0
+   Compiling serde v1.0.229
+   Compiling regexity_bench_corpus v0.1.0 (/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_bench_corpus)
+   Compiling bit-set v0.8.0
+   Compiling regex v1.13.1
+   Compiling regexity_codegen_tests v0.1.0 (/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_codegen_tests)
+   Compiling regexity_fuzz_tests v0.1.0 (/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_fuzz_tests)
+   Compiling regexity_tests v0.1.0 (/worker-data/workspace/github-com-geeknoid-regexity-bff16d3b0da0/crates/regexity_tests)
+   Compiling serde_derive v1.0.229
+   Compiling pcre2 v0.2.11
+   Compiling serde_json v1.0.151
+warning: regexity_tests@0.1.0: AT&T cases: 568 supported, 0 unsupported
+   Compiling fancy-regex v0.19.0
+warning: regexity_bench_corpus@0.1.0: re2_shim/re2_shim.cpp:3:10: fatal error: re2/re2.h: No such file or directory
+warning: regexity_bench_corpus@0.1.0:     3 | #include <re2/re2.h>
+warning: regexity_bench_corpus@0.1.0:       |          ^~~~~~~~~~~
+warning: regexity_bench_corpus@0.1.0: compilation terminated.
+warning: regexity_bench_corpus@0.1.0: regexity_bench_corpus: RE2 comparison arm disabled (failed to compile re2_shim/re2_shim.cpp against the system RE2/Abseil C++ headers). Install `libre2-dev` and `libabsl-dev` (Debian/Ubuntu) or the equivalent for your distribution to enable it, or point RE2_INCLUDE_DIR/RE2_LIB_DIR at a non-standard install.
