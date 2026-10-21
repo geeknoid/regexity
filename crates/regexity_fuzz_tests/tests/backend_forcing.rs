@@ -190,9 +190,7 @@ fn the_named_bug_classes_are_each_covered_by_a_forced_case() {
     );
 }
 
-const DISPATCH_LENGTHS: &[usize] = &[
-    255, 256, 257, 4095, 4096, 4097, 65535, 65536, 65537,
-];
+const DISPATCH_LENGTHS: &[usize] = &[255, 256, 257, 4095, 4096, 4097, 65535, 65536, 65537];
 
 /// Keep candidates a bounded distance apart: full Snap searches from *every*
 /// origin, so a linear engine on a sparse long fixture can still make this
@@ -237,7 +235,10 @@ fn forced_backends_match_full_snapshots_across_dispatch_lengths() {
         }
     }
     for backend in ["Cps", "Dfa", "Nfa", "OnePass", "Reverse", "LazyDfa"] {
-        assert!(backends.contains(backend), "no long boundary probe for {backend}");
+        assert!(
+            backends.contains(backend),
+            "no long boundary probe for {backend}"
+        );
     }
     assert!(compared >= DISPATCH_LENGTHS.len() * 3 * backends.len());
     eprintln!("{compared} full-Snap boundary comparisons across {backends:?}");
@@ -246,7 +247,11 @@ fn forced_backends_match_full_snapshots_across_dispatch_lengths() {
 #[test]
 fn explicit_backend_cap_preserves_long_input_and_utf8_origins() {
     fn observed(s: &str) -> Snap {
-        assert_eq!(s.len(), 257, "the boundary driver silently clamped its input");
+        assert_eq!(
+            s.len(),
+            257,
+            "the boundary driver silently clamped its input"
+        );
         assert!(s.ends_with("needle"));
         regexity_fuzz_tests::regex_snap("needle", s)
     }

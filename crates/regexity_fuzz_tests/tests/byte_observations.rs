@@ -7,9 +7,27 @@ use regexity_fuzz_tests::{BSnap, BYTE_CASES, Checked, bsnap, bsnap_of_regex_orac
 use regexity_macros_impl::{Dialect, PlanBackend, RegexBuilder};
 
 regex!(Captured, r"(a)(b?)", bytes, dialect = Rust);
-regex!(CapturedCps, r"(a)(b?)", bytes, dialect = Rust, force_backend = Cps);
-regex!(CapturedNfa, r"(a)(b?)", bytes, dialect = Rust, force_backend = Nfa);
-regex!(CapturedOnePass, r"(a)(b?)", bytes, dialect = Rust, force_backend = OnePass);
+regex!(
+    CapturedCps,
+    r"(a)(b?)",
+    bytes,
+    dialect = Rust,
+    force_backend = Cps
+);
+regex!(
+    CapturedNfa,
+    r"(a)(b?)",
+    bytes,
+    dialect = Rust,
+    force_backend = Nfa
+);
+regex!(
+    CapturedOnePass,
+    r"(a)(b?)",
+    bytes,
+    dialect = Rust,
+    force_backend = OnePass
+);
 regex!(Nullable, r"(a*)", bytes, dialect = Rust);
 regex!(Priority, r"(ab|a)(b?)", bytes, dialect = Rust);
 regex!(Raw, r"([\x80-\xff]+)|(\x00)", bytes, dialect = Rust);
@@ -41,7 +59,10 @@ fn compare<R: Regex<[u8]>>(re: &R, pattern: &str, haystack: &[u8]) -> BSnap {
     );
     assert_eq!(got.captures.as_ref().and_then(|caps| caps[0]), got.find);
     assert_eq!(
-        got.captures_iter.iter().map(|caps| caps[0]).collect::<Vec<_>>(),
+        got.captures_iter
+            .iter()
+            .map(|caps| caps[0])
+            .collect::<Vec<_>>(),
         got.find_iter.iter().copied().map(Some).collect::<Vec<_>>()
     );
     assert_eq!(got.find_at.len(), haystack.len() + 3);
@@ -105,5 +126,8 @@ fn generated_byte_pool_observes_invalid_utf8_with_no_silent_declines() {
     }
     eprintln!("byte observations: {compared} compared, {declined} declined, {excluded} excluded");
     assert!(compared > 0);
-    assert_eq!(compared + declined + excluded, BYTE_CASES.len() * HAYSTACKS.len());
+    assert_eq!(
+        compared + declined + excluded,
+        BYTE_CASES.len() * HAYSTACKS.len()
+    );
 }

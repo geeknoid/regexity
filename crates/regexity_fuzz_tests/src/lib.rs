@@ -1222,11 +1222,7 @@ pub fn check_backend_force(case: &Case, haystack: &str) -> Result<Checked, Strin
 /// # Errors
 ///
 /// When the forced backend and the independent oracle disagree.
-pub fn check_backend_force_to(
-    case: &Case,
-    haystack: &str,
-    max: usize,
-) -> Result<Checked, String> {
+pub fn check_backend_force_to(case: &Case, haystack: &str, max: usize) -> Result<Checked, String> {
     if let Some(why) = exclusion::regex(case.pattern) {
         return Ok(Checked::Excluded(why));
     }
@@ -1242,7 +1238,11 @@ pub fn check_backend_force_to(
     if got.count != got.find_iter.len()
         || got.count_span_bytes != got.find_iter.iter().map(|&(a, b)| b - a).sum::<usize>()
         || got.captures.as_ref().and_then(|caps| caps[0]) != got.find
-        || got.captures_iter.iter().map(|caps| caps[0]).collect::<Vec<_>>()
+        || got
+            .captures_iter
+            .iter()
+            .map(|caps| caps[0])
+            .collect::<Vec<_>>()
             != got.find_iter.iter().copied().map(Some).collect::<Vec<_>>()
     {
         return Err(format!(
