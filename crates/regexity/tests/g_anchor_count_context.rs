@@ -72,8 +72,7 @@ fn library(executable: &Path) -> PathBuf {
 
 fn native_output_dir() -> PathBuf {
     static NEXT: AtomicUsize = AtomicUsize::new(0);
-    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../target/g-anchor-count-context");
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/g-anchor-count-context");
     std::fs::create_dir_all(&root).expect("native output root");
     loop {
         let invocation = NEXT.fetch_add(1, Ordering::Relaxed);
@@ -170,11 +169,16 @@ fn native_in_directory(
         ));
     }
     let marker = dir.to_str().expect("UTF-8 native output directory");
-    source.push_str(&format!("println!({marker:?});\n}}\n"));
+    source.push_str(&format!("println!(\"{{}}\", {marker:?});\n}}\n"));
     let executable = std::env::current_exe().expect("test executable");
     let runtime = library(&executable);
     let deps = std::env::var_os("REGEXITY_NATIVE_DEPS").map_or_else(
-        || executable.parent().expect("test executable directory").to_path_buf(),
+        || {
+            executable
+                .parent()
+                .expect("test executable directory")
+                .to_path_buf()
+        },
         PathBuf::from,
     );
     let input = dir.join("matcher.rs");
