@@ -29,7 +29,7 @@ fn unsafe_shared_run_shapes_decline_the_guard() {
         r"[0-9]{2,}-hs33|[0-9]{2,}-ir34",
         r"[0-9]{2,6}-hs33|[0-9]{3,6}-ir34",
         r"([0-9]{2,6})-hs33|([0-9]{2,6})-ir34",
-        r"\b[0-9]{2,6}-hs33|\b[0-9]{2,6}-ir34",
+        r"\b[0-9]{2,6}-hs33|\B[0-9]{2,6}-ir34",
         r"[0-9]{2,6}1hs33|[0-9]{2,6}1ir34",
     ] {
         let source = RegexBuilder::new("SharedRunDecline", pattern)
@@ -70,12 +70,12 @@ fn compact_prefix_declines_nullable_folded_and_forced_controls() {
             .to_string();
         assert!(!source.contains("fn literal_entry_start"), "{pattern}");
     }
-    for builder in [
+    for (index, builder) in [
         RegexBuilder::new("CompactForced", r"long-prefix-(a|aa)+z").heuristics(false),
         RegexBuilder::new("CompactForced", r"long-prefix-(a|aa)+z")
             .force_backend(PlanBackend::Cps),
-    ] {
+    ].into_iter().enumerate() {
         let source = builder.build().expect("forced control").to_string();
-        assert!(!source.contains("fn literal_entry_start"));
+        assert!(!source.contains("fn literal_entry_start"), "forcing control {index}");
     }
 }
