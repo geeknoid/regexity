@@ -8057,8 +8057,11 @@ fn token_alternation_count_rejects_atomic_lazy_quoted_bodies_through_captures() 
     )
     .unwrap();
     let root = reduce(parsed.root, Dir::Forward);
-    let out = emit_rooted(&root, &set_ctx("AtomicLazySingleQuotedTokenCount", false, 1))
-        .to_string();
+    let out = emit_rooted(
+        &root,
+        &set_ctx("AtomicLazySingleQuotedTokenCount", false, 1),
+    )
+    .to_string();
     assert!(!out.contains("count_token_alternation"), "{out}");
 }
 
@@ -8077,11 +8080,8 @@ fn token_alternation_count_keeps_safe_quoted_body_wrappers() {
         let parsed = parse(&pattern, RegexOptions::NONE).unwrap();
         let capture_count = parsed.capture_count;
         let root = reduce(parsed.root, Dir::Forward);
-        let out = emit_rooted(
-            &root,
-            &set_ctx("SafeQuotedTokenCount", false, capture_count),
-        )
-        .to_string();
+        let out = emit_rooted(&root, &set_ctx("SafeQuotedTokenCount", false, capture_count))
+            .to_string();
         assert!(out.contains("count_token_alternation"), "{body}: {out}");
     }
 }
